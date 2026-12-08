@@ -72,7 +72,10 @@ public class SigSharedWorkdirTest {
 
   @Test
   public void controlCharsAreRejectedEverywhere() {
-    for (String bad : new String[] {"/root/a\nb", "/root/a\rb", "/root/a\0b", "/sdcard/a\nb"}) {
+    for (String bad :
+        new String[] {
+          "/root/a\nb", "/root/a\rb", "/root/a\0b", "/sdcard/a\nb", "/sdcard/a\n", "\0/root", "\r"
+        }) {
       assertThrows(IllegalArgumentException.class, () -> SigSharedWorkdir.canonicalize(bad));
       assertThrows(IllegalArgumentException.class, () -> SigSharedWorkdir.checkImport(bad));
       assertThrows(IllegalArgumentException.class, () -> SigSharedWorkdir.resolve(bad, true));

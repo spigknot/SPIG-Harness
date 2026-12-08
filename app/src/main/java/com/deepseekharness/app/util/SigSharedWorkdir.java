@@ -45,9 +45,10 @@ public final class SigSharedWorkdir {
    * Controles (NUL/CR/LF) sempre rejeitados — nunca viram comando shell nem configuração.
    */
   public static String canonicalize(String value) {
-    if (value == null || value.trim().isEmpty()) return SHARED_CANONICAL;
+    if (value == null) return SHARED_CANONICAL;
+    rejectControls(value);
     String trimmed = value.trim();
-    rejectControls(trimmed);
+    if (trimmed.isEmpty()) return SHARED_CANONICAL;
     if (trimmed.equals("/sdcard")) return "/storage/emulated/0";
     if (trimmed.startsWith("/sdcard/"))
       return stripTrailing("/storage/emulated/0/" + trimmed.substring("/sdcard/".length()));
@@ -104,10 +105,6 @@ public final class SigSharedWorkdir {
    * nunca retorna privado no lugar.
    */
   public static Resolved resolve(String stored, boolean granted) {
-    if (stored == null || stored.trim().isEmpty()) {
-      if (granted) return new Resolved(Decision.USE_SHARED, SHARED_CANONICAL);
-      return new Resolved(Decision.NEED_PERMISSION, SHARED_CANONICAL);
-    }
     String canon = canonicalize(stored);
     if (isShared(canon)) {
       if (granted) return new Resolved(Decision.USE_SHARED, canon);
