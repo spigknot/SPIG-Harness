@@ -108,7 +108,32 @@ NÃO garantível nesta rodada (limites explícitos):
   11 nomes antes de computar `present` → manifesto nasce oficial-puro.
   Manifesto existente: **nenhuma** remoção automática.
 
-### 4.3 Contratos preservados
+### ### 4.3b P1 — escolha pela UI Android (sem shell)
+
+Nova `ui/ProfileModeActivity` (não SettingsFragment), entrada por chip
+`btnProfileMode` no header instalado do gerenciador de plugins
+(`plugin_list_header.xml` + `PluginFragment`, texto via `UiText`, sem novas
+strings):
+
+- Estado real: `ProotBootstrap.profileModeState()` → guest `--profile-state`
+  (linhas `PROFILE_STATE_BUNDLES/DISABLED/OK`, nomes sem espaço por `valid_name`;
+  `read-only`, mesma fila serial `GuestScriptQueue`, sem escrita) →
+  `ProfileModeState.parse` (puro; `FAIL`/`ERROR` maiúsculos envenenam para
+  desconhecido) → `DshaProfileMode.kindOf` (OFFICIAL/DSHA/CUSTOM/BROKEN).
+  `DshaProfileMode` passa a ser usado em produção (não só teste).
+- Troca: `ProotBootstrap.setProfileMode(dsha)` → guest `--use-dsha` /
+  `--use-official` (flags fixas validadas no Java; `GuestPluginScripts` serializa
+  na mesma fila, com timeout, stale-lock cleanup e recibo). Botões desabilitados
+  durante a operação; re-query após troca.
+- Quando reiniciar: sucesso mostra aviso persistente ("已提交切换，重启 Web 后
+ 生效") + `PluginRepository.refresh()` para a lista atrás refletir; restart
+  segue o fluxo normal do Launch (mesmo contrato dos toggles por plugin).
+- Sem shell: usuário nunca digita comando; tudo por botão.
+- Trial/recovery: `RuntimeTrial` nunca invoca o script de registro (perfil
+  isolado próprio); bulk só abre `profiles/web` (teste com sibling
+  `dsha-recovery-*` byte-idêntico).
+
+### 4.4 Contratos preservados
 
 - Mesmas travas (`operation_lock` → `profile_writer_lock`), escrita atômica,
   `patchReload=startup`, respeito a markers (nativo vazio, Web exato, safe-mode).

@@ -237,6 +237,16 @@ final class GuestPluginScripts {
     return builtinText((enabled ? "--enable " : "--disable ") + ShellQuote.arg(name));
   }
 
+  /** 只读：当前 web profile 的 bundles 与禁用标记（--profile-state），走同一串行队列。 */
+  String profileState() {
+    return builtinText("--profile-state");
+  }
+
+  /** 整档切换：仅接受两个固定 flag，其它一律拒绝，不触其它参数。 */
+  String profileMode(boolean dsha) {
+    return builtinText(dsha ? "--use-dsha" : "--use-official");
+  }
+
   private String builtinText(String args) {
     try {
       return GuestCommandOutput.legacy(builtin(args), registerTimeoutMs());

@@ -109,6 +109,31 @@ class ProfileOfficialDefaultTest(unittest.TestCase):
         (other / 'package.json').write_text('{"name":"unrelated"}\n', encoding='utf-8')
         return other / 'package.json'
 
+    def write_recovery_sibling(self):
+        #  mimics NativeSafeProfile：隔离应急 profile（official-only），bulk 绝不能碰。
+        sibling = self.root / 'root/.dsh/profiles/dsha-recovery-0123456789abcdef'
+        sibling.mkdir(parents=True, exist_ok=True)
+        (sibling / 'package.json').write_text(json.dumps({
+            'name': 'dsha-recovery-0123456789abcdef', 'private': True,
+            'dependencies': {},
+            'dsh': {'profile': {'bundles': list(OFFICIAL), 'patchReload': 'startup'}}},
+            ensure_ascii=False), encoding='utf-8')
+        (sibling / 'cordis.patch.yml').write_text('[]\n', encoding='utf-8')
+        return sibling / 'package.json'
+
+    def profile_state(self):
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            code = self.builtin.profile_state()
+        text = output.getvalue()
+        bundles, disabled, ok = None, None, 'PROFILE_STATE_OK' in text
+        for line in text.splitlines():
+            if line.startswith('PROFILE_STATE_BUNDLES:'):
+                bundles = line.split(':', 1)[1].split()
+            elif line.startswith('PROFILE_STATE_DISABLED:'):
+                disabled = line.split(':', 1)[1].split()
+        return code, bundles, disabled, ok
+
     # ---------- casos ----------
 
     def test_new_install_is_official_only(self):
@@ -217,6 +242,64 @@ class ProfileOfficialDefaultTest(unittest.TestCase):
             if name == WRAPPER:
                 continue
             self.assertIn(name, self.bundles(), name)
+
+    def test_profile_state_reports_real_selection(self):
+        self.register()
+        code, bundles, disabled, ok = self.profile_state()
+        self.assertEqual(0, code)
+        self.assertTrue(ok)
+        self.assertEqual(OFFICIAL, bundles)
+        self.assertEqual(sorted(self.bulk), sorted(disabled))
+        self.run_flag('--use-dsha')
+        code, bundles, disabled, ok = self.profile_state()
+        self.assertEqual(0, code)
+        self.assertTrue(ok)
+        for name in self.bulk + OFFICIAL:
+            self.assertIn(name, bundles)
+        self.assertEqual([], disabled)
+
+    def test_profile_state_fails_without_touching_anything(self):
+        code, bundles, disabled, ok = self.profile_state()
+        self.assertEqual(1, code)
+        self.assertFalse(ok)
+        self.assertIsNone(bundles)
+        self.manifest_path.parent.mkdir(parents=True, exist_ok=True)
+        self.manifest_path.write_text('{broken', encoding='utf-8')
+        code, bundles, disabled, ok = self.profile_state()
+        self.assertEqual(1, code)
+        self.assertFalse(ok)
+
+    def test_personal_out_of_bundles_stays_out_after_use_dsha(self):
+        # 用户主动停用的第三方（已移出 bundles）不能被 bulk 重新加回。
+        self.write_manifest(list(OFFICIAL), {})
+        user_dir = self.modules / 'user-personal-disabled'
+        user_dir.mkdir(parents=True, exist_ok=True)
+        (user_dir / 'package.json').write_text(
+            '{"name":"user-personal-disabled"}', encoding='utf-8')
+        self.register()
+        out = self.run_flag('--use-dsha')
+        self.assertIn('PROFILE_MODE_DSHA_OK', out)
+        self.assertNotIn('user-personal-disabled', self.bundles())
+        self.assertTrue((user_dir / 'package.json').is_file())
+        for name in self.bulk:
+            self.assertIn(name, self.bundles())
+        # 反向：官方档也不碰它。
+        out = self.run_flag('--use-official')
+        self.assertIn('PROFILE_MODE_OFFICIAL_OK', out)
+        self.assertNotIn('user-personal-disabled', self.bundles())
+        self.assertTrue((user_dir / 'package.json').is_file())
+
+    def test_recovery_sibling_untouched_by_bulk_and_register(self):
+        recovery = self.write_recovery_sibling()
+        other = self.write_other_profile()
+        before_recovery = recovery.read_bytes()
+        before_other = other.read_bytes()
+        self.register()
+        self.run_flag('--use-official')
+        self.run_flag('--use-dsha')
+        self.register()
+        self.assertEqual(before_recovery, recovery.read_bytes())
+        self.assertEqual(before_other, other.read_bytes())
 
     def test_bulk_names_match_java_contract(self):
         # bulk = 11 assinados; com experimental selecionado o wrapper sai (10).

@@ -63,6 +63,7 @@
             <com.deepseekharness.app.ui.PluginFlowRow android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" app:flowGapHorizontal="6dp" app:flowGapVertical="6dp">
                 <CheckBox android:id="@+id/chkHideBuiltin" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="-4dp" android:buttonTint="@color/shell_accent" android:minHeight="@dimen/plugin_header_chip" android:text="@string/ui_m0081" android:textColor="@color/shell_text_secondary" android:textSize="13sp" />
                 <Button android:id="@+id/btnSort" style="@style/PluginHeaderChip" android:layout_width="wrap_content" android:layout_height="wrap_content" android:drawableEnd="@drawable/ic_ui_chevron" android:text="@string/plugin_sort_az" />
+                <Button android:id="@+id/btnProfileMode" style="@style/PluginHeaderChip" android:layout_width="wrap_content" android:layout_height="wrap_content" />
                 <FrameLayout android:id="@+id/pluginManageSourceSlot" android:layout_width="wrap_content" android:layout_height="wrap_content" />
             </com.deepseekharness.app.ui.PluginFlowRow>
         </LinearLayout>

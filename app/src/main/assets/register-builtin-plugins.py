@@ -1181,6 +1181,32 @@ def use_official_profile():
     return 0
 
 
+def profile_state():
+    """只读：报告当前 web profile 的 bundles 与禁用标记，供原生 UI 显示真实状态。
+
+    名字不含空格（valid_name 保证），用空格分隔行输出，原生侧无需 JSON 解析：
+      PROFILE_STATE_BUNDLES: <bundles 空格分隔，可空>
+      PROFILE_STATE_DISABLED: <有禁用标记的签名项空格分隔，可空>
+      PROFILE_STATE_OK
+    缺清单/不可解析返回 1，不写任何文件。
+    """
+    try:
+        doc = read_manifest()
+    except RuntimeError as error:
+        print('PROFILE_STATE_FAIL: %s' % error)
+        return 1
+    if doc is None:
+        print('PROFILE_STATE_FAIL: profile 不存在')
+        return 1
+    profile = doc.get('dsh', {}).get('profile', {}) or {}
+    bundles = [name for name in (profile.get('bundles') or []) if isinstance(name, str)]
+    disabled = sorted(name for name in builtin_names() if os.path.isfile(marker_path(name)))
+    print('PROFILE_STATE_BUNDLES:' + ('' if not bundles else ' ' + ' '.join(bundles)))
+    print('PROFILE_STATE_DISABLED:' + ('' if not disabled else ' ' + ' '.join(disabled)))
+    print('PROFILE_STATE_OK')
+    return 0
+
+
 def _needs_enable(name, selected):
     """已在 bundles 且无禁用标记即视为已启用，跳过避免无谓重写。
 
@@ -1450,6 +1476,8 @@ def main():
         return use_official_profile()
     if args == ["--use-dsha"]:
         return use_dsha_profile()
+    if args == ["--profile-state"]:
+        return profile_state()
     if len(args) >= 2 and args[0] in ("--enable", "--disable"):
         if not valid_name(args[1]):
             print("BUILTIN_REGISTER_FAIL: 无效插件名")

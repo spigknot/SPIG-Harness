@@ -63,6 +63,13 @@ public final class DshaProfileMode {
     return name != null && BuiltinPluginRegistry.SIGNED.contains(name);
   }
 
+  /** 与 guest valid_name 同规则：合法插件名才进解析，不过长、不含空格。 */
+  public static boolean isValidName(String name) {
+    return name != null
+        && name.length() <= 214
+        && name.matches("(?:@[a-z0-9][a-z0-9._-]*/)?[a-z0-9][a-z0-9._-]*");
+  }
+
   /** 未知/空回落官方（fail-closed）：fork 默认官方。 */
   public static String normalizeMode(String mode) {
     if (mode != null && MODE_DSHA.equalsIgnoreCase(mode.trim())) return MODE_DSHA;
