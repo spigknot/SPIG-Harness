@@ -401,15 +401,13 @@ public class ClienteLauncherActivity extends AppCompatActivity {
       name.setText(tab.label());
       address.setText(tab.url());
     }
-    DshaDialogBuilder builder =
-        new DshaDialogBuilder(this)
-            .setTitle(
-                RemoteClientText.get(
-                    index < 0 ? "添加远程标签" : "编辑远程标签",
-                    index < 0 ? "Add remote tab" : "Edit remote tab"))
-            .setView(form)
-            .setNegativeButton(android.R.string.cancel, null)
-            .setPositiveButton(android.R.string.ok, null);
+    DshaDialogBuilder builder = new DshaDialogBuilder(this);
+    builder.setTitle(
+        RemoteClientText.get(
+            index < 0 ? "添加远程标签" : "编辑远程标签", index < 0 ? "Add remote tab" : "Edit remote tab"));
+    builder.setView(form);
+    builder.setNegativeButton(android.R.string.cancel, null);
+    builder.setPositiveButton(android.R.string.ok, null);
     if (index >= 0) builder.setNeutralButton(RemoteClientText.get("删除", "Remove"), null);
     androidx.appcompat.app.AlertDialog dialog = builder.create();
     dialog.show();
