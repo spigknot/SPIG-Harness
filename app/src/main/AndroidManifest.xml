@@ -86,7 +86,18 @@
             android:exported="true"
             android:launchMode="singleTop"
             android:documentLaunchMode="never"
-            android:windowSoftInputMode="adjustResize">
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- Central cliente: opção local encaminha ao Main (portão upstream); abas
+             remotas sem DSH local. Primeira-vez (!welcomed) reencaminha ao Main,
+             que continua dono do Onboarding. -->
+        <activity
+            android:name=".ui.ClienteLauncherActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:documentLaunchMode="never"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.DeepseekHarness">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

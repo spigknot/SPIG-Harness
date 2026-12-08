@@ -1,0 +1,615 @@
+package com.deepseekharness.app.ui;
+
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.webkit.CookieManager;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+import android.widget.Toast;
+import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AppCompatActivity;
+import com.deepseekharness.app.core.ConfigStore;
+import com.deepseekharness.app.util.RemoteClientTabs;
+import com.deepseekharness.app.util.RemoteOriginPolicy;
+import com.deepseekharness.app.util.UiText;
+import java.io.File;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Central remota: opção local encaminha ao portão upstream (MainActivity); abas
+ * remotas nomeadas, persistidas e alternáveis sem iniciar/descompactar o DSH local.
+ *
+ * <p>Limites duros desta tela, auditáveis por grep:
+ * <ul>
+ *   <li>nenhuma referência a HarnessService / HarnessController / FirstRunWebStart /
+ *       InstallPipeline — nenhum caminho de start/stop/extração existe aqui;
+ *   <li>WebViews remotas sem bridges nativas (sem addJavascriptInterface, sem
+ *       WebMessageListener persistente); upload pelo seletor Android, download pelo
+ *       {@link RemoteClientDownloads};
+ *   <li>cookies nunca copiados entre origens; CookieManager só lê o cookie do host
+ *       do próprio download.
+ * </ul>
+ */
+public class ClienteLauncherActivity extends AppCompatActivity {
+  private static final String PREFS = "cliente_tabs";
+  private static final String KEY = "tabs";
+
+  private final RemoteClientTabs tabs = new RemoteClientTabs();
+  private LinearLayout labels;
+  private FrameLayout pages;
+  private final Map<String, RemotePage> open = new HashMap<>();
+  private RemotePage current;
+  private String currentKey = RemoteClientTabs.LOCAL_KEY;
+  private View localPage;
+  private RemoteClientDownloads downloads;
+  private File pendingStaged;
+  private String pendingName = "download.bin";
+  private String pendingMime = "application/octet-stream";
+
+  private ValueCallback<Uri[]> pendingUpload;
+  private WebView pendingUploadView;
+
+  private final ActivityResultLauncher<Intent> uploadPicker =
+      registerForActivityResult(
+          new ActivityResultContracts.StartActivityForResult(),
+          result -> {
+            ValueCallback<Uri[]> callback = pendingUpload;
+            pendingUpload = null;
+            pendingUploadView = null;
+            if (callback == null) return;
+            Uri[] selected = null;
+            if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+              selected = WebUploads.parseChooserResult(result.getResultCode(), result.getData());
+              if (selected != null) {
+                List<Uri> content = new ArrayList<>();
+                for (Uri uri : selected) {
+                  // Só content://, como no fluxo local; nunca caminho de arquivo.
+                  if (uri != null && "content".equals(uri.getScheme())) content.add(uri);
+                }
+                selected = content.isEmpty() ? null : content.toArray(new Uri[0]);
+              }
+            }
+            callback.onReceiveValue(selected);
+          });
+
+  private final ActivityResultLauncher<Intent> savePicker =
+      registerForActivityResult(
+          new ActivityResultContracts.StartActivityForResult(),
+          result -> {
+            File staged = pendingStaged;
+            pendingStaged = null;
+            if (staged == null) return;
+            if (result.getResultCode() == RESULT_OK && result.getData() != null
+                && result.getData().getData() != null) {
+              downloads.finishSave(
+                  staged,
+                  result.getData().getData(),
+                  new RemoteClientDownloads.Listener() {
+                    @Override
+                    public void onStaged(File done, String name, String mime, long bytes) {
+                      toast(UiText.choose("已保存到所选位置", "Saved to the chosen location"));
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                      toast(message);
+                    }
+                  });
+            } else {
+              staged.delete();
+              toast(UiText.text("已取消保存"));
+            }
+          });
+
+  @Override
+  protected void onCreate(Bundle savedInstanceState) {
+    super.onCreate(savedInstanceState);
+    // Sem boas-vindas, o portão upstream (Main → Onboarding) continua sendo a entrada.
+    if (!new ConfigStore(this).isWelcomed()) {
+      startActivity(MainActivity.homeIntent(this));
+      finish();
+      return;
+    }
+    downloads = new RemoteClientDownloads(this);
+    restore();
+    if (savedInstanceState != null) currentKey = savedInstanceState.getString("cliente-selected", currentKey);
+
+    LinearLayout root = new LinearLayout(this);
+    root.setOrientation(LinearLayout.VERTICAL);
+
+    HorizontalScrollView strip = new HorizontalScrollView(this);
+    strip.setHorizontalScrollBarEnabled(false);
+    labels = new LinearLayout(this);
+    labels.setOrientation(LinearLayout.HORIZONTAL);
+    int pad = dp(8);
+    labels.setPadding(pad, pad, pad, pad);
+    strip.addView(labels);
+    root.addView(strip, new LinearLayout.LayoutParams(-1, dp(52)));
+
+    View divider = new View(this);
+    divider.setBackgroundColor(0xFF333333);
+    root.addView(divider, new LinearLayout.LayoutParams(-1, dp(1)));
+
+    pages = new FrameLayout(this);
+    root.addView(pages, new LinearLayout.LayoutParams(-1, 0, 1f));
+    localPage = buildLocalPage();
+    pages.addView(localPage, new FrameLayout.LayoutParams(-1, -1));
+
+    setContentView(root);
+    rebuildLabels();
+    select(currentKey);
+
+    getOnBackPressedDispatcher()
+        .addCallback(
+            this,
+            new OnBackPressedCallback(true) {
+              @Override
+              public void handleOnBackPressed() {
+                if (current != null && currentKey != null
+                    && !RemoteClientTabs.LOCAL_KEY.equals(currentKey) && current.web.canGoBack()) {
+                  current.web.goBack();
+                  return;
+                }
+                if (!RemoteClientTabs.LOCAL_KEY.equals(currentKey)) {
+                  select(RemoteClientTabs.LOCAL_KEY);
+                  return;
+                }
+                setEnabled(false);
+                getOnBackPressedDispatcher().onBackPressed();
+              }
+            });
+  }
+
+  @Override
+  protected void onSaveInstanceState(Bundle outState) {
+    super.onSaveInstanceState(outState);
+    outState.putString("cliente-selected", currentKey);
+  }
+
+  @Override
+  protected void onDestroy() {
+    if (pendingUpload != null) {
+      pendingUpload.onReceiveValue(null);
+      pendingUpload = null;
+    }
+    for (RemotePage page : open.values()) {
+      try {
+        pages.removeView(page.root);
+        page.web.destroy();
+      } catch (RuntimeException ignored) {
+      }
+    }
+    open.clear();
+    if (downloads != null) downloads.close();
+    super.onDestroy();
+  }
+
+  // ---------------------------------------------------------- origem local
+
+  private View buildLocalPage() {
+    LinearLayout box = new LinearLayout(this);
+    box.setOrientation(LinearLayout.VERTICAL);
+    box.setGravity(Gravity.CENTER);
+    int pad = dp(24);
+    box.setPadding(pad, pad, pad, pad);
+    TextView title = new TextView(this);
+    title.setText(UiText.choose("本机 DSH", "Local DSH"));
+    title.setTextSize(20f);
+    title.setGravity(Gravity.CENTER);
+    box.addView(title);
+    TextView detail = new TextView(this);
+    detail.setText(
+        UiText.choose(
+            "本机走现有入口与维护门禁；此页不启动、不解压任何环境。",
+            "Local uses the existing entry and maintenance gate; this screen never starts or extracts anything."));
+    detail.setGravity(Gravity.CENTER);
+    detail.setPadding(0, dp(10), 0, dp(18));
+    box.addView(detail);
+    Button open = new Button(this);
+    open.setText(UiText.choose("打开本机（经 upstream 门禁）", "Open local (via upstream gate)"));
+    open.setOnClickListener(v -> startActivity(MainActivity.homeIntent(this)));
+    box.addView(open, new LinearLayout.LayoutParams(-1, dp(52)));
+    TextView hint = new TextView(this);
+    hint.setText(UiText.choose("远程标签页在此切换，不会触动本机。", "Remote tabs switch here without touching the local runtime."));
+    hint.setGravity(Gravity.CENTER);
+    hint.setPadding(0, dp(14), 0, 0);
+    box.addView(hint);
+    return box;
+  }
+
+  // ---------------------------------------------------------- abas remotas
+
+  private void rebuildLabels() {
+    labels.removeAllViews();
+    addLabel(RemoteClientTabs.LOCAL_KEY, UiText.choose("本机", "Local"), false);
+    List<RemoteClientTabs.Tab> list = tabs.tabs();
+    for (int i = 0; i < list.size(); i++) {
+      addLabel(list.get(i).url(), list.get(i).label(), true);
+    }
+    Button add = new Button(this);
+    add.setText("+");
+    add.setContentDescription(UiText.choose("添加远程标签", "Add remote tab"));
+    final int index = -1;
+    add.setOnClickListener(v -> showEditDialog(index));
+    labels.addView(add);
+    styleLabels();
+  }
+
+  private void addLabel(String key, String text, boolean editable) {
+    Button label = new Button(this);
+    label.setText(text);
+    label.setSingleLine(true);
+    label.setMaxWidth(dp(180));
+    label.setMinWidth(dp(68));
+    label.setTag(key);
+    label.setOnClickListener(v -> select(key));
+    if (editable) label.setOnLongClickListener(v -> {
+      showEditDialog(indexOf(key));
+      return true;
+    });
+    labels.addView(label);
+  }
+
+  private int indexOf(String url) {
+    List<RemoteClientTabs.Tab> list = tabs.tabs();
+    for (int i = 0; i < list.size(); i++) if (list.get(i).url().equals(url)) return i;
+    return -1;
+  }
+
+  private void styleLabels() {
+    for (int i = 0; i < labels.getChildCount(); i++) {
+      View child = labels.getChildAt(i);
+      if (!(child instanceof Button) || child.getTag() == null) continue;
+      boolean active = child.getTag().equals(currentKey);
+      child.setAlpha(active ? 1f : 0.55f);
+    }
+  }
+
+  private void select(String key) {
+    if (key == null) key = RemoteClientTabs.LOCAL_KEY;
+    if (!RemoteClientTabs.LOCAL_KEY.equals(key) && tabs.selectedTab() == null
+        && indexOf(key) < 0) {
+      // Seleção salva pode apontar para aba removida: volta ao local.
+      key = RemoteClientTabs.LOCAL_KEY;
+    }
+    tabs.select(key);
+    currentKey = tabs.selectedKey();
+    persist();
+    if (current != null) current.root.setVisibility(View.GONE);
+    current = null;
+    if (RemoteClientTabs.LOCAL_KEY.equals(currentKey)) {
+      localPage.setVisibility(View.VISIBLE);
+    } else {
+      localPage.setVisibility(View.GONE);
+      RemotePage page = open.get(currentKey);
+      if (page == null) {
+        page = new RemotePage(currentKey);
+        open.put(currentKey, page);
+        pages.addView(page.root, new FrameLayout.LayoutParams(-1, -1));
+      }
+      current = page;
+      current.root.setVisibility(View.VISIBLE);
+    }
+    styleLabels();
+  }
+
+  private void showEditDialog(int index) {
+    LinearLayout form = new LinearLayout(this);
+    form.setOrientation(LinearLayout.VERTICAL);
+    int pad = dp(24);
+    form.setPadding(pad, dp(8), pad, 0);
+    EditText name = new EditText(this);
+    name.setHint(UiText.choose("标签名", "Tab name"));
+    name.setSingleLine(true);
+    form.addView(name, new LinearLayout.LayoutParams(-1, -2));
+    EditText address = new EditText(this);
+    address.setHint(UiText.choose("地址（例：192.168.1.50:3080）", "Address (e.g. 192.168.1.50:3080)"));
+    address.setSingleLine(true);
+    form.addView(address, new LinearLayout.LayoutParams(-1, -2));
+    if (index >= 0) {
+      RemoteClientTabs.Tab tab = tabs.tabs().get(index);
+      name.setText(tab.label());
+      address.setText(tab.url());
+    }
+    DshaDialogBuilder builder =
+        new DshaDialogBuilder(this)
+            .setTitle(UiText.choose(index < 0 ? "添加远程标签" : "编辑远程标签", index < 0 ? "Add remote tab" : "Edit remote tab"))
+            .setView(form)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(android.R.string.ok, null);
+    if (index >= 0) builder.setNeutralButton(UiText.choose("删除", "Remove"), null);
+    androidx.appcompat.app.AlertDialog dialog = builder.create();
+    dialog.show();
+    dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)
+        .setOnClickListener(
+            v -> {
+              String title = name.getText().toString().trim();
+              if (title.isEmpty()) {
+                name.setError(UiText.choose("请输入标签名", "Enter a tab name."));
+                return;
+              }
+              String url = RemoteOriginPolicy.normalizeAddress(address.getText().toString());
+              if (url == null) {
+                address.setError(
+                    UiText.choose("用 HTTP/HTTPS 并注明端口（例：192.168.1.50:3080）。", "Use HTTP/HTTPS with a port (e.g. 192.168.1.50:3080)."));
+                return;
+              }
+              boolean ok = index < 0 ? tabs.add(title, url) : tabs.update(index, title, url);
+              if (!ok) {
+                address.setError(UiText.choose("地址无效或已存在", "Invalid or duplicated address."));
+                return;
+              }
+              persist();
+              rebuildLabels();
+              dialog.dismiss();
+              select(url);
+            });
+    if (index >= 0) {
+      dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL)
+          .setOnClickListener(
+              v -> {
+                closePage(tabs.tabs().get(index).url());
+                tabs.remove(index);
+                persist();
+                rebuildLabels();
+                dialog.dismiss();
+                select(RemoteClientTabs.LOCAL_KEY);
+              });
+    }
+  }
+
+  private void closePage(String url) {
+    RemotePage page = open.remove(url);
+    if (page == null) return;
+    if (current == page) current = null;
+    if (pendingUploadView == page.web && pendingUpload != null) {
+      pendingUpload.onReceiveValue(null);
+      pendingUpload = null;
+      pendingUploadView = null;
+    }
+    downloads.cancel();
+    pages.removeView(page.root);
+    try {
+      page.web.destroy();
+    } catch (RuntimeException ignored) {
+    }
+  }
+
+  private void persist() {
+    getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY, tabs.serialize()).apply();
+  }
+
+  private void restore() {
+    tabs.restore(getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY, ""));
+    currentKey = tabs.selectedKey();
+    if (!RemoteClientTabs.LOCAL_KEY.equals(currentKey) && indexOf(currentKey) < 0)
+      currentKey = RemoteClientTabs.LOCAL_KEY;
+  }
+
+  private void toast(String message) {
+    Toast.makeText(this, message == null ? "" : message, Toast.LENGTH_LONG).show();
+  }
+
+  private int dp(int value) {
+    return Math.round(value * getResources().getDisplayMetrics().density);
+  }
+
+  // ---------------------------------------------------------- página remota
+
+  private final class RemotePage {
+    final String origin;
+    final FrameLayout root;
+    final WebView web;
+    final ProgressBar progress;
+    final LinearLayout error;
+    final TextView detail;
+
+    RemotePage(String tabUrl) {
+      this.origin = tabUrl;
+      root = new FrameLayout(ClienteLauncherActivity.this);
+      web = new WebView(ClienteLauncherActivity.this);
+      WebSettings settings = web.getSettings();
+      settings.setJavaScriptEnabled(true);
+      settings.setDomStorageEnabled(true);
+      settings.setAllowFileAccess(false);
+      // A WebView precisa ler o content:// escolhido; sem file:// e sem 3rd-party cookies.
+      settings.setAllowContentAccess(true);
+      settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+      CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
+      // Sem bridges nativas em URL remota: nenhum addJavascriptInterface,
+      // nenhum WebMessageListener persistente, nenhum script de compatibilidade.
+      root.addView(web, new FrameLayout.LayoutParams(-1, -1));
+
+      progress = new ProgressBar(ClienteLauncherActivity.this, null, android.R.attr.progressBarStyleHorizontal);
+      progress.setMax(100);
+      root.addView(progress, new FrameLayout.LayoutParams(-1, dp(3), Gravity.TOP));
+
+      error = new LinearLayout(ClienteLauncherActivity.this);
+      error.setOrientation(LinearLayout.VERTICAL);
+      error.setGravity(Gravity.CENTER);
+      int pad = dp(22);
+      error.setPadding(pad, pad, pad, pad);
+      TextView title = new TextView(ClienteLauncherActivity.this);
+      title.setText(UiText.choose("无法打开此标签", "Cannot open this tab"));
+      title.setTextSize(18f);
+      title.setGravity(Gravity.CENTER);
+      error.addView(title);
+      detail = new TextView(ClienteLauncherActivity.this);
+      detail.setGravity(Gravity.CENTER);
+      detail.setPadding(0, dp(10), 0, dp(18));
+      error.addView(detail);
+      Button retry = new Button(ClienteLauncherActivity.this);
+      retry.setText(UiText.choose("重试", "Retry"));
+      retry.setOnClickListener(v -> reload());
+      error.addView(retry);
+      error.setVisibility(View.GONE);
+      root.addView(error, new FrameLayout.LayoutParams(-1, -1));
+
+      web.setWebViewClient(
+          new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+              Uri target = request.getUrl();
+              String scheme = target.getScheme();
+              if (!("http".equals(scheme) || "https".equals(scheme))) return true;
+              if (!request.isForMainFrame()) return false;
+              RemoteOriginPolicy.Destination action =
+                  RemoteOriginPolicy.navigationAction(origin, target.toString());
+              if (action == RemoteOriginPolicy.Destination.INTERNAL) return false;
+              if (action == RemoteOriginPolicy.Destination.EXTERNAL && request.hasGesture()) {
+                try {
+                  startActivity(new Intent(Intent.ACTION_VIEW, target));
+                } catch (android.content.ActivityNotFoundException unavailable) {
+                  toast(UiText.choose("没有可用的浏览器", "No browser available."));
+                }
+              } else {
+                showError(target.getAuthority(), UiText.choose("已拦截此次站外跳转。", "Cross-origin navigation blocked."));
+              }
+              return true;
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError failure) {
+              if (request.isForMainFrame()) showError(origin, String.valueOf(failure.getDescription()));
+            }
+
+            @Override
+            public void onReceivedHttpError(
+                WebView view, WebResourceRequest request, WebResourceResponse failure) {
+              if (request.isForMainFrame()) showError(origin, "HTTP " + failure.getStatusCode());
+            }
+          });
+      web.setWebChromeClient(
+          new WebChromeClient() {
+            @Override
+            public void onProgressChanged(WebView view, int value) {
+              progress.setProgress(value);
+              progress.setVisibility(value < 100 ? View.VISIBLE : View.GONE);
+            }
+
+            @Override
+            public boolean onShowFileChooser(
+                WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+              if (pendingUpload != null) {
+                callback.onReceiveValue(null);
+                return true;
+              }
+              if (!RemoteOriginPolicy.sameOrigin(origin, view.getUrl())) {
+                callback.onReceiveValue(null);
+                return true;
+              }
+              pendingUpload = callback;
+              pendingUploadView = view;
+              boolean multiple = params != null
+                  && params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE;
+              String[] types = params == null ? new String[0] : params.getAcceptTypes();
+              Intent primary = WebUploadChooser.onlyImages(types) ? params.createIntent() : null;
+              try {
+                RecentsPrivacyGuard.launch(
+                    uploadPicker, WebUploadChooser.intent(primary, multiple, types));
+              } catch (RuntimeException first) {
+                try {
+                  RecentsPrivacyGuard.launch(
+                      uploadPicker, WebUploads.fallback(WebUploadChooser.intent(null, multiple, types)));
+                } catch (RuntimeException second) {
+                  pendingUpload = null;
+                  pendingUploadView = null;
+                  callback.onReceiveValue(null);
+                  toast(UiText.text("无法打开文件选择器，请启用系统文件应用"));
+                }
+              }
+              return true;
+            }
+          });
+      web.setDownloadListener(
+          (dlUrl, userAgent, contentDisposition, mimeType, contentLength) -> {
+            if (!RemoteOriginPolicy.sameOrigin(origin, web.getUrl())) return;
+            String name = android.webkit.URLUtil.guessFileName(dlUrl, contentDisposition, mimeType);
+            if (dlUrl.startsWith("blob:") || dlUrl.startsWith("data:")) {
+              if (!RemoteOriginPolicy.pageDownload(origin, dlUrl)) return;
+              downloads.blobDownload(
+                  web,
+                  origin,
+                  dlUrl,
+                  name,
+                  new RemoteClientDownloads.Listener() {
+                    @Override
+                    public void onStaged(File staged, String n, String mime, long bytes) {
+                      offerSave(staged, n, mime);
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                      toast(message);
+                    }
+                  });
+              return;
+            }
+            downloads.httpDownload(
+                origin,
+                dlUrl,
+                userAgent,
+                mimeType,
+                new RemoteClientDownloads.Listener() {
+                  @Override
+                  public void onStaged(File staged, String n, String mime, long bytes) {
+                    offerSave(staged, n, mime);
+                  }
+
+                  @Override
+                  public void onError(String message) {
+                    toast(message);
+                  }
+                });
+          });
+      web.loadUrl(origin);
+    }
+
+    void reload() {
+      error.setVisibility(View.GONE);
+      if (web.getUrl() == null) web.loadUrl(origin);
+      else web.reload();
+    }
+
+    private void showError(String host, CharSequence reason) {
+      detail.setText(host + "\n" + reason);
+      error.setVisibility(View.VISIBLE);
+    }
+
+    private void offerSave(File staged, String name, String mime) {
+      if (staged == null) return;
+      pendingStaged = staged;
+      pendingName = name == null ? "download.bin" : name;
+      pendingMime = mime == null ? "application/octet-stream" : mime;
+      try {
+        RecentsPrivacyGuard.launch(
+            savePicker, RemoteClientDownloads.saveIntent(pendingName, pendingMime));
+      } catch (RuntimeException unavailable) {
+        pendingStaged = null;
+        staged.delete();
+        toast(UiText.text("无法打开保存位置选择器，请启用系统文件应用后重试"));
+      }
+    }
+  }
+}
