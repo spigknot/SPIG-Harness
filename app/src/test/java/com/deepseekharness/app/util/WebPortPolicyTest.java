@@ -31,6 +31,37 @@ public class WebPortPolicyTest {
   }
 
   @Test
+  public void fixedLocalPortNeverFallsBackSilentlyOrDisturbsItsOwner() throws Exception {
+    // Available: the fixed 3080 request is honoured exactly, no fallback.
+    assertEquals(
+        3080, WebPortPolicy.chooseFixed(3080, port -> true).listen);
+    // Occupied: visible failure, never a silent dynamic port, never a kill.
+    try (ServerSocket owner = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))) {
+      int busy = owner.getLocalPort();
+      try {
+        WebPortPolicy.chooseFixed(busy, WebPortPolicy::available);
+        fail("occupied fixed port must fail visibly");
+      } catch (IOException expected) {
+        assertTrue(expected.getMessage().contains(String.valueOf(busy)));
+      }
+      assertFalse(owner.isClosed());
+    }
+    // Reserved ports are rejected without probing or authenticating.
+    for (int port : new int[] {3081, 3082, 3090, 3099}) {
+      try {
+        WebPortPolicy.chooseFixed(
+            port,
+            candidate -> {
+              throw new AssertionError("reserved port probed");
+            });
+        fail("reserved port " + port);
+      } catch (IllegalArgumentException expected) {
+        assertEquals("WEB_FIXED_PORT", expected.getMessage());
+      }
+    }
+  }
+
+  @Test
   public void bindRaceNeedsExactPortExitAndAnUnusedRetryBeforeAuthentication() {
     assertTrue(WebPortPolicy.retryBindRace(45678, false, false, 45678, true));
     assertFalse(WebPortPolicy.retryBindRace(45678, true, false, 45678, true));

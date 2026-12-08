@@ -319,9 +319,15 @@ public final class LanProxyService {
         run.server = ss;
         run.bound = true;
       }
+      // The shared fixed port binds one LAN address at a time (never the
+      // conflicting wildcard): log the actual address, not 0.0.0.0.
+      String boundAddress = ss.getInetAddress() == null
+          ? ""
+          : ss.getInetAddress().getHostAddress();
       log(
           com.deepseekharness.app.util.UiText.format(
-              "LAN 代理已启动：0.0.0.0:%s -> 127.0.0.1:%s", ss.getLocalPort(), run.backendPort));
+              "LAN 代理已启动：%s:%s -> 127.0.0.1:%s",
+              boundAddress, ss.getLocalPort(), run.backendPort));
       run.network.poll();
       long nextNetworkCheck = System.nanoTime() + 1_000_000_000L;
       while (isActiveRun(run)) {

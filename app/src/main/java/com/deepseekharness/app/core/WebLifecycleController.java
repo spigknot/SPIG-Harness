@@ -1164,11 +1164,29 @@ final class WebLifecycleController {
               "本次实际运行方式：%s", ProotBootstrap.runtimeLabel(selectedRuntime)));
       run.compatible = compatible;
       int preferred = config.getRequestedWebPort();
-      com.deepseekharness.app.util.WebPortPolicy.Choice ports =
-          com.deepseekharness.app.util.WebPortPolicy.choose(
-              preferred,
-              config.fallbackWebPort(preferred),
-              com.deepseekharness.app.util.WebPortPolicy::available);
+      com.deepseekharness.app.util.WebPortPolicy.Choice ports;
+      if (preferred == com.deepseekharness.app.util.WebPortPolicy.FIXED_LOCAL_PORT) {
+        // Fixed 3080 never falls back silently and never disturbs its owner:
+        // a busy port is a visible failure, not a quiet dynamic port.
+        try {
+          ports =
+              com.deepseekharness.app.util.WebPortPolicy.chooseFixed(
+                  preferred, com.deepseekharness.app.util.WebPortPolicy::available);
+        } catch (IOException busy) {
+          String detail =
+              com.deepseekharness.app.util.UiText.format(
+                  "Web 端口 3080 已被占用，请关闭占用该端口的程序后重试；不会自动切换端口或结束其他进程");
+          recordWebFailure(generation, detail);
+          reportStatus(generation, onStatus, detail);
+          return;
+        }
+      } else {
+        ports =
+            com.deepseekharness.app.util.WebPortPolicy.choose(
+                preferred,
+                config.fallbackWebPort(preferred),
+                com.deepseekharness.app.util.WebPortPolicy::available);
+      }
       if (!lifecycle.isCurrent(generation)) return;
       run.port = ports.listen;
       if (preferred > 0 && ports.fallback()) {
@@ -1513,7 +1531,7 @@ final class WebLifecycleController {
   /**
    * Java 侧直接做一次 BrowserAuth cookie 交换：GET 鉴权链接，取回 dsh-auth-* cookie。
    * 返回 {@code "name=value"} 或 null。用于 WebView 的确定性注入鉴权。
-   * 拿到 cookie 后若开了 LAN 模式，同步启动局域网反向代理（3081）。
+   * 拿到 cookie 后若开了 LAN 模式，同步启动局域网反向代理（与本机 Web 同号 3080，按 LAN 地址单绑）。
    */
   public String getWebAuthFailure() {
     return com.deepseekharness.app.util.UiStateText.render(state.authFailure);
