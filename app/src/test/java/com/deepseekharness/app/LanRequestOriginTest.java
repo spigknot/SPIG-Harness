@@ -38,13 +38,10 @@ public class LanRequestOriginTest {
     // Same-origin LAN navigation and WebSocket upgrade on the shared port.
     assertTrue(allowedShared(lanHost, List.of(), List.of("none"), false));
     assertTrue(
-        allowedShared(
-            lanHost, List.of("http://192.168.1.5:3080"), List.of("same-origin"), true));
+        allowedShared(lanHost, List.of("http://192.168.1.5:3080"), List.of("same-origin"), true));
     // A network peer must not bypass LAN auth by claiming a loopback Host.
-    assertFalse(
-        allowedShared(List.of("127.0.0.1:3080"), List.of(), List.of("none"), false));
-    assertFalse(
-        allowedShared(List.of("localhost:3080"), List.of(), List.of("none"), false));
+    assertFalse(allowedShared(List.of("127.0.0.1:3080"), List.of(), List.of("none"), false));
+    assertFalse(allowedShared(List.of("localhost:3080"), List.of(), List.of("none"), false));
     // A loopback Origin on a LAN socket is equally rejected.
     assertFalse(
         allowedShared(lanHost, List.of("http://127.0.0.1:3080"), List.of("same-origin"), true));
@@ -66,9 +63,7 @@ public class LanRequestOriginTest {
     assertFalse(allowedShared(List.of("Phone.Local:3080"), List.of(), List.of("none"), false));
     assertFalse(allowedShared(List.of("[::1]:3080"), List.of(), List.of("none"), false));
     assertFalse(
-        allowedShared(
-            lanHost, List.of("http://phone.local:3080"), List.of("same-origin"), false));
-    assertFalse(
-        allowedShared(List.of("user@192.168.1.5:3080"), List.of(), List.of("none"), false));
+        allowedShared(lanHost, List.of("http://phone.local:3080"), List.of("same-origin"), false));
+    assertFalse(allowedShared(List.of("user@192.168.1.5:3080"), List.of(), List.of("none"), false));
   }
 }

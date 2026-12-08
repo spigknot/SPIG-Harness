@@ -18,8 +18,7 @@ public final class LanDevicePairingTest {
 
   @Test
   public void createdPairingVerifiesAndWrongSecretDoesNot() {
-    LanDevicePairing.Created created =
-        LanDevicePairing.create(new SecureRandom(), NOW);
+    LanDevicePairing.Created created = LanDevicePairing.create(new SecureRandom(), NOW);
     assertTrue(created.presented.indexOf('.') > 0);
     assertEquals(created.presented.lastIndexOf('.'), created.presented.indexOf('.'));
     assertTrue(LanDevicePairing.verify(store(created), created.presented, NOW));
@@ -31,11 +30,9 @@ public final class LanDevicePairingTest {
 
   @Test
   public void malformedPresentationsFailClosed() {
-    LanDevicePairing.Created created =
-        LanDevicePairing.create(new SecureRandom(), NOW);
+    LanDevicePairing.Created created = LanDevicePairing.create(new SecureRandom(), NOW);
     Map<String, LanDevicePairing.Device> store = store(created);
-    for (String bad :
-        new String[] {null, "", "nodot", ".", "a.b.c", ".secret", "id."}) {
+    for (String bad : new String[] {null, "", "nodot", ".", "a.b.c", ".secret", "id."}) {
       assertFalse(bad, LanDevicePairing.verify(store, bad, NOW));
     }
     assertFalse(LanDevicePairing.verify(null, created.presented, NOW));
@@ -44,11 +41,11 @@ public final class LanDevicePairingTest {
 
   @Test
   public void expiredAndFutureDatedPairingsDoNotVerify() {
-    LanDevicePairing.Created created =
-        LanDevicePairing.create(new SecureRandom(), NOW);
+    LanDevicePairing.Created created = LanDevicePairing.create(new SecureRandom(), NOW);
     Map<String, LanDevicePairing.Device> store = store(created);
     assertTrue(
-        LanDevicePairing.verify(store, created.presented, NOW + LanDevicePairing.PAIRING_TTL_MS - 1));
+        LanDevicePairing.verify(
+            store, created.presented, NOW + LanDevicePairing.PAIRING_TTL_MS - 1));
     assertFalse(
         LanDevicePairing.verify(store, created.presented, NOW + LanDevicePairing.PAIRING_TTL_MS));
     assertFalse(LanDevicePairing.verify(store, created.presented, NOW - 1));
@@ -56,8 +53,7 @@ public final class LanDevicePairingTest {
 
   @Test
   public void tamperedStoreHashNeverVerifies() {
-    LanDevicePairing.Created created =
-        LanDevicePairing.create(new SecureRandom(), NOW);
+    LanDevicePairing.Created created = LanDevicePairing.create(new SecureRandom(), NOW);
     Map<String, LanDevicePairing.Device> store = store(created);
     store.put(
         created.device.id,

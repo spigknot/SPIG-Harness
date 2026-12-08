@@ -33,8 +33,7 @@ public class WebPortPolicyTest {
   @Test
   public void fixedLocalPortNeverFallsBackSilentlyOrDisturbsItsOwner() throws Exception {
     // Available: the fixed 3080 request is honoured exactly, no fallback.
-    assertEquals(
-        3080, WebPortPolicy.chooseFixed(3080, port -> true).listen);
+    assertEquals(3080, WebPortPolicy.chooseFixed(3080, port -> true).listen);
     // Occupied: visible failure, never a silent dynamic port, never a kill.
     try (ServerSocket owner = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))) {
       int busy = owner.getLocalPort();

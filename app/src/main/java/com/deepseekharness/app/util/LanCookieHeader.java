@@ -25,10 +25,7 @@ public final class LanCookieHeader {
    * not emit a cookie at all then).
    */
   public static String build(String name, String token, boolean persistent) {
-    if (name == null
-        || name.isEmpty()
-        || token == null
-        || !LanTokenState.valid(token)) return "";
+    if (name == null || name.isEmpty() || token == null || !LanTokenState.valid(token)) return "";
     return name
         + "="
         + token

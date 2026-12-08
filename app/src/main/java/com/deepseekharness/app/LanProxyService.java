@@ -82,8 +82,10 @@ public final class LanProxyService {
     final String passwordVerifier;
     final boolean rememberDevices;
     final Context appContext;
+
     /** Remembered-device snapshot (hashes only); replaced atomically on pairing. */
     volatile java.util.Map<String, com.deepseekharness.app.util.LanDevicePairing.Device> pairings;
+
     final SocketDispatch dispatch = new SocketDispatch("dsha-lan", 32, 8, 16, 8);
     final LanNetworkState network = new LanNetworkState();
     final LanLoginThrottle loginThrottle = new LanLoginThrottle();
@@ -94,6 +96,7 @@ public final class LanProxyService {
 
     /** Every held listener: each LAN address on the shared port. Never loopback. */
     final java.util.List<ServerSocket> servers = new java.util.ArrayList<>();
+
     final java.util.List<Thread> workers = new java.util.ArrayList<>();
     volatile Thread acceptThread;
 
@@ -696,8 +699,7 @@ public final class LanProxyService {
           // fresh session cookie without a new password prompt. The pair
           // cookie never authorizes the request itself and never reaches the
           // backend; only the fresh session cookie does.
-          String pair =
-              LanAuth.cookieValue(request.raw(), LanAuth.COOKIE_PAIR);
+          String pair = LanAuth.cookieValue(request.raw(), LanAuth.COOKIE_PAIR);
           if (pair != null
               && com.deepseekharness.app.util.LanDevicePairing.verify(
                   run.pairings, pair, System.currentTimeMillis())) {
@@ -934,8 +936,7 @@ public final class LanProxyService {
   private static String pairDeviceLocked(ProxyRun run) {
     try {
       com.deepseekharness.app.util.LanDevicePairing.Created created =
-          com.deepseekharness.app.util.LanDevicePairing.create(
-              RANDOM, System.currentTimeMillis());
+          com.deepseekharness.app.util.LanDevicePairing.create(RANDOM, System.currentTimeMillis());
       java.util.Map<String, com.deepseekharness.app.util.LanDevicePairing.Device> copy =
           new java.util.LinkedHashMap<>(run.pairings);
       copy.put(created.device.id, created.device);
@@ -962,8 +963,7 @@ public final class LanProxyService {
       return;
     }
     String cookie =
-        com.deepseekharness.app.util.LanCookieHeader.build(
-            LanAuth.COOKIE_NAME, token, persistent);
+        com.deepseekharness.app.util.LanCookieHeader.build(LanAuth.COOKIE_NAME, token, persistent);
     if (cookie.isEmpty()) {
       com.deepseekharness.app.util.LanFailureResponse.write(
           out,

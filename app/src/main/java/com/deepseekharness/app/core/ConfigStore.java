@@ -574,8 +574,7 @@ public class ConfigStore {
   }
 
   /** Paired-device store (hashes only); local-only, never backed up. */
-  public java.util.Map<String, com.deepseekharness.app.util.LanDevicePairing.Device>
-      lanPairings() {
+  public java.util.Map<String, com.deepseekharness.app.util.LanDevicePairing.Device> lanPairings() {
     return com.deepseekharness.app.util.LanDevicePairing.parse(
         text(Constants.KEY_LAN_PAIRINGS, ""));
   }

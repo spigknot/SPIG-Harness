@@ -812,7 +812,8 @@ public class ConfigFragment extends Fragment {
     // cookies. Neither survives a dsh generation change.
     android.widget.CheckBox remember = new android.widget.CheckBox(context);
     remember.setText(
-        UiText.choose("记住此设备 12 小时（本轮 dsh 内有效）", "Remember this device for 12 hours (this dsh run only)"));
+        UiText.choose(
+            "记住此设备 12 小时（本轮 dsh 内有效）", "Remember this device for 12 hours (this dsh run only)"));
     remember.setChecked(config.isLanRememberDevices());
     fields.addView(remember);
     var dialog =

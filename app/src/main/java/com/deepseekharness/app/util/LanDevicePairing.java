@@ -21,8 +21,10 @@ import java.util.Map;
 public final class LanDevicePairing {
   /** Pairing lifetime: 90 days, still capped by every dsh generation. */
   public static final long PAIRING_TTL_MS = 90L * 24 * 3600 * 1000;
+
   /** Pair-cookie Max-Age matching the pairing lifetime (90 days in seconds). */
   public static final String PAIR_COOKIE_MAX_AGE = "7776000";
+
   /** Maximum remembered devices; the oldest-created is evicted first. */
   public static final int MAX_DEVICES = 16;
 
@@ -49,6 +51,7 @@ public final class LanDevicePairing {
   public static final class Created {
     /** Presented to the device once, as the {@code dsha_pair} cookie value. */
     public final String presented;
+
     public final Device device;
 
     Created(String presented, Device device) {
@@ -74,7 +77,11 @@ public final class LanDevicePairing {
     String saltText = base64(salt);
     return new Created(
         idText + "." + secretText,
-        new Device(idText, saltText, base64(sha256(saltText + "." + secretText)), nowMs,
+        new Device(
+            idText,
+            saltText,
+            base64(sha256(saltText + "." + secretText)),
+            nowMs,
             nowMs + PAIRING_TTL_MS));
   }
 
@@ -112,9 +119,8 @@ public final class LanDevicePairing {
     if (store == null) return kept;
     for (Map.Entry<String, Device> entry : store.entrySet()) {
       Device device = entry.getValue();
-      if (device == null
-          || !entry.getKey().equals(device.id)
-          || device.expiresAt <= nowMs) continue;
+      if (device == null || !entry.getKey().equals(device.id) || device.expiresAt <= nowMs)
+        continue;
       kept.put(entry.getKey(), device);
     }
     while (kept.size() > MAX_DEVICES) {
@@ -137,10 +143,8 @@ public final class LanDevicePairing {
     StringBuilder out = new StringBuilder();
     if (store == null) return "";
     for (Device device : store.values()) {
-      if (device == null
-          || device.id == null
-          || device.saltB64 == null
-          || device.hashB64 == null) continue;
+      if (device == null || device.id == null || device.saltB64 == null || device.hashB64 == null)
+        continue;
       if (out.length() > 0) out.append('\n');
       out.append(device.id)
           .append(':')

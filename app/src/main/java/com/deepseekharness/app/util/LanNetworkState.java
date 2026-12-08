@@ -53,8 +53,7 @@ public final class LanNetworkState {
           // point-to-point; a CGNAT 100.64/10 address there is still tracked.
           if (address instanceof Inet4Address
               && LanAddressPolicy.privateIpv4(address.getHostAddress())
-              && (!pointToPoint
-                  || LanAddressPolicy.isCgnatShared(address.getHostAddress())))
+              && (!pointToPoint || LanAddressPolicy.isCgnatShared(address.getHostAddress())))
             result.add(name + ":" + network.getIndex() + ":" + address.getHostAddress());
         }
       }

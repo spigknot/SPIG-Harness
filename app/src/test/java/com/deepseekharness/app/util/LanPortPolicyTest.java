@@ -47,8 +47,7 @@ public final class LanPortPolicyTest {
             java.util.Arrays.asList(
                 "127.0.0.1", "192.168.1.5", "phone.local", "100.64.0.5", "8.8.8.8")));
     assertTrue(
-        LanPortPolicy.lanBindAddresses(
-                java.util.Arrays.asList("127.0.0.1", "8.8.8.8", null, ""))
+        LanPortPolicy.lanBindAddresses(java.util.Arrays.asList("127.0.0.1", "8.8.8.8", null, ""))
             .isEmpty());
   }
 
@@ -57,8 +56,7 @@ public final class LanPortPolicyTest {
     int port = freeFixedPort();
     java.util.List<ServerSocket> bound = null;
     try {
-      bound =
-          LanPortPolicy.bindEach(port, java.util.List.of("127.0.0.1", "127.0.0.2"));
+      bound = LanPortPolicy.bindEach(port, java.util.List.of("127.0.0.1", "127.0.0.2"));
       assertEquals(2, bound.size());
       for (ServerSocket ss : bound) {
         assertTrue(ss.isBound());
@@ -91,8 +89,7 @@ public final class LanPortPolicyTest {
   }
 
   @Test
-  public void perAddressSharedPortBindFailsVisiblyWithoutKillingOrFallingBack()
-      throws Exception {
+  public void perAddressSharedPortBindFailsVisiblyWithoutKillingOrFallingBack() throws Exception {
     int port = freeFixedPort();
     try (ServerSocket owner = new ServerSocket()) {
       owner.setReuseAddress(true);
@@ -107,8 +104,7 @@ public final class LanPortPolicyTest {
     }
     // Distinct-address same-port bind works: per-address sockets share the
     // numeric port without conflicting with each other.
-    try (ServerSocket bound =
-        LanPortPolicy.bindOnAddresses(port, java.util.List.of("127.0.0.1"))) {
+    try (ServerSocket bound = LanPortPolicy.bindOnAddresses(port, java.util.List.of("127.0.0.1"))) {
       assertTrue(bound.isBound());
       assertEquals(port, bound.getLocalPort());
       assertEquals("127.0.0.1", bound.getInetAddress().getHostAddress());

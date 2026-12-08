@@ -17,6 +17,7 @@ public final class LanPortPolicy {
   public static final int LEGACY_PORT = 3081;
   public static final int CURRENT_PORT = 3080;
   public static final int SHARED_PORT = 3080;
+
   /** Historical LAN port (build196); reserved but no longer bound by anyone. */
   public static final int HISTORICAL_PORT = 3082;
 
@@ -47,16 +48,13 @@ public final class LanPortPolicy {
    * across its restarts. The proxy must not occupy loopback to satisfy a
    * test; fixtures resolve a real bound address through the service instead.
    */
-  public static java.util.List<String> lanBindAddresses(
-      java.util.Collection<String> candidates) {
+  public static java.util.List<String> lanBindAddresses(java.util.Collection<String> candidates) {
     java.util.List<String> addresses = new java.util.ArrayList<>();
     if (candidates == null) return addresses;
     for (String candidate : candidates) {
       if (candidate == null) continue;
       String ip = candidate.trim();
-      if (ip.isEmpty()
-          || !LanAddressPolicy.privateIpv4(ip)
-          || addresses.contains(ip)) continue;
+      if (ip.isEmpty() || !LanAddressPolicy.privateIpv4(ip) || addresses.contains(ip)) continue;
       addresses.add(ip);
     }
     return addresses;
@@ -96,8 +94,7 @@ public final class LanPortPolicy {
   public static java.util.List<ServerSocket> bindAll(int preferred) throws IOException {
     if (preferred < 1 || preferred > 65535) throw new IllegalArgumentException("LAN_PORT_RANGE");
     if (preferred != SHARED_PORT) return java.util.List.of(bind(preferred));
-    return bindEach(
-        SHARED_PORT, lanBindAddresses(LanAddressPolicy.currentDiscovery().addresses()));
+    return bindEach(SHARED_PORT, lanBindAddresses(LanAddressPolicy.currentDiscovery().addresses()));
   }
 
   /**
@@ -132,8 +129,7 @@ public final class LanPortPolicy {
     if (preferred < 1 || preferred > 65535) throw new IllegalArgumentException("LAN_PORT_RANGE");
     if (preferred == SHARED_PORT) {
       return bindOnAddresses(
-          SHARED_PORT,
-          lanBindAddresses(LanAddressPolicy.currentDiscovery().addresses()));
+          SHARED_PORT, lanBindAddresses(LanAddressPolicy.currentDiscovery().addresses()));
     }
     try {
       return bindOnce(preferred);
