@@ -401,15 +401,13 @@ public class ClienteLauncherActivity extends AppCompatActivity {
       name.setText(tab.label());
       address.setText(tab.url());
     }
-    DshaDialogBuilder builder =
-        new DshaDialogBuilder(this)
-            .setTitle(
-                RemoteClientText.get(
-                    index < 0 ? "添加远程标签" : "编辑远程标签",
-                    index < 0 ? "Add remote tab" : "Edit remote tab"))
-            .setView(form)
-            .setNegativeButton(android.R.string.cancel, null)
-            .setPositiveButton(android.R.string.ok, null);
+    DshaDialogBuilder builder = new DshaDialogBuilder(this);
+    builder.setTitle(
+        RemoteClientText.get(
+            index < 0 ? "添加远程标签" : "编辑远程标签", index < 0 ? "Add remote tab" : "Edit remote tab"));
+    builder.setView(form);
+    builder.setNegativeButton(android.R.string.cancel, null);
+    builder.setPositiveButton(android.R.string.ok, null);
     if (index >= 0) builder.setNeutralButton(RemoteClientText.get("删除", "Remove"), null);
     androidx.appcompat.app.AlertDialog dialog = builder.create();
     dialog.show();
@@ -587,21 +585,12 @@ public class ClienteLauncherActivity extends AppCompatActivity {
           new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
-              // Compat: mesma política do overload moderno; sem gesto, externa bloqueia.
+              // Compat: mesma política do overload moderno; sem gesto, nunca abre
+              // app externo — fora da origem bloqueia dentro da aba.
               if (!isCurrentPage(view)) return true;
-              RemoteOriginPolicy.Destination action =
-                  RemoteOriginPolicy.navigationAction(origin, url);
-              if (action == RemoteOriginPolicy.Destination.INTERNAL) return false;
-              if (action == RemoteOriginPolicy.Destination.EXTERNAL) {
-                try {
-                  startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
-                } catch (android.content.ActivityNotFoundException unavailable) {
-                  toast(RemoteClientText.get("没有可用的浏览器", "No browser available."));
-                }
-              } else {
-                showError(
-                    origin, RemoteClientText.get("已拦截此次站外跳转。", "Cross-origin navigation blocked."));
-              }
+              if (!RemoteOriginPolicy.legacyNavigationBlocked(origin, url)) return false;
+              showError(
+                  origin, RemoteClientText.get("已拦截此次站外跳转。", "Cross-origin navigation blocked."));
               return true;
             }
 

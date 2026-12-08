@@ -164,4 +164,14 @@ public class RemoteOriginPolicyTest {
         RemoteOriginPolicy.externalContentUri(
             "content://com.android.providers.media.documents/x", own));
   }
+
+  @Test
+  public void legacyOverloadWithoutGestureNeverOpensExternal() {
+    // Overload legado (String, sem gesto): só a mesma origem navega; resto bloqueia.
+    assertFalse(RemoteOriginPolicy.legacyNavigationBlocked(TAB, TAB_CHAT));
+    assertTrue(RemoteOriginPolicy.legacyNavigationBlocked(TAB, TAB_OTHER_PORT));
+    assertTrue(RemoteOriginPolicy.legacyNavigationBlocked(TAB, "https://example.org/"));
+    assertTrue(RemoteOriginPolicy.legacyNavigationBlocked(TAB, "intent://x#Intent;y"));
+    assertTrue(RemoteOriginPolicy.legacyNavigationBlocked(TAB, null));
+  }
 }
