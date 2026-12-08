@@ -19,7 +19,7 @@ public final class LanPortPolicyTest {
   @Test
   public void sharedPortBindListKeepsOnlyPrivateIpv4Candidates() {
     assertEquals(
-        java.util.List.of("192.168.1.5", "10.0.0.7"),
+        java.util.List.of("192.168.1.5", "10.0.0.7", "100.64.0.5"),
         LanPortPolicy.lanBindAddresses(
             // Arrays.asList (not List.of) so the null candidate is exercised.
             java.util.Arrays.asList(
@@ -27,11 +27,63 @@ public final class LanPortPolicyTest {
                 "127.0.0.1",
                 " 192.168.1.5 ",
                 "10.0.0.7",
+                "100.64.0.5",
                 "8.8.8.8",
                 "::1",
+                "phone.local",
                 "",
                 null,
                 "192.168.1.5")));
+  }
+
+  @Test
+  public void allBindAddressesPutsLoopbackFirstThenEveryLanAddress() {
+    // Hostnames never enter the bind list: no DNS can redirect the listen.
+    assertEquals(
+        java.util.List.of("127.0.0.1", "192.168.1.5", "100.64.0.5"),
+        LanPortPolicy.allBindAddresses(
+            java.util.Arrays.asList("192.168.1.5", "phone.local", "100.64.0.5", "8.8.8.8")));
+    assertEquals(
+        java.util.List.of("127.0.0.1"),
+        LanPortPolicy.allBindAddresses(java.util.List.of("8.8.8.8")));
+  }
+
+  @Test
+  public void eachIntendedAddressHoldsTheSamePortSimultaneously() throws Exception {
+    int port = freeFixedPort();
+    java.util.List<ServerSocket> bound = null;
+    try {
+      bound =
+          LanPortPolicy.bindEach(port, java.util.List.of("127.0.0.1", "127.0.0.2"));
+      assertEquals(2, bound.size());
+      for (ServerSocket ss : bound) {
+        assertTrue(ss.isBound());
+        assertEquals(port, ss.getLocalPort());
+      }
+      assertEquals("127.0.0.1", bound.get(0).getInetAddress().getHostAddress());
+      assertEquals("127.0.0.2", bound.get(1).getInetAddress().getHostAddress());
+    } finally {
+      closeQuietly(bound);
+    }
+  }
+
+  @Test
+  public void busyAddressIsSkippedWhileOthersStillBind() throws Exception {
+    int port = freeFixedPort();
+    ServerSocket owner = null;
+    java.util.List<ServerSocket> bound = null;
+    try {
+      owner = new ServerSocket();
+      owner.setReuseAddress(true);
+      owner.bind(new InetSocketAddress("127.0.0.1", port));
+      bound = LanPortPolicy.bindEach(port, java.util.List.of("127.0.0.1", "127.0.0.2"));
+      assertEquals(1, bound.size());
+      assertEquals("127.0.0.2", bound.get(0).getInetAddress().getHostAddress());
+      assertFalse(owner.isClosed());
+    } finally {
+      closeQuietly(bound);
+      closeQuietly(owner);
+    }
   }
 
   @Test
@@ -132,5 +184,10 @@ public final class LanPortPolicyTest {
     } catch (Exception ignored) {
       // 测试清理失败不应掩盖断言结果。
     }
+  }
+
+  private static void closeQuietly(java.util.List<ServerSocket> sockets) {
+    if (sockets == null) return;
+    for (ServerSocket socket : sockets) closeQuietly(socket);
   }
 }

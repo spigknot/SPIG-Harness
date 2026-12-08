@@ -12,17 +12,17 @@ The application runs DSH 0.2.1-rc.5. See [runtime engines](runtime-engines.md) a
 
 | Purpose | Current address or source | Owner |
 |---|---|---|
-| DSH Web backend | `127.0.0.1:<actual port for this run>` | Automatic/manual Web port in Configuration |
+| DSH Web backend | Fixed `127.0.0.1:3080` by default (`fixed`; explicit `auto` may still be dynamic) | Fixed-3080/automatic Web port in Configuration |
 | DeepSeek OAuth callback | `/oauth/callback` at the origin recorded when login starts; a temporary route on the current DSH WebServer, forwarded through the proxy for LAN access | Official account login state machine |
 | Android capability bridge | Prefer`127.0.0.1:3090`, then3091–3099 on address-in-use; additionally try`::1` at the same port. Guest discovery uses this installation's state | `HttpShellService` |
-| LAN Web proxy | `0.0.0.0:3081` | LAN access switch in Configuration |
+| LAN Web proxy | Same number 3080, one socket per address (e.g. `192.168.1.5:3080`), never `0.0.0.0:3080`; legacy app keeps 3081, historic 3082 reserved but unbound | LAN access switch in Configuration |
 | Wireless ADB pairing | Temporary port shown by Android's pairing dialog | Device capability authorization / ADB pairing page |
 | Wireless ADB connection | Android's wireless debugging page and discovery results | ADB connection management |
 | ADB server on another computer | Local TCP 5037 by default; part of the computer's ADB connection | Outside the DSH Web service |
 
-3081 and 3090 are reserved and cannot be selected as manual Web ports. `5555` is a historical ADB connection fallback, not a fixed port for modern Android wireless debugging. The computer's ADB server and the phone's adbd pairing/connection services are separate endpoints. See the [Android ADB architecture](https://developer.android.com/tools/adb#howadbworks) for the role of 5037.
+3081, 3082 and 3090–3099 are reserved and cannot be selected as manual Web ports. `5555` is a historical ADB connection fallback, not a fixed port for modern Android wireless debugging. The computer's ADB server and the phone's adbd pairing/connection services are separate endpoints. See the [Android ADB architecture](https://developer.android.com/tools/adb#howadbworks) for the role of 5037.
 
-DSHA device scripts use the `adb_shell_wifi` TLS client; they do not pass the Web port to ADB. Changing a Web port neither completes ADB pairing nor turns a pairing port into a Web address. In [Constants.java](../../app/src/main/java/com/deepseekharness/app/util/Constants.java), `DSH_WEB_PORT=3080` remains for compatibility with old configuration; it does not mean the current default is a fixed listener on 3080.
+DSHA device scripts use the `adb_shell_wifi` TLS client; they do not pass the Web port to ADB. Changing a Web port neither completes ADB pairing nor turns a pairing port into a Web address. In [Constants.java](../../app/src/main/java/com/deepseekharness/app/util/Constants.java), `DSH_WEB_PORT=3080` is the current default fixed listener (`127.0.0.1:3080`); the LAN proxy shares the number on per-address sockets. The on-phone WebView authenticates through the internal BrowserAuth exchange without a copied token; LAN needs the password bootstrap plus its `dsha_lan` cookie (per-device, see [LAN](lan.md)). A busy fixed 3080 fails visibly (`WEB_PORT_IN_USE` / `EADDRINUSE 127.0.0.1:3080`) without killing the occupant or silently switching ports.
 
 OAuth does not open a separate temporary listening port. The locked `@deepseek-ai/dsh-deepseek-account-platform` registers its callback through the current `webServer.register()` and places the origin recorded at login start into that attempt's `redirect_uri`. Stopping, restarting or changing the actual origin during login can invalidate the old callback address. Start a new login from the current page; do not rewrite the old callback port, replay its code or bypass state/PKCE. See the [dependency lock](../../tools/dsh-runtime/package-lock.json) and [real dynamic-port callback test](../../tools/test-deepseek-native-oauth.mjs). Plugin-list blocking and an invalid old callback are separate conditions; a connection-timeout screenshot alone cannot identify which occurred.
 
@@ -43,17 +43,20 @@ Implementation:
 - [WebPortPolicy.java](../../app/src/main/java/com/deepseekharness/app/util/WebPortPolicy.java): availability and authenticated-port checks.
 - [WebLifecycleController.java](../../app/src/main/java/com/deepseekharness/app/core/WebLifecycleController.java): selection, launch, and publication of this run's result.
 
-## Manual ports, legacy 3080, and fallback memory
+## Fixed 3080, manual ports, and fallback memory
 
-Manual mode accepts 1–65535 except 3081 and 3090. It stores a preference, not a guarantee that the port can listen. If the preferred port is occupied before launch, selection first tries the locally remembered successful fallback associated with that preference. If that is unavailable too, the selector returns `0` for dynamic listening. Success on a fallback does not overwrite the user's preferred value.
+Fixed 3080 (default): `--host 127.0.0.1 --port 3080`. An occupied port fails visibly (`WEB_PORT_IN_USE` / `EADDRINUSE 127.0.0.1:3080`) without killing the occupant, silently switching ports, or replaying the launch (`WebPortPolicy.chooseFixed`).
+
+Manual mode accepts 1–65535 except 3081, 3082 and 3090–3099 (3080 is the fixed default itself). It stores a preference, not a guarantee that the port can listen. If the preferred port is occupied before launch, selection first tries the locally remembered successful fallback associated with that preference. If that is unavailable too, the selector returns `0` for dynamic listening. Success on a fallback does not overwrite the user's preferred value.
 
 Old configuration without an explicit `web_port_mode` is interpreted as follows:
 
-- Legacy 3080, a missing/invalid value, or a reserved port becomes automatic mode.
+- Legacy 3080 or a missing/invalid value becomes fixed 3080 (new default).
+- A legacy reserved port (3081/3082/3090–3099) becomes automatic mode (it can never be a fixed Web listener).
 - Any other valid legacy port remains manual.
 - A valid explicit `auto` or `fixed` is respected.
 
-An explicit new choice of `fixed` + 3080 is still allowed. Migrating the old default to automatic does not prohibit 3080. Save, stop Web normally, and start it again to apply the policy to a new listener. Editing the field does not move an already running page.
+Save, stop Web normally, and start it again to apply the policy to a new listener. Editing the field does not move an already running page.
 
 ## Bind authentication to this run's actual port
 
@@ -93,11 +96,13 @@ Automatic `--port 0` and reuse of a still-available local successful port remain
 
 Portable `port` / `portMode` configuration can express a preference. Local fallback memory, old-origin lists, the current generation, and credentials do not thereby gain authority on another device. Restoring “manual 45678” means a preference, not availability or authentication. Recheck LAN, the capability bridge, and ADB under their own local rules. Do not put token-bearing URLs in public reports, command arguments, or synchronized configuration.
 
-## LAN listens on 3081 and forwards to the actual backend
+## LAN shares number 3080 per address and forwards to the actual backend
 
-After LAN is enabled, its proxy starts only with valid BrowserAuth for the current generation. It listens on `0.0.0.0:3081` and forwards to `127.0.0.1:<actual Web port for this run>`. A listener captures the backend port and generation together; late callbacks cannot mix snapshots. An enabled switch is not proof of successful binding. Network changes, OS local-network permission, and routing isolation may still prevent access.
+After LAN is enabled, its proxy starts only with valid BrowserAuth for the current generation. The current app shares number 3080 with the backend: one socket per LAN address (e.g. `192.168.1.5:3080`), never the conflicting `0.0.0.0:3080` wildcard; the legacy app keeps 3081 and historic 3082 stays reserved but unbound. A busy 3080 fails visibly without falling back to another port or killing the occupant. The backend is this run's authenticated `127.0.0.1:<actual Web port>` (fixed 3080; explicitly `auto` backends stay dynamic internally while the user address stays 3080); an unknown backend without this generation's BrowserAuth never starts and never receives credentials. A listener captures the backend port and generation together; late callbacks cannot mix snapshots. An enabled switch is not proof of successful binding. Network changes, OS local-network permission, and routing isolation may still prevent access; a per-address listener cannot follow a network switch, so recheck the Launch page address after changing networks.
 
-LAN uses its own token/cookie and does not expose the DSH startup token or backend BrowserAuth to remote clients. The proxy authenticates internally using this run's in-memory BrowserAuth; stopping or changing generation invalidates old snapshots. Browser Host, Origin, Cookie, and related fields are rewritten for backend loopback semantics. Initial token-link redirection removes only the LAN token, preserving the path and other query parameters. Treat the complete LAN URL as sensitive.
+LAN uses its own token/cookie and does not expose the DSH startup token or backend BrowserAuth to remote clients. The proxy authenticates internally using this run's in-memory BrowserAuth; stopping or changing generation invalidates old snapshots. Browser Host, Origin, Cookie, and related fields are rewritten for backend loopback semantics. Host checking stays a strict numeric match against the accepting socket: `127.0.0.1:3080` or `localhost:3080` on a LAN socket is 403, and hostnames never pass because no DNS is consulted. Initial token-link redirection removes only the LAN token, preserving the path and other query parameters. Treat the complete LAN URL as sensitive.
+
+Remembered device pairing is explicit opt-in (Configuration → password dialog, default off): off issues a browser-session cookie, on issues `HttpOnly; SameSite=Strict; Max-Age=43200` (12h) for this dsh run only. Neither survives a generation change. Upstream BrowserAuth is per-generation and loopback-only, so it is unsuitable as a LAN persistent credential and the proxy mechanism is kept.
 
 This is an HTTP proxy without TLS termination. Its use must match the network's trust boundary. Both HTTP and WebSocket pass authentication and current-generation checks. Only a verified 101 WebSocket handshake can open a bidirectional tunnel. Zero-length bodies, chunks/trailers, redirects, and long streams require their own framing; connection closure is not a universal boundary. Connection registration, short requests, long streams, and reverse pumps have separate limits; stopping closes this run's sockets. LAN Web access does not expose this installation's current Android capability bridge port.
 
@@ -119,20 +124,20 @@ See [BrowserOriginRestore.java](../../app/src/main/java/com/deepseekharness/app/
 
 1. Read Main's current launch stage, actual port, and error; do not use an old bookmarked authentication URL.
 2. While waiting for authentication, inspect this run's output before calling the wait a port conflict.
-3. If a manual port is occupied, check whether a fallback succeeded; the preference remains saved.
-4. If local Web works but LAN fails, inspect its switch, local-network permission, actual 3081 bind, and current URL.
+3. If fixed 3080 is occupied, close the occupant and retry; this build never switches ports or ends other processes automatically. If a manual port is occupied, check whether a fallback succeeded; the preference remains saved.
+4. If local Web works but LAN fails, inspect its switch, password/remember option, local-network permission, actual per-address bind, and current URL; a `127.0.0.1:3080` Host on a LAN socket is 403 by design.
 5. For ADB failure, use current wireless-debugging pairing/connection information instead of changing the Web port.
 6. For missing drafts, distinguish backend data from old-origin data and use explicit recovery.
 7. For lookup failures, read [DNS configuration](dns-configuration.md); changing a port does not repair external DNS.
 
 ## Maintenance and regression map
 
-Port selection changes require configuration migration, actual authentication, LAN capture, and backup projection checks. Cover automatic `0`, an unavailable remembered port, manual conflicts, reserved ports, and forged startup lines. Proxy changes require body framing, WebSocket handshake, old generations, and sockets after stop. Origin recovery changes require conflict retention, preview closure, credential exclusion, and failed readback.
+Port selection changes require configuration migration, actual authentication, LAN capture, and backup projection checks. Cover a busy fixed 3080 (visible failure), an unavailable remembered port, manual conflicts, reserved ports, and forged startup lines. Fixed-3080 work additionally needs same-number multi-address coexistence, no silent fallback, no occupant kill, Host-spoof 403s, and no credential forwarding to unknown backends. Proxy changes require body framing, WebSocket handshake, old generations, and sockets after stop. Origin recovery changes require conflict retention, preview closure, credential exclusion, and failed readback.
 
 Existing entry points, listed here without rerunning them during translation:
 
-- `WebPortSettingsTest`, `WebPortPolicyTest`, `DshAuthUrlTest`, `WebOutputSessionTest`.
-- `LanAuthBridgeTest`, `LanAuthTest`, `LanTokenStateTest`, `HttpProtocolTest`, `SocketDispatchTest`.
+- `WebPortSettingsTest`, `WebPortPolicyTest` (with `chooseFixed`), `DshAuthUrlTest`, `WebOutputSessionTest`.
+- `LanAuthBridgeTest`, `LanAuthTest`, `LanTokenStateTest`, `LanPortPolicyTest` (same-number multi-bind), `LanRequestOriginTest` (3080 spoof), `LanCookieHeaderTest`, `HttpProtocolTest`, `SocketDispatchTest`.
 - `tools/test-lan-settings-host.mjs`.
 - `tools/test-browser-origin-restore.mjs`, `tools/test-browser-origin-server.py`, and `tools/fixtures/browser-origin/BrowserOriginRestoreServerTest.java`.
 

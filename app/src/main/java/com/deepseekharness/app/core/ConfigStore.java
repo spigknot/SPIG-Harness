@@ -569,6 +569,21 @@ public class ConfigStore {
     return !text(com.deepseekharness.app.util.LanPassword.PREF_KEY, "").isEmpty();
   }
 
+  /**
+   * Remembered device pairing (opt-in, default off): a password login issues a
+   * 12h cookie; off issues a browser-session cookie instead. Neither survives
+   * a dsh generation change. Local-only, never backed up.
+   */
+  public boolean isLanRememberDevices() {
+    return flag(Constants.KEY_LAN_REMEMBER, false);
+  }
+
+  /** Apply immediately to future logins; existing cookies die with the generation. */
+  public void setLanRememberDevices(boolean value) {
+    prefs.edit().putBoolean(Constants.KEY_LAN_REMEMBER, value).apply();
+    com.deepseekharness.app.LanProxyService.stopLanListener();
+  }
+
   /** Call off the UI thread: deriving the verifier is deliberately expensive. */
   public void setLanPassword(String password) {
     String verifier = com.deepseekharness.app.util.LanPassword.create(password);

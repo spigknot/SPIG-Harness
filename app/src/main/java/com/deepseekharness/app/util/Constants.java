@@ -115,6 +115,12 @@ public final class Constants {
   /** 局域网桥凭据（256-bit，等长比对，v2 键名）。 */
   public static final String KEY_LAN_TOKEN_V2 = "lan_token_v2";
 
+  /**
+   * 记住设备配对（opt-in，默认关闭）：开启后密码登录签发 12 小时 cookie，
+   * 关闭则只签发浏览器会话 cookie。两种都不跨 dsh 代次，均可经停监听/换密码撤销。
+   */
+  public static final String KEY_LAN_REMEMBER = "lan_remember_devices";
+
   /** 容器运行时：proroot / proot。 */
   public static final String KEY_CONTAINER_RUNTIME = "container_runtime";
 

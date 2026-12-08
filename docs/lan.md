@@ -8,7 +8,9 @@ F12补充：同代进程身份后来转为UNKNOWN时，最终发布门禁会拒�
 
 “配置 → 允许局域网访问”默认关闭。保存开启后，当前 Web 必须已完成本次实际端口的鉴权；应用才使用该后端建立 LAN 代理并显示带 token 的访问链接。Android API37起还需本地网络权限，较低系统不申请该新权限。系统许可失败不会被 DSHA 开关覆盖。
 
-只将应用当前显示的链接交给需要访问的可信浏览器。build196当前 `dsh.android.client` 优先监听 `0.0.0.0:3082`，给旧 `com.dsh.client` 保留3081；占用时在实际绑定时请求操作系统分配端口并保留监听。后端为本轮 `127.0.0.1:<实际Web端口>`，设备桥也不随之对外开放。升级后请从Main重新复制链接，旧3081书签不会自动切到当前应用；界面及复制回调均核对本轮实际端口与代次。详见[端口与网络](ports-and-networking.md)。
+只将应用当前显示的链接交给需要访问的可信浏览器。固定 3080 修订（sig/portas）：当前应用与本机后端**同号 3080**，按每个地址单绑——本机回环 `127.0.0.1:3080`、Wi-Fi（如 `192.168.1.5:3080`）与 Tailscale（如 `100.x:3080`）同时监听，永不用与后端冲突的 `0.0.0.0:3080` 通配；给旧 `com.dsh.client` 保留3081，历史 3082 保留不再监听。任一地址占满只跳过该地址并记诊断，不换端口、不杀占用者；无一能绑则可见失败。后端为本轮已鉴权的 `127.0.0.1:<实际Web端口>`（固定 3080；显式 `auto` 下内部动态但用户地址恒为 3080），设备桥也不随之对外开放。升级后请从Main重新复制链接；界面及复制回调均核对本轮实际监听、端口与代次。详见[端口与网络](ports-and-networking.md)。
+
+地址选择含 CGNAT 100.64/10：Tailscale 网卡（如 `tailscale0`）即使报 point-to-point，只要地址落在 100.64/10 即视为可达 mesh 地址并同时绑定；`InetAddress.isSiteLocalAddress` 会排除该段，故此处显式匹配。主机名永不进入绑定候选，不做 DNS 解析。
 
 关闭开关会撤销本轮 token、关闭外部监听与对应连接；本机 DSH cookie不因撤销 LAN 被清除。重新开启或服务新一轮启动应使用新链接，不能复用截图或书签中的旧 token。开关、token存储与当前服务内存身份并非同一状态；旧持久值不能替代本轮有效 token。
 
@@ -24,9 +26,13 @@ F12的宿主重建恢复先核私有记录、APK/descriptor/root及本轮进程�
 
 [LanProxyService](../app/src/main/java/com/deepseekharness/app/LanProxyService.java)使用普通 HTTP，没有 TLS。流量、对话及 token可能被同网观察者看到，只应在可信网络使用；这不是一个用于公网暴露的安全网关。平台背景与本项目边界见[安全模型](security-model.md)。
 
-每轮生成32字节安全随机 token，链接中的精确 `token=` 或 `dsha_lan` cookie可认证。[LanAuth](../app/src/main/java/com/deepseekharness/app/LanAuth.java)做常数时间比较，不把任意自定义头作为旁路。首次有效链接返回303，设置 `HttpOnly; SameSite=Strict; Max-Age=43200` cookie；重定向保留原路径和其他查询参数，只移除LAN `token`，例如OAuth callback的code/state不应被改成根路径。12小时cookie寿命不能延长服务端本轮token寿命；停止/撤销后旧cookie仍无效。
+每轮生成32字节安全随机 token，链接中的精确 `token=` 或 `dsha_lan` cookie可认证。[LanAuth](../app/src/main/java/com/deepseekharness/app/LanAuth.java)做常数时间比较，不把任意自定义头作为旁路。首次有效链接返回303，签发两档 cookie（见下）；重定向保留原路径和其他查询参数，只移除LAN `token`，例如OAuth callback的code/state不应被改成根路径。任何 cookie 寿命都不能延长服务端本轮token寿命；停止/撤销/换代次后旧cookie仍无效。
+
+记住设备配对是显式 opt-in（配置 → 设密码对话框勾选，默认关闭）：关闭时签发浏览器会话 cookie（关闭浏览器即失效）；开启后签发 `HttpOnly; SameSite=Strict; Max-Age=43200`（12h）cookie，设备在**本轮 dsh 内**免密码，直至代次结束、停监听、改密码或关选项。跨重启的持久配对不在此实现（重启后凭密码重登）。upstream BrowserAuth 按代次签发且仅回环，不适合做 LAN 持久凭据，故沿用本代理机制。
 
 后端 DSH token/cookie由代理在已核验的本机目标使用，不直接把3090 `X-Token`或后端凭据当作浏览器可转发凭据。请求/响应处理、WebSocket升级、分块和连接额度仍由受限HTTP处理链控制。
+
+主机校验保持严格数字匹配：`Host` 必须精确等于接受该连接的 socket 地址与端口（如 LAN socket 上的 `192.168.1.5:3080`）。`127.0.0.1:3080`、`localhost:3080` 出现在 LAN socket 上一律 403（防 loopback/Host spoof）；主机名（如 `phone.local:3080`）永不通过——不做 DNS 解析，不给攻击者可影响的解析链。回环 socket 上的 `127.0.0.1:3080` 仍是合法同源（供本机浏览器与宿主夹具直连）。
 
 F11将后端实际端口未知的0保留为未就绪，不能偷偷回退3080；同代次鉴权更新到新实际端口时替换对应代理目标。普通业务401/403透传该请求，不把任意业务拒绝提升成整轮BrowserAuth失效。读头空闲连接与短请求分别限额，慢头连接不占满业务派发池。
 

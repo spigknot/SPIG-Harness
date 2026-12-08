@@ -55,4 +55,20 @@ public class LanRequestOriginTest {
             List.of("same-origin"),
             false));
   }
+
+  @Test
+  public void hostnamesNeverPassBecauseNoDnsIsConsulted() {
+    List<String> lanHost = List.of("192.168.1.5:3080");
+    // The authority check is an exact numeric IP:port match against the
+    // accepting socket. Names cannot equal it, so they fail closed without
+    // any DNS lookup that an attacker could influence.
+    assertFalse(allowedShared(List.of("phone.local:3080"), List.of(), List.of("none"), false));
+    assertFalse(allowedShared(List.of("Phone.Local:3080"), List.of(), List.of("none"), false));
+    assertFalse(allowedShared(List.of("[::1]:3080"), List.of(), List.of("none"), false));
+    assertFalse(
+        allowedShared(
+            lanHost, List.of("http://phone.local:3080"), List.of("same-origin"), false));
+    assertFalse(
+        allowedShared(List.of("user@192.168.1.5:3080"), List.of(), List.of("none"), false));
+  }
 }
