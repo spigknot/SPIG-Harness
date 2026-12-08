@@ -206,7 +206,11 @@ public final class WebLifecycleResponsivenessTest {
   }
 
   @Test
-  @Config(shadows = WebLifecycleResponsivenessTest.NoStorageManager.class)
+  @Config(
+      shadows = {
+        WebLifecycleResponsivenessTest.HostMetadata.class,
+        WebLifecycleResponsivenessTest.NoStorageManager.class
+      })
   public void sharedDefaultWorkdirWithoutGrantIsRejectedWithoutSubstitutingPrivate()
       throws Exception {
     readyProfile();
