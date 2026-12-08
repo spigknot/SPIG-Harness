@@ -300,8 +300,12 @@ public class ConfigStore {
         .apply();
   }
 
+  /**
+   * Lab SIG-DSHA：sem canal de atualização APK，padrão é não consultar a rede（o usuário pode
+   * ligar；sem canal, check() apenas informa, sem rede）.
+   */
   public boolean isCheckUpdate() {
-    return flag(Constants.KEY_CHECK_UPDATE, true);
+    return flag(Constants.KEY_CHECK_UPDATE, false);
   }
 
   public void setCheckUpdate(boolean v) {
@@ -841,7 +845,7 @@ public class ConfigStore {
           com.deepseekharness.app.util.PictureInPicturePolicy.layout(
               data.optString("pictureInPictureLayout")));
     if (data.has("checkUpdate"))
-      edit.putBoolean(Constants.KEY_CHECK_UPDATE, data.optBoolean("checkUpdate", true));
+      edit.putBoolean(Constants.KEY_CHECK_UPDATE, data.optBoolean("checkUpdate", false));
     if (data.has("apiKey")) {
       String plain = data.optString("apiKey");
       String encrypted = prepareCredential(plain);

@@ -249,6 +249,17 @@
       "environment": {}
     },
     {
+      "path": "tools/test-lab-update-no-channel.py",
+      "stage": "fast",
+      "reason": "Lab sem canal: atualizador APK não consulta a rede por padrão (flag desligada, feed vazio informa com link do fork); DSH só via APK (stage só-APK, sem @latest); trava de fonte, comportamento real na suíte JVM",
+      "args": [],
+      "timeoutSeconds": 60,
+      "requires": [
+        "python39"
+      ],
+      "environment": {}
+    },
+    {
       "path": "tools/test-bridge-port.mjs",
       "stage": "fast",
       "reason": "多实例端口严格解析及真实插件消费者隔离回归；不读取设备凭据或连接设备桥",
