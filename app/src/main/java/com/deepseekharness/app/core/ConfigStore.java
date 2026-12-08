@@ -662,6 +662,74 @@ public class ConfigStore {
     prefs.edit().putBoolean("runtime_eco_mode", value).apply();
   }
 
+  // ================= 后台服务（本机偏好，默认关闭，不进入备份） =================
+
+  /** 开机自启：BOOT_COMPLETED 只 ARMA；Node 仍走可见 gate。默认关闭。 */
+  public boolean isBackgroundStartOnBoot() {
+    return flag(Constants.KEY_BACKGROUND_START_ON_BOOT, false);
+  }
+
+  public void setBackgroundStartOnBoot(boolean value) {
+    prefs.edit().putBoolean(Constants.KEY_BACKGROUND_START_ON_BOOT, value).apply();
+  }
+
+  /** 看门狗 limitado com backoff：默认关闭；关闭时 mantém caminho legado intacto。 */
+  public boolean isBackgroundWatchdogEnabled() {
+    return flag(Constants.KEY_BACKGROUND_WATCHDOG, false);
+  }
+
+  public void setBackgroundWatchdogEnabled(boolean value) {
+    prefs.edit().putBoolean(Constants.KEY_BACKGROUND_WATCHDOG, value).apply();
+  }
+
+  /** Boot ARM 挂起：aguarda próxima abertura visível para consumir via gate normal。 */
+  public boolean isBackgroundBootArmed() {
+    return flag(Constants.KEY_BACKGROUND_BOOT_ARMED, false);
+  }
+
+  public void setBackgroundBootArmed(boolean value) {
+    prefs.edit().putBoolean(Constants.KEY_BACKGROUND_BOOT_ARMED, value).apply();
+  }
+
+  /** 看门狗已提交的自动重启次数（本机；120s estável 或 stop manual zera）。 */
+  public int getBackgroundWatchdogAttempts() {
+    return integer(Constants.KEY_BACKGROUND_WATCHDOG_ATTEMPTS, 0);
+  }
+
+  /** 看门狗上次自动重启（elapsedRealtime；0 = nenhum）。 */
+  public long getBackgroundWatchdogLastRestart() {
+    return longValue(Constants.KEY_BACKGROUND_WATCHDOG_LAST_RESTART, 0);
+  }
+
+  /** Geração do controller em que os attempts foram registrados（start manual = nova geração）。 */
+  public long getBackgroundWatchdogGeneration() {
+    return longValue(Constants.KEY_BACKGROUND_WATCHDOG_GENERATION, -1);
+  }
+
+  public void recordBackgroundWatchdogRestart(long nowElapsedRealtime, long generation) {
+    int next;
+    if (getBackgroundWatchdogGeneration() == generation) {
+      next = Math.max(0, getBackgroundWatchdogAttempts()) + 1;
+    } else {
+      next = 1;
+    }
+    prefs
+        .edit()
+        .putInt(Constants.KEY_BACKGROUND_WATCHDOG_ATTEMPTS, next)
+        .putLong(Constants.KEY_BACKGROUND_WATCHDOG_LAST_RESTART, Math.max(0, nowElapsedRealtime))
+        .putLong(Constants.KEY_BACKGROUND_WATCHDOG_GENERATION, Math.max(0, generation))
+        .apply();
+  }
+
+  public void clearBackgroundWatchdog() {
+    prefs
+        .edit()
+        .remove(Constants.KEY_BACKGROUND_WATCHDOG_ATTEMPTS)
+        .remove(Constants.KEY_BACKGROUND_WATCHDOG_LAST_RESTART)
+        .remove(Constants.KEY_BACKGROUND_WATCHDOG_GENERATION)
+        .apply();
+  }
+
   public String getWebFailureStage() {
     return text("web_failure_stage", "");
   }

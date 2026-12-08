@@ -203,6 +203,51 @@ public class SettingsFragment extends Fragment {
         });
     v.findViewById(R.id.settings_hidden_recents).setOnClickListener(x -> hiddenSwitch.toggle());
 
+    // 后台服务：两个独立本机开关，默认关闭；状态显示看门狗真实缺口。
+    TextView backgroundSection = v.findViewById(R.id.settings_section_background);
+    backgroundSection.setText(
+        com.deepseekharness.app.util.UiText.choose("后台服务", "Background service"));
+    TextView bootTitle = v.findViewById(R.id.settings_background_boot_title);
+    bootTitle.setText(com.deepseekharness.app.util.UiText.choose("开机自启", "Start on boot"));
+    TextView bootHint = v.findViewById(R.id.settings_background_boot_hint);
+    bootHint.setText(
+        com.deepseekharness.app.util.UiText.choose(
+            "重启后尝试以后台服务直接启动（免开界面）；被系统拒绝时下次打开接续；默认关闭",
+            "Tries a background-service start after reboot (no UI); falls back to next visible launch if denied; off by default"));
+    com.google.android.material.materialswitch.MaterialSwitch bootSwitch =
+        v.findViewById(R.id.settings_background_boot_switch);
+    bootSwitch.setContentDescription(com.deepseekharness.app.util.UiText.text("开机自启"));
+    bootSwitch.setChecked(config.isBackgroundStartOnBoot());
+    TextView watchdogTitle = v.findViewById(R.id.settings_background_watchdog_title);
+    watchdogTitle.setText(
+        com.deepseekharness.app.util.UiText.choose("有限看门狗", "Limited watchdog"));
+    TextView watchdogHint = v.findViewById(R.id.settings_background_watchdog_hint);
+    watchdogHint.setText(
+        com.deepseekharness.app.util.UiText.choose(
+            "连续失联最多重试 5 次，退避 30s→8min；默认关闭",
+            "Up to 5 retries on consecutive loss, backoff 30s→8min; off by default"));
+    com.google.android.material.materialswitch.MaterialSwitch watchdogSwitch =
+        v.findViewById(R.id.settings_background_watchdog_switch);
+    watchdogSwitch.setContentDescription(com.deepseekharness.app.util.UiText.text("有限看门狗"));
+    watchdogSwitch.setChecked(config.isBackgroundWatchdogEnabled());
+    TextView statusTitle = v.findViewById(R.id.settings_background_status_title);
+    statusTitle.setText(com.deepseekharness.app.util.UiText.choose("看门狗状态", "Watchdog status"));
+    bootSwitch.setOnCheckedChangeListener(
+        (button, checked) -> {
+          config.setBackgroundStartOnBoot(checked);
+          refreshBackgroundStatus(v);
+        });
+    v.findViewById(R.id.settings_background_boot).setOnClickListener(x -> bootSwitch.toggle());
+    watchdogSwitch.setOnCheckedChangeListener(
+        (button, checked) -> {
+          config.setBackgroundWatchdogEnabled(checked);
+          if (!checked) config.clearBackgroundWatchdog();
+          refreshBackgroundStatus(v);
+        });
+    v.findViewById(R.id.settings_background_watchdog)
+        .setOnClickListener(x -> watchdogSwitch.toggle());
+    refreshBackgroundStatus(v);
+
     String version = "unknown";
     try {
       version =
@@ -273,6 +318,10 @@ public class SettingsFragment extends Fragment {
                 root.findViewById(R.id.settings_section_experience),
                 root.findViewById(R.id.settings_group_experience)),
             new GroupedList.Group(
+                "background",
+                root.findViewById(R.id.settings_section_background),
+                root.findViewById(R.id.settings_group_background)),
+            new GroupedList.Group(
                 "support",
                 root.findViewById(R.id.settings_section_support),
                 root.findViewById(R.id.settings_group_support))),
@@ -284,7 +333,59 @@ public class SettingsFragment extends Fragment {
   public void onResume() {
     super.onResume();
     // 从主题页返回且明暗未变时不会重建，这里刷新摘要。
-    if (getView() != null) renderThemeSummary(getView());
+    if (getView() != null) {
+      renderThemeSummary(getView());
+      refreshBackgroundStatus(getView());
+    }
+  }
+
+  /** 看门狗真实状态/缺口：关闭、运行中、退避等待或已暂停（需手动恢复）。 */
+  private void refreshBackgroundStatus(View root) {
+    TextView status = root.findViewById(R.id.settings_background_status);
+    if (status == null || getContext() == null) return;
+    com.deepseekharness.app.core.ConfigStore config =
+        HarnessController.get(requireContext()).config();
+    if (!config.isBackgroundWatchdogEnabled()) {
+      status.setText(
+          com.deepseekharness.app.util.UiText.choose("看门狗已关闭（默认）", "Watchdog off (default)"));
+      return;
+    }
+    int attempts = 0;
+    long last = 0;
+    boolean upstreamBlocked = false;
+    try {
+      attempts = config.getBackgroundWatchdogAttempts();
+      last = config.getBackgroundWatchdogLastRestart();
+      upstreamBlocked = HarnessController.get(requireContext()).isRestartBlocked();
+    } catch (RuntimeException ignored) {
+    }
+    boolean blocked =
+        upstreamBlocked
+            || com.deepseekharness.app.util.BackgroundWatchdogPolicy.isBlockedLocally(attempts);
+    if (blocked) {
+      status.setText(
+          com.deepseekharness.app.util.UiText.format(
+              com.deepseekharness.app.util.UiText.choose(
+                  "已暂停：连续失败 %d/5，需手动恢复",
+                  "Paused: %d/5 consecutive failures, manual recovery required"),
+              attempts));
+      return;
+    }
+    if (attempts <= 0) {
+      status.setText(
+          com.deepseekharness.app.util.UiText.choose("有限看门狗运行中：0/5", "Limited watchdog: 0/5"));
+      return;
+    }
+    long now = android.os.SystemClock.elapsedRealtime();
+    long delay = com.deepseekharness.app.util.BackgroundWatchdogPolicy.delayForAttempt(attempts + 1);
+    long remaining = Math.max(0, delay - Math.max(0, now - Math.max(0, last)));
+    status.setText(
+        com.deepseekharness.app.util.UiText.format(
+            com.deepseekharness.app.util.UiText.choose(
+                "有限看门狗：%d/5，下个窗口 %ds 后",
+                "Limited watchdog: %d/5, next window in %ds"),
+            attempts,
+            remaining / 1000));
   }
 
   /** 摘要显示偏好；跟随系统时补上当前实际明暗。 */

@@ -109,6 +109,26 @@ public final class Constants {
   /** 备份是否包含 API key。 */
   public static final String KEY_BACKUP_KEY = "backup_key";
 
+  /** 后台服务：开机自启（本机偏好，默认关闭，不进入备份）。 */
+  public static final String KEY_BACKGROUND_START_ON_BOOT = "background_start_on_boot_v1";
+
+  /** 后台服务：看门狗 limitado com backoff（本机偏好，默认关闭，不进入备份）。 */
+  public static final String KEY_BACKGROUND_WATCHDOG = "background_watchdog_v1";
+
+  /** Boot ARM 挂起：BOOT_COMPLETED 已授权，待下一次可见启动消费。 */
+  public static final String KEY_BACKGROUND_BOOT_ARMED = "background_boot_armed_v1";
+
+  /** 看门狗已提交的自动重启次数（本机，不进入备份）。 */
+  public static final String KEY_BACKGROUND_WATCHDOG_ATTEMPTS = "background_watchdog_attempts_v1";
+
+  /** 看门狗上次自动重启的 elapsedRealtime（本机，不进入备份）。 */
+  public static final String KEY_BACKGROUND_WATCHDOG_LAST_RESTART =
+      "background_watchdog_last_restart_v1";
+
+  /** Geração do controller dos attempts（start manual = nova geração，预算清零）。 */
+  public static final String KEY_BACKGROUND_WATCHDOG_GENERATION =
+      "background_watchdog_generation_v1";
+
   /** 局域网访问开关。 */
   public static final String KEY_LAN_MODE = "lan_mode";
 

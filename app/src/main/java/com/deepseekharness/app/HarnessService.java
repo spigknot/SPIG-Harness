@@ -30,6 +30,7 @@ public class HarnessService extends Service {
 
   public static final String ACTION_START = "com.deepseekharness.app.START";
   public static final String ACTION_STOP = "com.deepseekharness.app.STOP";
+  public static final String ACTION_BOOT = "com.deepseekharness.app.BOOT_START";
   private static final String ACTION_PREPARE = "com.deepseekharness.app.PREPARE_WEB_START";
   private static final String PREPARATION = "web_start_preparation";
 
@@ -45,8 +46,9 @@ public class HarnessService extends Service {
   private final java.util.concurrent.atomic.AtomicLong lastRestartAt =
       new java.util.concurrent.atomic.AtomicLong(0);
   private static final long KEEPALIVE_INTERVAL_MS = 15000L;
-  private static final long RESTART_COOLDOWN_MS = 120000L;
   private static final int KEEPALIVE_MAX_FAIL = 3;
+  /** Início da sequência saudável atual (elapsedRealtime; 0 = sem sequência). */
+  private volatile long watchdogHealthySinceMs;
 
   /** 息屏保活用的两把锁。 */
   private android.os.PowerManager.WakeLock wakeLock;
@@ -234,6 +236,9 @@ public class HarnessService extends Service {
       stopWebAndSelf();
       return START_NOT_STICKY;
     }
+    if (intent != null && ACTION_BOOT.equals(intent.getAction())) {
+      return handleBootStartCommand(startId);
+    }
     // A visible Activity may have queued START just before the user stopped
     // the runtime. Recheck at delivery; a late intent must not restore the
     // stopped notification/bridge. Sticky recovery keeps its existing path.
@@ -269,13 +274,111 @@ public class HarnessService extends Service {
     return START_STICKY;
   }
 
+  /**
+   * BOOT_COMPLETED aceito pelo sistema: tenta um start automático INICIAL sem abrir UI, pela via
+   * automática (honra stop sentinel; sem Ticket, sem forçar Activity). Se a gate não admitir por
+   * motivo transitório, o ARM persiste e a próxima abertura visível consome. Start manual visível
+   * concorrente vence pela barreira de geração; nunca há dois starts.
+   */
+  private int handleBootStartCommand(int startId) {
+    if (!keepAliveHealthy()) startKeepAlive();
+    else refreshLocks();
+    Thread bootAttempt =
+        new Thread(this::runBootAttempt, "dsha-boot-start");
+    bootAttempt.setDaemon(true);
+    bootAttempt.start();
+    return START_STICKY;
+  }
+
+  /** Runtime já ativo/iniciando/preparando: visível venceu a corrida, sem segundo start. */
+  private boolean bootAlreadyActive() {
+    try {
+      return c.requiresRuntimeProtection() || c.isStarting() || c.webStartProtection().hasPreparing();
+    } catch (RuntimeException ignored) {
+      return true;
+    }
+  }
+
+  private void runBootAttempt() {
+    try {
+      if (DshaApp.from(this).harnessService().current() != this) return;
+      com.deepseekharness.app.core.ConfigStore config = c.config();
+      com.deepseekharness.app.util.ServiceBootPolicy.ConsumeDecision decision =
+          com.deepseekharness.app.util.ServiceBootPolicy.consumeDecision(
+              config.isBackgroundStartOnBoot(),
+              config.isWelcomed(),
+              config.isBackgroundBootArmed(),
+              c.isUserStopped(),
+              c.isStopping(),
+              c.isRestartBlocked(),
+              c.isRestoringWebSession(),
+              c.hasUnresolvedWebSession(),
+              c.isEnvironmentReady(),
+              bootAlreadyActive(),
+              c.canAutoRestart());
+      if (decision
+          == com.deepseekharness.app.util.ServiceBootPolicy.ConsumeDecision.KEEP_ARMED) return;
+      if (decision
+          != com.deepseekharness.app.util.ServiceBootPolicy.ConsumeDecision.CONSUME_AND_START) {
+        try {
+          config.setBackgroundBootArmed(false);
+        } catch (RuntimeException ignored) {
+        }
+        // Nada a fazer e sem DSH: aposenta o serviço em vez de deixá-lo ativo à toa
+        // (o tick do keepalive faria o mesmo em ~15s; aqui é imediato e explícito).
+        new android.os.Handler(android.os.Looper.getMainLooper())
+            .post(this::retireIdlePreparation);
+        return;
+      }
+      long generation = c.getWebGeneration();
+      long now = android.os.SystemClock.elapsedRealtime();
+      // Única admissão automática (honra sentinel/stop); corrida com visível perde na geração.
+      if (c.restartWebAutomatically(generation, msg -> {})) {
+        // Geração efetivamente instalada (lida após admissão; beginStart é síncrono).
+        long installed = c.getWebGeneration();
+        try {
+          c.config().recordBackgroundWatchdogRestart(now, installed);
+          config.setBackgroundBootArmed(false);
+        } catch (RuntimeException ignored) {
+        }
+        lastRestartAt.set(now);
+        com.deepseekharness.app.core.DiagnosticLog.record(
+            this, "BACKGROUND_BOOT_START", "generation=" + installed);
+      }
+      // Rejeitado (transitório ou corrida perdida): ARM persiste para a abertura visível;
+      // o tick do keepalive aposenta o serviço ocioso se nada estiver ativo.
+    } catch (Throwable ignored) {
+    }
+  }
+
   private void stopWebAndSelf() {
     try {
+      // Manual stop resets the limited watchdog budget; a later boot ARM never resurrects it.
+      try {
+        c.config().clearBackgroundWatchdog();
+      } catch (RuntimeException ignored) {
+      }
+      watchdogHealthySinceMs = 0;
       // WebLifecycleController retires this service only after guest and launcher proof.
       c.stopWeb(msg -> {});
     } catch (RuntimeException failure) {
       com.deepseekharness.app.core.DiagnosticLog.record(
           this, "RUNTIME_STOP_REQUEST", failure.getClass().getSimpleName());
+    }
+  }
+
+  /** Local limited-watchdog budget exhausted (visible; requires manual recovery). */
+  private boolean isBackgroundWatchdogBlockedLocally() {
+    try {
+      if (!c.config().isBackgroundWatchdogEnabled()) return false;
+      int effective =
+          com.deepseekharness.app.util.BackgroundWatchdogPolicy.effectiveAttempts(
+              c.config().getBackgroundWatchdogAttempts(),
+              c.config().getBackgroundWatchdogGeneration(),
+              c.getWebGeneration());
+      return com.deepseekharness.app.util.BackgroundWatchdogPolicy.isBlockedLocally(effective);
+    } catch (RuntimeException ignored) {
+      return false;
     }
   }
 
@@ -297,6 +400,10 @@ public class HarnessService extends Service {
         || !stopped.stopped()
         || !controller.lastStopError().isEmpty()) return;
     service.stopKeepAlive();
+    try {
+      controller.config().clearBackgroundWatchdog();
+    } catch (RuntimeException ignored) {
+    }
     try {
       if (service.shellHttp != null) {
         service.shellHttp.close();
@@ -403,6 +510,7 @@ public class HarnessService extends Service {
     }
     if (keep) acquireLocks(!eco || lan || work || !idle);
     else releaseLocks();
+    boolean backgroundBlockedLocally = isBackgroundWatchdogBlockedLocally();
     String state =
         preparing || c.isStarting()
             ? com.deepseekharness.app.util.UiText.choose(
@@ -411,7 +519,7 @@ public class HarnessService extends Service {
                 ? com.deepseekharness.app.util.UiText.choose(
                     "正在验证原 Web 状态 · 保留后台保护",
                     "Verifying the existing Web session · background protection retained")
-                : c.isRestartBlocked()
+                : (c.isRestartBlocked() || backgroundBlockedLocally)
                     ? com.deepseekharness.app.util.UiText.text("连续失败，自动重启已暂停；点此查看恢复选项")
                     : !active
                         ? com.deepseekharness.app.util.UiText.text("Web 已停止")
@@ -479,6 +587,7 @@ public class HarnessService extends Service {
   private void startKeepAlive() {
     stopKeepAlive();
     keepAliveRunning = true;
+    watchdogHealthySinceMs = 0;
     refreshLocks();
     ensureBridge();
     keepAliveThread =
@@ -534,15 +643,30 @@ public class HarnessService extends Service {
                                 && generation == c.getWebGeneration()
                                 && c.canAutoRestart(),
                         3000);
+                long now = android.os.SystemClock.elapsedRealtime();
                 if (health.state == com.deepseekharness.app.util.WebHealthProbe.State.STALE) {
                   fail = 0;
+                  watchdogHealthySinceMs = 0;
                   continue;
                 }
                 if (health.healthy()) {
                   c.reportWebHealth(generation, true);
                   fail = 0;
+                  // Orçamento só zera após saúde estável; ping único em loop crash não limpa.
+                  try {
+                    if (c.config().isBackgroundWatchdogEnabled()) {
+                      if (watchdogHealthySinceMs <= 0) watchdogHealthySinceMs = now;
+                      if (com.deepseekharness.app.util.BackgroundWatchdogPolicy.shouldResetBudget(
+                          watchdogHealthySinceMs, now)) {
+                        c.config().clearBackgroundWatchdog();
+                        watchdogHealthySinceMs = 0;
+                      }
+                    }
+                  } catch (RuntimeException ignored) {
+                  }
                   continue;
                 }
+                watchdogHealthySinceMs = 0;
                 c.reportWebHealth(generation, false);
                 // 探测期间可能发生手动启停，不能沿用旧探测结果。
                 if (!keepAliveRunning
@@ -561,14 +685,62 @@ public class HarnessService extends Service {
                 fail++;
                 if (fail < KEEPALIVE_MAX_FAIL) continue;
                 fail = 0;
-                long now = android.os.SystemClock.elapsedRealtime();
-                if (lastRestartAt.get() != 0 && now - lastRestartAt.get() < RESTART_COOLDOWN_MS)
+                // OFF = nenhuma recuperação automática (só monitora + notifica).
+                boolean watchdogEnabled = false;
+                try {
+                  watchdogEnabled = c.config().isBackgroundWatchdogEnabled();
+                } catch (RuntimeException ignored) {
+                }
+                if (!watchdogEnabled) continue;
+                // Watchdog limitado: orçamento por geração + backoff. Boot e watchdog
+                // serializam pela barreira de geração: o perdedor da corrida vê geração
+                // divergente e desiste sem segundo start.
+                int attempts = 0;
+                long lastRestart = 0;
+                long attemptsGeneration = -1;
+                long currentGeneration = generation;
+                try {
+                  attempts = c.config().getBackgroundWatchdogAttempts();
+                  lastRestart = c.config().getBackgroundWatchdogLastRestart();
+                  attemptsGeneration = c.config().getBackgroundWatchdogGeneration();
+                  currentGeneration = c.getWebGeneration();
+                } catch (RuntimeException ignored) {
+                }
+                int effective =
+                    com.deepseekharness.app.util.BackgroundWatchdogPolicy.effectiveAttempts(
+                        attempts, attemptsGeneration, currentGeneration);
+                if (com.deepseekharness.app.util.BackgroundWatchdogPolicy.isBlockedLocally(
+                    effective)) {
+                  com.deepseekharness.app.core.DiagnosticLog.record(
+                      this, "BACKGROUND_WATCHDOG_BLOCKED", effective + "/5");
                   continue;
+                }
+                boolean admitted =
+                    com.deepseekharness.app.util.BackgroundWatchdogPolicy.shouldRestart(
+                        true,
+                        KEEPALIVE_MAX_FAIL,
+                        attempts,
+                        attemptsGeneration,
+                        currentGeneration,
+                        now,
+                        lastRestart,
+                        c.isUserStopped(),
+                        c.isStopping(),
+                        c.isRestartBlocked(),
+                        generation == c.getWebGeneration(),
+                        true);
+                if (!admitted) continue;
                 // Controller 在等待鉴权期间始终保持启动门控；等待时间过长不会触发自动重启。
                 if (c.restartWebAutomatically(generation, msg -> {})) {
+                  try {
+                    // Admitido => geração nova é generation+1 (beginStart síncrono).
+                    c.config().recordBackgroundWatchdogRestart(now, generation + 1);
+                  } catch (RuntimeException ignored) {
+                  }
                   lastRestartAt.set(now);
                   android.util.Log.w(
-                      "DSHA", com.deepseekharness.app.util.UiText.text("[保活] WebUI 连续失联，已提交自动重启"));
+                      "DSHA",
+                      com.deepseekharness.app.util.UiText.text("[保活] WebUI 连续失联，已提交自动重启"));
                 }
               }
             },

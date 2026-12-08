@@ -1169,7 +1169,48 @@ public class MainActivity extends AppCompatActivity {
         && !com.deepseekharness.app.DeviceBridgeService.isRunning()) {
       com.deepseekharness.app.DeviceBridgeService.apply(this);
     }
+    consumeBackgroundBootArm();
     maybePromptExternalRestore();
+  }
+
+  /**
+   * Fallback do ARM quando o FGS de boot foi negado pelo sistema: consome uma única vez via gate
+   * visível normal. Nunca inicia Activity a partir do boot e nunca contorna o
+   * WebStartProtection: aqui já estamos resumed, então {@code enqueueVisible} usa o caminho do
+   * botão. Se o worker de boot já admitiu o start, alreadyActive limpa sem duplicar.
+   */
+  private void consumeBackgroundBootArm() {
+    if (isFinishing() || isDestroyed()) return;
+    try {
+      ConfigStore config = new ConfigStore(this);
+      if (!config.isBackgroundBootArmed()) return;
+      HarnessController controller = HarnessController.get(this);
+      boolean alreadyActive =
+          controller.requiresRuntimeProtection()
+              || controller.isStarting()
+              || controller.webStartProtection().hasPreparing();
+      com.deepseekharness.app.util.ServiceBootPolicy.ConsumeDecision decision =
+          com.deepseekharness.app.util.ServiceBootPolicy.consumeDecision(
+              config.isBackgroundStartOnBoot(),
+              config.isWelcomed(),
+              true,
+              controller.isUserStopped(),
+              controller.isStopping(),
+              controller.isRestartBlocked(),
+              controller.isRestoringWebSession(),
+              controller.hasUnresolvedWebSession(),
+              controller.isEnvironmentReady(),
+              alreadyActive,
+              controller.canAutoRestart());
+      if (decision
+          == com.deepseekharness.app.util.ServiceBootPolicy.ConsumeDecision.KEEP_ARMED) return;
+      config.setBackgroundBootArmed(false);
+      if (decision
+          != com.deepseekharness.app.util.ServiceBootPolicy.ConsumeDecision.CONSUME_AND_START)
+        return;
+      FirstRunWebStart.enqueueVisible(this, false, false, null);
+    } catch (RuntimeException ignored) {
+    }
   }
 
   /**

@@ -48,6 +48,47 @@ public class BootReceiver extends BroadcastReceiver {
         snapshot.setDaemon(true);
         snapshot.start();
       }
+      // 后台服务开机（独立于 ADB；LOCKED_BOOT 不触 prefs，upgrade 不自启）。
+      // Tenta foreground service de verdade sem abrir Activity; se o sistema negar
+      // (Android 12+ sem isenção), o ARM persiste e a próxima abertura visível consome.
+      try {
+        if (!Intent.ACTION_LOCKED_BOOT_COMPLETED.equals(action)) {
+          com.deepseekharness.app.core.ConfigStore bootConfig =
+              new com.deepseekharness.app.core.ConfigStore(context);
+          com.deepseekharness.app.util.ServiceBootPolicy.BootDecision decision =
+              com.deepseekharness.app.util.ServiceBootPolicy.decide(
+                  action, bootConfig.isBackgroundStartOnBoot(), bootConfig.isWelcomed());
+          if (decision
+              == com.deepseekharness.app.util.ServiceBootPolicy.BootDecision.TRY_FOREGROUND) {
+            bootConfig.setBackgroundBootArmed(true);
+            try {
+              Context app = context.getApplicationContext();
+              android.content.Intent boot =
+                  new Intent(app, HarnessService.class).setAction(HarnessService.ACTION_BOOT);
+              androidx.core.content.ContextCompat.startForegroundService(app, boot);
+              android.util.Log.i(
+                  "DSHA",
+                  com.deepseekharness.app.util.UiText.text("开机已授权：后台服务启动中，无需打开界面"));
+            } catch (IllegalStateException | SecurityException denied) {
+              // ForegroundServiceStartNotAllowedException é IllegalStateException:
+              // capturada aqui sem referenciar classe de API 31 (minSdk 30).
+              // Negação explícita: mantém o ARM; a próxima abertura visível consome via gate.
+              try {
+                com.deepseekharness.app.core.DiagnosticLog.record(
+                    context,
+                    "BACKGROUND_BOOT_FGS_DENIED",
+                    denied.getClass().getSimpleName());
+              } catch (Throwable ignored) {
+              }
+              android.util.Log.i(
+                  "DSHA",
+                  com.deepseekharness.app.util.UiText.text(
+                      "后台 FGS 被系统拒绝，已挂起，首次打开时经可见门禁接续"));
+            }
+          }
+        }
+      } catch (Throwable ignored) {
+      }
       // 用户没开 ADB 就不拉起（尊重开关）
       if (!DeviceBridgeService.isAdbEnabled(context)) return;
       android.util.Log.i(
