@@ -226,20 +226,19 @@ public final class WorkspaceFilesActivity extends AppCompatActivity {
     body.addView(status);
     if (sharedMediation != null) {
       boolean granted = com.deepseekharness.app.StorageAccess.granted(this);
-      status.setText(
-          granted
-              ? UiText.choose(
-                  "工作目录在共享存储（" + sharedMediation + "）。此页只列出私有 DSHA；共享文件请用系统文件管理器打开，未触碰或删除共享内容。",
-                  "Workspace is on shared storage ("
-                      + sharedMediation
-                      + "). This page lists only private DSHA; open shared files in the system file manager. No shared content was touched.")
-              : UiText.choose(
-                  "未获得文件访问授权：工作目录共享（"
-                      + sharedMediation
-                      + "）暂不可列出。请先在“设备授权”页允许文件访问；未用私有目录替代，也未删除任何文件。",
-                  "File access is not granted, so the shared workspace ("
-                      + sharedMediation
-                      + ") cannot be listed. Allow file access on the device grants page first; no private directory was substituted and no files were deleted."));
+      TextView sharedHint =
+          text(
+              UiText.format(
+                  granted
+                      ? UiText.choose(
+                          "共享工作目录：%s。请用系统文件管理器打开；下方仅列出应用私有文件。",
+                          "Shared workspace: %s. Open it in the system file manager. Only private app files are listed below.")
+                      : UiText.choose(
+                          "共享工作目录：%s。请先在设备授权页允许文件访问。下方不是项目目录。",
+                          "Shared workspace: %s. Grant file access on the device permissions page. The list below is not your project directory."),
+                  sharedMediation),
+              13);
+      body.addView(sharedHint);
     }
     cancel =
         button(
