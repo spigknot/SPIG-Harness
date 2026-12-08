@@ -813,6 +813,18 @@ def builtin_names():
     return list(DEFAULT_BUILTINS)
 
 
+def dsha_bulk_names(selected):
+    """官方/DSHA 整档切换的签名集合：与 Java DshaProfileMode.bulkNames 同规则。
+
+    已选官方实验包时去掉 wrapper，避免把用户的官方选择替换成 wrapper；
+    其余情况 11 个签名项全进 bulk（含 dsh-app-integration 内部项）。
+    """
+    names = builtin_names()
+    if selected and AUTO_REVIEW_ALIASES[1] in selected:
+        names = [name for name in names if name != AUTO_REVIEW_ALIASES[0]]
+    return names
+
+
 # ================= profile 读写 =================
 
 def read_manifest():
@@ -1122,6 +1134,96 @@ def disable_plugin(name):
     return 0
 
 
+# ================= 官方/DSHA 整档切换 =================
+
+
+def _bulk_selected():
+    """当前 web profile 的 bundles；缺失时按空处理（只读，不创建）。"""
+    try:
+        doc = read_manifest()
+    except RuntimeError:
+        return None
+    if doc is None:
+        return []
+    return list(doc.get("dsh", {}).get("profile", {}).get("bundles") or [])
+
+
+def _needs_disable(name, selected):
+    """已移出 bundles 且有禁用标记即视为已禁用，跳过避免无谓重写。"""
+    canonical = AUTO_REVIEW_ALIASES[0] if name in AUTO_REVIEW_ALIASES else name
+    if any(alias in selected for alias in selection_aliases(name)):
+        return True
+    return not os.path.isfile(marker_path(canonical))
+
+
+def use_official_profile():
+    """切官方档：逐个 disable bulk 签名项，可逆，不碰第三方/实验包/patch。
+
+    复用 disable_plugin 的单插件语义（markers、bundles、链接隔离与代次），
+    只是批量执行并汇总；官方实验包已选时 wrapper 按 dsha_bulk_names 跳过。
+    已禁用项跳过，保证重复执行不改写清单（幂等）。
+    """
+    selected = _bulk_selected()
+    if selected is None:
+        print("PROFILE_MODE_OFFICIAL_FAIL: profile package.json 无法解析")
+        return 1
+    failed = []
+    for name in dsha_bulk_names(selected):
+        if not _needs_disable(name, _bulk_selected()):
+            continue
+        if disable_plugin(name) != 0:
+            failed.append(name)
+    if failed:
+        print("PROFILE_MODE_OFFICIAL_FAIL: %s" % ", ".join(failed))
+        return 1
+    print("PROFILE_MODE_OFFICIAL_OK: 已切官方 profile（%d 个 DSHA 项已禁用，可逆）"
+          % len(dsha_bulk_names(_bulk_selected())))
+    return 0
+
+
+def _needs_enable(name, selected):
+    """已在 bundles 且无禁用标记即视为已启用，跳过避免无谓重写。
+
+    wrapper 看整组 alias：任一 alias 在选且组内无标记即跳过；
+    否则单插件的 enable 会先摘 alias 再追加，造成清单顺序漂移。
+    """
+    if name in AUTO_REVIEW_ALIASES:
+        aliases = selection_aliases(name)
+        if any(alias in selected for alias in aliases) and not any(
+                os.path.isfile(marker_path(alias)) for alias in aliases):
+            return False
+        return True
+    return not (name in selected and not os.path.isfile(marker_path(name)))
+
+
+def use_dsha_profile():
+    """切 DSHA 档：先保底 register（缺 profile 时建官方），再逐个 enable。
+
+    同样复用单插件语义；官方实验包已选时不拿 wrapper 替换它。
+    已启用项跳过，保证重复执行不改写清单（幂等）。
+    """
+    if read_manifest() is None:
+        if register() != 0:
+            print("PROFILE_MODE_DSHA_FAIL: 无法初始化 web profile")
+            return 1
+    selected = _bulk_selected()
+    if selected is None:
+        print("PROFILE_MODE_DSHA_FAIL: profile package.json 无法解析")
+        return 1
+    failed = []
+    for name in dsha_bulk_names(selected):
+        if not _needs_enable(name, _bulk_selected()):
+            continue
+        if enable_plugin(name) != 0:
+            failed.append(name)
+    if failed:
+        print("PROFILE_MODE_DSHA_FAIL: %s" % ", ".join(failed))
+        return 1
+    print("PROFILE_MODE_DSHA_OK: 已切 DSHA profile（%d 个 DSHA 项已启用）"
+          % len(dsha_bulk_names(_bulk_selected())))
+    return 0
+
+
 # ================= 注册主流程 =================
 
 def persist_default_disabled(name):
@@ -1154,6 +1256,16 @@ def apply_default_disabled():
 
 def register():
     os.makedirs(local(DSH_HOME), exist_ok=True)
+    # Fork 默认官方 profile：全新安装（web package.json 尚不存在）先给全部
+    # 签名项写空禁用标记，再走既有流程，新建清单只含 official。
+    # 已有清单永不自动精简（升级保留用户选择，见设计文档）。
+    if not os.path.isfile(local(MANIFEST)):
+        for name in dsha_bulk_names([]):
+            try:
+                persist_default_disabled(name)
+            except OSError:
+                print('BUILTIN_REGISTER_FAIL: 无法写入默认禁用标记：%s' % name)
+                return 1
     lines = ["== " + time.strftime("%Y-%m-%d %H:%M:%S")]
     try:
         linked = ensure_runtime_modules()
@@ -1334,6 +1446,10 @@ def _write_log(lines, ok):
 
 def main():
     args = sys.argv[1:]
+    if args == ["--use-official"]:
+        return use_official_profile()
+    if args == ["--use-dsha"]:
+        return use_dsha_profile()
     if len(args) >= 2 and args[0] in ("--enable", "--disable"):
         if not valid_name(args[1]):
             print("BUILTIN_REGISTER_FAIL: 无效插件名")

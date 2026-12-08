@@ -144,21 +144,28 @@ class BuiltinPluginDefaultOffTest(unittest.TestCase):
         self.assertTrue(all(row.get('defaultDisabled', False) is False
                             for row in registry['plugins']))
 
-    def test_clean_install_disables_mobile_and_registers_the_rest(self):
+    def test_clean_install_is_official_only_and_registers_nothing_extra(self):
+        # Fork 默认官方 profile（见 docs/design/perfil-official-default-20261208.md）：
+        # 全新安装不自动注册任何签名项，即使它不在 defaultDisabled 里；
+        # 用户随后可逐个启用。合成 default-off 机制本身由下面的升级用例覆盖。
         self.assertFalse(self.manifest.exists())
         self.register()
 
         self.assert_disabled()
-        self.assertIn(NOTIFIER, self.bundles())
+        self.assertNotIn(NOTIFIER, self.bundles())
+        self.assertTrue((self.profile / 'node_modules' / (NOTIFIER + '.disabled')).is_file())
         for official in self.builtin.OFFICIAL_BUNDLES:
             self.assertIn(official, self.bundles())
-        self.assertTrue(os.path.islink(self.notifier_link))
+        self.assertFalse(os.path.lexists(self.notifier_link))
         self.assertEqual('link:/root/dsha-web-mobile', self.dependencies()[MOBILE])
+        self.assertEqual(
+            'link:/root/dsha-' + NOTIFIER[len('dsh-'):], self.dependencies()[NOTIFIER])
 
-        # 每次启动都会跑注册器；默认关闭不能变成“每次启动尝试启用”。
+        # 每次启动都会跑注册器；官方默认不能变成“每次启动尝试启用”。
         bundles = self.bundles()
         self.register()
         self.assertEqual(bundles, self.bundles())
+        self.assertNotIn(NOTIFIER, self.bundles())
         self.assert_disabled()
 
     def test_over_the_top_upgrade_disables_a_previously_enabled_plugin(self):

@@ -1,0 +1,233 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Perfil oficial DSH por padrão no fork; DSHA móvel por opção (reversível).
+
+Contrato (ver docs/design/perfil-official-default-20261208.md):
+  - Instalação nova (sem profiles/web/package.json) nasce oficial-pura:
+    bundles == officialBundles, markers vazios para os 11 assinados.
+  - Instalação existente nunca é despida sozinha: register() preserva.
+  - `--use-official`: desabilita o bulk via disable_plugin (reversível).
+  - `--use-dsha`: reabilita o bulk via enable_plugin (reversível).
+  - Alias auto-review: wrapper nunca troca com o experimental oficial.
+  - Usuário (terceiros, deps, cordis.patch.yml) e outros perfis intocados.
+  - Recovery/trial usam outros diretórios; o script só abre profiles/web.
+
+Host, fake root, sem Web/DSH/aparelho. Exige symlinks POSIX (skip em nt).
+"""
+import contextlib
+import importlib.util
+import io
+import json
+import os
+import sys
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+ASSETS = Path(__file__).resolve().parents[1] / 'app/src/main/assets'
+OFFICIAL = ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app']
+EXPERIMENTAL = '@deepseek-ai/dsh-experimental-auto-review'
+WRAPPER = 'dsh-auto-review'
+
+
+@unittest.skipIf(os.name == 'nt', 'Requires actual POSIX symlinks')
+class ProfileOfficialDefaultTest(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix='dsha-profile-official-')
+        self.root = Path(self.temp.name)
+        self.environment = patch.dict(
+            os.environ, {'DSHA_TEST_ROOT': str(self.root), 'DSH_HOME': '/root/.dsh'})
+        self.environment.start()
+        spec = importlib.util.spec_from_file_location(
+            'profile_official', ASSETS / 'register-builtin-plugins.py')
+        self.builtin = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.builtin)
+        self.profile = self.root / 'root/.dsh/profiles/web'
+        self.manifest_path = self.profile / 'package.json'
+        self.patch_path = self.profile / 'cordis.patch.yml'
+        self.modules = self.profile / 'node_modules'
+        for name in self.builtin.builtin_names():
+            directory = self.root / self.builtin.BUILTIN_DIRECTORIES[name].lstrip('/')
+            directory.mkdir(parents=True, exist_ok=True)
+            (directory / 'package.json').write_text(json.dumps({
+                'name': name, 'version': '1.0.0',
+                'dsh': {'bundle': {'patch': 'cordis.patch.yml'}}},
+                ensure_ascii=False), encoding='utf-8')
+            (directory / 'cordis.patch.yml').write_text('[]\n', encoding='utf-8')
+        self.bulk = [n for n in self.builtin.builtin_names()]
+
+    def tearDown(self):
+        self.environment.stop()
+        self.temp.cleanup()
+
+    # ---------- helpers ----------
+
+    def doc(self):
+        return json.loads(self.manifest_path.read_text(encoding='utf-8'))
+
+    def bundles(self):
+        return self.doc()['dsh']['profile']['bundles']
+
+    def dependencies(self):
+        return self.doc().get('dependencies', {})
+
+    def marker(self, name):
+        return self.modules / (name + '.disabled')
+
+    def link(self, name):
+        return self.modules / name
+
+    def register(self):
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            code = self.builtin.register()
+        self.assertEqual(0, code, output.getvalue())
+        self.assertIn('BUILTIN_REGISTER_OK', output.getvalue())
+        return output.getvalue()
+
+    def run_flag(self, flag):
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output), patch.object(sys, 'argv', ['register', flag]):
+            code = self.builtin.main()
+        self.assertEqual(0, code, output.getvalue())
+        return output.getvalue()
+
+    def write_manifest(self, bundles, dependencies=None, patch='[]\n'):
+        self.profile.mkdir(parents=True, exist_ok=True)
+        self.modules.mkdir(parents=True, exist_ok=True)
+        self.manifest_path.write_text(json.dumps({
+            'name': 'dsh-profile-web', 'private': True,
+            'dependencies': dependencies or {},
+            'dsh': {'profile': {'bundles': bundles, 'patchReload': 'startup'}}},
+            ensure_ascii=False), encoding='utf-8')
+        self.patch_path.write_text(patch, encoding='utf-8')
+
+    def write_other_profile(self):
+        other = self.root / 'root/.dsh/profiles/other'
+        other.mkdir(parents=True, exist_ok=True)
+        (other / 'package.json').write_text('{"name":"unrelated"}\n', encoding='utf-8')
+        return other / 'package.json'
+
+    # ---------- casos ----------
+
+    def test_new_install_is_official_only(self):
+        self.assertFalse(self.manifest_path.exists())
+        self.register()
+        self.assertEqual(OFFICIAL, self.bundles())
+        for name in self.bulk:
+            self.assertTrue(self.marker(name).is_file(), name)
+            self.assertFalse(os.path.lexists(self.link(name)), name)
+        # Idempotente: segundo boot continua oficial e OK.
+        before = self.manifest_path.read_bytes()
+        self.register()
+        self.assertEqual(before, self.manifest_path.read_bytes())
+        self.assertEqual(OFFICIAL, self.bundles())
+
+    def test_new_install_can_opt_in_afterwards(self):
+        self.register()
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            code = self.builtin.enable_plugin('dsh-web-mobile')
+        self.assertEqual(0, code, output.getvalue())
+        self.assertIn('dsh-web-mobile', self.bundles())
+        self.assertFalse(self.marker('dsh-web-mobile').exists())
+        self.assertTrue(os.path.islink(self.link('dsh-web-mobile')))
+        # Oficial continua lá; terceiros continuam possíveis.
+        for official in OFFICIAL:
+            self.assertIn(official, self.bundles())
+
+    def test_existing_dsha_install_is_preserved(self):
+        user = {'user-thirds': 'link:/root/user-thirds'}
+        self.write_manifest(OFFICIAL + self.bulk + ['user-thirds'], dict(user, **{
+            n: 'link:' + self.builtin.BUILTIN_DIRECTORIES[n] for n in self.bulk}),
+            patch='# keep me\n[]\n')
+        other = self.write_other_profile()
+        before_other = other.read_bytes()
+        self.register()
+        for name in self.bulk + ['user-thirds']:
+            self.assertIn(name, self.bundles(), name)
+        self.assertEqual(user['user-thirds'], self.dependencies()['user-thirds'])
+        self.assertEqual('# keep me\n[]\n', self.patch_path.read_text(encoding='utf-8'))
+        self.assertEqual(before_other, other.read_bytes())
+
+    def test_use_official_strips_bulk_preserves_user(self):
+        self.write_manifest(
+            OFFICIAL + self.bulk + ['user-thirds'],
+            {'user-thirds': 'link:/root/user-thirds'},
+            patch='# keep me\n[]\n')
+        # Entidade real de terceiro em node_modules não pode ser tocada.
+        user_dir = self.modules / 'user-thirds'
+        user_dir.mkdir(parents=True, exist_ok=True)
+        (user_dir / 'package.json').write_text('{"name":"user-thirds"}', encoding='utf-8')
+        other = self.write_other_profile()
+        before_other = other.read_bytes()
+        out = self.run_flag('--use-official')
+        self.assertIn('PROFILE_MODE_OFFICIAL_OK', out)
+        for name in self.bulk:
+            if name == WRAPPER:
+                continue  # sem experimental aqui o wrapper também sai; ver abaixo
+            self.assertNotIn(name, self.bundles(), name)
+            self.assertTrue(self.marker(name).is_file(), name)
+        self.assertNotIn(WRAPPER, self.bundles())
+        self.assertIn('user-thirds', self.bundles())
+        self.assertEqual('link:/root/user-thirds', self.dependencies()['user-thirds'])
+        self.assertTrue((user_dir / 'package.json').is_file())
+        self.assertEqual('# keep me\n[]\n', self.patch_path.read_text(encoding='utf-8'))
+        self.assertEqual(before_other, other.read_bytes())
+        for official in OFFICIAL:
+            self.assertIn(official, self.bundles())
+        # Idempotente.
+        before = self.manifest_path.read_bytes()
+        out = self.run_flag('--use-official')
+        self.assertIn('PROFILE_MODE_OFFICIAL_OK', out)
+        self.assertEqual(before, self.manifest_path.read_bytes())
+
+    def test_use_official_preserves_official_experimental(self):
+        self.write_manifest(OFFICIAL + [EXPERIMENTAL, 'dsh-web-mobile'],
+                             {EXPERIMENTAL: '1.0.0'})
+        out = self.run_flag('--use-official')
+        self.assertIn('PROFILE_MODE_OFFICIAL_OK', out)
+        self.assertIn(EXPERIMENTAL, self.bundles())
+        self.assertNotIn(WRAPPER, self.bundles())
+        self.assertFalse(self.marker(WRAPPER).exists())
+        self.assertNotIn('dsh-web-mobile', self.bundles())
+
+    def test_use_dsha_restores_bulk(self):
+        self.register()  # nasce oficial
+        out = self.run_flag('--use-dsha')
+        self.assertIn('PROFILE_MODE_DSHA_OK', out)
+        for name in self.bulk:
+            self.assertIn(name, self.bundles(), name)
+            self.assertFalse(self.marker(name).exists(), name)
+            self.assertTrue(os.path.islink(self.link(name)), name)
+        before = self.manifest_path.read_bytes()
+        out = self.run_flag('--use-dsha')
+        self.assertIn('PROFILE_MODE_DSHA_OK', out)
+        self.assertEqual(before, self.manifest_path.read_bytes())
+
+    def test_use_dsha_preserves_experimental_instead_of_wrapper(self):
+        self.register()
+        self.write_manifest(OFFICIAL + [EXPERIMENTAL], self.dependencies())
+        out = self.run_flag('--use-dsha')
+        self.assertIn('PROFILE_MODE_DSHA_OK', out)
+        self.assertIn(EXPERIMENTAL, self.bundles())
+        self.assertNotIn(WRAPPER, self.bundles())
+        for name in self.bulk:
+            if name == WRAPPER:
+                continue
+            self.assertIn(name, self.bundles(), name)
+
+    def test_bulk_names_match_java_contract(self):
+        # bulk = 11 assinados; com experimental selecionado o wrapper sai (10).
+        self.assertEqual(11, len(self.builtin.builtin_names()))
+        self.assertEqual(
+            11, len(self.builtin.dsha_bulk_names([])))
+        self.assertEqual(
+            10, len(self.builtin.dsha_bulk_names([EXPERIMENTAL])))
+        self.assertNotIn(
+            WRAPPER, self.builtin.dsha_bulk_names([EXPERIMENTAL]))
+
+
+if __name__ == '__main__':
+    unittest.main()
