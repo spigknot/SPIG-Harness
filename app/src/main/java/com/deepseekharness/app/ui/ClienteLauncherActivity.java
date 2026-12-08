@@ -26,7 +26,7 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
-import com.deepseekharness.app.core.ConfigStore;
+import com.deepseekharness.app.util.RemoteClientEntry;
 import com.deepseekharness.app.util.RemoteClientTabs;
 import com.deepseekharness.app.util.RemoteOriginPolicy;
 import com.deepseekharness.app.util.UiText;
@@ -69,23 +69,38 @@ public class ClienteLauncherActivity extends AppCompatActivity {
 
   private ValueCallback<Uri[]> pendingUpload;
   private WebView pendingUploadView;
+  private String pendingUploadOrigin = "";
+  private String ownProviderAuthority() {
+    return getPackageName() + ".updates";
+  }
 
   private final ActivityResultLauncher<Intent> uploadPicker =
       registerForActivityResult(
           new ActivityResultContracts.StartActivityForResult(),
           result -> {
             ValueCallback<Uri[]> callback = pendingUpload;
+            WebView owner = pendingUploadView;
+            String origin = pendingUploadOrigin;
             pendingUpload = null;
             pendingUploadView = null;
-            if (callback == null) return;
+            pendingUploadOrigin = "";
+            if (callback == null || owner == null) return;
+            // Commit só vale na aba atual e com a origem ainda corrente.
+            if (!isCurrentPage(owner) || !RemoteOriginPolicy.sameOrigin(origin, owner.getUrl())) {
+              callback.onReceiveValue(null);
+              return;
+            }
             Uri[] selected = null;
             if (result.getResultCode() == RESULT_OK && result.getData() != null) {
               selected = WebUploads.parseChooserResult(result.getResultCode(), result.getData());
               if (selected != null) {
                 List<Uri> content = new ArrayList<>();
                 for (Uri uri : selected) {
-                  // Só content://, como no fluxo local; nunca caminho de arquivo.
-                  if (uri != null && "content".equals(uri.getScheme())) content.add(uri);
+                  // Só content:// externo; nunca caminho de arquivo nem o próprio provider.
+                  if (uri != null
+                      && RemoteOriginPolicy.externalContentUri(
+                              uri.toString(), ownProviderAuthority())
+                          != null) content.add(uri);
                 }
                 selected = content.isEmpty() ? null : content.toArray(new Uri[0]);
               }
@@ -125,15 +140,17 @@ public class ClienteLauncherActivity extends AppCompatActivity {
   @Override
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
-    // Sem boas-vindas, o portão upstream (Main → Onboarding) continua sendo a entrada.
-    if (!new ConfigStore(this).isWelcomed()) {
-      startActivity(MainActivity.homeIntent(this));
+    // A central nunca abre o Main sozinha: instalação limpa abre remoto sem instalar
+    // nada; onboarding continua dono do toque no Local (ver RemoteClientEntry).
+    if (RemoteClientEntry.resolve(RemoteClientEntry.Trigger.CREATE)
+        != RemoteClientEntry.Action.SHOW_CENTRAL) {
       finish();
       return;
     }
     downloads = new RemoteClientDownloads(this);
     restore();
-    if (savedInstanceState != null) currentKey = savedInstanceState.getString("cliente-selected", currentKey);
+    if (savedInstanceState != null)
+      currentKey = savedInstanceState.getString("cliente-selected", currentKey);
 
     LinearLayout root = new LinearLayout(this);
     root.setOrientation(LinearLayout.VERTICAL);
@@ -228,10 +245,18 @@ public class ClienteLauncherActivity extends AppCompatActivity {
     box.addView(detail);
     Button open = new Button(this);
     open.setText(UiText.choose("打开本机（经 upstream 门禁）", "Open local (via upstream gate)"));
-    open.setOnClickListener(v -> startActivity(MainActivity.homeIntent(this)));
+    open.setOnClickListener(
+        v -> {
+          // Único caminho ao Main: onboarding, manutenção e start continuam lá.
+          if (RemoteClientEntry.resolve(RemoteClientEntry.Trigger.LOCAL_TAP)
+              == RemoteClientEntry.Action.OPEN_MAIN) startActivity(MainActivity.homeIntent(this));
+        });
     box.addView(open, new LinearLayout.LayoutParams(-1, dp(52)));
     TextView hint = new TextView(this);
-    hint.setText(UiText.choose("远程标签页在此切换，不会触动本机。", "Remote tabs switch here without touching the local runtime."));
+    hint.setText(
+        UiText.choose(
+            "远程标签页在此切换，不会触动本机。",
+            "Remote tabs switch here without touching the local runtime."));
     hint.setGravity(Gravity.CENTER);
     hint.setPadding(0, dp(14), 0, 0);
     box.addView(hint);
@@ -288,7 +313,8 @@ public class ClienteLauncherActivity extends AppCompatActivity {
 
   private void select(String key) {
     if (key == null) key = RemoteClientTabs.LOCAL_KEY;
-    if (!RemoteClientTabs.LOCAL_KEY.equals(key) && tabs.selectedTab() == null
+    if (!RemoteClientTabs.LOCAL_KEY.equals(key)
+        && tabs.selectedTab() == null
         && indexOf(key) < 0) {
       // Seleção salva pode apontar para aba removida: volta ao local.
       key = RemoteClientTabs.LOCAL_KEY;
@@ -296,6 +322,9 @@ public class ClienteLauncherActivity extends AppCompatActivity {
     tabs.select(key);
     currentKey = tabs.selectedKey();
     persist();
+    // Trocar de aba cancela picker/download pendente: página em background não conclui nada.
+    cancelFileSelection();
+    if (downloads != null) downloads.cancel();
     if (current != null) current.root.setVisibility(View.GONE);
     current = null;
     if (RemoteClientTabs.LOCAL_KEY.equals(currentKey)) {
@@ -334,7 +363,10 @@ public class ClienteLauncherActivity extends AppCompatActivity {
     }
     DshaDialogBuilder builder =
         new DshaDialogBuilder(this)
-            .setTitle(UiText.choose(index < 0 ? "添加远程标签" : "编辑远程标签", index < 0 ? "Add remote tab" : "Edit remote tab"))
+            .setTitle(
+                UiText.choose(
+                    index < 0 ? "添加远程标签" : "编辑远程标签",
+                    index < 0 ? "Add remote tab" : "Edit remote tab"))
             .setView(form)
             .setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(android.R.string.ok, null);
@@ -352,7 +384,9 @@ public class ClienteLauncherActivity extends AppCompatActivity {
               String url = RemoteOriginPolicy.normalizeAddress(address.getText().toString());
               if (url == null) {
                 address.setError(
-                    UiText.choose("用 HTTP/HTTPS 并注明端口（例：192.168.1.50:3080）。", "Use HTTP/HTTPS with a port (e.g. 192.168.1.50:3080)."));
+                    UiText.choose(
+                        "用 HTTP/HTTPS 并注明端口（例：192.168.1.50:3080）。",
+                        "Use HTTP/HTTPS with a port (e.g. 192.168.1.50:3080)."));
                 return;
               }
               boolean ok = index < 0 ? tabs.add(title, url) : tabs.update(index, title, url);
@@ -400,6 +434,24 @@ public class ClienteLauncherActivity extends AppCompatActivity {
     getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY, tabs.serialize()).apply();
   }
 
+  /** Só a aba selecionada abre picker, recebe download e confirma resultado. */
+  private boolean isCurrentPage(WebView view) {
+    return view != null
+        && current != null
+        && current.web == view
+        && !isFinishing()
+        && !isDestroyed();
+  }
+
+  private void cancelFileSelection() {
+    if (pendingUpload != null) {
+      pendingUpload.onReceiveValue(null);
+      pendingUpload = null;
+    }
+    pendingUploadView = null;
+    pendingUploadOrigin = "";
+  }
+
   private void restore() {
     tabs.restore(getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY, ""));
     currentKey = tabs.selectedKey();
@@ -409,6 +461,26 @@ public class ClienteLauncherActivity extends AppCompatActivity {
 
   private void toast(String message) {
     Toast.makeText(this, message == null ? "" : message, Toast.LENGTH_LONG).show();
+  }
+
+  /** Commit de download só vale na aba atual e com a origem ainda corrente. */
+  private RemoteClientDownloads.Listener guardedListener(RemotePage page) {
+    return new RemoteClientDownloads.Listener() {
+      @Override
+      public void onStaged(File staged, String name, String mime, long bytes) {
+        if (!isCurrentPage(page.web)
+            || !RemoteOriginPolicy.sameOrigin(page.origin, page.web.getUrl())) {
+          if (staged != null) staged.delete();
+          return;
+        }
+        page.offerSave(staged, name, mime);
+      }
+
+      @Override
+      public void onError(String message) {
+        if (isCurrentPage(page.web)) toast(message);
+      }
+    };
   }
 
   private int dp(int value) {
@@ -433,15 +505,17 @@ public class ClienteLauncherActivity extends AppCompatActivity {
       settings.setJavaScriptEnabled(true);
       settings.setDomStorageEnabled(true);
       settings.setAllowFileAccess(false);
-      // A WebView precisa ler o content:// escolhido; sem file:// e sem 3rd-party cookies.
-      settings.setAllowContentAccess(true);
+      // Paridade com o SIG: sem content:// geral; o item escolhido volta pelo picker com grant.
+      settings.setAllowContentAccess(false);
       settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
       CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
       // Sem bridges nativas em URL remota: nenhum addJavascriptInterface,
       // nenhum WebMessageListener persistente, nenhum script de compatibilidade.
       root.addView(web, new FrameLayout.LayoutParams(-1, -1));
 
-      progress = new ProgressBar(ClienteLauncherActivity.this, null, android.R.attr.progressBarStyleHorizontal);
+      progress =
+          new ProgressBar(
+              ClienteLauncherActivity.this, null, android.R.attr.progressBarStyleHorizontal);
       progress.setMax(100);
       root.addView(progress, new FrameLayout.LayoutParams(-1, dp(3), Gravity.TOP));
 
@@ -469,7 +543,27 @@ public class ClienteLauncherActivity extends AppCompatActivity {
       web.setWebViewClient(
           new WebViewClient() {
             @Override
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+              // Compat: mesma política do overload moderno; sem gesto, externa bloqueia.
+              if (!isCurrentPage(view)) return true;
+              RemoteOriginPolicy.Destination action =
+                  RemoteOriginPolicy.navigationAction(origin, url);
+              if (action == RemoteOriginPolicy.Destination.INTERNAL) return false;
+              if (action == RemoteOriginPolicy.Destination.EXTERNAL) {
+                try {
+                  startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                } catch (android.content.ActivityNotFoundException unavailable) {
+                  toast(UiText.choose("没有可用的浏览器", "No browser available."));
+                }
+              } else {
+                showError(origin, UiText.choose("已拦截此次站外跳转。", "Cross-origin navigation blocked."));
+              }
+              return true;
+            }
+
+            @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+              if (!isCurrentPage(view)) return true;
               Uri target = request.getUrl();
               String scheme = target.getScheme();
               if (!("http".equals(scheme) || "https".equals(scheme))) return true;
@@ -484,14 +578,18 @@ public class ClienteLauncherActivity extends AppCompatActivity {
                   toast(UiText.choose("没有可用的浏览器", "No browser available."));
                 }
               } else {
-                showError(target.getAuthority(), UiText.choose("已拦截此次站外跳转。", "Cross-origin navigation blocked."));
+                showError(
+                    target.getAuthority(),
+                    UiText.choose("已拦截此次站外跳转。", "Cross-origin navigation blocked."));
               }
               return true;
             }
 
             @Override
-            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError failure) {
-              if (request.isForMainFrame()) showError(origin, String.valueOf(failure.getDescription()));
+            public void onReceivedError(
+                WebView view, WebResourceRequest request, WebResourceError failure) {
+              if (request.isForMainFrame())
+                showError(origin, String.valueOf(failure.getDescription()));
             }
 
             @Override
@@ -515,12 +613,14 @@ public class ClienteLauncherActivity extends AppCompatActivity {
                 callback.onReceiveValue(null);
                 return true;
               }
-              if (!RemoteOriginPolicy.sameOrigin(origin, view.getUrl())) {
+              // Só a aba atual, ainda na mesma origem, abre o seletor.
+              if (!isCurrentPage(view) || !RemoteOriginPolicy.sameOrigin(origin, view.getUrl())) {
                 callback.onReceiveValue(null);
                 return true;
               }
               pendingUpload = callback;
               pendingUploadView = view;
+              pendingUploadOrigin = origin;
               boolean multiple = params != null
                   && params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE;
               String[] types = params == null ? new String[0] : params.getAcceptTypes();
@@ -531,7 +631,9 @@ public class ClienteLauncherActivity extends AppCompatActivity {
               } catch (RuntimeException first) {
                 try {
                   RecentsPrivacyGuard.launch(
-                      uploadPicker, WebUploads.fallback(WebUploadChooser.intent(null, multiple, types)));
+                      uploadPicker,
+                      WebUploads.fallback(
+                          WebUploadChooser.intent(null, multiple, types)));
                 } catch (RuntimeException second) {
                   pendingUpload = null;
                   pendingUploadView = null;
@@ -544,44 +646,15 @@ public class ClienteLauncherActivity extends AppCompatActivity {
           });
       web.setDownloadListener(
           (dlUrl, userAgent, contentDisposition, mimeType, contentLength) -> {
-            if (!RemoteOriginPolicy.sameOrigin(origin, web.getUrl())) return;
+            if (!isCurrentPage(web) || !RemoteOriginPolicy.sameOrigin(origin, web.getUrl())) return;
             String name = android.webkit.URLUtil.guessFileName(dlUrl, contentDisposition, mimeType);
+            RemoteClientDownloads.Listener guarded = guardedListener(RemotePage.this);
             if (dlUrl.startsWith("blob:") || dlUrl.startsWith("data:")) {
               if (!RemoteOriginPolicy.pageDownload(origin, dlUrl)) return;
-              downloads.blobDownload(
-                  web,
-                  origin,
-                  dlUrl,
-                  name,
-                  new RemoteClientDownloads.Listener() {
-                    @Override
-                    public void onStaged(File staged, String n, String mime, long bytes) {
-                      offerSave(staged, n, mime);
-                    }
-
-                    @Override
-                    public void onError(String message) {
-                      toast(message);
-                    }
-                  });
+              downloads.blobDownload(web, origin, dlUrl, name, guarded);
               return;
             }
-            downloads.httpDownload(
-                origin,
-                dlUrl,
-                userAgent,
-                mimeType,
-                new RemoteClientDownloads.Listener() {
-                  @Override
-                  public void onStaged(File staged, String n, String mime, long bytes) {
-                    offerSave(staged, n, mime);
-                  }
-
-                  @Override
-                  public void onError(String message) {
-                    toast(message);
-                  }
-                });
+            downloads.httpDownload(origin, dlUrl, userAgent, mimeType, guarded);
           });
       web.loadUrl(origin);
     }
@@ -598,7 +671,15 @@ public class ClienteLauncherActivity extends AppCompatActivity {
     }
 
     private void offerSave(File staged, String name, String mime) {
-      if (staged == null) return;
+      if (staged == null || !isCurrentPage(web)) {
+        if (staged != null) staged.delete();
+        return;
+      }
+      if (pendingStaged != null) {
+        staged.delete();
+        toast(UiText.choose("请先完成当前保存", "Finish the current save first."));
+        return;
+      }
       pendingStaged = staged;
       pendingName = name == null ? "download.bin" : name;
       pendingMime = mime == null ? "application/octet-stream" : mime;

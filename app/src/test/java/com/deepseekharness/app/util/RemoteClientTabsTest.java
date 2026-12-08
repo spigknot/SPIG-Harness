@@ -84,7 +84,9 @@ public class RemoteClientTabsTest {
   @Test
   public void restoreIgnoresCorruptLinesAndKeepsValid() {
     RemoteClientTabs restored = new RemoteClientTabs();
-    restored.restore("Aba Ok\thttp://192.168.1.50:3080/\nlixo-sem-separador\n\t\nOk2\thttps://srv.local:3443/\n");
+    String saved =
+        "Aba Ok\thttp://192.168.1.50:3080/\nlixo-sem-separador\n\t\nOk2\thttps://srv.local:3443/\n";
+    restored.restore(saved);
     List<RemoteClientTabs.Tab> list = restored.tabs();
     assertEquals(2, list.size());
     assertEquals("Aba Ok", list.get(0).label());

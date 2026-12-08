@@ -30,7 +30,11 @@ fluxo local primeiro. Queremos uma porta de entrada central com:
 2. **Local = Intent explícito ao `MainActivity` no tap do usuário.** Todo start/stop/
    manutenção continua no gate upstream (`MainEntryGate`, `ExtractActivity`,
    `FirstRunWebStart`). Launcher não importa `HarnessService`, start de
-   `HarnessController`, `InstallPipeline`.
+   `HarnessController`, `InstallPipeline`. **P0 lead**: a central NUNCA abre o Main
+   sozinha — sem gate de `welcomed` na entrada (`util/RemoteClientEntry` puro +
+   teste: CREATE/REMOTE_SELECT → central, LOCAL_TAP → Main; instalação limpa abre
+   remoto sem instalar nada; onboarding continua dono do toque no Local). Trocar de
+   aba nunca encaminha; valor padrão (local) só mostra a página local.
    Precisão exigida pelo líder (`DshaApp.PluginLifecycle`, `DshaApp.java:273-319`):
    **toda** Activity resumed agenda `pluginManagementEngine().onForeground()` no idle
    — a launcher tem o mesmo efeito global que qualquer tela existente (Main, Settings…).
@@ -38,21 +42,34 @@ fluxo local primeiro. Queremos uma porta de entrada central com:
    Auditoria: `grep` prova ausência (ver § Verificação).
 3. **Remotas preguiçosas**: WebView criada só ao selecionar a aba; trocar de aba nunca
    chama start. Nenhum `HarnessController.get()` no caminho remoto.
+   **P0 lead (RemotePage)**: `setAllowContentAccess(false)` em paridade com o SIG
+   (item escolhido volta pelo picker com grant; sem content:// geral);
+   picker/download/commit de resultado só na aba atual e com a origem ainda corrente
+   (`isCurrentPage` + `sameOrigin` na abertura e no commit; troca de aba cancela
+   picker/download pendente — background não conclui nada); override String do
+   `shouldOverrideUrlLoading` com a mesma política; `externalContentUri` rejeita
+   `file://`, autoridade vazia e o próprio provider do app.
 4. **Sem bridges em URL remota**: nada de `addJavascriptInterface`, `WebMessageListener`
    (`DshaTheme`/`DshaLanguage`), scripts de compatibilidade, injeção de cookie de auth.
-   `setAllowFileAccess(false)`; `setAllowContentAccess(true)` (a WebView precisa ler o
-   `content://` escolhido — igual ao local); third-party cookies **off**.
-5. **Credenciais não cruzam origens** (`util/RemoteOriginPolicy`, puro + testes):
+   `setAllowFileAccess(false)`; `setAllowContentAccess(false)` em paridade com o SIG
+   (o item escolhido volta pelo picker com grant; sem content:// geral);
+   third-party cookies **off**.
+5. **Credenciais não cruzam hosts** (`util/RemoteOriginPolicy`, puro + testes):
    `normalizeAddress` (http/https, host, sem userinfo, porta explícita 1–65535);
    `sameOrigin` (esquema+host+porta efetiva); navegação fora da origem → navegador
-   externo; download http(s) mesma-origem com cookie só daquela origem; qualquer
+   externo; download http(s) mesma-origem com cookie só do host daquele hop; qualquer
    manutenção de `dsh-auth-*` escopada a `http://127.0.0.1/` (fluxo local; launcher
-   não executa).
+   não executa). **Correção de escopo (P0 lead)**: cookies são por **host**, não por
+   porta — a plataforma compartilha cookies entre portas do mesmo host; mesma origem
+   do launcher é o critério estrito e este doc não promete isolamento por porta.
+   `externalContentUri` rejeita URI do próprio provider (`.updates`) no picker.
 6. **Persistência** (`util/RemoteClientTabs`, puro + testes): lista + seleção em texto
    simples com escape (sem `org.json` — stub Android quebra teste JVM puro);
    camada Android fina (SharedPreferences) fora do teste.
 7. **Upload remoto**: `WebUploadChooser.intent()` existente (estático, sem edição) +
-   `onShowFileChooser` devolvendo `content://` (filtro: só `content`, como o local).
+   `onShowFileChooser` devolvendo `content://` externo (`externalContentUri`: nunca
+   `file://`, nunca o próprio provider). Só a aba atual abre o seletor; o commit do
+   resultado exige aba atual + origem corrente, e a troca de aba cancela o pendente.
    Diferença consciente do local: sem cópia FileProvider.
    Independente do plugin móvel/JS da página: se o perfil oficial desabilitar o plugin,
    anexo continua na UI oficial Android.
@@ -80,17 +97,25 @@ fluxo local primeiro. Queremos uma porta de entrada central com:
 
 ## Verificação (antes do commit)
 
-- `javac` + `JUnitCore` verdes para `RemoteOriginPolicyTest`, `RemoteClientTabsTest`
-  (logs em `E:/SIG-DSHA/integracao-01/cliente/logs/`).
+- `javac` + `JUnitCore` verdes para `RemoteOriginPolicyTest`, `RemoteClientTabsTest`,
+  `RemoteClientEntryTest` (24 testes; logs em `E:/SIG-DSHA/integracao-01/cliente/logs/`).
 - `grep addJavascriptInterface|WebMessageListener|HarnessService|prepareVisibleStart|startProtectedWeb`
-  em `ui/ClienteLauncher*` e `ui/RemoteClient*` → vazio.
-- `git diff --stat`: só arquivos novos + bloco manifest + este doc.
+  em `ui/ClienteLauncher*` e `ui/RemoteClient*` → só comentários.
+- `grep MainActivity` em `ui/ClienteLauncherActivity.java` → 1 uso (botão Local).
+  `grep ConfigStore|HarnessController|BrowserTasks` na central → vazio.
+- `tools/i18n/messages.json` + `translations/pt.json` validados (parse); ids novos
+  m9503–m9526; `tools/java-format-files.json` com os 7 arquivos novos.
+- `git diff --stat`: arquivos novos + bloco manifest LAUNCHER + i18n + manifesto + este doc.
 
 ## Riscos / não-escopo
 
-- `CookieManager` é global por app: isolamento entre origens depende do par
-  (host) — garantido pelo WebView/CookieManager; launcher só se abstém de copiar.
+- `CookieManager` é global por app e escopado por **host** (não por porta): portas do
+  mesmo host compartilham cookies — o launcher só se abstém de copiar entre hosts.
   Cookie de auth remota (se o DSH remoto exigir `?token=`) viaja na URL digitada —
   mesma prática do Harness; não armazenamos token separado.
-- blob:/data: remotos abrem no navegador externo (sem hook JS em remota por decisão).
-- Sem alteração de entry default, release, push ou aparelho.
+- blob:/data: da mesma origem baixam in-página (MessagePort one-shot); fora da origem
+  ou com esquema especial, a navegação é bloqueada/externalizada — nunca silêncio.
+- PT-BR: strings novas em `messages.json` (m9503–m9526) + `translations/pt.json`
+  (novas + existentes sem pt usadas pelas telas); sem JDK 17 nesta sessão, formato
+  manual no estilo gJF + `tools/java-format-files.json` atualizado (gate verifica).
+- Sem alteração de entry default além do LAUNCHER da central, release, push ou aparelho.

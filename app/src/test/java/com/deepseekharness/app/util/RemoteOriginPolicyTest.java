@@ -10,10 +10,18 @@ import org.junit.Test;
 /** Remota: normalização de endereço, mesma-origem e destino de navegação/download. */
 public class RemoteOriginPolicyTest {
 
+  private static final String TAB = "http://192.168.1.50:3080/";
+  private static final String TAB_CHAT = "http://192.168.1.50:3080/chat/1";
+  private static final String TAB_OTHER_PORT = "http://192.168.1.50:3090/";
+  private static final String TAB_HTTPS = "https://192.168.1.50:3080/";
+  private static final String TAB_OTHER_HOST = "http://192.168.1.51:3080/";
+  private static final String EVIL = "http://10.0.0.9:3080/evil";
+
   @Test
   public void bareHostGainsHttpAndExplicitPortIsRequired() {
-    assertEquals("http://192.168.1.50:3080/", RemoteOriginPolicy.normalizeAddress("192.168.1.50:3080"));
-    assertEquals("http://192.168.1.50:3080/", RemoteOriginPolicy.normalizeAddress("  http://192.168.1.50:3080  "));
+    assertEquals(TAB, RemoteOriginPolicy.normalizeAddress("192.168.1.50:3080"));
+    assertEquals(
+        TAB, RemoteOriginPolicy.normalizeAddress("  http://192.168.1.50:3080  "));
     // Sem porta explícita não há aba remota: evita ambiguidade com 80/443 padrão.
     assertNull(RemoteOriginPolicy.normalizeAddress("192.168.1.50"));
     assertNull(RemoteOriginPolicy.normalizeAddress("http://192.168.1.50/"));
@@ -37,91 +45,98 @@ public class RemoteOriginPolicyTest {
 
   @Test
   public void upperCaseSchemeAndHostAreNormalized() {
-    assertEquals("http://192.168.1.50:3080/", RemoteOriginPolicy.normalizeAddress("HTTP://192.168.1.50:3080/"));
-    assertEquals("https://srv.local:3443/", RemoteOriginPolicy.normalizeAddress("https://SRV.LOCAL:3443/"));
+    assertEquals(TAB, RemoteOriginPolicy.normalizeAddress("HTTP://192.168.1.50:3080/"));
+    assertEquals(
+        "https://srv.local:3443/", RemoteOriginPolicy.normalizeAddress("https://SRV.LOCAL:3443/"));
   }
 
   @Test
   public void sameOriginComparesSchemeHostAndEffectivePort() {
-    assertTrue(RemoteOriginPolicy.sameOrigin("http://192.168.1.50:3080/", "http://192.168.1.50:3080/chat/1"));
-    assertFalse(RemoteOriginPolicy.sameOrigin("http://192.168.1.50:3080/", "http://192.168.1.50:3090/"));
-    assertFalse(RemoteOriginPolicy.sameOrigin("http://192.168.1.50:3080/", "https://192.168.1.50:3080/"));
-    assertFalse(RemoteOriginPolicy.sameOrigin("http://192.168.1.50:3080/", "http://192.168.1.51:3080/"));
-    assertFalse(RemoteOriginPolicy.sameOrigin("http://192.168.1.50:3080/", null));
-    assertFalse(RemoteOriginPolicy.sameOrigin(null, "http://192.168.1.50:3080/"));
+    assertTrue(RemoteOriginPolicy.sameOrigin(TAB, TAB_CHAT));
+    assertFalse(RemoteOriginPolicy.sameOrigin(TAB, TAB_OTHER_PORT));
+    assertFalse(RemoteOriginPolicy.sameOrigin(TAB, TAB_HTTPS));
+    assertFalse(RemoteOriginPolicy.sameOrigin(TAB, TAB_OTHER_HOST));
+    assertFalse(RemoteOriginPolicy.sameOrigin(TAB, null));
+    assertFalse(RemoteOriginPolicy.sameOrigin(null, TAB));
   }
 
   @Test
   public void navigationOutsideOriginGoesToExternalBrowser() {
     assertEquals(
         RemoteOriginPolicy.Destination.INTERNAL,
-        RemoteOriginPolicy.navigationAction("http://192.168.1.50:3080/", "http://192.168.1.50:3080/chat/1"));
+        RemoteOriginPolicy.navigationAction(TAB, TAB_CHAT));
     assertEquals(
         RemoteOriginPolicy.Destination.EXTERNAL,
-        RemoteOriginPolicy.navigationAction("http://192.168.1.50:3080/", "http://192.168.1.50:3090/"));
+        RemoteOriginPolicy.navigationAction(TAB, TAB_OTHER_PORT));
     assertEquals(
         RemoteOriginPolicy.Destination.EXTERNAL,
-        RemoteOriginPolicy.navigationAction("http://192.168.1.50:3080/", "https://example.org/"));
+        RemoteOriginPolicy.navigationAction(TAB, "https://example.org/"));
     // Esquema não-http nunca navega dentro da aba.
     assertEquals(
         RemoteOriginPolicy.Destination.BLOCKED,
-        RemoteOriginPolicy.navigationAction("http://192.168.1.50:3080/", "intent://x#Intent;y"));
+        RemoteOriginPolicy.navigationAction(TAB, "intent://x#Intent;y"));
     assertEquals(
-        RemoteOriginPolicy.Destination.BLOCKED,
-        RemoteOriginPolicy.navigationAction("http://192.168.1.50:3080/", null));
+        RemoteOriginPolicy.Destination.BLOCKED, RemoteOriginPolicy.navigationAction(TAB, null));
   }
 
   @Test
   public void downloadRequiresSameOriginHttp() {
-    assertTrue(RemoteOriginPolicy.downloadAllowed("http://192.168.1.50:3080/", "http://192.168.1.50:3080/api/export?x=1"));
-    assertFalse(RemoteOriginPolicy.downloadAllowed("http://192.168.1.50:3080/", "http://192.168.1.50:3090/api/export"));
-    assertFalse(RemoteOriginPolicy.downloadAllowed("http://192.168.1.50:3080/", "blob:http://192.168.1.50:3080/u"));
-    assertFalse(RemoteOriginPolicy.downloadAllowed("http://192.168.1.50:3080/", "data:text/plain,a"));
+    assertTrue(RemoteOriginPolicy.downloadAllowed(TAB, TAB + "api/export?x=1"));
+    assertFalse(RemoteOriginPolicy.downloadAllowed(TAB, TAB_OTHER_PORT + "api/export"));
+    assertFalse(RemoteOriginPolicy.downloadAllowed(TAB, "blob:" + TAB + "u"));
+    assertFalse(RemoteOriginPolicy.downloadAllowed(TAB, "data:text/plain,a"));
   }
 
   @Test
   public void pageDownloadCoversSameOriginBlobAndData() {
-    assertTrue(RemoteOriginPolicy.pageDownload("http://192.168.1.50:3080/", "http://192.168.1.50:3080/f.zip"));
-    assertTrue(RemoteOriginPolicy.pageDownload("http://192.168.1.50:3080/", "blob:http://192.168.1.50:3080/u"));
-    assertTrue(RemoteOriginPolicy.pageDownload("http://192.168.1.50:3080/", "data:text/plain,a"));
-    assertFalse(RemoteOriginPolicy.pageDownload("http://192.168.1.50:3080/", "http://outro:3080/f.zip"));
-    assertFalse(RemoteOriginPolicy.pageDownload("http://192.168.1.50:3080/", "blob:http://outro:3080/u"));
+    assertTrue(RemoteOriginPolicy.pageDownload(TAB, TAB + "f.zip"));
+    assertTrue(RemoteOriginPolicy.pageDownload(TAB, "blob:" + TAB + "u"));
+    assertTrue(RemoteOriginPolicy.pageDownload(TAB, "data:text/plain,a"));
+    assertFalse(RemoteOriginPolicy.pageDownload(TAB, "http://outro:3080/f.zip"));
+    assertFalse(RemoteOriginPolicy.pageDownload(TAB, "blob:http://outro:3080/u"));
   }
 
   @Test
   public void cookieScopeNeverCrossesOrigins() {
     // A mesma origem compartilha; origens distintas nunca transferem credencial.
-    assertTrue(RemoteOriginPolicy.cookieTransferAllowed("http://192.168.1.50:3080/a", "http://192.168.1.50:3080/b"));
-    assertFalse(RemoteOriginPolicy.cookieTransferAllowed("http://192.168.1.50:3080/", "http://192.168.1.51:3080/"));
-    assertFalse(RemoteOriginPolicy.cookieTransferAllowed("http://192.168.1.50:3080/", "http://127.0.0.1:3080/"));
-    assertFalse(RemoteOriginPolicy.cookieTransferAllowed(null, "http://192.168.1.50:3080/"));
+    assertTrue(RemoteOriginPolicy.cookieTransferAllowed(TAB + "a", TAB + "b"));
+    assertFalse(RemoteOriginPolicy.cookieTransferAllowed(TAB, TAB_OTHER_HOST));
+    assertFalse(RemoteOriginPolicy.cookieTransferAllowed(TAB, "http://127.0.0.1:3080/"));
+    assertFalse(RemoteOriginPolicy.cookieTransferAllowed(null, TAB));
   }
 
   @Test
   public void loopbackScopeIsLocalOnly() {
     assertTrue(RemoteOriginPolicy.isLoopbackService("http://127.0.0.1:3080/?token=s"));
-    assertFalse(RemoteOriginPolicy.isLoopbackService("http://192.168.1.50:3080/"));
+    assertFalse(RemoteOriginPolicy.isLoopbackService(TAB));
     assertFalse(RemoteOriginPolicy.isLoopbackService(null));
   }
 
   @Test
   public void redirectResolvesAgainstCurrentUrl() {
-    assertEquals(
-        "http://192.168.1.50:3080/chat/42",
-        RemoteOriginPolicy.resolveRedirect("http://192.168.1.50:3080/api/x", "/chat/42"));
-    assertEquals(
-        "http://192.168.1.50:3080/chat/42",
-        RemoteOriginPolicy.resolveRedirect("http://192.168.1.50:3080/api/x", "http://192.168.1.50:3080/chat/42"));
+    String api = TAB + "api/x";
+    String chat42 = TAB + "chat/42";
+    assertEquals(chat42, RemoteOriginPolicy.resolveRedirect(api, "/chat/42"));
+    assertEquals(chat42, RemoteOriginPolicy.resolveRedirect(api, chat42));
     // Salto para outra origem resolve (quem barra é o downloadAllowed no hop).
-    assertEquals(
-        "http://10.0.0.9:3080/evil",
-        RemoteOriginPolicy.resolveRedirect("http://192.168.1.50:3080/api/x", "http://10.0.0.9:3080/evil"));
+    assertEquals(EVIL, RemoteOriginPolicy.resolveRedirect(api, EVIL));
     assertFalse(
-        RemoteOriginPolicy.downloadAllowed(
-            "http://192.168.1.50:3080/",
-            RemoteOriginPolicy.resolveRedirect("http://192.168.1.50:3080/api/x", "http://10.0.0.9:3080/evil")));
-    assertNull(RemoteOriginPolicy.resolveRedirect("http://192.168.1.50:3080/api/x", null));
-    assertNull(RemoteOriginPolicy.resolveRedirect("http://192.168.1.50:3080/api/x", "   "));
+        RemoteOriginPolicy.downloadAllowed(TAB, RemoteOriginPolicy.resolveRedirect(api, EVIL)));
+    assertNull(RemoteOriginPolicy.resolveRedirect(api, null));
+    assertNull(RemoteOriginPolicy.resolveRedirect(api, "   "));
     assertNull(RemoteOriginPolicy.resolveRedirect("not-a-url", "/chat"));
+  }
+
+  @Test
+  public void pickerRejectsOwnProviderAndNonContent() {
+    String own = "com.deepseekharness.app.updates";
+    assertEquals(
+        "content://media/pick/1",
+        RemoteOriginPolicy.externalContentUri("content://media/pick/1", own));
+    // URI do próprio provider do app nunca volta à página remota.
+    assertNull(RemoteOriginPolicy.externalContentUri("content://" + own + "/x", own));
+    assertNull(RemoteOriginPolicy.externalContentUri("file:///sdcard/x.apk", own));
+    assertNull(RemoteOriginPolicy.externalContentUri(null, own));
+    assertNull(RemoteOriginPolicy.externalContentUri("content://", own));
   }
 }

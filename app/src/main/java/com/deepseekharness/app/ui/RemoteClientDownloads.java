@@ -58,7 +58,7 @@ final class RemoteClientDownloads {
   void cancel() {
     BlobSession active = blob;
     blob = null;
-    if (active != null) active.fail("已取消");
+    if (active != null) active.fail(com.deepseekharness.app.util.UiText.text("已取消"));
   }
 
   void close() {
@@ -67,13 +67,18 @@ final class RemoteClientDownloads {
   }
 
   /** Baixa http(s) da mesma origem da aba; redirects revalidados hop a hop. */
-  void httpDownload(String tabOrigin, String url, String userAgent, String mime, Listener listener) {
+  void httpDownload(
+      String tabOrigin, String url, String userAgent, String mime, Listener listener) {
     if (busy) {
-      listener.onError(com.deepseekharness.app.util.UiText.text("请先完成当前下载"));
+      listener.onError(
+          com.deepseekharness.app.util.UiText.choose(
+              "请先完成当前下载", "Finish the current download first."));
       return;
     }
     if (!RemoteOriginPolicy.downloadAllowed(tabOrigin, url)) {
-      listener.onError(com.deepseekharness.app.util.UiText.text("此下载不是当前远程服务的同源文件"));
+      listener.onError(
+          com.deepseekharness.app.util.UiText.choose(
+              "此下载不是当前远程服务的同源文件", "This download is not from the current remote service."));
       return;
     }
     busy = true;
@@ -95,21 +100,30 @@ final class RemoteClientDownloads {
                 connection.setRequestProperty("Accept-Encoding", "identity");
                 if (userAgent != null && !userAgent.isEmpty())
                   connection.setRequestProperty("User-Agent", userAgent);
-                // CookieManager guarda por host: só o cookie da origem do hop viaja.
+                // CookieManager guarda por host: só o cookie do host do hop viaja.
                 String cookie = CookieManager.getInstance().getCookie(next);
-                if (cookie != null && !cookie.isEmpty()) connection.setRequestProperty("Cookie", cookie);
+                if (cookie != null && !cookie.isEmpty())
+                  connection.setRequestProperty("Cookie", cookie);
                 int status = connection.getResponseCode();
                 if (status >= 300 && status <= 399) {
-                  if (redirects >= MAX_REDIRECTS) throw new IOException("下载重定向过多");
+                  if (redirects >= MAX_REDIRECTS)
+                    throw new IOException(
+                        com.deepseekharness.app.util.UiText.choose(
+                            "下载重定向过多", "Too many download redirects."));
                   String location = connection.getHeaderField("Location");
                   String resolved = RemoteOriginPolicy.resolveRedirect(next, location);
-                  if (resolved == null) throw new IOException("下载跳转地址无效");
+                  if (resolved == null)
+                    throw new IOException(
+                        com.deepseekharness.app.util.UiText.choose(
+                            "下载跳转地址无效", "Invalid download redirect."));
                   next = resolved;
                   disconnect(connection);
                   connection = null;
                   continue;
                 }
-                if (status != 200) throw new IOException("服务返回 HTTP " + status);
+                if (status != 200)
+                  throw new IOException(
+                      com.deepseekharness.app.util.UiText.format("服务返回 HTTP %s", status));
                 long total = -1;
                 try {
                   total = Long.parseLong(connection.getHeaderField("Content-Length"));
@@ -134,7 +148,8 @@ final class RemoteClientDownloads {
                 });
           } catch (Exception error) {
             if (staged != null) staged.delete();
-            String detail = error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage();
+            String detail =
+                error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage();
             main.post(
                 () -> {
                   busy = false;
@@ -151,14 +166,20 @@ final class RemoteClientDownloads {
    * fluxo local (asset blob.js só-leitura). Sem JavascriptInterface e sem listener
    * persistente. Falha é explícita, nunca silenciosa.
    */
-  void blobDownload(WebView view, String tabOrigin, String blobUrl, String name, Listener listener) {
+  void blobDownload(
+      WebView view, String tabOrigin, String blobUrl, String name, Listener listener) {
     if (busy) {
-      listener.onError(com.deepseekharness.app.util.UiText.text("请先完成当前下载"));
+      listener.onError(
+          com.deepseekharness.app.util.UiText.choose(
+              "请先完成当前下载", "Finish the current download first."));
       return;
     }
     if (!RemoteOriginPolicy.pageDownload(tabOrigin, blobUrl)
         || !RemoteOriginPolicy.sameOrigin(tabOrigin, view.getUrl())) {
-      listener.onError(com.deepseekharness.app.util.UiText.text("此文件不是当前远程页面的同源内容"));
+      listener.onError(
+          com.deepseekharness.app.util.UiText.choose(
+              "此文件不是当前远程页面的同源内容",
+              "This file is not same-origin content of the current remote page."));
       return;
     }
     busy = true;
@@ -182,7 +203,7 @@ final class RemoteClientDownloads {
                     if (blob != session || source != session.port) return;
                     String data = message.getData();
                     if (data == null || data.length() > 40000) {
-                      session.fail("网页文件消息无效");
+                      session.fail(com.deepseekharness.app.util.UiText.text("网页文件消息无效"));
                       return;
                     }
                     writer.execute(() -> session.accept(source, data));
@@ -193,7 +214,8 @@ final class RemoteClientDownloads {
                 Uri.parse(tabOrigin));
             try {
               session.port.postMessage(
-                  new WebMessage(new JSONObject().put("type", "blob").put("url", blobUrl).toString()));
+                  new WebMessage(
+                      new JSONObject().put("type", "blob").put("url", blobUrl).toString()));
             } catch (Exception e) {
               session.fail(com.deepseekharness.app.util.UiText.text("网页文件传输失败"));
             }
@@ -243,11 +265,14 @@ final class RemoteClientDownloads {
             }
             if (count != staged.length()
                 || !MessageDigest.isEqual(source.digest(), check.digest()))
-              throw new IOException("文件未完整保存，请重试");
+              throw new IOException(
+                  com.deepseekharness.app.util.UiText.choose(
+                      "文件未完整保存，请重试", "The file was not saved completely. Please try again."));
             staged.delete();
             main.post(() -> listener.onStaged(null, null, null, count));
           } catch (Exception error) {
-            String detail = error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage();
+            String detail =
+                error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage();
             main.post(() -> listener.onError(detail));
           }
         },
@@ -364,7 +389,8 @@ final class RemoteClientDownloads {
         if (type.equals("chunk")) {
           if (value.getInt("sequence") != sequence++)
             throw new IOException(com.deepseekharness.app.util.UiText.text("网页文件顺序错误"));
-          byte[] chunk = android.util.Base64.decode(value.getString("data"), android.util.Base64.NO_WRAP);
+          byte[] chunk =
+              android.util.Base64.decode(value.getString("data"), android.util.Base64.NO_WRAP);
           bytes += chunk.length;
           WebTransferPolicy.checkSize(bytes, -1, WebTransferPolicy.DOWNLOAD_LIMIT, false);
           output.write(chunk);
@@ -428,7 +454,8 @@ final class RemoteClientDownloads {
     }
 
     void fail(String why) {
-      error = new IOException(why == null ? "网页文件传输失败" : why);
+      String fallback = com.deepseekharness.app.util.UiText.text("网页文件传输失败");
+      error = new IOException(why == null ? fallback : why);
       try {
         output.close();
       } catch (IOException ignored) {
@@ -442,9 +469,10 @@ final class RemoteClientDownloads {
             // gera link http da mesma origem, que baixa pelo caminho direto.
             listener.onError(
                 error.getMessage()
+                    + " "
                     + com.deepseekharness.app.util.UiText.choose(
-                        "；若页面提供导出/保存，请用该选项生成直链后下载。",
-                        " If the page offers Export/Save, use it to get a direct link."));
+                        "若页面提供导出/保存，请用该选项生成直链后下载。",
+                        "If the page offers Export/Save, use it to get a direct link."));
           });
     }
 
