@@ -2,6 +2,7 @@ package com.deepseekharness.app.util;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
@@ -67,6 +68,18 @@ public class SigSharedWorkdirTest {
     assertEquals("/storage/emulated/0/outro", other.workdir);
     var sdcard = SigSharedWorkdir.resolve("/sdcard/qualquer", true);
     assertEquals("/storage/emulated/0/qualquer", sdcard.workdir);
+  }
+
+  @Test
+  public void controlCharsAreRejectedEverywhere() {
+    for (String bad : new String[] {"/root/a\nb", "/root/a\rb", "/root/a\0b", "/sdcard/a\nb"}) {
+      assertThrows(IllegalArgumentException.class, () -> SigSharedWorkdir.canonicalize(bad));
+      assertThrows(IllegalArgumentException.class, () -> SigSharedWorkdir.checkImport(bad));
+      assertThrows(IllegalArgumentException.class, () -> SigSharedWorkdir.resolve(bad, true));
+    }
+    assertThrows(IllegalArgumentException.class, () -> SigSharedWorkdir.checkImport("relative"));
+    assertEquals("/storage/emulated/0/Projetos", SigSharedWorkdir.checkImport(""));
+    assertEquals("/root/meu", SigSharedWorkdir.checkImport("/root/meu/"));
   }
 
   @Test

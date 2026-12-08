@@ -60,6 +60,16 @@ Fora disso: sem travessia de `/sdcard`, sem criação/deleção de pasta compart
 - **Backup scope/publicData:** `OneClickBackup.selection` rejeita `^/(?:sdcard|storage|mnt)` (vazio, sem varrer) — teste estendido com os casos Projetos; `MaintenanceDataSnapshot` pula `EXTERNAL={sdcard,storage,...}`; `publicData=Documents/dshdata` é mapeamento separado e inalterado. Compartilhado NÃO entra em backup one-click (documentado); nenhum outro diretório é exportado no lugar.
 - **Execução sem Gradle (sem paralelo com o build do líder):** `E:/SIG-DSHA/integracao-01/projetos/ProjetosSelfTest.java` compila só fontes puras via `javac` e executa 38 checks contra o código de produção (`SigSharedWorkdir`, `WebLaunchCommand`, `WebProcSel`): `ran=38 failed=0 SELFTEST_GREEN` (`selftest-output.log`). JUnit (`SigSharedWorkdirTest`, `WebLaunchCommandTest`, `OneClickBackupTest`) fica para o Gradle do líder — ainda NÃO integrar.
 
-## 7. Fora de escopo (não fazer)
+## 7. QA review-integracao (2 P1 + P2) — correções deste worktree, sem push
 
-- Portas 3080/3090, Controle, aparelho (sem probe), varredura de `/sdcard`, deleção em `/storage/...`, migração automática de workdir existente.
+- **Gate ANY-shared antes do cd:** `WebLaunchCommand` emite `[ DSHA_SHARED_WORKDIR=1 ] || exit 78` com mensagem para QUALQUER `isShared` (não só o canônico); `mkdir` continua SÓ no canônico; sem `mkdir -p`, sem fallback `/root`.
+- **Snapshot único:** bloco de lançamento lê `config.getWorkdir()` uma vez (`launchWorkdir`), revalida `needsPermission` (falha com a mensagem de acesso) e usa o mesmo valor no `runCoreCommand(..., launchWorkdir)` e no `put("DSHA_SHARED_WORKDIR","1")`. Sem releitura no meio.
+- **Importações estritas:** `SigSharedWorkdir.canonicalize` rejeita NUL/CR/LF; `checkImport` exige absoluto + canonicaliza alias; `ConfigStore.setWorkdir/importBackupSettings/prepareHostSettings` usam `checkImport` (falha `SETTINGS_PATH`, sem gravar verbatim); `WebLaunchCommand` rejeita `\r` além de `\0`/`\n`.
+- **Sem seguir link:** snippet guest checa `[ ! -L dir ]` antes do `mkdir`/`cd` (canônico: antes e depois do mkdir); symlink aborta em vez de herdado.
+- **Mensagem do exit 78:** guest ecoa códigos (`NEEDS_PERMISSION/PARENT_MISSING/LINK/CREATE_FAILED/CD_FAILED`) no stderr; `WebLifecycleController.exited()` mapeia `!hadAuth && exit==78 && isShared(workdir)` para a mesma mediação de acesso do funil (Device grants), em vez do genérico "waiting auth".
+- **Execução:** `ProjetosSelfTest.java` via `javac`/`java` (sem Gradle): `ran=49 failed=0 SELFTEST_GREEN` (`selftest-output.log`). JUnit (`SigSharedWorkdirTest`, `WebLaunchCommandTest`, `OneClickBackupTest` c/ casos Projetos) fica para o Gradle do líder — ainda NÃO integrar, sem push.
+- **Não tocado:** `WorkspaceFilesActivity` (mediação persistente do líder em `77a26f66`).
+
+## 8. Fora de escopo (não fazer)
+
+- Portas 3080/3090, Controle, aparelho (sem probe), varredura de `/sdcard`, deleção em `/storage/...`, migração automática de workdir existente, push.

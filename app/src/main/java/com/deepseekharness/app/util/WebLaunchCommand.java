@@ -28,22 +28,49 @@ public final class WebLaunchCommand {
         || !dir.startsWith("/")
         || dir.indexOf('\0') >= 0
         || dir.indexOf('\n') >= 0
+        || dir.indexOf('\r') >= 0
         || dir.length() > 4096) throw new IllegalArgumentException("WEB_LAUNCH_WORKDIR");
     String cd;
-    if (SigSharedWorkdir.SHARED_CANONICAL.equals(dir)) {
-      cd =
-          "[ \"${DSHA_SHARED_WORKDIR-}\" = 1 ] || exit 78; "
-              + "[ -d /storage/emulated/0 ] || exit 78; "
-              + "[ -d "
+    if (SigSharedWorkdir.isShared(dir)) {
+      // Gate do host para QUALQUER compartilhado (não só o canônico): sem bind admitido,
+      // aborta com mensagem em vez de usar skeleton ou outro lugar.
+      String gate =
+          "[ \"${DSHA_SHARED_WORKDIR-}\" = 1 ]"
+              + " || { echo 'DSHA_WORKDIR_NEEDS_PERMISSION: shared workdir needs file access grant (Device grants); nothing was substituted' >&2; exit 78; }; ";
+      // Nunca seguir link no destino: symlink (novo ou plantado) aborta em vez de herdado.
+      String nolink =
+          "[ ! -L "
               + ShellQuote.arg(dir)
-              + " ] || mkdir -m 0700 "
-              + ShellQuote.arg(dir)
-              + " || exit 78; "
-              + "cd "
-              + ShellQuote.arg(dir)
-              + " || exit 78";
+              + " ]"
+              + " || { echo 'DSHA_WORKDIR_LINK: refusing to follow symlink at shared workdir' >&2; exit 78; }; ";
+      if (SigSharedWorkdir.SHARED_CANONICAL.equals(dir)) {
+        cd =
+            gate
+                + nolink
+                + "[ -d /storage/emulated/0 ]"
+                + " || { echo 'DSHA_WORKDIR_PARENT_MISSING: shared storage bind is absent' >&2; exit 78; }; "
+                + "[ -e "
+                + ShellQuote.arg(dir)
+                + " ] || mkdir -m 0700 "
+                + ShellQuote.arg(dir)
+                + " || { echo 'DSHA_WORKDIR_CREATE_FAILED: could not create Projetos (parents are never created)' >&2; exit 78; }; "
+                + nolink
+                + "cd "
+                + ShellQuote.arg(dir)
+                + " || { echo 'DSHA_WORKDIR_CD_FAILED: cannot enter shared workdir' >&2; exit 78; }";
+      } else {
+        cd =
+            gate
+                + nolink
+                + "cd "
+                + ShellQuote.arg(dir)
+                + " || { echo 'DSHA_WORKDIR_CD_FAILED: cannot enter shared workdir' >&2; exit 78; }";
+      }
     } else {
-      cd = "cd " + ShellQuote.arg(dir) + " || exit 78";
+      cd =
+          "cd "
+              + ShellQuote.arg(dir)
+              + " || { echo 'DSHA_WORKDIR_CD_FAILED: cannot enter workdir' >&2; exit 78; }";
     }
     return "export PATH=\"/root/dsh-bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin${PATH:+:$PATH}\" && "
         + "export DSH_HOME=/root/.dsh && "

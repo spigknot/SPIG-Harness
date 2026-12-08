@@ -23,13 +23,16 @@ public class WebLaunchCommandTest {
   public void sharedCanonicalCreatesOnlyProjetosWithFatalCd() {
     String result =
         WebLaunchCommand.build(false, "zh", "web", 0, 42, "/storage/emulated/0/Projetos");
-    assertTrue(result.contains("[ \"${DSHA_SHARED_WORKDIR-}\" = 1 ] || exit 78; "));
-    assertTrue(result.contains("[ -d /storage/emulated/0 ] || exit 78; "));
     assertTrue(
         result.contains(
-            "[ -d '/storage/emulated/0/Projetos' ] || mkdir -m 0700 '/storage/emulated/0/Projetos' || exit 78; "));
-    assertTrue(result.contains("cd '/storage/emulated/0/Projetos' || exit 78"));
-    // Sem -p (não cria pais), sem fallback para /root.
+            "[ \"${DSHA_SHARED_WORKDIR-}\" = 1 ] || { echo 'DSHA_WORKDIR_NEEDS_PERMISSION"));
+    assertTrue(result.contains("[ -d /storage/emulated/0 ] || { echo 'DSHA_WORKDIR_PARENT_MISSING"));
+    assertTrue(result.contains("[ ! -L '/storage/emulated/0/Projetos' ] || { echo 'DSHA_WORKDIR_LINK"));
+    assertTrue(
+        result.contains(
+            "[ -e '/storage/emulated/0/Projetos' ] || mkdir -m 0700 '/storage/emulated/0/Projetos' || { echo 'DSHA_WORKDIR_CREATE_FAILED"));
+    assertTrue(result.contains("cd '/storage/emulated/0/Projetos' || { echo 'DSHA_WORKDIR_CD_FAILED"));
+    // Sem -p (não cria pais), sem fallback para /root, sem seguir link em silêncio.
     assertFalse(result.contains("mkdir -p"));
     assertFalse(result.contains("cd /root"));
     assertFalse(result.contains("cd '/root' &&"));
@@ -38,9 +41,23 @@ public class WebLaunchCommandTest {
   }
 
   @Test
+  public void anySharedHasEnvGateBeforeCdWithoutMkdirElsewhere() {
+    for (String shared : new String[] {"/storage/emulated/0/Projetos/sub", "/storage/emulated/0/outro", "/sdcard/qualquer"}) {
+      String result = WebLaunchCommand.build(false, "zh", "web", 0, 42, shared);
+      String canon = SigSharedWorkdir.canonicalize(shared);
+      assertTrue(
+          "gate antes do cd para " + shared,
+          result.indexOf("[ \"${DSHA_SHARED_WORKDIR-}\" = 1 ]") < result.indexOf("cd " + ShellQuote.arg(canon)));
+      assertTrue(result.contains("DSHA_WORKDIR_NEEDS_PERMISSION"));
+      assertFalse("sem mkdir fora do canonico para " + shared, result.contains("mkdir"));
+      assertFalse(result.contains("cd /root"));
+    }
+  }
+
+  @Test
   public void privateWorkdirHasFatalCdAndNoMkdirElsewhere() {
     String result = WebLaunchCommand.build(false, "zh", "web", 0, 42, "/root/meu");
-    assertTrue(result.contains("cd '/root/meu' || exit 78"));
+    assertTrue(result.contains("cd '/root/meu' || { echo 'DSHA_WORKDIR_CD_FAILED"));
     assertFalse(result.contains("mkdir"));
     assertFalse(result.contains("DSHA_SHARED_WORKDIR"));
   }
@@ -48,8 +65,19 @@ public class WebLaunchCommandTest {
   @Test
   public void legacyFiveArgKeepsPrivateRootFatal() {
     String result = WebLaunchCommand.build(false, "zh", "web", 0, 42);
-    assertTrue(result.contains("cd '/root' || exit 78"));
+    assertTrue(result.contains("cd '/root' || { echo 'DSHA_WORKDIR_CD_FAILED"));
     assertFalse(result.contains("mkdir"));
+  }
+
+  @Test
+  public void controlCharsAndRelativeAreRejectedAtLaunch() {
+    for (String bad : new String[] {"/root/a\nb", "/root/a\rb", "/root/a\0b", "relative", ""}) {
+      if (bad.isEmpty()) continue;
+      assertThrows(IllegalArgumentException.class, () -> WebLaunchCommand.build(false, "zh", "web", 0, 1, bad));
+    }
+    assertThrows(IllegalArgumentException.class, () -> SigSharedWorkdir.checkImport("relative"));
+    assertThrows(IllegalArgumentException.class, () -> SigSharedWorkdir.checkImport("/root/a\nb"));
+    assertEquals("/storage/emulated/0/Projetos", SigSharedWorkdir.checkImport("/sdcard/Projetos"));
   }
 
   @Test

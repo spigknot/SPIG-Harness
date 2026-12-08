@@ -586,8 +586,14 @@ public class ConfigStore {
     return text(Constants.KEY_WORKDIR, Constants.DEFAULT_WORKDIR);
   }
 
+  /** Escrita valida absoluto e canonicaliza alias (controles rejeitados, sem migração de legado). */
   public void setWorkdir(String v) {
-    prefs.edit().putString(Constants.KEY_WORKDIR, v).apply();
+    prefs
+        .edit()
+        .putString(
+            Constants.KEY_WORKDIR,
+            com.deepseekharness.app.util.SigSharedWorkdir.checkImport(v))
+        .apply();
   }
 
   public int getWebFailures() {
@@ -745,8 +751,16 @@ public class ConfigStore {
     if (data.has("port"))
       edit.putString(Constants.KEY_PORT, String.valueOf(importedPort(data)))
           .putString(Constants.KEY_WEB_PORT_MODE, importedPortMode(data));
-    if (data.has("workdir"))
-      edit.putString(Constants.KEY_WORKDIR, data.optString("workdir", Constants.DEFAULT_WORKDIR));
+    if (data.has("workdir")) {
+      try {
+        edit.putString(
+            Constants.KEY_WORKDIR,
+            com.deepseekharness.app.util.SigSharedWorkdir.checkImport(
+                data.optString("workdir", Constants.DEFAULT_WORKDIR)));
+      } catch (IllegalArgumentException invalid) {
+        throw new java.io.IOException("SETTINGS_PATH", invalid);
+      }
+    }
     if (data.has("confirmShell"))
       edit.putBoolean(Constants.KEY_CONFIRM_SHELL, data.optBoolean("confirmShell", true));
     if (data.has("desktopMode"))
@@ -810,10 +824,13 @@ public class ConfigStore {
       next.put(Constants.KEY_WEB_PORT_MODE, importedPortMode(data));
     }
     if (data.has("workdir")) {
-      String path = data.optString("workdir");
-      if (path.length() > 2048 || path.indexOf('\0') >= 0)
-        throw new java.io.IOException("SETTINGS_PATH");
-      next.put(Constants.KEY_WORKDIR, path);
+      try {
+        next.put(
+            Constants.KEY_WORKDIR,
+            com.deepseekharness.app.util.SigSharedWorkdir.checkImport(data.optString("workdir")));
+      } catch (IllegalArgumentException invalid) {
+        throw new java.io.IOException("SETTINGS_PATH", invalid);
+      }
     }
     for (String[] pair :
         new String[][] {

@@ -849,13 +849,13 @@ final class WebLifecycleController {
   }
 
   private String runCoreCommand(String profile, int listenPort, long generation) {
+    return runCoreCommand(profile, listenPort, generation, config.getWorkdir());
+  }
+
+  /** Snapshot único: command e env do mesmo workdir, sem releitura no meio. */
+  private String runCoreCommand(String profile, int listenPort, long generation, String workdir) {
     return com.deepseekharness.app.util.WebLaunchCommand.build(
-        config.isConfirmShell(),
-        config.getUiLanguage(),
-        profile,
-        listenPort,
-        generation,
-        config.getWorkdir());
+        config.isConfirmShell(), config.getUiLanguage(), profile, listenPort, generation, workdir);
   }
 
   /**
@@ -1210,15 +1210,24 @@ final class WebLifecycleController {
         launchEnvironment.putAll(run.registration.launchEnvironment());
         launchEnvironment.put("DSHA_WEB_GENERATION", Long.toString(generation));
       }
+      // Snapshot único: command e env vêm do mesmo workdir. Revalida o grant aqui porque
+      // o valor pode ter mudado entre a admissão e o dispatch; sem isso o guest abortaria
+      // sem a mensagem de acesso ou usaria um diretório trocado no meio do caminho.
+      String launchWorkdir = config.getWorkdir();
+      if (com.deepseekharness.app.util.SigSharedWorkdir.needsPermission(
+          launchWorkdir, com.deepseekharness.app.StorageAccess.granted(ctx)))
+        throw new IOException(
+            com.deepseekharness.app.util.UiText.choose(
+                "工作目录在共享存储，但未获得文件访问授权：请先在“设备授权”页允许文件访问，再启动 Web。未使用私有目录替代，也未触碰共享文件。",
+                "The workspace is on shared storage but file access is not granted. Allow file access on the device grants page first, then start Web. No private directory was substituted and no shared files were touched."));
       // Gate do host para o snippet guest: só marca 1 quando o compartilhado foi admitido com
       // grant (bind presente). Sem isso o guest aborta em vez de usar skeleton ou outro lugar.
-      String launchWorkdir = config.getWorkdir();
-      if (com.deepseekharness.app.util.SigSharedWorkdir.isShared(launchWorkdir)
-          && com.deepseekharness.app.StorageAccess.granted(ctx))
+      if (com.deepseekharness.app.util.SigSharedWorkdir.isShared(launchWorkdir))
         launchEnvironment.put("DSHA_SHARED_WORKDIR", "1");
       Process p =
           boot.execRootfs(
-              runCoreCommand(startupProfile, ports.listen, generation), launchEnvironment);
+              runCoreCommand(startupProfile, ports.listen, generation, launchWorkdir),
+              launchEnvironment);
       run.launcher = p;
       setWebStage(generation, com.deepseekharness.app.util.UiText.text("等待鉴权链接"));
       // 3090 桥就绪：agent 在容器里调设备能力（/exec /confirm /status）走这条通道。
@@ -1413,13 +1422,24 @@ final class WebLifecycleController {
                   lifecycle.finishStart(generation);
                   com.deepseekharness.app.LanProxyService.stop(generation);
                   recordWebFailure(generation, exitReason);
+                  // exit 78 do snippet guest = workdir compartilhado sem grant/bind/pai:
+                  // repete a mediação de acesso em vez do genérico "waiting auth".
+                  boolean sharedExit78 =
+                      !hadAuth
+                          && exitCode == 78
+                          && com.deepseekharness.app.util.SigSharedWorkdir.isShared(
+                              config.getWorkdir());
                   reportStatus(
                       generation,
                       onStatus,
                       hadAuth
                           ? com.deepseekharness.app.util.UiText.text("dsh 进程已退出")
-                          : com.deepseekharness.app.util.UiText.text(
-                              "启动失败：进程在鉴权前退出。下方保留实际错误；可查看恢复选项或安全启动。"));
+                          : sharedExit78
+                              ? com.deepseekharness.app.util.UiText.choose(
+                                  "工作目录在共享存储，但未获得文件访问授权：请先在“设备授权”页允许文件访问，再启动 Web。未使用私有目录替代，也未触碰共享文件。",
+                                  "The workspace is on shared storage but file access is not granted. Allow file access on the device grants page first, then start Web. No private directory was substituted and no shared files were touched.")
+                              : com.deepseekharness.app.util.UiText.text(
+                                  "启动失败：进程在鉴权前退出。下方保留实际错误；可查看恢复选项或安全启动。"));
                 }
               }
             });
