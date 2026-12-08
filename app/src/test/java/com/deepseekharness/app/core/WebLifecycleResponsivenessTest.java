@@ -177,6 +177,9 @@ public final class WebLifecycleResponsivenessTest {
     screens = new Screens();
     boot = new Boot(app);
     controller = new HarnessController(app, boot);
+    // Fixtures aqui não tratam de workspace: workdir privado explícito para o gate
+    // de compartilhado não interferir (default real é /storage/emulated/0/Projetos).
+    controller.config().setWorkdir("/root/unit-test-workdir");
     var web = HarnessController.class.getDeclaredField("web");
     web.setAccessible(true);
     lifecycle = new WebLifecycleController(controller, state, screens);
@@ -188,6 +191,24 @@ public final class WebLifecycleResponsivenessTest {
     if (boot != null) boot.release.countDown();
     if (screens != null) screens.releaseClose.countDown();
     if (pending != null) pending.shutdownNow();
+  }
+
+  @Test
+  public void sharedDefaultWorkdirWithoutGrantIsRejectedWithoutSubstitutingPrivate()
+      throws Exception {
+    readyProfile();
+    controller
+        .config()
+        .setWorkdir(com.deepseekharness.app.util.SigSharedWorkdir.SHARED_CANONICAL);
+    var messages = new java.util.ArrayList<String>();
+    assertFalse(controller.startWeb(messages::add));
+    assertFalse("gate deve mediar acesso com mensagem explícita", messages.isEmpty());
+    String joined = String.join("\n", messages);
+    assertTrue(
+        "mensagem deve apontar Device grants, sem fallback silencioso: " + joined,
+        joined.contains("设备授权") || joined.contains("Device grants"));
+    assertTrue(pending.queued.isEmpty());
+    assertFalse(controller.isStarting());
   }
 
   @Test

@@ -44,9 +44,9 @@ public class WebLaunchCommandTest {
     for (String shared : new String[] {"/storage/emulated/0/Projetos/sub", "/storage/emulated/0/outro", "/sdcard/qualquer"}) {
       String result = WebLaunchCommand.build(false, "zh", "web", 0, 42, shared);
       String canon = SigSharedWorkdir.canonicalize(shared);
-      assertTrue(
-          "gate antes do cd para " + shared,
-          result.indexOf("[ \"${DSHA_SHARED_WORKDIR-}\" = 1 ]") < result.indexOf("cd " + ShellQuote.arg(canon)));
+      int gateAt = result.indexOf("[ \"${DSHA_SHARED_WORKDIR-}\" = 1 ]");
+      int cdAt = result.indexOf("cd '" + canon + "'");
+      assertTrue("gate antes do cd para " + shared, gateAt >= 0 && cdAt > gateAt);
       assertTrue(result.contains("DSHA_WORKDIR_NEEDS_PERMISSION"));
       assertFalse("sem mkdir fora do canonico para " + shared, result.contains("mkdir"));
       assertFalse(result.contains("cd /root"));
@@ -70,8 +70,7 @@ public class WebLaunchCommandTest {
 
   @Test
   public void controlCharsAndRelativeAreRejectedAtLaunch() {
-    for (String bad : new String[] {"/root/a\nb", "/root/a\rb", "/root/a\0b", "relative", ""}) {
-      if (bad.isEmpty()) continue;
+    for (String bad : new String[] {"/root/a\nb", "/root/a\rb", "/root/a\0b", "relative"}) {
       assertThrows(IllegalArgumentException.class, () -> WebLaunchCommand.build(false, "zh", "web", 0, 1, bad));
     }
     assertThrows(IllegalArgumentException.class, () -> SigSharedWorkdir.checkImport("relative"));
