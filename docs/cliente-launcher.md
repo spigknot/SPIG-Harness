@@ -68,8 +68,12 @@ fluxo local primeiro. Queremos uma porta de entrada central com:
    camada Android fina (SharedPreferences) fora do teste.
 7. **Upload remoto**: `WebUploadChooser.intent()` existente (estático, sem edição) +
    `onShowFileChooser` devolvendo `content://` externo (`externalContentUri`: nunca
-   `file://`, nunca o próprio provider). Só a aba atual abre o seletor; o commit do
-   resultado exige aba atual + origem corrente, e a troca de aba cancela o pendente.
+   `file://`, nunca autoridade com `userId@`, nunca provider deste app).
+   Bloqueio total de providers próprios: `.updates`/`.documents`/`.shizuku` (com
+   flavor) + `PackageManager.resolveContentProvider` para o pacote (fail-closed,
+   cobre futuros providers); mesma barreira na URI de salvar (SAF normal inalterado).
+   Só a aba atual abre o seletor; o commit do resultado exige aba atual + origem
+   corrente, e a troca de aba cancela o pendente.
    Diferença consciente do local: sem cópia FileProvider.
    Independente do plugin móvel/JS da página: se o perfil oficial desabilitar o plugin,
    anexo continua na UI oficial Android.

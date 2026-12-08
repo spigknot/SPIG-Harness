@@ -70,8 +70,32 @@ public class ClienteLauncherActivity extends AppCompatActivity {
   private ValueCallback<Uri[]> pendingUpload;
   private WebView pendingUploadView;
   private String pendingUploadOrigin = "";
-  private String ownProviderAuthority() {
-    return getPackageName() + ".updates";
+
+  private java.util.List<String> ownProviderAuthorities() {
+    String pkg = getPackageName();
+    return java.util.Arrays.asList(pkg + ".updates", pkg + ".documents", pkg + ".shizuku");
+  }
+
+  /**
+   * Fail-closed: nenhuma autoridade dos providers deste app (estáticos + tudo que o
+   * PackageManager resolver para o nosso pacote, ex. futuros providers) entra pelo
+   * picker remoto nem recebe o download. userId@ é rejeitado sem interpretar.
+   */
+  private boolean isOwnProviderAuthority(String authority) {
+    if (authority == null || authority.isEmpty() || authority.indexOf('@') >= 0) return true;
+    for (String own : ownProviderAuthorities()) {
+      if (authority.equalsIgnoreCase(own)) return true;
+    }
+    try {
+      android.content.pm.ProviderInfo info =
+          getPackageManager().resolveContentProvider(authority, 0);
+      if (info != null
+          && info.applicationInfo != null
+          && getPackageName().equals(info.applicationInfo.packageName)) return true;
+    } catch (RuntimeException denied) {
+      return true;
+    }
+    return false;
   }
 
   private final ActivityResultLauncher<Intent> uploadPicker =
@@ -96,11 +120,13 @@ public class ClienteLauncherActivity extends AppCompatActivity {
               if (selected != null) {
                 List<Uri> content = new ArrayList<>();
                 for (Uri uri : selected) {
-                  // Só content:// externo; nunca caminho de arquivo nem o próprio provider.
+                  // Só content:// externo; nunca file:// nem provider deste app
+                  // (.updates/.documents/.shizuku ou qualquer outro do pacote).
                   if (uri != null
                       && RemoteOriginPolicy.externalContentUri(
-                              uri.toString(), ownProviderAuthority())
-                          != null) content.add(uri);
+                              uri.toString(), ownProviderAuthorities())
+                          != null
+                      && !isOwnProviderAuthority(uri.getAuthority())) content.add(uri);
                 }
                 selected = content.isEmpty() ? null : content.toArray(new Uri[0]);
               }
@@ -117,9 +143,19 @@ public class ClienteLauncherActivity extends AppCompatActivity {
             if (staged == null) return;
             if (result.getResultCode() == RESULT_OK && result.getData() != null
                 && result.getData().getData() != null) {
+              Uri destination = result.getData().getData();
+              // Destino dentro dos providers do app (ex. árvore Linux via
+              // .documents) nunca recebe o download; SAF normal segue igual.
+              if (isOwnProviderAuthority(destination.getAuthority())) {
+                staged.delete();
+                toast(
+                    UiText.choose(
+                        "不能保存到本应用的位置", "Cannot save into this app's own location."));
+                return;
+              }
               downloads.finishSave(
                   staged,
-                  result.getData().getData(),
+                  destination,
                   new RemoteClientDownloads.Listener() {
                     @Override
                     public void onStaged(File done, String name, String mime, long bytes) {

@@ -109,13 +109,30 @@ public final class RemoteOriginPolicy {
    * URI do próprio provider do app, file:// ou autoridade vazia nunca entram.
    */
   public static String externalContentUri(String uri, String ownAuthority) {
-    if (uri == null || ownAuthority == null || ownAuthority.isEmpty()) return null;
+    java.util.List<String> own =
+        ownAuthority == null
+            ? java.util.Collections.emptyList()
+            : java.util.Collections.singletonList(ownAuthority);
+    return externalContentUri(uri, own);
+  }
+
+  /**
+   * Variante com todas as autoridades próprias (ex.: .updates, .documents, .shizuku,
+   * com sufixo de flavor). Autoridade com userId@ é rejeitada sem interpretar.
+   */
+  public static String externalContentUri(String uri, java.util.Collection<String> ownAuthorities) {
+    if (uri == null) return null;
     String value = uri.trim();
     if (!value.regionMatches(true, 0, "content://", 0, 10)) return null;
     String rest = value.substring(10);
     int end = rest.indexOf('/');
     String authority = (end < 0 ? rest : rest.substring(0, end)).trim();
-    if (authority.isEmpty() || authority.equalsIgnoreCase(ownAuthority)) return null;
+    if (authority.isEmpty() || authority.indexOf('@') >= 0) return null;
+    if (ownAuthorities != null) {
+      for (String own : ownAuthorities) {
+        if (own != null && authority.equalsIgnoreCase(own.trim())) return null;
+      }
+    }
     return value;
   }
 

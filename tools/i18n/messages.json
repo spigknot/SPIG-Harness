@@ -30992,5 +30992,13 @@
     "files": [
       "app/src/main/java/com/deepseekharness/app/ui/ClienteLauncherActivity.java"
     ]
+  },
+  {
+    "id": "m9527",
+    "zh": "不能保存到本应用的位置",
+    "en": "Cannot save into this app's own location.",
+    "files": [
+      "app/src/main/java/com/deepseekharness/app/ui/ClienteLauncherActivity.java"
+    ]
   }
 ]

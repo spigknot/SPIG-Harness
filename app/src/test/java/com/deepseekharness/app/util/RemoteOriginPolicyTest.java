@@ -139,4 +139,33 @@ public class RemoteOriginPolicyTest {
     assertNull(RemoteOriginPolicy.externalContentUri(null, own));
     assertNull(RemoteOriginPolicy.externalContentUri("content://", own));
   }
+
+  @Test
+  public void pickerRejectsEveryOwnProviderAuthority() {
+    java.util.List<String> own =
+        java.util.Arrays.asList(
+            "com.deepseekharness.app.updates",
+            "com.deepseekharness.app.documents",
+            "com.deepseekharness.app.shizuku");
+    // Todos os providers do app, inclusive com flavor via coleção do chamador.
+    for (String authority : own) {
+      assertNull(
+          RemoteOriginPolicy.externalContentUri(
+              "content://" + authority + "/x", own));
+    }
+    // userId@ disfarçado nunca entra.
+    assertNull(
+        RemoteOriginPolicy.externalContentUri(
+            "content://0@com.deepseekharness.app.updates/x", own));
+    assertNull(
+        RemoteOriginPolicy.externalContentUri("content://10@media/pick/1", own));
+    // Autoridade alheia passa.
+    assertEquals(
+        "content://media/pick/1",
+        RemoteOriginPolicy.externalContentUri("content://media/pick/1", own));
+    assertEquals(
+        "content://com.android.providers.media.documents/x",
+        RemoteOriginPolicy.externalContentUri(
+            "content://com.android.providers.media.documents/x", own));
+  }
 }
