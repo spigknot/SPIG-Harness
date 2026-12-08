@@ -48,6 +48,26 @@ public class BootReceiver extends BroadcastReceiver {
         snapshot.setDaemon(true);
         snapshot.start();
       }
+      // 后台服务开机 ARM（独立于 ADB；LOCKED_BOOT 不触 prefs，upgrade 不自启）。
+      // Apenas persiste armed=true; o Node só inicia no caminho visível normal.
+      try {
+        if (!Intent.ACTION_LOCKED_BOOT_COMPLETED.equals(action)) {
+          com.deepseekharness.app.core.ConfigStore bootConfig =
+              new com.deepseekharness.app.core.ConfigStore(context);
+          com.deepseekharness.app.util.ServiceBootPolicy.BootDecision decision =
+              com.deepseekharness.app.util.ServiceBootPolicy.decide(
+                  action, bootConfig.isBackgroundStartOnBoot(), bootConfig.isWelcomed());
+          if (decision
+              == com.deepseekharness.app.util.ServiceBootPolicy.BootDecision.ARM) {
+            bootConfig.setBackgroundBootArmed(true);
+            android.util.Log.i(
+                "DSHA",
+                com.deepseekharness.app.util.UiText.text(
+                    "开机已授权：后台启动已挂起，首次打开时经可见门禁接续"));
+          }
+        }
+      } catch (Throwable ignored) {
+      }
       // 用户没开 ADB 就不拉起（尊重开关）
       if (!DeviceBridgeService.isAdbEnabled(context)) return;
       android.util.Log.i(

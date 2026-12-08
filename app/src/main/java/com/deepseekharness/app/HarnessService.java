@@ -271,11 +271,27 @@ public class HarnessService extends Service {
 
   private void stopWebAndSelf() {
     try {
+      // Manual stop resets the limited watchdog budget; a later boot ARM never resurrects it.
+      try {
+        c.config().clearBackgroundWatchdog();
+      } catch (RuntimeException ignored) {
+      }
       // WebLifecycleController retires this service only after guest and launcher proof.
       c.stopWeb(msg -> {});
     } catch (RuntimeException failure) {
       com.deepseekharness.app.core.DiagnosticLog.record(
           this, "RUNTIME_STOP_REQUEST", failure.getClass().getSimpleName());
+    }
+  }
+
+  /** Local limited-watchdog budget exhausted (visible; requires manual recovery). */
+  private boolean isBackgroundWatchdogBlockedLocally() {
+    try {
+      if (!c.config().isBackgroundWatchdogEnabled()) return false;
+      return com.deepseekharness.app.util.BackgroundWatchdogPolicy.isBlockedLocally(
+          c.config().getBackgroundWatchdogAttempts());
+    } catch (RuntimeException ignored) {
+      return false;
     }
   }
 
@@ -297,6 +313,10 @@ public class HarnessService extends Service {
         || !stopped.stopped()
         || !controller.lastStopError().isEmpty()) return;
     service.stopKeepAlive();
+    try {
+      controller.config().clearBackgroundWatchdog();
+    } catch (RuntimeException ignored) {
+    }
     try {
       if (service.shellHttp != null) {
         service.shellHttp.close();
@@ -403,6 +423,7 @@ public class HarnessService extends Service {
     }
     if (keep) acquireLocks(!eco || lan || work || !idle);
     else releaseLocks();
+    boolean backgroundBlockedLocally = isBackgroundWatchdogBlockedLocally();
     String state =
         preparing || c.isStarting()
             ? com.deepseekharness.app.util.UiText.choose(
@@ -411,7 +432,7 @@ public class HarnessService extends Service {
                 ? com.deepseekharness.app.util.UiText.choose(
                     "正在验证原 Web 状态 · 保留后台保护",
                     "Verifying the existing Web session · background protection retained")
-                : c.isRestartBlocked()
+                : (c.isRestartBlocked() || backgroundBlockedLocally)
                     ? com.deepseekharness.app.util.UiText.text("连续失败，自动重启已暂停；点此查看恢复选项")
                     : !active
                         ? com.deepseekharness.app.util.UiText.text("Web 已停止")
@@ -541,6 +562,11 @@ public class HarnessService extends Service {
                 if (health.healthy()) {
                   c.reportWebHealth(generation, true);
                   fail = 0;
+                  try {
+                    if (c.config().isBackgroundWatchdogEnabled())
+                      c.config().clearBackgroundWatchdog();
+                  } catch (RuntimeException ignored) {
+                  }
                   continue;
                 }
                 c.reportWebHealth(generation, false);
@@ -561,14 +587,61 @@ public class HarnessService extends Service {
                 fail++;
                 if (fail < KEEPALIVE_MAX_FAIL) continue;
                 fail = 0;
+                boolean limitedWatchdog = false;
+                try {
+                  limitedWatchdog = c.config().isBackgroundWatchdogEnabled();
+                } catch (RuntimeException ignored) {
+                }
                 long now = android.os.SystemClock.elapsedRealtime();
-                if (lastRestartAt.get() != 0 && now - lastRestartAt.get() < RESTART_COOLDOWN_MS)
+                if (!limitedWatchdog) {
+                  if (lastRestartAt.get() != 0 && now - lastRestartAt.get() < RESTART_COOLDOWN_MS)
+                    continue;
+                  // Controller 在等待鉴权期间始终保持启动门控；等待时间过长不会触发自动重启。
+                  if (c.restartWebAutomatically(generation, msg -> {})) {
+                    lastRestartAt.set(now);
+                    android.util.Log.w(
+                        "DSHA",
+                        com.deepseekharness.app.util.UiText.text("[保活] WebUI 连续失联，已提交自动重启"));
+                  }
                   continue;
+                }
+                // Watchdog limitado: mesmo probe, orçamento estreito + backoff, sem competir.
+                int attempts = 0;
+                long lastRestart = 0;
+                try {
+                  attempts = c.config().getBackgroundWatchdogAttempts();
+                  lastRestart = c.config().getBackgroundWatchdogLastRestart();
+                } catch (RuntimeException ignored) {
+                }
+                if (com.deepseekharness.app.util.BackgroundWatchdogPolicy.isBlockedLocally(
+                    attempts)) {
+                  com.deepseekharness.app.core.DiagnosticLog.record(
+                      this, "BACKGROUND_WATCHDOG_BLOCKED", attempts + "/5");
+                  continue;
+                }
+                boolean admitted =
+                    com.deepseekharness.app.util.BackgroundWatchdogPolicy.shouldRestart(
+                        true,
+                        KEEPALIVE_MAX_FAIL,
+                        attempts,
+                        now,
+                        lastRestart,
+                        c.isUserStopped(),
+                        c.isStopping(),
+                        c.isRestartBlocked(),
+                        generation == c.getWebGeneration(),
+                        true);
+                if (!admitted) continue;
                 // Controller 在等待鉴权期间始终保持启动门控；等待时间过长不会触发自动重启。
                 if (c.restartWebAutomatically(generation, msg -> {})) {
+                  try {
+                    c.config().recordBackgroundWatchdogRestart(now);
+                  } catch (RuntimeException ignored) {
+                  }
                   lastRestartAt.set(now);
                   android.util.Log.w(
-                      "DSHA", com.deepseekharness.app.util.UiText.text("[保活] WebUI 连续失联，已提交自动重启"));
+                      "DSHA",
+                      com.deepseekharness.app.util.UiText.text("[保活] WebUI 连续失联，已提交自动重启"));
                 }
               }
             },

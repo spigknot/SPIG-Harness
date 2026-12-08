@@ -1,0 +1,128 @@
+package com.deepseekharness.app.core;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import com.deepseekharness.app.util.Constants;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+
+/** Serviço em segundo plano: opções locais, independentes, desligadas por padrão, fora de backup. */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34, manifest = Config.NONE, application = android.app.Application.class)
+public final class ConfigStoreBackgroundServiceTest {
+  private SharedPreferences preferences;
+
+  @Before
+  public void clearBackgroundPreferences() {
+    preferences =
+        RuntimeEnvironment.getApplication()
+            .getSharedPreferences(Constants.PREFS, Context.MODE_PRIVATE);
+    preferences
+        .edit()
+        .remove(Constants.KEY_BACKGROUND_START_ON_BOOT)
+        .remove(Constants.KEY_BACKGROUND_WATCHDOG)
+        .remove(Constants.KEY_BACKGROUND_BOOT_ARMED)
+        .remove(Constants.KEY_BACKGROUND_WATCHDOG_ATTEMPTS)
+        .remove(Constants.KEY_BACKGROUND_WATCHDOG_LAST_RESTART)
+        .commit();
+  }
+
+  @After
+  public void restoreBackgroundPreferences() {
+    preferences
+        .edit()
+        .remove(Constants.KEY_BACKGROUND_START_ON_BOOT)
+        .remove(Constants.KEY_BACKGROUND_WATCHDOG)
+        .remove(Constants.KEY_BACKGROUND_BOOT_ARMED)
+        .remove(Constants.KEY_BACKGROUND_WATCHDOG_ATTEMPTS)
+        .remove(Constants.KEY_BACKGROUND_WATCHDOG_LAST_RESTART)
+        .commit();
+  }
+
+  @Test
+  public void missingPreferencesDefaultToOff() {
+    ConfigStore config = new ConfigStore(RuntimeEnvironment.getApplication());
+    assertFalse(config.isBackgroundStartOnBoot());
+    assertFalse(config.isBackgroundWatchdogEnabled());
+    assertFalse(config.isBackgroundBootArmed());
+    assertEquals(0, config.getBackgroundWatchdogAttempts());
+    assertEquals(0L, config.getBackgroundWatchdogLastRestart());
+  }
+
+  @Test
+  public void optionsAreIndependentAndSurviveReload() {
+    ConfigStore first = new ConfigStore(RuntimeEnvironment.getApplication());
+    first.setBackgroundStartOnBoot(true);
+    assertTrue(new ConfigStore(RuntimeEnvironment.getApplication()).isBackgroundStartOnBoot());
+    assertFalse(new ConfigStore(RuntimeEnvironment.getApplication()).isBackgroundWatchdogEnabled());
+
+    first.setBackgroundWatchdogEnabled(true);
+    assertTrue(new ConfigStore(RuntimeEnvironment.getApplication()).isBackgroundWatchdogEnabled());
+    first.setBackgroundStartOnBoot(false);
+    assertFalse(new ConfigStore(RuntimeEnvironment.getApplication()).isBackgroundStartOnBoot());
+    assertTrue(new ConfigStore(RuntimeEnvironment.getApplication()).isBackgroundWatchdogEnabled());
+  }
+
+  @Test
+  public void corruptedValuesFallBackToOff() {
+    preferences.edit().putString(Constants.KEY_BACKGROUND_START_ON_BOOT, "lixo").commit();
+    preferences.edit().putString(Constants.KEY_BACKGROUND_WATCHDOG, "lixo").commit();
+    ConfigStore config = new ConfigStore(RuntimeEnvironment.getApplication());
+    assertFalse(config.isBackgroundStartOnBoot());
+    assertFalse(config.isBackgroundWatchdogEnabled());
+  }
+
+  @Test
+  public void localPreferencesAreExcludedFromHostSettingsState() {
+    ConfigStore config = new ConfigStore(RuntimeEnvironment.getApplication());
+    config.setBackgroundStartOnBoot(true);
+    config.setBackgroundWatchdogEnabled(true);
+    config.setBackgroundBootArmed(true);
+    config.recordBackgroundWatchdogRestart(12345L);
+    assertFalse(config.hostSettingsState().containsKey(Constants.KEY_BACKGROUND_START_ON_BOOT));
+    assertFalse(config.hostSettingsState().containsKey(Constants.KEY_BACKGROUND_WATCHDOG));
+    assertFalse(config.hostSettingsState().containsKey(Constants.KEY_BACKGROUND_BOOT_ARMED));
+    assertFalse(
+        config.hostSettingsState().containsKey(Constants.KEY_BACKGROUND_WATCHDOG_ATTEMPTS));
+    assertFalse(
+        config.hostSettingsState().containsKey(Constants.KEY_BACKGROUND_WATCHDOG_LAST_RESTART));
+  }
+
+  @Test
+  public void watchdogAttemptsRoundTripAndClear() {
+    ConfigStore config = new ConfigStore(RuntimeEnvironment.getApplication());
+    config.recordBackgroundWatchdogRestart(10_000L);
+    assertEquals(1, new ConfigStore(RuntimeEnvironment.getApplication())
+        .getBackgroundWatchdogAttempts());
+    assertEquals(10_000L, new ConfigStore(RuntimeEnvironment.getApplication())
+        .getBackgroundWatchdogLastRestart());
+    config.recordBackgroundWatchdogRestart(70_000L);
+    assertEquals(2, new ConfigStore(RuntimeEnvironment.getApplication())
+        .getBackgroundWatchdogAttempts());
+    config.clearBackgroundWatchdog();
+    assertEquals(0, new ConfigStore(RuntimeEnvironment.getApplication())
+        .getBackgroundWatchdogAttempts());
+    assertEquals(0L, new ConfigStore(RuntimeEnvironment.getApplication())
+        .getBackgroundWatchdogLastRestart());
+  }
+
+  @Test
+  public void bootArmedRoundTrip() {
+    ConfigStore config = new ConfigStore(RuntimeEnvironment.getApplication());
+    config.setBackgroundBootArmed(true);
+    assertTrue(new ConfigStore(RuntimeEnvironment.getApplication()).isBackgroundBootArmed());
+    config.setBackgroundBootArmed(false);
+    assertFalse(new ConfigStore(RuntimeEnvironment.getApplication()).isBackgroundBootArmed());
+  }
+}
