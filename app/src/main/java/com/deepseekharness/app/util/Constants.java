@@ -125,6 +125,10 @@ public final class Constants {
   public static final String KEY_BACKGROUND_WATCHDOG_LAST_RESTART =
       "background_watchdog_last_restart_v1";
 
+  /** Geração do controller dos attempts（start manual = nova geração，预算清零）。 */
+  public static final String KEY_BACKGROUND_WATCHDOG_GENERATION =
+      "background_watchdog_generation_v1";
+
   /** 局域网访问开关。 */
   public static final String KEY_LAN_MODE = "lan_mode";
 

@@ -685,7 +685,7 @@ public class ConfigStore {
     prefs.edit().putBoolean(Constants.KEY_BACKGROUND_BOOT_ARMED, value).apply();
   }
 
-  /** 看门狗已提交的自动重启次数（本机；HTTP_READY 或 stop manual zera）。 */
+  /** 看门狗已提交的自动重启次数（本机；120s estável 或 stop manual zera）。 */
   public int getBackgroundWatchdogAttempts() {
     return integer(Constants.KEY_BACKGROUND_WATCHDOG_ATTEMPTS, 0);
   }
@@ -695,12 +695,23 @@ public class ConfigStore {
     return longValue(Constants.KEY_BACKGROUND_WATCHDOG_LAST_RESTART, 0);
   }
 
-  public void recordBackgroundWatchdogRestart(long nowElapsedRealtime) {
-    int next = Math.max(0, getBackgroundWatchdogAttempts()) + 1;
+  /** Geração do controller em que os attempts foram registrados（start manual = nova geração）。 */
+  public long getBackgroundWatchdogGeneration() {
+    return longValue(Constants.KEY_BACKGROUND_WATCHDOG_GENERATION, -1);
+  }
+
+  public void recordBackgroundWatchdogRestart(long nowElapsedRealtime, long generation) {
+    int next;
+    if (getBackgroundWatchdogGeneration() == generation) {
+      next = Math.max(0, getBackgroundWatchdogAttempts()) + 1;
+    } else {
+      next = 1;
+    }
     prefs
         .edit()
         .putInt(Constants.KEY_BACKGROUND_WATCHDOG_ATTEMPTS, next)
         .putLong(Constants.KEY_BACKGROUND_WATCHDOG_LAST_RESTART, Math.max(0, nowElapsedRealtime))
+        .putLong(Constants.KEY_BACKGROUND_WATCHDOG_GENERATION, Math.max(0, generation))
         .apply();
   }
 
@@ -709,6 +720,7 @@ public class ConfigStore {
         .edit()
         .remove(Constants.KEY_BACKGROUND_WATCHDOG_ATTEMPTS)
         .remove(Constants.KEY_BACKGROUND_WATCHDOG_LAST_RESTART)
+        .remove(Constants.KEY_BACKGROUND_WATCHDOG_GENERATION)
         .apply();
   }
 

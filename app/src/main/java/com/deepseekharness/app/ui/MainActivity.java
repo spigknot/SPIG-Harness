@@ -1174,9 +1174,10 @@ public class MainActivity extends AppCompatActivity {
   }
 
   /**
-   * Boot explícito (opt-in): consome o ARM uma única vez via gate visível normal.
-   * Nunca inicia Activity a partir do boot e nunca contorna o WebStartProtection:
-   * aqui já estamos resumed, então {@code enqueueVisible} usa o caminho do botão.
+   * Fallback do ARM quando o FGS de boot foi negado pelo sistema: consome uma única vez via gate
+   * visível normal. Nunca inicia Activity a partir do boot e nunca contorna o
+   * WebStartProtection: aqui já estamos resumed, então {@code enqueueVisible} usa o caminho do
+   * botão. Se o worker de boot já admitiu o start, alreadyActive limpa sem duplicar.
    */
   private void consumeBackgroundBootArm() {
     if (isFinishing() || isDestroyed()) return;
@@ -1184,6 +1185,10 @@ public class MainActivity extends AppCompatActivity {
       ConfigStore config = new ConfigStore(this);
       if (!config.isBackgroundBootArmed()) return;
       HarnessController controller = HarnessController.get(this);
+      boolean alreadyActive =
+          controller.requiresRuntimeProtection()
+              || controller.isStarting()
+              || controller.webStartProtection().hasPreparing();
       com.deepseekharness.app.util.ServiceBootPolicy.ConsumeDecision decision =
           com.deepseekharness.app.util.ServiceBootPolicy.consumeDecision(
               config.isBackgroundStartOnBoot(),
@@ -1194,7 +1199,8 @@ public class MainActivity extends AppCompatActivity {
               controller.isRestartBlocked(),
               controller.isRestoringWebSession(),
               controller.hasUnresolvedWebSession(),
-              controller.isEnvironmentReady());
+              controller.isEnvironmentReady(),
+              alreadyActive);
       if (decision
           == com.deepseekharness.app.util.ServiceBootPolicy.ConsumeDecision.KEEP_ARMED) return;
       config.setBackgroundBootArmed(false);

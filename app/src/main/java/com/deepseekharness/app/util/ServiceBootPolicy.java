@@ -3,10 +3,12 @@ package com.deepseekharness.app.util;
 /**
  * Boot explícito do serviço local (puro, sem Android).
  *
- * <p>Boot apenas ARMA ({@code background_boot_armed_v1}); o Node só inicia no caminho visível
- * normal ({@code prepareVisibleStart} → {@code requestStart}), nunca no receiver e nunca contornando
- * o gate. Não condiciona a LAN/entryTarget/aba remota: boot explícito vale mesmo com central
- * remota selecionada (o launcher remoto simplesmente não solicita start local).
+ * <p>Boot tenta subir o foreground service sem abrir Activity; se o sistema aceitar o FGS, o
+ * serviço conclui um start automático inicial pela via automática (honra stop sentinel, sem
+ * Ticket, sem forçar Activity). Se o sistema negar (Android 12+ sem isenção), apenas ARMA
+ * ({@code background_boot_armed_v1}) e a próxima abertura visível consome via gate normal. Não
+ * condiciona a LAN/entryTarget/aba remota: boot explícito vale mesmo com central remota
+ * selecionada (o launcher remoto simplesmente não solicita start local).
  */
 public final class ServiceBootPolicy {
   private ServiceBootPolicy() {}
@@ -15,8 +17,8 @@ public final class ServiceBootPolicy {
   public enum BootDecision {
     /** Nada a fazer (opção desligada, sem welcomed, upgrade ou ação irrelevante). */
     IGNORE,
-    /** Persistir {@code armed=true}; concluir na próxima abertura visível. */
-    ARM,
+    /** Tentar foreground service; se negado, persistir {@code armed=true} como fallback. */
+    TRY_FOREGROUND,
     /** Direct-boot: prefs indisponíveis; não ler nem escrever, aguardar BOOT_COMPLETED. */
     DEFER_LOCKED,
   }
@@ -32,7 +34,7 @@ public final class ServiceBootPolicy {
     if ("android.intent.action.LOCKED_BOOT_COMPLETED".equals(action))
       return BootDecision.DEFER_LOCKED;
     if (!startOnBootEnabled || !welcomed) return BootDecision.IGNORE;
-    if ("android.intent.action.BOOT_COMPLETED".equals(action)) return BootDecision.ARM;
+    if ("android.intent.action.BOOT_COMPLETED".equals(action)) return BootDecision.TRY_FOREGROUND;
     // MY_PACKAGE_REPLACED e qualquer outra ação: upgrade vai para manutenção primeiro.
     return BootDecision.IGNORE;
   }
@@ -49,6 +51,7 @@ public final class ServiceBootPolicy {
    * @param restoreChecking核对原 sessão em andamento
    * @param hasUnresolvedSession sessão anterior sem conclusão
    * @param environmentReady ambiente pronto (manutenção concluída)
+   * @param alreadyActive runtime já ativo/iniciando/preparando (visível venceu a corrida)
    */
   public static boolean shouldConsumeArm(
       boolean enabled,
@@ -59,7 +62,8 @@ public final class ServiceBootPolicy {
       boolean restartBlocked,
       boolean restoreChecking,
       boolean hasUnresolvedSession,
-      boolean environmentReady) {
+      boolean environmentReady,
+      boolean alreadyActive) {
     return consumeDecision(
             enabled,
             welcomed,
@@ -69,15 +73,16 @@ public final class ServiceBootPolicy {
             restartBlocked,
             restoreChecking,
             hasUnresolvedSession,
-            environmentReady)
+            environmentReady,
+            alreadyActive)
         == ConsumeDecision.CONSUME_AND_START;
   }
 
   /** Decisão de consumo do ARM na próxima abertura visível (puro, sem Android). */
   public enum ConsumeDecision {
-    /** Nada pendente ou pré-condição ausente; mantém estado. */
+    /** Nada pendente; mantém estado. */
     KEEP_ARMED,
-    /** Stop manual/bloqueio/opt-out: limpa o ARM sem iniciar. */
+    /** Stop manual/bloqueio/opt-out/runtime já ativo: limpa o ARM sem iniciar. */
     CLEAR_WITHOUT_START,
     /** Gate livre: limpa o ARM e inicia via caminho visível normal. */
     CONSUME_AND_START,
@@ -92,10 +97,12 @@ public final class ServiceBootPolicy {
       boolean restartBlocked,
       boolean restoreChecking,
       boolean hasUnresolvedSession,
-      boolean environmentReady) {
+      boolean environmentReady,
+      boolean alreadyActive) {
     if (!armed) return ConsumeDecision.KEEP_ARMED;
     if (!enabled || !welcomed) return ConsumeDecision.CLEAR_WITHOUT_START;
     if (userStopped || stopping || restartBlocked) return ConsumeDecision.CLEAR_WITHOUT_START;
+    if (alreadyActive) return ConsumeDecision.CLEAR_WITHOUT_START;
     if (restoreChecking || hasUnresolvedSession || !environmentReady)
       return ConsumeDecision.KEEP_ARMED;
     return ConsumeDecision.CONSUME_AND_START;

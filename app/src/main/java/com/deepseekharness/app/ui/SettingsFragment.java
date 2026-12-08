@@ -212,8 +212,8 @@ public class SettingsFragment extends Fragment {
     TextView bootHint = v.findViewById(R.id.settings_background_boot_hint);
     bootHint.setText(
         com.deepseekharness.app.util.UiText.choose(
-            "重启后挂起，下次打开时经可见门禁接续；默认关闭",
-            "Armed after reboot, completes on next visible launch; off by default"));
+            "重启后尝试以后台服务直接启动（免开界面）；被系统拒绝时下次打开接续；默认关闭",
+            "Tries a background-service start after reboot (no UI); falls back to next visible launch if denied; off by default"));
     com.google.android.material.materialswitch.MaterialSwitch bootSwitch =
         v.findViewById(R.id.settings_background_boot_switch);
     bootSwitch.setContentDescription(com.deepseekharness.app.util.UiText.text("开机自启"));

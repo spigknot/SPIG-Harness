@@ -9,12 +9,13 @@ import org.junit.Test;
 /**
  * Boot explícito independente: desligado por padrão, sem Activity, sem bypass de gate.
  *
- * <p>Boot apenas ARMA; Node só inicia no caminho visível normal. Não condiciona a LAN/entryTarget.
+ * <p>BOOT_COMPLETED tenta foreground service de verdade; só arma fallback quando negado. Não
+ * condiciona a LAN/entryTarget/aba remota.
  */
 public class ServiceBootPolicyTest {
 
   @Test
-  public void disabledOptionNeverArms() {
+  public void disabledOptionNeverTriesForeground() {
     assertEquals(
         ServiceBootPolicy.BootDecision.IGNORE,
         ServiceBootPolicy.decide("android.intent.action.BOOT_COMPLETED", false, true));
@@ -24,14 +25,14 @@ public class ServiceBootPolicyTest {
   }
 
   @Test
-  public void bootCompletedWithOptInAndWelcomedArms() {
+  public void bootCompletedWithOptInAndWelcomedTriesForeground() {
     assertEquals(
-        ServiceBootPolicy.BootDecision.ARM,
+        ServiceBootPolicy.BootDecision.TRY_FOREGROUND,
         ServiceBootPolicy.decide("android.intent.action.BOOT_COMPLETED", true, true));
   }
 
   @Test
-  public void bootWithoutWelcomeNeverArms() {
+  public void bootWithoutWelcomeNeverTriesForeground() {
     assertEquals(
         ServiceBootPolicy.BootDecision.IGNORE,
         ServiceBootPolicy.decide("android.intent.action.BOOT_COMPLETED", true, false));
@@ -68,74 +69,86 @@ public class ServiceBootPolicyTest {
   @Test
   public void consumeRequiresEveryGate() {
     assertTrue(
-        ServiceBootPolicy.shouldConsumeArm(true, true, true, false, false, false, false, false,
-            true));
+        ServiceBootPolicy.shouldConsumeArm(
+            true, true, true, false, false, false, false, false, true, false));
   }
 
   @Test
   public void consumeRespectsManualStopAndBlock() {
     // userStopped / stopping / restartBlocked limpam o ARM: nunca ressuscita stop manual.
     assertFalse(
-        ServiceBootPolicy.shouldConsumeArm(true, true, true, true, false, false, false, false,
-            true));
+        ServiceBootPolicy.shouldConsumeArm(
+            true, true, true, true, false, false, false, false, true, false));
     assertFalse(
-        ServiceBootPolicy.shouldConsumeArm(true, true, true, false, true, false, false, false,
-            true));
+        ServiceBootPolicy.shouldConsumeArm(
+            true, true, true, false, true, false, false, false, true, false));
     assertFalse(
-        ServiceBootPolicy.shouldConsumeArm(true, true, true, false, false, true, false, false,
-            true));
+        ServiceBootPolicy.shouldConsumeArm(
+            true, true, true, false, false, true, false, false, true, false));
   }
 
   @Test
   public void consumeRequiresOptInWelcomedArmedAndEnvironment() {
     assertFalse(
-        ServiceBootPolicy.shouldConsumeArm(false, true, true, false, false, false, false, false,
-            true));
+        ServiceBootPolicy.shouldConsumeArm(
+            false, true, true, false, false, false, false, false, true, false));
     assertFalse(
-        ServiceBootPolicy.shouldConsumeArm(true, false, true, false, false, false, false, false,
-            true));
+        ServiceBootPolicy.shouldConsumeArm(
+            true, false, true, false, false, false, false, false, true, false));
     assertFalse(
-        ServiceBootPolicy.shouldConsumeArm(true, true, false, false, false, false, false, false,
-            true));
+        ServiceBootPolicy.shouldConsumeArm(
+            true, true, false, false, false, false, false, false, true, false));
     assertFalse(
-        ServiceBootPolicy.shouldConsumeArm(true, true, true, false, false, false, false, false,
-            false));
+        ServiceBootPolicy.shouldConsumeArm(
+            true, true, true, false, false, false, false, false, false, false));
   }
 
   @Test
   public void consumeWaitsForRestoreAndUnresolvedSession() {
     assertFalse(
-        ServiceBootPolicy.shouldConsumeArm(true, true, true, false, false, false, true, false,
-            true));
+        ServiceBootPolicy.shouldConsumeArm(
+            true, true, true, false, false, false, true, false, true, false));
     assertFalse(
-        ServiceBootPolicy.shouldConsumeArm(true, true, true, false, false, false, false, true,
-            true));
+        ServiceBootPolicy.shouldConsumeArm(
+            true, true, true, false, false, false, false, true, true, false));
+  }
+
+  @Test
+  public void consumeClearsWhenRuntimeAlreadyActive() {
+    // Visível venceu a corrida (ou boot FGS já admitiu): sem segundo start.
+    assertFalse(
+        ServiceBootPolicy.shouldConsumeArm(
+            true, true, true, false, false, false, false, false, true, true));
+    assertEquals(
+        ServiceBootPolicy.ConsumeDecision.CLEAR_WITHOUT_START,
+        ServiceBootPolicy.consumeDecision(
+            true, true, true, false, false, false, false, false, true, true));
   }
 
   @Test
   public void consumeDecisionDistinguishesClearFromKeep() {
-    // Stop/bloqueio/opt-out → limpa sem iniciar.
+    // Stop/bloqueio/opt-out/runtime ativo → limpa sem iniciar.
     assertEquals(
         ServiceBootPolicy.ConsumeDecision.CLEAR_WITHOUT_START,
-        ServiceBootPolicy.consumeDecision(true, true, true, true, false, false, false, false,
-            true));
+        ServiceBootPolicy.consumeDecision(
+            true, true, true, true, false, false, false, false, true, false));
     assertEquals(
         ServiceBootPolicy.ConsumeDecision.CLEAR_WITHOUT_START,
-        ServiceBootPolicy.consumeDecision(false, true, true, false, false, false, false, false,
-            true));
+        ServiceBootPolicy.consumeDecision(
+            false, true, true, false, false, false, false, false, true, false));
     // Ambiente ainda não pronto → mantém para tentar após manutenção.
     assertEquals(
         ServiceBootPolicy.ConsumeDecision.KEEP_ARMED,
-        ServiceBootPolicy.consumeDecision(true, true, true, false, false, false, false, false,
-            false));
+        ServiceBootPolicy.consumeDecision(
+            true, true, true, false, false, false, false, false, false, false));
     assertEquals(
         ServiceBootPolicy.ConsumeDecision.KEEP_ARMED,
-        ServiceBootPolicy.consumeDecision(true, true, false, false, false, false, false, false,
-            true));
+        ServiceBootPolicy.consumeDecision(
+            true, true, false, false, false, false, false, false, true, false));
     // Gate livre → consome e inicia via caminho visível.
     assertEquals(
         ServiceBootPolicy.ConsumeDecision.CONSUME_AND_START,
-        ServiceBootPolicy.consumeDecision(true, true, true, false, false, false, false, false,
-            true));
+        ServiceBootPolicy.consumeDecision(
+            true, true, true, false, false, false, false, false, true, false));
   }
 }

@@ -7,10 +7,8 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * Watchdog limitado com backoff: desligado por padrão, sem competir com upstream.
- *
- * <p>Quando desligado, o chamador usa o caminho legado. Quando ligado, o restart continua passando
- * por {@code canAutoRestart()}/{@code restartWebAutomatically()}, apenas com orçamento estreito.
+ * Watchdog limitado com backoff: desligado por padrão e, quando desligado, sem nenhuma recuperação
+ * automática. Orçamento por geração, reset só após 120s estáveis.
  */
 public class BackgroundWatchdogPolicyTest {
 
@@ -35,20 +33,20 @@ public class BackgroundWatchdogPolicyTest {
   public void disabledNeverRestarts() {
     assertFalse(
         BackgroundWatchdogPolicy.shouldRestart(
-            false, 3, 0, 100_000L, 0L, false, false, false, true, true));
+            false, 3, 0, 7, 7, 100_000L, 0L, false, false, false, true, true));
   }
 
   @Test
   public void needsThreeConsecutiveProbeFails() {
     assertFalse(
         BackgroundWatchdogPolicy.shouldRestart(
-            true, 0, 0, 100_000L, 0L, false, false, false, true, true));
+            true, 0, 0, 7, 7, 100_000L, 0L, false, false, false, true, true));
     assertFalse(
         BackgroundWatchdogPolicy.shouldRestart(
-            true, 2, 0, 100_000L, 0L, false, false, false, true, true));
+            true, 2, 0, 7, 7, 100_000L, 0L, false, false, false, true, true));
     assertTrue(
         BackgroundWatchdogPolicy.shouldRestart(
-            true, 3, 0, 100_000L, 0L, false, false, false, true, true));
+            true, 3, 0, 7, 7, 100_000L, 0L, false, false, false, true, true));
   }
 
   @Test
@@ -56,17 +54,17 @@ public class BackgroundWatchdogPolicyTest {
     // attempts=0 → próxima é a 1ª (30s). last=0, now=29.999 → ainda não.
     assertFalse(
         BackgroundWatchdogPolicy.shouldRestart(
-            true, 3, 0, 29_999L, 0L, false, false, false, true, true));
+            true, 3, 0, 7, 7, 29_999L, 0L, false, false, false, true, true));
     assertTrue(
         BackgroundWatchdogPolicy.shouldRestart(
-            true, 3, 0, 30_000L, 0L, false, false, false, true, true));
-    // attempts=1 → próxima é a 2ª (60s).
+            true, 3, 0, 7, 7, 30_000L, 0L, false, false, false, true, true));
+    // attempts=1 na mesma geração → próxima é a 2ª (60s).
     assertFalse(
         BackgroundWatchdogPolicy.shouldRestart(
-            true, 3, 1, 59_999L, 0L, false, false, false, true, true));
+            true, 3, 1, 7, 7, 59_999L, 0L, false, false, false, true, true));
     assertTrue(
         BackgroundWatchdogPolicy.shouldRestart(
-            true, 3, 1, 60_000L, 0L, false, false, false, true, true));
+            true, 3, 1, 7, 7, 60_000L, 0L, false, false, false, true, true));
   }
 
   @Test
@@ -77,7 +75,7 @@ public class BackgroundWatchdogPolicyTest {
       assertTrue(BackgroundWatchdogPolicy.isBlockedLocally(attempts));
       assertFalse(
           BackgroundWatchdogPolicy.shouldRestart(
-              true, 3, attempts, 10_000_000L, 0L, false, false, false, true, true));
+              true, 3, attempts, 7, 7, 10_000_000L, 0L, false, false, false, true, true));
     }
     assertFalse(BackgroundWatchdogPolicy.isBlockedLocally(0));
     assertFalse(
@@ -88,18 +86,46 @@ public class BackgroundWatchdogPolicyTest {
   public void manualStopStaleAndNonCandidateNeverRestart() {
     assertFalse(
         BackgroundWatchdogPolicy.shouldRestart(
-            true, 3, 0, 100_000L, 0L, true, false, false, true, true));
+            true, 3, 0, 7, 7, 100_000L, 0L, true, false, false, true, true));
     assertFalse(
         BackgroundWatchdogPolicy.shouldRestart(
-            true, 3, 0, 100_000L, 0L, false, true, false, true, true));
+            true, 3, 0, 7, 7, 100_000L, 0L, false, true, false, true, true));
     assertFalse(
         BackgroundWatchdogPolicy.shouldRestart(
-            true, 3, 0, 100_000L, 0L, false, false, true, true, true));
+            true, 3, 0, 7, 7, 100_000L, 0L, false, false, true, true, true));
     assertFalse(
         BackgroundWatchdogPolicy.shouldRestart(
-            true, 3, 0, 100_000L, 0L, false, false, false, false, true));
+            true, 3, 0, 7, 7, 100_000L, 0L, false, false, false, false, true));
     assertFalse(
         BackgroundWatchdogPolicy.shouldRestart(
-            true, 3, 0, 100_000L, 0L, false, false, false, true, false));
+            true, 3, 0, 7, 7, 100_000L, 0L, false, false, false, true, false));
+  }
+
+  @Test
+  public void manualStartResetsBudgetByGeneration() {
+    // 5 attempts na geração 7 bloqueiam a geração 7…
+    assertFalse(
+        BackgroundWatchdogPolicy.shouldRestart(
+            true, 3, 5, 7, 7, 10_000_000L, 9_000_000L, false, false, false, true, true));
+    // …mas start manual (geração 8) zera por definição, sem hook no serviço.
+    assertEquals(0, BackgroundWatchdogPolicy.effectiveAttempts(5, 7, 8));
+    assertEquals(5, BackgroundWatchdogPolicy.effectiveAttempts(5, 7, 7));
+    assertEquals(0, BackgroundWatchdogPolicy.effectiveAttempts(0, 7, 7));
+    assertTrue(
+        BackgroundWatchdogPolicy.shouldRestart(
+            true, 3, 5, 7, 8, 10_000_000L, 9_000_000L, false, false, false, true, true));
+  }
+
+  @Test
+  public void singleHealthyPingDoesNotResetBudget() {
+    // Sem sequência saudável: nunca zera.
+    assertFalse(BackgroundWatchdogPolicy.shouldResetBudget(0, 100_000L));
+    // 119.999s de saúde contínua: ainda não.
+    assertFalse(BackgroundWatchdogPolicy.shouldResetBudget(100_000L, 219_999L));
+    // 120s estáveis: zera.
+    assertTrue(BackgroundWatchdogPolicy.shouldResetBudget(100_000L, 220_000L));
+    assertTrue(BackgroundWatchdogPolicy.shouldResetBudget(100_000L, 500_000L));
+    // Relógio para trás: nunca zera.
+    assertFalse(BackgroundWatchdogPolicy.shouldResetBudget(200_000L, 100_000L));
   }
 }

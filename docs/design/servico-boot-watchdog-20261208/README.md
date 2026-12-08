@@ -1,100 +1,132 @@
 # Serviço em segundo plano: iniciar no boot + watchdog limitado com backoff (design)
 
-- Data: 2026-12-08 (UTC-3)
+- Data: 2026-12-08 (UTC-3) · REV.2 (revisão P0 do líder)
 - Branch: `sig/servico` (worktree `.agents/worktrees/servico`), base `cf2a6a9`
-- Escopo: opções persistentes independentes, desligadas por padrão; boot sem Activity nem bypass de gate; watchdog limitado com backoff sem competir com upstream; stop manual (inclusive corridas) e falha repetida visível; restrições Android; sem auto-start local via central remota (outro agente trata launcher); não mexer em Controle (`HarnessController`/`WebLifecycleController`) ou device (`DeviceBridgeService`/ADB).
+- Escopo: opções persistentes independentes, desligadas por padrão; boot com FGS real sem
+  abrir UI (fallback explícito só quando negado); watchdog limitado com backoff sem competir
+  com upstream; OFF = sem recovery; stop manual respeitado inclusive em corridas; falha
+  repetida visível; reset do orçamento só após 120s estáveis; restrições Android; central
+  remota isolada (outro agente); não mexer em Controle/device.
 - Logs/temp: `E:/SIG-DSHA/integracao-01/servico` (não rodar Gradle simultâneo; build pelo líder).
 
-## 1. Requisitos
+## 1. Requisitos (REV.2)
 
 1. Duas opções persistentes, independentes, default OFF:
-   - `background_start_on_boot_v1` (iniciar no boot)
-   - `background_watchdog_v1` (watchdog limitado com backoff)
-2. Boot explícito funciona mesmo com aba remota selecionada; **não** condicionar a `isLanMode`/`entryTarget` (decisão líder 08/12). Central remota = Activity launcher separada que nunca solicita start local (cliente confirma: sem `prepareVisibleStart`/`requestStart`, sem start/stop/extract, sem BootReceiver/Service novo; cookie `dsh-auth-*` escopado a `http://127.0.0.1/`).
-3. Não competir com upstream: com toggles OFF, comportamento idêntico ao atual; com watchdog ON, continuar chamando `canAutoRestart()`/`restartWebAutomatically()` (única via de restart), apenas com orçamento mais estreito + backoff.
-4. Respeitar stop manual inclusive corridas: checar `isUserStopped`/`isStopping`/`isRestartBlocked`/geração antes **e** depois do probe; `START` enfileirado após stop não ressuscita runtime (regra já existente em `HarnessService.onStartCommand`).
-5. Falha repetida visível: quando orçamento esgota ou `isRestartBlocked()`, notificação mostra "falha repetida, auto restart pausado; toque para ver opções", sem retry silencioso infinito.
-6. Restrições Android: boot não inicia Activity; não contorna `WebStartProtection` (ticket visível); `startForegroundService` a partir de background pode lançar `ForegroundServiceStartNotAllowedException`/`IllegalStateException` — capturar e deixar ARM pendente para próximo `MainActivity` visível.
-7. Boot sem gate bypass: boot apenas ARMA (`background_boot_armed_v1`); Node só inicia no caminho visível normal (`prepareVisibleStart` → `requestStart`), com `welcomed`, ambiente pronto, sem stop sentinel, sem `restoreChecking`.
-8. Não tocar Controle/device: só ler `HarnessController` via getters existentes; `ConfigStore` só adiciona getters/setters com prefixo `background_*`; `DeviceBridgeService`/ADB intocado.
-9. UI nativa: seção "Serviço em segundo plano" em `SettingsFragment` com 2 toggles + estado/lacuna real do watchdog.
+   - `background_start_on_boot_v1` — boot tenta subir o FGS e iniciar o DSH sem abrir UI.
+   - `background_watchdog_v1` — watchdog limitado com backoff.
+2. Boot explícito funciona mesmo com aba remota selecionada; **não** condicionar a
+   `isLanMode`/`entryTarget`. Central remota = Activity launcher separada que nunca solicita
+   start local (cliente confirma).
+3. **OFF = nenhuma recuperação automática.** Com watchdog OFF (default), o keepalive só
+   monitora + notifica; nunca chama `restartWebAutomatically`. Com watchdog ON, restart passa
+   pela única via upstream (`canAutoRestart()`/`restartWebAutomatically()`), com orçamento
+   estreito + backoff. Boot-ON faz UM start inicial (conta no orçamento da geração) mesmo com
+   watchdog OFF — independência entre as opções.
+4. Stop manual respeitado inclusive em corridas: checar `isUserStopped`/`isStopping`/
+   `isRestartBlocked`/geração antes **e** depois do probe; `START` enfileirado após stop não
+   ressuscita; stop sentinel (arquivo, persiste reboot) bloqueia via `canAutoRestart()`.
+5. Falha repetida visível: orçamento esgotado (local 5/gen ou upstream blocked) → notificação
+   "falha repetida, auto restart pausado; toque para ver opções", sem retry silencioso.
+6. Orçamento só zera após **saúde estável de 120s** (`STABLE_MS`, mesma do RestartBudget); um
+   único ping `HTTP_READY` em loop crash não limpa nada. Start manual (nova geração) zera por
+   definição via etiqueta de geração — sem hook no serviço/Controle.
+7. Boot × watchdog serializados pela barreira de geração: `beginStart` single-flight; o
+   perdedor vê geração divergente e desiste. `isStarting` mantém a gate (`canAutoRestart`
+   false) durante o start, então o watchdog não atira no próprio boot.
+8. Restrições Android: boot não inicia Activity; não fabrica Ticket nem contorna o
+   `WebStartProtection` (start de boot usa a admissão automática, que honra sentinel/stop).
+   `startForegroundService` a partir de background (receiver) é negado no Android 12+ sem
+   isenção (`ForegroundServiceStartNotAllowedException`); tipos do serviço
+   `specialUse|connectedDevice` (+ `FOREGROUND_SERVICE_DATA_SYNC` declarado p/ DataProtection)
+   não dão isenção de background-start; targetSdk 37. Tentativa real + fallback explícito.
+9. Não tocar Controle (`HarnessController`/`WebLifecycleController`) nem device
+   (`DeviceBridgeService`/ADB): só leitura via getters e chamadas às APIs automáticas
+   existentes.
 
-## 2. Decisões
+## 2. Matriz FGS no BOOT_COMPLETED (verificada contra código + comportamento AOSP)
 
-### 2.1 Chaves (todas locais, fora de backup)
+| Cenário | Resultado |
+|---|---|
+| Android 11 (API 30, minSdk) | `startForegroundService` de receiver permitido; `onStartCommand` mostra foreground em 5s (contrato já cumprido no topo do método); worker tenta start automático inicial |
+| Android 12+ sem isenção (caso comum) | `ForegroundServiceStartNotAllowedException`/`IllegalStateException` → catch explícito, `DiagnosticLog` `BACKGROUND_BOOT_FGS_DENIED`, ARM persiste; próxima abertura visível consome via gate |
+| Serviço aceito (qualquer versão) | `ACTION_BOOT` → foreground imediato → worker em thread própria (preflight de FS fora da main) → gate (`consumeDecision` + `bootAlreadyActive`) → `restartWebAutomatically(gen)` (admissão automática: honra sentinel, stop, blocked, geração) → sucesso limpa ARM e registra attempt na geração nova; rejeição transitória mantém ARM |
+| `MY_PACKAGE_REPLACED` / `LOCKED_BOOT` / welcomed=false / toggle OFF | Nada (manutenção primeiro; direct-boot sem prefs; onboarding; opt-in) |
+| Corrida boot × start visível | `hasPreparing`/`requiresRuntimeProtection`/`isStarting` → `alreadyActive` → CLEAR sem duplicar; barreira de geração decide o vencedor |
+
+Tipos atuais (`AndroidManifest`): `HarnessService` = `specialUse|connectedDevice` com
+`PROPERTY_SPECIAL_USE_FGS_SUBTYPE` (servidor local + terminal). Nenhum tipo isenta
+background-start por si só; a isenção, quando existe, é situacional (atividade visível, CDM,
+device owner, FCM alta prioridade etc.) — por isso tentativa + fallback, nunca presunção.
+
+## 3. Chaves (todas locais, fora de backup)
 
 | Chave | Default | Backup? |
 |---|---|---|
-| `background_start_on_boot_v1` (bool) | false | NÃO (`BACKUP_SETTING_KEYS` intocado) |
-| `background_watchdog_v1` (bool) | false | NÃO |
-| `background_boot_armed_v1` (bool) | false | NÃO |
-| `background_watchdog_attempts_v1` (int) | 0 | NÃO |
-| `background_watchdog_last_restart_v1` (long, elapsedRealtime) | 0 | NÃO |
+| `background_start_on_boot_v1` | false | NÃO |
+| `background_watchdog_v1` | false | NÃO |
+| `background_boot_armed_v1` | false | NÃO |
+| `background_watchdog_attempts_v1` | 0 | NÃO |
+| `background_watchdog_last_restart_v1` (elapsedRealtime) | 0 | NÃO |
+| `background_watchdog_generation_v1` | -1 | NÃO |
 
-Corrompido (não-bool/int/long) → fallback OFF/0 via `PreferenceValue` (leitura nunca reescreve).
+Corrompido → fallback OFF/0 via `PreferenceValue` (leitura nunca reescreve).
 
-### 2.2 `util/ServiceBootPolicy` (puro, sem Android)
+## 4. `util/ServiceBootPolicy` (puro)
 
-```java
-enum BootDecision { IGNORE, ARM, DEFER_LOCKED }
-BootDecision decide(String action, boolean startOnBootEnabled, boolean welcomed)
-boolean shouldConsumeArm(enabled, welcomed, armed, userStopped, stopping, restartBlocked,
-                         restoreChecking, hasUnresolvedSession, environmentReady)
-```
+- `decide`: `BOOT_COMPLETED`+opt-in+welcomed → `TRY_FOREGROUND`; `LOCKED_BOOT_COMPLETED` →
+  `DEFER_LOCKED`; `MY_PACKAGE_REPLACED`/outras → `IGNORE`.
+- `consumeDecision(..., alreadyActive)`: `!armed`→KEEP; `!enabled||!welcomed`→CLEAR;
+  stop/stopping/blocked→CLEAR; **alreadyActive→CLEAR** (visível/boot venceu, sem 2º start);
+  restore/unresolved/sem ambiente→KEEP; senão CONSUME_AND_START.
+- `shouldConsumeArm` delega (`== CONSUME_AND_START`), mantido p/ compat.
 
-- `!enabled || !welcomed` → `IGNORE` (onboarding/`welcomed==false` nunca arma).
-- `LOCKED_BOOT_COMPLETED` → `DEFER_LOCKED` (prefs credential-protected indisponíveis; não ler/escrever).
-- `MY_PACKAGE_REPLACED` → `IGNORE` (upgrade vai para manutenção; mesmo princípio do gate de overwrite).
-- `BOOT_COMPLETED` + enabled + welcomed → `ARM` (apenas persiste `armed=true`; não inicia Service/Node).
-- `shouldConsumeArm`: todos verdadeiros → consumir no próximo `MainActivity` visível via caminho normal; qualquer stop/blocked/restore/unresolved/sem ambiente → não consumir (mantém ARM? Não: se `userStopped||stopping||restartBlocked`, limpar ARM para não ressuscitar; se só `!environmentReady`, manter ARM para tentar após manutenção).
-- Ação nula/vazia → `IGNORE`.
+## 5. `util/BackgroundWatchdogPolicy` (puro)
 
-### 2.3 `util/BackgroundWatchdogPolicy` (puro, sem Android)
+- `MAX_RESTARTS=5`, `BASE_DELAY_MS=30_000` (dobra, teto 480_000), `PROBE_FAILS_BEFORE_RESTART=3`,
+  `STABLE_MS = RestartBudget.STABLE_MS` (120_000, fonte única).
+- `effectiveAttempts(stored, attemptsGen, currentGen)`: geração diferente → 0 (manual zera).
+- `shouldResetBudget(since, now)`: `since>0 && now>=since && now-since>=STABLE_MS`.
+- `shouldRestart(...)`: `!enabled`→false (**OFF = zero recovery**); stop/stale/não-candidato/
+  probe<3→false; `effectiveAttempts` bloqueado→false; backoff `now-effLast >= delay(eff+1)`
+  (geração nova → `effLast=0`, sem dívida da geração morta).
 
-- `MAX_RESTARTS = 5`, `BASE_DELAY_MS = 30_000`, `MAX_DELAY_MS = 480_000`, `PROBE_FAILS_BEFORE_RESTART = 3` (igual ao `KEEPALIVE_MAX_FAIL` atual para não competir).
-- `delayForAttempt(n) = min(BASE * 2^(n-1), MAX)` (30s,60s,120s,240s,480s). `n<1` → BASE; overflow saturado em MAX.
-- `shouldRestart(enabled, probeFails, restartAttempts, now, lastRestartAt, userStopped, stopping, restartBlocked, generationMatches, restartCandidate)`:
-  - `!enabled` → false (chamador usa caminho legado).
-  - stop/stale/generation mismatch/não-candidato → false.
-  - `restartBlocked || restartAttempts >= MAX` → false (visível, sem retry).
-  - `probeFails < 3` → false.
-  - `now - lastRestartAt < delayForAttempt(attempts+1)` → false (backoff).
-  - senão true.
-- `isBlockedLocally(attempts) = attempts >= MAX`.
-- `statusText(...)`: `"Watchdog desligado"` / `"Watchdog limitado: X/5, próxima em Ys"` / `"Falha repetida, auto restart pausado (5/5)"` — UI mostra lacuna real (`now-lastRestartAt` vs delay).
-- Reset: qualquer `HTTP_READY` saudável zera `attempts`; stop manual bem-sucedido zera e limpa ARM.
+## 6. Glue (sem Controle/device)
 
-### 2.4 Glue mínimo (sem Controle/device)
+- `BootReceiver`: mantém ADB intacto; `TRY_FOREGROUND` → `setBackgroundBootArmed(true)` +
+  `ContextCompat.startForegroundService(HarnessService.ACTION_BOOT)`; negação explícita →
+  `DiagnosticLog BACKROUND...BACKGROUND_BOOT_FGS_DENIED`, ARM fica p/ fallback. Nunca
+  `startActivity`, nunca Ticket.
+- `HarnessService.ACTION_BOOT`: foreground imediato (contrato 5s) → `handleBootStartCommand`:
+  garante keepalive (monitor) + worker `dsha-boot-start` (FS fora da main) → gate →
+  `restartWebAutomatically` → sucesso: `recordBackgroundWatchdogRestart(now, gen+1)` + limpa
+  ARM + `DiagnosticLog BACKGROUND_BOOT_START`; CLEAR: limpa ARM; transitório: mantém ARM.
+- Keepalive: probe idêntico; `healthy` arma `watchdogHealthySinceMs` e só limpa após
+  `shouldResetBudget`; qualquer não-saudável zera a sequência; restart **só se watchdog ON**;
+  bloqueado local → `DiagnosticLog BACKGROUND_WATCHDOG_BLOCKED` + notificação visível.
+- `stopWebAndSelf`/`retireStoppedRuntime`: limpam orçamento + sequência (stop manual zera).
+- `MainActivity.consumeBackgroundBootArm`: fallback do ARM negado; `alreadyActive` =
+  `requiresRuntimeProtection()||isStarting()||hasPreparing()`; consome via `enqueueVisible`
+  (caminho do botão, gate visível).
+- `ConfigStore`: 2 toggles + ARM + attempts/last/generation + record/clear; nada em
+  `BACKUP_SETTING_KEYS`/`export*`/`import*` (testes travam).
+- `SettingsFragment` + `fragment_settings.xml`: seção "Serviço em segundo plano" (2 toggles +
+  estado/lacuna real com `UiText.format(choose(...%d...))`, sem concatenação p/ porta i18n).
 
-- `BootReceiver`: mantém ADB intacto; após bloco ADB, avalia `ServiceBootPolicy.decide(action, config.isBackgroundStartOnBoot(), config.isWelcomed())`:
-  - `ARM` → `config.setBackgroundBootArmed(true)` + tenta promoção oportunista de `HarnessService` via `ensureRuntimeForeground` embrulhada em try/catch (`ForegroundServiceStartNotAllowedException`/`IllegalStateException` → mantém ARM, sem crash, sem Activity).
-  - `DEFER_LOCKED`/`IGNORE` → nada (LOCKED não toca prefs).
-  - Nunca `startActivity`; nunca cria `Ticket`; nunca chama `requestStart`/`startProtectedWeb`.
-- `HarnessService` watchdog:
-  - Toggle OFF (default): caminho atual byte-equivalente (`KEEPALIVE_INTERVAL_MS=15s`, `MAX_FAIL=3`, `COOLDOWN=120s`).
-  - Toggle ON: mesmo probe (`WebHealthProbe`), mas restart passa por `BackgroundWatchdogPolicy.shouldRestart(...)` com `attempts/lastRestart` de `ConfigStore`; sucesso persiste `recordBackgroundWatchdogRestart(now)`; `healthy()` limpa; bloqueado localmente ou `isRestartBlocked()` → notificação visível + sem restart até ação manual (`retireStoppedRuntime`/`stopWebAndSelf` limpam).
-  - Geração checada antes e depois do probe (corrida stop manual).
-- `ConfigStore`: 6 getters/setters + 3 de estado; nenhum entra em `BACKUP_SETTING_KEYS`/`export*`/`import*` (testes travam exclusão).
-- `SettingsFragment` + `fragment_settings.xml`: seção "Serviço em segundo plano" após "Experiência": toggle boot, toggle watchdog, status TextView (`settings_background_status`) atualizado em `onResume` com `isRestartBlocked()` + attempts + próxima janela.
+## 7. Testes (javac/JUnit puro em E; sem Gradle nesta sessão)
 
-## 3. O que NÃO faz
+`util/ServiceBootPolicyTest` (13), `util/BackgroundWatchdogPolicyTest` (10, inclui geração +
+estabilidade), `core/ConfigStoreBackgroundServiceTest` (Robolectric, 7 — líder executa).
+Compilação: `javac` das 2 policies + 2 testes com `junit-4.13.2` + `hamcrest-core-1.3` do cache
+Gradle; execução via `JUnitCore`. Saída em `E:/SIG-DSHA/integracao-01/servico/`.
 
-- Não cria Service/Receiver/Activity/Provider novo; não altera `AndroidManifest` (permissões/FGS types intactos).
-- Não altera `HarnessController`/`WebLifecycleController`/`RestartBudget`/`WebStartProtection`/`DeviceBridgeService`/`AdbKeepAliveReceiver`.
-- Não lê/escreve `/sdcard`/workspace (projetos confirma: sem varredura, sem fallback silencioso).
-- Não condiciona boot a LAN/entryTarget/aba remota.
-- Não exporta/importa as novas chaves; upgrade preserva valor local; restore nunca reabilita.
+## 8. Riscos / lacunas declaradas
 
-## 4. Testes (TDD, sem Gradle nesta sessão; líder executa)
-
-- `util/ServiceBootPolicyTest` (puro JVM): default OFF→IGNORE, LOCKED→DEFER, PACKAGE_REPLACED→IGNORE, BOOT+enabled+welcomed→ARM, BOOT sem welcomed→IGNORE, ação nula→IGNORE, `shouldConsumeArm` com stop/stale/blocked/environment.
-- `util/BackgroundWatchdogPolicyTest` (puro JVM): delays 30/60/120/240/480 + saturação, `!enabled`→false, probeFails<3→false, backoff ainda não decorrido→false, bloqueado→false, stop/stale→false, caminho feliz→true, `isBlockedLocally`.
-- `core/ConfigStoreBackgroundServiceTest` (Robolectric): defaults OFF/0, persistência reload, exclusão de `hostSettingsState`, corrompido→fallback, attempts/lastRestart/armed round-trip.
-- Portas de aceitação (líder): `dsha-gradle :app:testStandardDebugUnitTest --tests '*ServiceBootPolicyTest' --tests '*BackgroundWatchdogPolicyTest' --tests '*ConfigStoreBackgroundServiceTest'` + `format-java-tree.py --check` + `git diff --check`.
-
-## 5. Riscos / lacunas declaradas
-
-- FGS a partir de `BOOT_COMPLETED` pode ser negado (Android 12+); ARM cobre com retry no próximo foreground visível — não é "start instantâneo no boot", é "armar + concluir na primeira abertura". Documentado na UI ("conclui na próxima abertura").
-- `MY_PACKAGE_REPLACED` nunca auto-inicia (manutenção primeiro).
-- Watchdog limitado NÃO aumenta confiabilidade; apenas evita loop infinito e dá visibilidade. Jail Doze/OEM continua matando; texto não promete "sempre ativo".
-- Sem validação em device nesta sessão (sem Gradle local por coordenação; sem instalar teste/debug).
+- Em Android 12+ o FGS de boot é negado no caso comum → boot real depende da próxima abertura
+  (fallback honesto e visível no diagnóstico `BACKGROUND_BOOT_FGS_DENIED`).
+- Boot consome 1/3 do RestartBudget in-memory (via `recordWebFailure` interno da admissão
+  automática); orçamento local (5/gen, persistido) raramente vincula antes do upstream em
+  loop rápido — alinha visibilidade, não amplia restarts.
+- Docs oficiais Android não carregadas integralmente (rede truncada); matriz acima basa em
+  comportamento AOSP conhecido + catches existentes no repo + `targetSdk 37`; sem root/isenção
+  presumida.
+- Sem validação em device nesta rodada; merge/integração pendentes de build+testes do líder.
