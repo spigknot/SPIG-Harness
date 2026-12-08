@@ -64,6 +64,14 @@ public final class RemoteOriginPolicy {
     return sameOrigin(tabUrl, target) ? Destination.INTERNAL : Destination.EXTERNAL;
   }
 
+  /**
+   * Overload legado (String, sem gesto): nunca abre app externo; só a mesma origem
+   * navega, todo o resto bloqueia dentro da aba.
+   */
+  public static boolean legacyNavigationBlocked(String tabUrl, String target) {
+    return navigationAction(tabUrl, target) != Destination.INTERNAL;
+  }
+
   /** Download direto só http(s) da mesma origem; blob:/data: exigem mesma-origem. */
   public static boolean downloadAllowed(String tabUrl, String url) {
     if (url == null) return false;

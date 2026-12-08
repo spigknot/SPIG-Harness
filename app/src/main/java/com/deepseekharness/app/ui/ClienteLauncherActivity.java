@@ -585,21 +585,12 @@ public class ClienteLauncherActivity extends AppCompatActivity {
           new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
-              // Compat: mesma política do overload moderno; sem gesto, externa bloqueia.
+              // Compat: mesma política do overload moderno; sem gesto, nunca abre
+              // app externo — fora da origem bloqueia dentro da aba.
               if (!isCurrentPage(view)) return true;
-              RemoteOriginPolicy.Destination action =
-                  RemoteOriginPolicy.navigationAction(origin, url);
-              if (action == RemoteOriginPolicy.Destination.INTERNAL) return false;
-              if (action == RemoteOriginPolicy.Destination.EXTERNAL) {
-                try {
-                  startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
-                } catch (android.content.ActivityNotFoundException unavailable) {
-                  toast(RemoteClientText.get("没有可用的浏览器", "No browser available."));
-                }
-              } else {
-                showError(
-                    origin, RemoteClientText.get("已拦截此次站外跳转。", "Cross-origin navigation blocked."));
-              }
+              if (!RemoteOriginPolicy.legacyNavigationBlocked(origin, url)) return false;
+              showError(
+                  origin, RemoteClientText.get("已拦截此次站外跳转。", "Cross-origin navigation blocked."));
               return true;
             }
 
