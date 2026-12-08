@@ -11,8 +11,8 @@ public final class Constants {
   /** SharedPreferences 文件名（全 App 统一） */
   public static final String PREFS = "deepseekharness";
 
-  /** 当前维护仓库；作者与历史报告链接分别保持原来源。 */
-  public static final String REPOSITORY_URL = "https://github.com/DSH-APP/DSHA";
+  /** Fork de Lab (SIG-DSHA)：仓库链接指向 spigknot/SIG-DSHA；作者与历史报告链接分别保持原来源。 */
+  public static final String REPOSITORY_URL = "https://github.com/spigknot/SIG-DSHA";
 
   public static final String SITE_HOST = "dsha.cc";
   public static final String SITE_URL = "https://" + SITE_HOST + "/";

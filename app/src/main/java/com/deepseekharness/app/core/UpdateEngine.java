@@ -38,16 +38,29 @@ public final class UpdateEngine {
   private final Transport transport;
 
   public static synchronized UpdateEngine get(android.content.Context context) {
-    if (instance == null) instance = new UpdateEngine(context.getApplicationContext());
+    if (instance == null) {
+      instance = new UpdateEngine(context.getApplicationContext());
+      // Lab SIG-DSHA (spigknot/SIG-DSHA)：sem canal de atualização APK — nem auto nem manual
+      // consulta a rede.
+      instance.feedOverride = NO_FEED;
+    }
     return instance;
   }
 
   public static final String FEED = com.deepseekharness.app.util.UpdateLocations.FEED;
+  /**
+   * Lab sem canal (spigknot/SIG-DSHA)：feed vazio desativa qualquer consulta de rede do
+   * atualizador；check() informa o usuário em vez de tocar na rede. null = segue {@link
+   * #FEED}（padrão upstream, preservado para a suíte via DI）.
+   */
+  public static final String NO_FEED = "";
   private static final ExecutorService IO = Executors.newSingleThreadExecutor();
   private final AtomicBoolean busy = new AtomicBoolean();
   private volatile boolean cancelled;
   private volatile HttpURLConnection connection;
   private volatile String channel;
+  /** null = segue {@link #FEED}；vazio = sem canal, nenhuma rede. Lab define via {@link #get}. */
+  private volatile String feedOverride;
   // 预览通道也可选中稳定版，来源必须记录所选通道，不能从 release.channel 推断。
   private volatile String candidateChannel;
   private boolean startupChecked;
@@ -121,6 +134,27 @@ public final class UpdateEngine {
     HttpURLConnection active = connection;
     if (active != null) active.disconnect();
     state.setValue(snapshot(checkingMessage(), true));
+  }
+
+  /**
+   * Troca o feed consultado por check(). null restaura {@link #FEED} (upstream)；
+   * {@link #NO_FEED} desativa a rede e faz check() apenas informar o usuário (Lab sem canal).
+   */
+  public void setFeedOverride(String feed) {
+    feedOverride = feed;
+  }
+
+  String activeFeed() {
+    String override = feedOverride;
+    return override != null ? override : FEED;
+  }
+
+  private String noChannelMessage() {
+    return com.deepseekharness.app.util.UiText.choose(
+        "本 Lab 未配置 APK 更新通道，不会联网检查；新版本请到 fork 仓库查看",
+        "This Lab has no APK update channel and performs no network check; see the fork repository for releases")
+        + "\n"
+        + com.deepseekharness.app.util.Constants.REPOSITORY_URL;
   }
 
   private String checkingMessage() {
@@ -262,10 +296,15 @@ public final class UpdateEngine {
 
   private void check(boolean startup) {
     final String requestedChannel = channel;
+    final String feed = activeFeed();
     submit(
         checkingMessage(),
         () -> {
-          HttpURLConnection conn = transport.open(FEED, 0);
+          if (feed == null || feed.isEmpty()) {
+            startupNotice = false;
+            return noChannelMessage();
+          }
+          HttpURLConnection conn = transport.open(feed, 0);
           connection = conn;
           byte[] raw;
           try {
