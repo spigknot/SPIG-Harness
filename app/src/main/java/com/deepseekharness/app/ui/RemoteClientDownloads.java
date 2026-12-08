@@ -8,6 +8,7 @@ import android.webkit.CookieManager;
 import android.webkit.WebMessage;
 import android.webkit.WebMessagePort;
 import android.webkit.WebView;
+import com.deepseekharness.app.util.RemoteClientText;
 import com.deepseekharness.app.util.RemoteOriginPolicy;
 import com.deepseekharness.app.util.WebTransferPolicy;
 import java.io.ByteArrayOutputStream;
@@ -58,7 +59,8 @@ final class RemoteClientDownloads {
   void cancel() {
     BlobSession active = blob;
     blob = null;
-    if (active != null) active.fail(com.deepseekharness.app.util.UiText.text("已取消"));
+    if (active != null)
+      active.fail(com.deepseekharness.app.util.RemoteClientText.get("已取消", "Canceled"));
   }
 
   void close() {
@@ -71,93 +73,96 @@ final class RemoteClientDownloads {
       String tabOrigin, String url, String userAgent, String mime, Listener listener) {
     if (busy) {
       listener.onError(
-          com.deepseekharness.app.util.UiText.choose(
+          com.deepseekharness.app.util.RemoteClientText.get(
               "请先完成当前下载", "Finish the current download first."));
       return;
     }
     if (!RemoteOriginPolicy.downloadAllowed(tabOrigin, url)) {
       listener.onError(
-          com.deepseekharness.app.util.UiText.choose(
+          com.deepseekharness.app.util.RemoteClientText.get(
               "此下载不是当前远程服务的同源文件", "This download is not from the current remote service."));
       return;
     }
     busy = true;
     new Thread(
-        () -> {
-          File staged = null;
-          try {
-            String next = url;
-            HttpURLConnection connection = null;
-            InputStream input = null;
-            try {
-              for (int redirects = 0; ; redirects++) {
-                if (!RemoteOriginPolicy.downloadAllowed(tabOrigin, next))
-                  throw new IOException("下载跳转到了其他服务");
-                connection = (HttpURLConnection) new URL(next).openConnection();
-                connection.setInstanceFollowRedirects(false);
-                connection.setConnectTimeout(15000);
-                connection.setReadTimeout(30000);
-                connection.setRequestProperty("Accept-Encoding", "identity");
-                if (userAgent != null && !userAgent.isEmpty())
-                  connection.setRequestProperty("User-Agent", userAgent);
-                // CookieManager guarda por host: só o cookie do host do hop viaja.
-                String cookie = CookieManager.getInstance().getCookie(next);
-                if (cookie != null && !cookie.isEmpty())
-                  connection.setRequestProperty("Cookie", cookie);
-                int status = connection.getResponseCode();
-                if (status >= 300 && status <= 399) {
-                  if (redirects >= MAX_REDIRECTS)
-                    throw new IOException(
-                        com.deepseekharness.app.util.UiText.choose(
-                            "下载重定向过多", "Too many download redirects."));
-                  String location = connection.getHeaderField("Location");
-                  String resolved = RemoteOriginPolicy.resolveRedirect(next, location);
-                  if (resolved == null)
-                    throw new IOException(
-                        com.deepseekharness.app.util.UiText.choose(
-                            "下载跳转地址无效", "Invalid download redirect."));
-                  next = resolved;
-                  disconnect(connection);
-                  connection = null;
-                  continue;
-                }
-                if (status != 200)
-                  throw new IOException(
-                      com.deepseekharness.app.util.UiText.format("服务返回 HTTP %s", status));
-                long total = -1;
+            () -> {
+              File staged = null;
+              try {
+                String next = url;
+                HttpURLConnection connection = null;
+                InputStream input = null;
                 try {
-                  total = Long.parseLong(connection.getHeaderField("Content-Length"));
-                } catch (Exception ignoredLength) {
-                  total = -1;
+                  for (int redirects = 0; ; redirects++) {
+                    if (!RemoteOriginPolicy.downloadAllowed(tabOrigin, next))
+                      throw new IOException("下载跳转到了其他服务");
+                    connection = (HttpURLConnection) new URL(next).openConnection();
+                    connection.setInstanceFollowRedirects(false);
+                    connection.setConnectTimeout(15000);
+                    connection.setReadTimeout(30000);
+                    connection.setRequestProperty("Accept-Encoding", "identity");
+                    if (userAgent != null && !userAgent.isEmpty())
+                      connection.setRequestProperty("User-Agent", userAgent);
+                    // CookieManager guarda por host: só o cookie do host do hop viaja.
+                    String cookie = CookieManager.getInstance().getCookie(next);
+                    if (cookie != null && !cookie.isEmpty())
+                      connection.setRequestProperty("Cookie", cookie);
+                    int status = connection.getResponseCode();
+                    if (status >= 300 && status <= 399) {
+                      if (redirects >= MAX_REDIRECTS)
+                        throw new IOException(
+                            com.deepseekharness.app.util.RemoteClientText.get(
+                                "下载重定向过多", "Too many download redirects."));
+                      String location = connection.getHeaderField("Location");
+                      String resolved = RemoteOriginPolicy.resolveRedirect(next, location);
+                      if (resolved == null)
+                        throw new IOException(
+                            com.deepseekharness.app.util.RemoteClientText.get(
+                                "下载跳转地址无效", "Invalid download redirect."));
+                      next = resolved;
+                      disconnect(connection);
+                      connection = null;
+                      continue;
+                    }
+                    if (status != 200)
+                      throw new IOException(
+                          com.deepseekharness.app.util.RemoteClientText.format(
+                              "服务返回 HTTP %s", "Service returned HTTP %s", status));
+                    long total = -1;
+                    try {
+                      total = Long.parseLong(connection.getHeaderField("Content-Length"));
+                    } catch (Exception ignoredLength) {
+                      total = -1;
+                    }
+                    input = connection.getInputStream();
+                    staged = stage(input, total);
+                    break;
+                  }
+                } finally {
+                  closeQuietly(input);
+                  disconnect(connection);
                 }
-                input = connection.getInputStream();
-                staged = stage(input, total);
-                break;
+                String name = WebTransferPolicy.fileName(guessName(url, null));
+                String type = WebTransferPolicy.mimeType(mime);
+                File ready = staged;
+                main.post(
+                    () -> {
+                      busy = false;
+                      listener.onStaged(ready, name, type, ready.length());
+                    });
+              } catch (Exception error) {
+                if (staged != null) staged.delete();
+                String detail =
+                    error.getMessage() == null
+                        ? error.getClass().getSimpleName()
+                        : error.getMessage();
+                main.post(
+                    () -> {
+                      busy = false;
+                      listener.onError(detail);
+                    });
               }
-            } finally {
-              closeQuietly(input);
-              disconnect(connection);
-            }
-            String name = WebTransferPolicy.fileName(guessName(url, null));
-            String type = WebTransferPolicy.mimeType(mime);
-            File ready = staged;
-            main.post(
-                () -> {
-                  busy = false;
-                  listener.onStaged(ready, name, type, ready.length());
-                });
-          } catch (Exception error) {
-            if (staged != null) staged.delete();
-            String detail =
-                error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage();
-            main.post(
-                () -> {
-                  busy = false;
-                  listener.onError(detail);
-                });
-          }
-        },
-        "remote-client-download")
+            },
+            "remote-client-download")
         .start();
   }
 
@@ -170,14 +175,14 @@ final class RemoteClientDownloads {
       WebView view, String tabOrigin, String blobUrl, String name, Listener listener) {
     if (busy) {
       listener.onError(
-          com.deepseekharness.app.util.UiText.choose(
+          com.deepseekharness.app.util.RemoteClientText.get(
               "请先完成当前下载", "Finish the current download first."));
       return;
     }
     if (!RemoteOriginPolicy.pageDownload(tabOrigin, blobUrl)
         || !RemoteOriginPolicy.sameOrigin(tabOrigin, view.getUrl())) {
       listener.onError(
-          com.deepseekharness.app.util.UiText.choose(
+          com.deepseekharness.app.util.RemoteClientText.get(
               "此文件不是当前远程页面的同源内容",
               "This file is not same-origin content of the current remote page."));
       return;
@@ -191,7 +196,9 @@ final class RemoteClientDownloads {
           script,
           ignored -> {
             if (blob != session || !RemoteOriginPolicy.sameOrigin(tabOrigin, view.getUrl())) {
-              session.fail(com.deepseekharness.app.util.UiText.text("网页已离开"));
+              session.fail(
+                  com.deepseekharness.app.util.RemoteClientText.get(
+                      "网页已离开", "Navigated away from the page"));
               return;
             }
             WebMessagePort[] channel = view.createWebMessageChannel();
@@ -203,7 +210,9 @@ final class RemoteClientDownloads {
                     if (blob != session || source != session.port) return;
                     String data = message.getData();
                     if (data == null || data.length() > 40000) {
-                      session.fail(com.deepseekharness.app.util.UiText.text("网页文件消息无效"));
+                      session.fail(
+                          com.deepseekharness.app.util.RemoteClientText.get(
+                              "网页文件消息无效", "Invalid web file message"));
                       return;
                     }
                     writer.execute(() -> session.accept(source, data));
@@ -217,13 +226,17 @@ final class RemoteClientDownloads {
                   new WebMessage(
                       new JSONObject().put("type", "blob").put("url", blobUrl).toString()));
             } catch (Exception e) {
-              session.fail(com.deepseekharness.app.util.UiText.text("网页文件传输失败"));
+              session.fail(
+                  com.deepseekharness.app.util.RemoteClientText.get(
+                      "网页文件传输失败", "Web file transfer failed"));
             }
             session.armTimeout();
           });
     } catch (Exception error) {
       busy = false;
-      listener.onError(com.deepseekharness.app.util.UiText.text("无法打开网页文件"));
+      listener.onError(
+          com.deepseekharness.app.util.RemoteClientText.get(
+              "无法打开网页文件", "Could not open the web file"));
     }
   }
 
@@ -239,44 +252,47 @@ final class RemoteClientDownloads {
   /** Grava o staging no destino do usuário e confere SHA-256 na releitura. */
   void finishSave(File staged, Uri destination, Listener listener) {
     new Thread(
-        () -> {
-          try {
-            MessageDigest source = MessageDigest.getInstance("SHA-256");
-            try (InputStream in = new FileInputStream(staged);
-                OutputStream out = app.getContentResolver().openOutputStream(destination, "wt")) {
-              if (out == null) throw new IOException("无法写入所选位置");
-              byte[] buffer = new byte[65536];
-              int n;
-              while ((n = in.read(buffer)) != -1) {
-                out.write(buffer, 0, n);
-                source.update(buffer, 0, n);
+            () -> {
+              try {
+                MessageDigest source = MessageDigest.getInstance("SHA-256");
+                try (InputStream in = new FileInputStream(staged);
+                    OutputStream out =
+                        app.getContentResolver().openOutputStream(destination, "wt")) {
+                  if (out == null) throw new IOException("无法写入所选位置");
+                  byte[] buffer = new byte[65536];
+                  int n;
+                  while ((n = in.read(buffer)) != -1) {
+                    out.write(buffer, 0, n);
+                    source.update(buffer, 0, n);
+                  }
+                }
+                MessageDigest check = MessageDigest.getInstance("SHA-256");
+                long count = 0;
+                try (InputStream in = app.getContentResolver().openInputStream(destination)) {
+                  if (in == null) throw new IOException("保存后无法读取校验");
+                  byte[] buffer = new byte[65536];
+                  int n;
+                  while ((n = in.read(buffer)) != -1) {
+                    count += n;
+                    check.update(buffer, 0, n);
+                  }
+                }
+                if (count != staged.length()
+                    || !MessageDigest.isEqual(source.digest(), check.digest()))
+                  throw new IOException(
+                      com.deepseekharness.app.util.RemoteClientText.get(
+                          "文件未完整保存，请重试", "The file was not saved completely. Please try again."));
+                staged.delete();
+                main.post(() -> listener.onStaged(null, null, null, count));
+              } catch (Exception error) {
+                String detail =
+                    error.getMessage() == null
+                        ? error.getClass().getSimpleName()
+                        : error.getMessage();
+                main.post(() -> listener.onError(detail));
               }
-            }
-            MessageDigest check = MessageDigest.getInstance("SHA-256");
-            long count = 0;
-            try (InputStream in = app.getContentResolver().openInputStream(destination)) {
-              if (in == null) throw new IOException("保存后无法读取校验");
-              byte[] buffer = new byte[65536];
-              int n;
-              while ((n = in.read(buffer)) != -1) {
-                count += n;
-                check.update(buffer, 0, n);
-              }
-            }
-            if (count != staged.length()
-                || !MessageDigest.isEqual(source.digest(), check.digest()))
-              throw new IOException(
-                  com.deepseekharness.app.util.UiText.choose(
-                      "文件未完整保存，请重试", "The file was not saved completely. Please try again."));
-            staged.delete();
-            main.post(() -> listener.onStaged(null, null, null, count));
-          } catch (Exception error) {
-            String detail =
-                error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage();
-            main.post(() -> listener.onError(detail));
-          }
-        },
-        "remote-client-save")
+            },
+            "remote-client-save")
         .start();
   }
 
@@ -375,7 +391,9 @@ final class RemoteClientDownloads {
           () -> {
             if (blob != this || complete || error != null) return;
             if (android.os.SystemClock.elapsedRealtime() - last > 30000)
-              fail(com.deepseekharness.app.util.UiText.text("网页文件传输超时"));
+              fail(
+                  com.deepseekharness.app.util.RemoteClientText.get(
+                      "网页文件传输超时", "Web file transfer timed out"));
             else armTimeout();
           },
           5000);
@@ -388,7 +406,9 @@ final class RemoteClientDownloads {
         last = android.os.SystemClock.elapsedRealtime();
         if (type.equals("chunk")) {
           if (value.getInt("sequence") != sequence++)
-            throw new IOException(com.deepseekharness.app.util.UiText.text("网页文件顺序错误"));
+            throw new IOException(
+                com.deepseekharness.app.util.RemoteClientText.get(
+                    "网页文件顺序错误", "Web file chunks are out of order"));
           byte[] chunk =
               android.util.Base64.decode(value.getString("data"), android.util.Base64.NO_WRAP);
           bytes += chunk.length;
@@ -400,21 +420,30 @@ final class RemoteClientDownloads {
                   try {
                     source.postMessage(new WebMessage("{\"type\":\"ack\"}"));
                   } catch (Exception e) {
-                    fail(com.deepseekharness.app.util.UiText.text("网页已关闭"));
+                    fail(
+                        com.deepseekharness.app.util.RemoteClientText.get(
+                            "网页已关闭", "Web page closed"));
                   }
                 }
               });
         } else if (type.equals("done")) {
           if (value.getLong("bytes") != bytes)
-            throw new IOException(com.deepseekharness.app.util.UiText.text("网页文件不完整"));
+            throw new IOException(
+                com.deepseekharness.app.util.RemoteClientText.get(
+                    "网页文件不完整", "Incomplete web file"));
           complete = true;
           output.close();
           finish();
         } else if (type.equals("error")) {
           throw new IOException(
-              value.optString("message", com.deepseekharness.app.util.UiText.text("网页文件读取失败")));
+              value.optString(
+                  "message",
+                  com.deepseekharness.app.util.RemoteClientText.get(
+                      "网页文件读取失败", "Could not read the web file")));
         } else {
-          throw new IOException(com.deepseekharness.app.util.UiText.text("未知网页文件消息"));
+          throw new IOException(
+              com.deepseekharness.app.util.RemoteClientText.get(
+                  "未知网页文件消息", "Unknown web file message"));
         }
       } catch (Exception failure) {
         fail(failure.getMessage());
@@ -454,7 +483,8 @@ final class RemoteClientDownloads {
     }
 
     void fail(String why) {
-      String fallback = com.deepseekharness.app.util.UiText.text("网页文件传输失败");
+      String fallback =
+          com.deepseekharness.app.util.RemoteClientText.get("网页文件传输失败", "Web file transfer failed");
       error = new IOException(why == null ? fallback : why);
       try {
         output.close();
@@ -467,12 +497,13 @@ final class RemoteClientDownloads {
             busy = false;
             // Alternativa explícita: blob é renderer-local; pedir Exportar na página
             // gera link http da mesma origem, que baixa pelo caminho direto.
+            // Texto inteiro formatado com a msg: sem concatenação de fragmentos.
+            String detail = error.getMessage() == null ? fallback : error.getMessage();
             listener.onError(
-                error.getMessage()
-                    + " "
-                    + com.deepseekharness.app.util.UiText.choose(
-                        "若页面提供导出/保存，请用该选项生成直链后下载。",
-                        "If the page offers Export/Save, use it to get a direct link."));
+                com.deepseekharness.app.util.RemoteClientText.format(
+                    "网页文件传输失败：%s。若页面提供导出/保存，请用该选项生成直链后下载。",
+                    "Web file transfer failed: %s. If the page offers Export/Save, use it to get a direct link.",
+                    detail));
           });
     }
 

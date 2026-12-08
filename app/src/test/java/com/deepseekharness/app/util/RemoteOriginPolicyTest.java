@@ -20,8 +20,7 @@ public class RemoteOriginPolicyTest {
   @Test
   public void bareHostGainsHttpAndExplicitPortIsRequired() {
     assertEquals(TAB, RemoteOriginPolicy.normalizeAddress("192.168.1.50:3080"));
-    assertEquals(
-        TAB, RemoteOriginPolicy.normalizeAddress("  http://192.168.1.50:3080  "));
+    assertEquals(TAB, RemoteOriginPolicy.normalizeAddress("  http://192.168.1.50:3080  "));
     // Sem porta explícita não há aba remota: evita ambiguidade com 80/443 padrão.
     assertNull(RemoteOriginPolicy.normalizeAddress("192.168.1.50"));
     assertNull(RemoteOriginPolicy.normalizeAddress("http://192.168.1.50/"));
@@ -149,16 +148,13 @@ public class RemoteOriginPolicyTest {
             "com.deepseekharness.app.shizuku");
     // Todos os providers do app, inclusive com flavor via coleção do chamador.
     for (String authority : own) {
-      assertNull(
-          RemoteOriginPolicy.externalContentUri(
-              "content://" + authority + "/x", own));
+      assertNull(RemoteOriginPolicy.externalContentUri("content://" + authority + "/x", own));
     }
     // userId@ disfarçado nunca entra.
     assertNull(
         RemoteOriginPolicy.externalContentUri(
             "content://0@com.deepseekharness.app.updates/x", own));
-    assertNull(
-        RemoteOriginPolicy.externalContentUri("content://10@media/pick/1", own));
+    assertNull(RemoteOriginPolicy.externalContentUri("content://10@media/pick/1", own));
     // Autoridade alheia passa.
     assertEquals(
         "content://media/pick/1",
