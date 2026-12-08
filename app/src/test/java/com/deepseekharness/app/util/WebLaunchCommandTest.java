@@ -21,7 +21,8 @@ public class WebLaunchCommandTest {
 
   @Test
   public void sharedCanonicalCreatesOnlyProjetosWithFatalCd() {
-    String result = WebLaunchCommand.build(false, "zh", "web", 0, 42, "/storage/emulated/0/Projetos");
+    String result =
+        WebLaunchCommand.build(false, "zh", "web", 0, 42, "/storage/emulated/0/Projetos");
     assertTrue(result.contains("[ \"${DSHA_SHARED_WORKDIR-}\" = 1 ] || exit 78; "));
     assertTrue(result.contains("[ -d /storage/emulated/0 ] || exit 78; "));
     assertTrue(

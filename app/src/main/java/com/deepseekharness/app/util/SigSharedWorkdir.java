@@ -44,7 +44,8 @@ public final class SigSharedWorkdir {
     if (value == null || value.trim().isEmpty()) return SHARED_CANONICAL;
     String trimmed = value.trim();
     if (trimmed.equals("/sdcard")) return "/storage/emulated/0";
-    if (trimmed.startsWith("/sdcard/")) trimmed = "/storage/emulated/0/" + trimmed.substring("/sdcard/".length());
+    if (trimmed.startsWith("/sdcard/"))
+      trimmed = "/storage/emulated/0/" + trimmed.substring("/sdcard/".length());
     while (trimmed.endsWith("/") && trimmed.length() > 1)
       trimmed = trimmed.substring(0, trimmed.length() - 1);
     return trimmed;

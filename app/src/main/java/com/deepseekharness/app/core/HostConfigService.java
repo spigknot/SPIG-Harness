@@ -25,8 +25,7 @@ final class HostConfigService {
     String workdir = config.getWorkdir();
     // Segredos (.env) nunca vão para o compartilhado: vacina de reset continua fail-closed.
     // Workdir compartilhado é preservado; só o ambiente reseta no privado, declarado abaixo.
-    boolean shared =
-        com.deepseekharness.app.util.SigSharedWorkdir.isShared(workdir);
+    boolean shared = com.deepseekharness.app.util.SigSharedWorkdir.isShared(workdir);
     String envWorkspace =
         com.deepseekharness.app.util.SigSharedWorkdir.privateEnvWorkspace(workdir);
     File saved =
@@ -40,8 +39,7 @@ final class HostConfigService {
             BackupTask.currentControl(null));
     if (shared)
       return UiText.format(
-          "配置已重置，对话及原生凭据保留。工作目录共享已保留（%s，未触碰共享文件）；环境文件在私有目录重置。重置前配置原件：\n%s",
-          workdir, saved);
+          "配置已重置，对话及原生凭据保留。工作目录共享已保留（%s，未触碰共享文件）；环境文件在私有目录重置。重置前配置原件：\n%s", workdir, saved);
     return UiText.format("配置已重置，对话及原生凭据保留。重置前配置原件：\n%s", saved);
   }
 

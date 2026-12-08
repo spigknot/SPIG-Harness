@@ -15,14 +15,13 @@ public class SigSharedWorkdirTest {
 
   @Test
   public void aliasCanonicalizesWithoutNewLocation() {
+    assertEquals("/storage/emulated/0/Projetos", SigSharedWorkdir.canonicalize("/sdcard/Projetos"));
     assertEquals(
-        "/storage/emulated/0/Projetos", SigSharedWorkdir.canonicalize("/sdcard/Projetos"));
-    assertEquals(
-        "/storage/emulated/0/Projetos", SigSharedWorkdir.canonicalize("/storage/emulated/0/Projetos/"));
+        "/storage/emulated/0/Projetos",
+        SigSharedWorkdir.canonicalize("/storage/emulated/0/Projetos/"));
     assertEquals(
         "/storage/emulated/0/Projetos/sub", SigSharedWorkdir.canonicalize("/sdcard/Projetos/sub"));
-    assertEquals(
-        "/storage/emulated/0/qualquer", SigSharedWorkdir.canonicalize("/sdcard/qualquer"));
+    assertEquals("/storage/emulated/0/qualquer", SigSharedWorkdir.canonicalize("/sdcard/qualquer"));
     assertEquals("/storage/emulated/0/Projetos", SigSharedWorkdir.canonicalize(null));
     assertEquals("/storage/emulated/0/Projetos", SigSharedWorkdir.canonicalize("   "));
     assertEquals("/root/meu", SigSharedWorkdir.canonicalize("/root/meu"));
@@ -52,8 +51,7 @@ public class SigSharedWorkdirTest {
     assertEquals(
         SigSharedWorkdir.Decision.KEEP_EXISTING,
         SigSharedWorkdir.resolve("/root/custom", false).decision);
-    assertEquals(
-        "/storage/emulated/0/Projetos", SigSharedWorkdir.resolve(null, true).workdir);
+    assertEquals("/storage/emulated/0/Projetos", SigSharedWorkdir.resolve(null, true).workdir);
   }
 
   @Test
@@ -86,8 +84,8 @@ public class SigSharedWorkdirTest {
     assertEquals("/storage/emulated/0/Projetos", sharedGranted.workdir);
     // Reset de ambiente nunca vai para compartilhado (segredos ficam no privado).
     assertEquals(
-        "/root/deepseek-harness", SigSharedWorkdir.privateEnvWorkspace("/storage/emulated/0/Projetos"));
-    assertEquals(
-        "/root/meu", SigSharedWorkdir.privateEnvWorkspace("/root/meu"));
+        "/root/deepseek-harness",
+        SigSharedWorkdir.privateEnvWorkspace("/storage/emulated/0/Projetos"));
+    assertEquals("/root/meu", SigSharedWorkdir.privateEnvWorkspace("/root/meu"));
   }
 }

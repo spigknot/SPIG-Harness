@@ -169,7 +169,8 @@ public final class WorkspaceFilesActivity extends AppCompatActivity {
       // Compartilhado: DocumentsProvider só serve o privado; nunca usar o skeleton
       // linux/ubuntu/storage/... por acidente e nunca fingir que o privado é o compartilhado.
       workspaceId = "root";
-      sharedMediation = com.deepseekharness.app.util.SigSharedWorkdir.canonicalize(configuredWorkdir);
+      sharedMediation =
+          com.deepseekharness.app.util.SigSharedWorkdir.canonicalize(configuredWorkdir);
     } else {
       try {
         workspaceId = WorkspaceDocumentIds.forGuestDirectory(configuredWorkdir);
@@ -228,9 +229,7 @@ public final class WorkspaceFilesActivity extends AppCompatActivity {
       status.setText(
           granted
               ? UiText.choose(
-                  "工作目录在共享存储（"
-                      + sharedMediation
-                      + "）。此页只列出私有 DSHA；共享文件请用系统文件管理器打开，未触碰或删除共享内容。",
+                  "工作目录在共享存储（" + sharedMediation + "）。此页只列出私有 DSHA；共享文件请用系统文件管理器打开，未触碰或删除共享内容。",
                   "Workspace is on shared storage ("
                       + sharedMediation
                       + "). This page lists only private DSHA; open shared files in the system file manager. No shared content was touched.")
