@@ -293,6 +293,9 @@ public class PluginFragment extends Fragment {
     find(R.id.btnImport).setOnClickListener(v -> chooseImport(false));
     find(R.id.btnExport).setOnClickListener(v -> chooseExport());
     find(R.id.btnSort).setOnClickListener(v -> showSortOptions());
+    ((TextView) find(R.id.btnProfileMode))
+        .setText(com.deepseekharness.app.util.UiText.choose("Profile 切换", "Profile"));
+    find(R.id.btnProfileMode).setOnClickListener(v -> openProfileMode());
     hideBuiltin.setOnCheckedChangeListener((v, checked) -> render());
     search.addTextChangedListener(watcher(this::render));
     search.setOnEditorActionListener(
@@ -676,6 +679,10 @@ public class PluginFragment extends Fragment {
           com.deepseekharness.app.util.UiText.format(
               "无法打开浏览器，请在浏览器中访问 %s", com.deepseekharness.app.util.Constants.SITE_URL));
     }
+  }
+
+  private void openProfileMode() {
+    startActivity(new android.content.Intent(requireContext(), ProfileModeActivity.class));
   }
 
   private void installLink() {

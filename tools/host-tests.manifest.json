@@ -3355,6 +3355,17 @@
       "reason": "Execute the guest builtin-registry default-off policy in an isolated fake root: clean install and over-the-top APK generations disable dsh-web-mobile, only an explicit enable recorded for the current generation survives restarts, older-generation enables are reset, explicit disable wins and re-enable round-trips; no device or Web."
     },
     {
+      "path": "tools/test-profile-official-default.py",
+      "stage": "fast",
+      "requires": [
+        "python39"
+      ],
+      "args": [],
+      "timeoutSeconds": 120,
+      "environment": {},
+      "reason": "Official DSH profile by default in fresh installs (new web manifest carries only official bundles with signed items pre-disabled); existing installs are never stripped by register(); --use-official/--use-dsha bulk round-trips preserve user bundles, dependencies, patches, the official experimental auto-review alias and neighboring profiles, and are idempotent; no device or Web."
+    },
+    {
       "path": "tools/test-git-guard.py",
       "stage": "fast",
       "requires": [

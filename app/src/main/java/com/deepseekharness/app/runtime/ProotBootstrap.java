@@ -261,6 +261,16 @@ public class ProotBootstrap {
     return pluginScripts.enable(name, enable);
   }
 
+  /** 只读：当前 web profile 的 bundles 与禁用标记（串行 guest 队列）。 */
+  public String profileModeState() {
+    return pluginScripts.profileState();
+  }
+
+  /** 整档切换官方/DSHA（串行 guest 队列；切换后需重启 Web 生效）。 */
+  public String setProfileMode(boolean dsha) {
+    return pluginScripts.profileMode(dsha);
+  }
+
   public String runPluginManager(String args) {
     return runPluginManager(args, "");
   }
