@@ -7,6 +7,9 @@ package com.deepseekharness.app.util;
  * arquivos; só classifica strings. Substituição silenciosa por workspace privado é proibida:
  * compartilhado sem permissão retorna {@code NEED_PERMISSION}, nunca um caminho privado.
  * Destinos compartilhados explícitos são sempre preservados (nunca colapsados para Projetos).
+ *
+ * <p>Leitura nunca quebra dado armazenado (relativo é preservado); escrita/importação e
+ * lançamento exigem absoluto via {@link #checkImport} / {@code WebLaunchCommand}.
  */
 public final class SigSharedWorkdir {
   private SigSharedWorkdir() {}
@@ -39,15 +42,38 @@ public final class SigSharedWorkdir {
   /**
    * Blank/null vira default canônico; {@code /sdcard/...} remapeia para
    * {@code /storage/emulated/0/...} preservando o sufixo; resto preservado (só tira `/` final).
+   * Controles (NUL/CR/LF) sempre rejeitados — nunca viram comando shell nem configuração.
    */
   public static String canonicalize(String value) {
     if (value == null || value.trim().isEmpty()) return SHARED_CANONICAL;
     String trimmed = value.trim();
+    rejectControls(trimmed);
     if (trimmed.equals("/sdcard")) return "/storage/emulated/0";
-    if (trimmed.startsWith("/sdcard/")) trimmed = "/storage/emulated/0/" + trimmed.substring("/sdcard/".length());
-    while (trimmed.endsWith("/") && trimmed.length() > 1)
-      trimmed = trimmed.substring(0, trimmed.length() - 1);
-    return trimmed;
+    if (trimmed.startsWith("/sdcard/")) return stripTrailing("/storage/emulated/0/" + trimmed.substring("/sdcard/".length()));
+    return stripTrailing(trimmed);
+  }
+
+  /**
+   * Importação/escrita: controles rejeitados, absoluto exigido, alias canonicalizado.
+   * Todo ponto que aceita workdir de fora (UI, backup, boot) passa por aqui.
+   */
+  public static String checkImport(String value) {
+    String canon = canonicalize(value);
+    if (!canon.startsWith("/")) throw new IllegalArgumentException("WORKDIR_PATH");
+    if (canon.length() > 2048) throw new IllegalArgumentException("WORKDIR_PATH");
+    return canon;
+  }
+
+  /** Controles que quebrariam shell, JSON ou IndexedDB se persistidos. */
+  static void rejectControls(String value) {
+    if (value.indexOf('\0') >= 0 || value.indexOf('\n') >= 0 || value.indexOf('\r') >= 0)
+      throw new IllegalArgumentException("WORKDIR_PATH");
+  }
+
+  private static String stripTrailing(String value) {
+    while (value.endsWith("/") && value.length() > 1)
+      value = value.substring(0, value.length() - 1);
+    return value;
   }
 
   /** Compartilhado = canônico, alias ou qualquer coisa sob as raízes compartilhadas. */

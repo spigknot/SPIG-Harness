@@ -72,6 +72,18 @@ public class SigSharedWorkdirTest {
   }
 
   @Test
+  public void controlCharsAreRejectedEverywhere() {
+    for (String bad : new String[] {"/root/a\nb", "/root/a\rb", "/root/a\0b", "/sdcard/a\nb"}) {
+      assertThrows(IllegalArgumentException.class, () -> SigSharedWorkdir.canonicalize(bad));
+      assertThrows(IllegalArgumentException.class, () -> SigSharedWorkdir.checkImport(bad));
+      assertThrows(IllegalArgumentException.class, () -> SigSharedWorkdir.resolve(bad, true));
+    }
+    assertThrows(IllegalArgumentException.class, () -> SigSharedWorkdir.checkImport("relative"));
+    assertEquals("/storage/emulated/0/Projetos", SigSharedWorkdir.checkImport(""));
+    assertEquals("/root/meu", SigSharedWorkdir.checkImport("/root/meu/"));
+  }
+
+  @Test
   public void noSilentPrivateSubstitutionOrDelete() {
     var sharedDenied = SigSharedWorkdir.resolve("/storage/emulated/0/Projetos", false);
     assertEquals(SigSharedWorkdir.Decision.NEED_PERMISSION, sharedDenied.decision);
