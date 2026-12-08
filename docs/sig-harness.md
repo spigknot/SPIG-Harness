@@ -11,6 +11,15 @@ Decisão: manter o ambiente offline Ubuntu/Node e a verificação de integridade
 - **Servidor sob controle do usuário.** Inicialização no boot e recuperação de queda são opções independentes. Parar é intenção explícita; não restaurar o processo em seguida. Não contornar o primeiro desbloqueio, nem manutenção, nem as restrições de serviços de cada versão do Android.
 - **DSH oficial primeiro.** Manter plugins/adaptações DSHA opcionais sem destruir escolhas do usuário nem interferir no ambiente independente de recuperação.
 
+## Como experimentar sem mexer no Controle
+
+- **Somente o DSH do PC:** na central de abas, adicione a URL do servidor no PC (por exemplo, `http://IP-DO-PC:3080/`). `127.0.0.1` no telefone é o próprio telefone. Não é preciso concluir a instalação do ambiente local para esse uso. Fora de uma rede confiável, use HTTPS ou um túnel privado criptografado.
+- **DSH no telefone:** use a entrada **Local**, conclua a preparação do runtime e conceda ao novo pacote o acesso aos arquivos quando quiser usar `Projetos`. A concessão feita para o app antigo não vale para o Lab. Confirme o caminho criando um arquivo de ensaio dentro de uma conversa nova e abrindo o mesmo arquivo no gerenciador Android. Não importe, copie nem apague a pasta para fazer o teste.
+- **Porta ocupada:** dois servidores não podem usar `127.0.0.1:3080` simultaneamente. Com o Controle mantendo o servidor atual ativo, teste apenas o acesso remoto ou use outro aparelho para testar o servidor local. Não é necessário desativar nada no telefone de uso diário.
+- **Dados:** o backup automático de dados privados do app **não é** backup da árvore compartilhada `Projetos`. Mantenha seu método atual de backup dos projetos. Não desinstale o app existente para instalar o Lab.
+
+Estas são instruções de aceite do fork, não um registro de que o teste já passou em um aparelho. Não use um APK parcial da integração para substituir seu fluxo atual.
+
 ## Aceitação em aparelho de teste
 
 1. Instalação limpa: abrir somente uma URL remota antes de instalar o ambiente local. Trocar de aba, testar login, enviar arquivo escolhido e baixar resultado; verificar nome e conteúdo nos dois sentidos.
