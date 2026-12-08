@@ -1202,8 +1202,8 @@ public class MainActivity extends AppCompatActivity {
               controller.isEnvironmentReady(),
               alreadyActive,
               controller.canAutoRestart());
-      if (decision
-          == com.deepseekharness.app.util.ServiceBootPolicy.ConsumeDecision.KEEP_ARMED) return;
+      if (decision == com.deepseekharness.app.util.ServiceBootPolicy.ConsumeDecision.KEEP_ARMED)
+        return;
       config.setBackgroundBootArmed(false);
       if (decision
           != com.deepseekharness.app.util.ServiceBootPolicy.ConsumeDecision.CONSUME_AND_START)

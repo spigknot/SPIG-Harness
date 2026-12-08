@@ -210,9 +210,7 @@ public final class WebLifecycleResponsivenessTest {
   public void sharedDefaultWorkdirWithoutGrantIsRejectedWithoutSubstitutingPrivate()
       throws Exception {
     readyProfile();
-    controller
-        .config()
-        .setWorkdir(com.deepseekharness.app.util.SigSharedWorkdir.SHARED_CANONICAL);
+    controller.config().setWorkdir(com.deepseekharness.app.util.SigSharedWorkdir.SHARED_CANONICAL);
     var messages = new java.util.ArrayList<String>();
     assertFalse(controller.startWeb(messages::add));
     assertFalse("gate deve mediar acesso com mensagem explícita", messages.isEmpty());

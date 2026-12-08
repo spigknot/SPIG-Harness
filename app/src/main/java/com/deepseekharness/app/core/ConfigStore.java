@@ -595,8 +595,7 @@ public class ConfigStore {
     prefs
         .edit()
         .putString(
-            Constants.KEY_WORKDIR,
-            com.deepseekharness.app.util.SigSharedWorkdir.checkImport(v))
+            Constants.KEY_WORKDIR, com.deepseekharness.app.util.SigSharedWorkdir.checkImport(v))
         .apply();
   }
 

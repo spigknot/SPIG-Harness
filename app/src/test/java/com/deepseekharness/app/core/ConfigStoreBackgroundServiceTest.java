@@ -96,8 +96,7 @@ public final class ConfigStoreBackgroundServiceTest {
     assertFalse(config.hostSettingsState().containsKey(Constants.KEY_BACKGROUND_START_ON_BOOT));
     assertFalse(config.hostSettingsState().containsKey(Constants.KEY_BACKGROUND_WATCHDOG));
     assertFalse(config.hostSettingsState().containsKey(Constants.KEY_BACKGROUND_BOOT_ARMED));
-    assertFalse(
-        config.hostSettingsState().containsKey(Constants.KEY_BACKGROUND_WATCHDOG_ATTEMPTS));
+    assertFalse(config.hostSettingsState().containsKey(Constants.KEY_BACKGROUND_WATCHDOG_ATTEMPTS));
     assertFalse(
         config.hostSettingsState().containsKey(Constants.KEY_BACKGROUND_WATCHDOG_LAST_RESTART));
     assertFalse(
@@ -108,20 +107,22 @@ public final class ConfigStoreBackgroundServiceTest {
   public void watchdogAttemptsRoundTripAndClear() {
     ConfigStore config = new ConfigStore(RuntimeEnvironment.getApplication());
     config.recordBackgroundWatchdogRestart(10_000L, 7);
-    assertEquals(1, new ConfigStore(RuntimeEnvironment.getApplication())
-        .getBackgroundWatchdogAttempts());
-    assertEquals(10_000L, new ConfigStore(RuntimeEnvironment.getApplication())
-        .getBackgroundWatchdogLastRestart());
-    assertEquals(7L, new ConfigStore(RuntimeEnvironment.getApplication())
-        .getBackgroundWatchdogGeneration());
+    assertEquals(
+        1, new ConfigStore(RuntimeEnvironment.getApplication()).getBackgroundWatchdogAttempts());
+    assertEquals(
+        10_000L,
+        new ConfigStore(RuntimeEnvironment.getApplication()).getBackgroundWatchdogLastRestart());
+    assertEquals(
+        7L, new ConfigStore(RuntimeEnvironment.getApplication()).getBackgroundWatchdogGeneration());
     config.recordBackgroundWatchdogRestart(70_000L, 7);
-    assertEquals(2, new ConfigStore(RuntimeEnvironment.getApplication())
-        .getBackgroundWatchdogAttempts());
+    assertEquals(
+        2, new ConfigStore(RuntimeEnvironment.getApplication()).getBackgroundWatchdogAttempts());
     config.clearBackgroundWatchdog();
-    assertEquals(0, new ConfigStore(RuntimeEnvironment.getApplication())
-        .getBackgroundWatchdogAttempts());
-    assertEquals(0L, new ConfigStore(RuntimeEnvironment.getApplication())
-        .getBackgroundWatchdogLastRestart());
+    assertEquals(
+        0, new ConfigStore(RuntimeEnvironment.getApplication()).getBackgroundWatchdogAttempts());
+    assertEquals(
+        0L,
+        new ConfigStore(RuntimeEnvironment.getApplication()).getBackgroundWatchdogLastRestart());
   }
 
   @Test
@@ -129,10 +130,10 @@ public final class ConfigStoreBackgroundServiceTest {
     ConfigStore config = new ConfigStore(RuntimeEnvironment.getApplication());
     config.recordBackgroundWatchdogRestart(10_000L, 7);
     config.recordBackgroundWatchdogRestart(70_000L, 8);
-    assertEquals(1, new ConfigStore(RuntimeEnvironment.getApplication())
-        .getBackgroundWatchdogAttempts());
-    assertEquals(8L, new ConfigStore(RuntimeEnvironment.getApplication())
-        .getBackgroundWatchdogGeneration());
+    assertEquals(
+        1, new ConfigStore(RuntimeEnvironment.getApplication()).getBackgroundWatchdogAttempts());
+    assertEquals(
+        8L, new ConfigStore(RuntimeEnvironment.getApplication()).getBackgroundWatchdogGeneration());
   }
 
   @Test

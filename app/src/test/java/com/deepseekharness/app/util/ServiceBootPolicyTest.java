@@ -43,12 +43,10 @@ public class ServiceBootPolicyTest {
   public void lockedBootAlwaysDefersWithoutTouchingPrefs() {
     assertEquals(
         ServiceBootPolicy.BootDecision.DEFER_LOCKED,
-        ServiceBootPolicy.decide(
-            "android.intent.action.LOCKED_BOOT_COMPLETED", true, true));
+        ServiceBootPolicy.decide("android.intent.action.LOCKED_BOOT_COMPLETED", true, true));
     assertEquals(
         ServiceBootPolicy.BootDecision.DEFER_LOCKED,
-        ServiceBootPolicy.decide(
-            "android.intent.action.LOCKED_BOOT_COMPLETED", false, false));
+        ServiceBootPolicy.decide("android.intent.action.LOCKED_BOOT_COMPLETED", false, false));
   }
 
   @Test

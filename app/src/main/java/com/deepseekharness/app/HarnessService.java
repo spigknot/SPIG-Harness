@@ -47,6 +47,7 @@ public class HarnessService extends Service {
       new java.util.concurrent.atomic.AtomicLong(0);
   private static final long KEEPALIVE_INTERVAL_MS = 15000L;
   private static final int KEEPALIVE_MAX_FAIL = 3;
+
   /** Início da sequência saudável atual (elapsedRealtime; 0 = sem sequência). */
   private volatile long watchdogHealthySinceMs;
 
@@ -283,8 +284,7 @@ public class HarnessService extends Service {
   private int handleBootStartCommand(int startId) {
     if (!keepAliveHealthy()) startKeepAlive();
     else refreshLocks();
-    Thread bootAttempt =
-        new Thread(this::runBootAttempt, "dsha-boot-start");
+    Thread bootAttempt = new Thread(this::runBootAttempt, "dsha-boot-start");
     bootAttempt.setDaemon(true);
     bootAttempt.start();
     return START_STICKY;
@@ -293,7 +293,9 @@ public class HarnessService extends Service {
   /** Runtime já ativo/iniciando/preparando: visível venceu a corrida, sem segundo start. */
   private boolean bootAlreadyActive() {
     try {
-      return c.requiresRuntimeProtection() || c.isStarting() || c.webStartProtection().hasPreparing();
+      return c.requiresRuntimeProtection()
+          || c.isStarting()
+          || c.webStartProtection().hasPreparing();
     } catch (RuntimeException ignored) {
       return true;
     }
@@ -316,8 +318,8 @@ public class HarnessService extends Service {
               c.isEnvironmentReady(),
               bootAlreadyActive(),
               c.canAutoRestart());
-      if (decision
-          == com.deepseekharness.app.util.ServiceBootPolicy.ConsumeDecision.KEEP_ARMED) return;
+      if (decision == com.deepseekharness.app.util.ServiceBootPolicy.ConsumeDecision.KEEP_ARMED)
+        return;
       if (decision
           != com.deepseekharness.app.util.ServiceBootPolicy.ConsumeDecision.CONSUME_AND_START) {
         try {
@@ -326,8 +328,7 @@ public class HarnessService extends Service {
         }
         // Nada a fazer e sem DSH: aposenta o serviço em vez de deixá-lo ativo à toa
         // (o tick do keepalive faria o mesmo em ~15s; aqui é imediato e explícito).
-        new android.os.Handler(android.os.Looper.getMainLooper())
-            .post(this::retireIdlePreparation);
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(this::retireIdlePreparation);
         return;
       }
       long generation = c.getWebGeneration();
@@ -739,8 +740,7 @@ public class HarnessService extends Service {
                   }
                   lastRestartAt.set(now);
                   android.util.Log.w(
-                      "DSHA",
-                      com.deepseekharness.app.util.UiText.text("[保活] WebUI 连续失联，已提交自动重启"));
+                      "DSHA", com.deepseekharness.app.util.UiText.text("[保活] WebUI 连续失联，已提交自动重启"));
                 }
               }
             },

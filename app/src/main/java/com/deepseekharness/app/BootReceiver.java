@@ -67,23 +67,19 @@ public class BootReceiver extends BroadcastReceiver {
                   new Intent(app, HarnessService.class).setAction(HarnessService.ACTION_BOOT);
               androidx.core.content.ContextCompat.startForegroundService(app, boot);
               android.util.Log.i(
-                  "DSHA",
-                  com.deepseekharness.app.util.UiText.text("开机已授权：后台服务启动中，无需打开界面"));
+                  "DSHA", com.deepseekharness.app.util.UiText.text("开机已授权：后台服务启动中，无需打开界面"));
             } catch (IllegalStateException | SecurityException denied) {
               // ForegroundServiceStartNotAllowedException é IllegalStateException:
               // capturada aqui sem referenciar classe de API 31 (minSdk 30).
               // Negação explícita: mantém o ARM; a próxima abertura visível consome via gate.
               try {
                 com.deepseekharness.app.core.DiagnosticLog.record(
-                    context,
-                    "BACKGROUND_BOOT_FGS_DENIED",
-                    denied.getClass().getSimpleName());
+                    context, "BACKGROUND_BOOT_FGS_DENIED", denied.getClass().getSimpleName());
               } catch (Throwable ignored) {
               }
               android.util.Log.i(
                   "DSHA",
-                  com.deepseekharness.app.util.UiText.text(
-                      "后台 FGS 被系统拒绝，已挂起，首次打开时经可见门禁接续"));
+                  com.deepseekharness.app.util.UiText.text("后台 FGS 被系统拒绝，已挂起，首次打开时经可见门禁接续"));
             }
           }
         }

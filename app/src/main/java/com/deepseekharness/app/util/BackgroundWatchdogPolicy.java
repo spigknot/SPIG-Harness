@@ -100,8 +100,7 @@ public final class BackgroundWatchdogPolicy {
     if (probeFails < PROBE_FAILS_BEFORE_RESTART) return false;
     int attempts = effectiveAttempts(storedAttempts, attemptsGeneration, currentGeneration);
     if (isBlockedLocally(attempts)) return false;
-    long effectiveLast =
-        attemptsGeneration == currentGeneration ? Math.max(0, lastRestartAt) : 0;
+    long effectiveLast = attemptsGeneration == currentGeneration ? Math.max(0, lastRestartAt) : 0;
     long required = delayForAttempt(attempts + 1);
     return now - effectiveLast >= required;
   }

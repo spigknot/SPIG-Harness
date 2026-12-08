@@ -219,8 +219,7 @@ public class SettingsFragment extends Fragment {
     bootSwitch.setContentDescription(com.deepseekharness.app.util.UiText.text("开机自启"));
     bootSwitch.setChecked(config.isBackgroundStartOnBoot());
     TextView watchdogTitle = v.findViewById(R.id.settings_background_watchdog_title);
-    watchdogTitle.setText(
-        com.deepseekharness.app.util.UiText.choose("有限看门狗", "Limited watchdog"));
+    watchdogTitle.setText(com.deepseekharness.app.util.UiText.choose("有限看门狗", "Limited watchdog"));
     TextView watchdogHint = v.findViewById(R.id.settings_background_watchdog_hint);
     watchdogHint.setText(
         com.deepseekharness.app.util.UiText.choose(
@@ -377,13 +376,13 @@ public class SettingsFragment extends Fragment {
       return;
     }
     long now = android.os.SystemClock.elapsedRealtime();
-    long delay = com.deepseekharness.app.util.BackgroundWatchdogPolicy.delayForAttempt(attempts + 1);
+    long delay =
+        com.deepseekharness.app.util.BackgroundWatchdogPolicy.delayForAttempt(attempts + 1);
     long remaining = Math.max(0, delay - Math.max(0, now - Math.max(0, last)));
     status.setText(
         com.deepseekharness.app.util.UiText.format(
             com.deepseekharness.app.util.UiText.choose(
-                "有限看门狗：%d/5，下个窗口 %ds 后",
-                "Limited watchdog: %d/5, next window in %ds"),
+                "有限看门狗：%d/5，下个窗口 %ds 后", "Limited watchdog: %d/5, next window in %ds"),
             attempts,
             remaining / 1000));
   }
