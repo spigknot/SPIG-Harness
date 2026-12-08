@@ -69,9 +69,9 @@ public class BootReceiver extends BroadcastReceiver {
               android.util.Log.i(
                   "DSHA",
                   com.deepseekharness.app.util.UiText.text("开机已授权：后台服务启动中，无需打开界面"));
-            } catch (android.app.ForegroundServiceStartNotAllowedException
-                | IllegalStateException
-                | SecurityException denied) {
+            } catch (IllegalStateException | SecurityException denied) {
+              // ForegroundServiceStartNotAllowedException é IllegalStateException:
+              // capturada aqui sem referenciar classe de API 31 (minSdk 30).
               // Negação explícita: mantém o ARM; a próxima abertura visível consome via gate.
               try {
                 com.deepseekharness.app.core.DiagnosticLog.record(

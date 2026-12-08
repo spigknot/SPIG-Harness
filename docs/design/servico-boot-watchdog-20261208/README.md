@@ -75,10 +75,16 @@ Corrompido → fallback OFF/0 via `PreferenceValue` (leitura nunca reescreve).
 
 - `decide`: `BOOT_COMPLETED`+opt-in+welcomed → `TRY_FOREGROUND`; `LOCKED_BOOT_COMPLETED` →
   `DEFER_LOCKED`; `MY_PACKAGE_REPLACED`/outras → `IGNORE`.
-- `consumeDecision(..., alreadyActive)`: `!armed`→KEEP; `!enabled||!welcomed`→CLEAR;
-  stop/stopping/blocked→CLEAR; **alreadyActive→CLEAR** (visível/boot venceu, sem 2º start);
+- `consumeDecision(..., alreadyActive, autoRestartAllowed)`: `!armed`→KEEP;
+  `!enabled||!welcomed`→CLEAR; stop/stopping/blocked→CLEAR;
+  **`!autoRestartAllowed` (=`canAutoRestart()`: sentinel em arquivo/recovery/unknown)→CLEAR
+  — nunca ressuscita stop pré-reboot; próximo boot re-arma**; alreadyActive→CLEAR;
   restore/unresolved/sem ambiente→KEEP; senão CONSUME_AND_START.
 - `shouldConsumeArm` delega (`== CONSUME_AND_START`), mantido p/ compat.
+- `BootReceiver` captura só `IllegalStateException | SecurityException`
+  (`ForegroundServiceStartNotAllowedException` é subclasse da primeira; sem referência a
+  API 31 no minSdk 30 — multi-catch com subclasse não compila, provado via javac em E).
+- Geração registrada é a efetivamente instalada (lida após admissão), não `gen+1` presumido.
 
 ## 5. `util/BackgroundWatchdogPolicy` (puro)
 
@@ -94,12 +100,14 @@ Corrompido → fallback OFF/0 via `PreferenceValue` (leitura nunca reescreve).
 
 - `BootReceiver`: mantém ADB intacto; `TRY_FOREGROUND` → `setBackgroundBootArmed(true)` +
   `ContextCompat.startForegroundService(HarnessService.ACTION_BOOT)`; negação explícita →
-  `DiagnosticLog BACKROUND...BACKGROUND_BOOT_FGS_DENIED`, ARM fica p/ fallback. Nunca
+  `DiagnosticLog BACKGROUND_BOOT_FGS_DENIED`, ARM fica p/ fallback. Nunca
   `startActivity`, nunca Ticket.
 - `HarnessService.ACTION_BOOT`: foreground imediato (contrato 5s) → `handleBootStartCommand`:
   garante keepalive (monitor) + worker `dsha-boot-start` (FS fora da main) → gate →
-  `restartWebAutomatically` → sucesso: `recordBackgroundWatchdogRestart(now, gen+1)` + limpa
-  ARM + `DiagnosticLog BACKGROUND_BOOT_START`; CLEAR: limpa ARM; transitório: mantém ARM.
+  `restartWebAutomatically` → sucesso: `recordBackgroundWatchdogRestart(now, instalada)` +
+  limpa ARM + `DiagnosticLog BACKGROUND_BOOT_START`; CLEAR: limpa ARM + aposenta o serviço
+  de imediato (`retireIdlePreparation`; sem DSH não há motivo p/ ficar ativo); transitório:
+  mantém ARM e o tick do keepalive aposenta o ocioso (~15s).
 - Keepalive: probe idêntico; `healthy` arma `watchdogHealthySinceMs` e só limpa após
   `shouldResetBudget`; qualquer não-saudável zera a sequência; restart **só se watchdog ON**;
   bloqueado local → `DiagnosticLog BACKGROUND_WATCHDOG_BLOCKED` + notificação visível.

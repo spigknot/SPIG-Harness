@@ -52,6 +52,7 @@ public final class ServiceBootPolicy {
    * @param hasUnresolvedSession sessão anterior sem conclusão
    * @param environmentReady ambiente pronto (manutenção concluída)
    * @param alreadyActive runtime já ativo/iniciando/preparando (visível venceu a corrida)
+   * @param autoRestartAllowed {@code canAutoRestart()} (sentinel/recovery/unknown bloqueiam auto)
    */
   public static boolean shouldConsumeArm(
       boolean enabled,
@@ -63,7 +64,8 @@ public final class ServiceBootPolicy {
       boolean restoreChecking,
       boolean hasUnresolvedSession,
       boolean environmentReady,
-      boolean alreadyActive) {
+      boolean alreadyActive,
+      boolean autoRestartAllowed) {
     return consumeDecision(
             enabled,
             welcomed,
@@ -74,7 +76,8 @@ public final class ServiceBootPolicy {
             restoreChecking,
             hasUnresolvedSession,
             environmentReady,
-            alreadyActive)
+            alreadyActive,
+            autoRestartAllowed)
         == ConsumeDecision.CONSUME_AND_START;
   }
 
@@ -98,10 +101,15 @@ public final class ServiceBootPolicy {
       boolean restoreChecking,
       boolean hasUnresolvedSession,
       boolean environmentReady,
-      boolean alreadyActive) {
+      boolean alreadyActive,
+      boolean autoRestartAllowed) {
     if (!armed) return ConsumeDecision.KEEP_ARMED;
     if (!enabled || !welcomed) return ConsumeDecision.CLEAR_WITHOUT_START;
     if (userStopped || stopping || restartBlocked) return ConsumeDecision.CLEAR_WITHOUT_START;
+    // Sentinel (persiste reboot), recovery pendente ou sessão desconhecida: nunca ressuscitar
+    // automaticamente; o próximo boot re-arma se o opt-in continuar. Via manual (ticket) o
+    // usuário ainda pode iniciar e limpar o sentinel pelo caminho explícito.
+    if (!autoRestartAllowed) return ConsumeDecision.CLEAR_WITHOUT_START;
     if (alreadyActive) return ConsumeDecision.CLEAR_WITHOUT_START;
     if (restoreChecking || hasUnresolvedSession || !environmentReady)
       return ConsumeDecision.KEEP_ARMED;

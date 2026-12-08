@@ -1200,7 +1200,8 @@ public class MainActivity extends AppCompatActivity {
               controller.isRestoringWebSession(),
               controller.hasUnresolvedWebSession(),
               controller.isEnvironmentReady(),
-              alreadyActive);
+              alreadyActive,
+              controller.canAutoRestart());
       if (decision
           == com.deepseekharness.app.util.ServiceBootPolicy.ConsumeDecision.KEEP_ARMED) return;
       config.setBackgroundBootArmed(false);

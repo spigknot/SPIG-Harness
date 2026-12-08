@@ -314,7 +314,8 @@ public class HarnessService extends Service {
               c.isRestoringWebSession(),
               c.hasUnresolvedWebSession(),
               c.isEnvironmentReady(),
-              bootAlreadyActive());
+              bootAlreadyActive(),
+              c.canAutoRestart());
       if (decision
           == com.deepseekharness.app.util.ServiceBootPolicy.ConsumeDecision.KEEP_ARMED) return;
       if (decision
@@ -323,22 +324,29 @@ public class HarnessService extends Service {
           config.setBackgroundBootArmed(false);
         } catch (RuntimeException ignored) {
         }
+        // Nada a fazer e sem DSH: aposenta o serviço em vez de deixá-lo ativo à toa
+        // (o tick do keepalive faria o mesmo em ~15s; aqui é imediato e explícito).
+        new android.os.Handler(android.os.Looper.getMainLooper())
+            .post(this::retireIdlePreparation);
         return;
       }
       long generation = c.getWebGeneration();
       long now = android.os.SystemClock.elapsedRealtime();
       // Única admissão automática (honra sentinel/stop); corrida com visível perde na geração.
       if (c.restartWebAutomatically(generation, msg -> {})) {
+        // Geração efetivamente instalada (lida após admissão; beginStart é síncrono).
+        long installed = c.getWebGeneration();
         try {
-          c.config().recordBackgroundWatchdogRestart(now, generation + 1);
+          c.config().recordBackgroundWatchdogRestart(now, installed);
           config.setBackgroundBootArmed(false);
         } catch (RuntimeException ignored) {
         }
         lastRestartAt.set(now);
         com.deepseekharness.app.core.DiagnosticLog.record(
-            this, "BACKGROUND_BOOT_START", "generation=" + (generation + 1));
+            this, "BACKGROUND_BOOT_START", "generation=" + installed);
       }
-      // Rejeitado (transitório ou corrida perdida): ARM persiste para a abertura visível.
+      // Rejeitado (transitório ou corrida perdida): ARM persiste para a abertura visível;
+      // o tick do keepalive aposenta o serviço ocioso se nada estiver ativo.
     } catch (Throwable ignored) {
     }
   }
