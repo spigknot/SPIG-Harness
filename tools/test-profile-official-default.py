@@ -12,13 +12,15 @@ Contrato (ver docs/design/perfil-official-default-20261208.md):
   - Usuário (terceiros, deps, cordis.patch.yml) e outros perfis intocados.
   - Recovery/trial usam outros diretórios; o script só abre profiles/web.
 
-Host, fake root, sem Web/DSH/aparelho. Exige symlinks POSIX (skip em nt).
+Host, fake root, sem Web/DSH/aparelho. Exige symlinks reais; setUpClass sonda
+a capacidade num diretório temporário e pula só se OSError/NotImplementedError.
 """
 import contextlib
 import importlib.util
 import io
 import json
 import os
+import shutil
 import sys
 from pathlib import Path
 import tempfile
@@ -31,8 +33,26 @@ EXPERIMENTAL = '@deepseek-ai/dsh-experimental-auto-review'
 WRAPPER = 'dsh-auto-review'
 
 
-@unittest.skipIf(os.name == 'nt', 'Requires actual POSIX symlinks')
 class ProfileOfficialDefaultTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        probe = tempfile.mkdtemp(prefix='dsha-symlink-probe-')
+        try:
+            target = os.path.join(probe, 'target')
+            os.mkdir(target)
+            link = os.path.join(probe, 'link')
+            try:
+                os.symlink(target, link, target_is_directory=True)
+            finally:
+                try:
+                    os.unlink(link)
+                except OSError:
+                    pass
+        except (OSError, NotImplementedError) as error:
+            raise unittest.SkipTest('symlinks indisponíveis: %s' % error)
+        finally:
+            shutil.rmtree(probe, ignore_errors=True)
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix='dsha-profile-official-')
         self.root = Path(self.temp.name)
