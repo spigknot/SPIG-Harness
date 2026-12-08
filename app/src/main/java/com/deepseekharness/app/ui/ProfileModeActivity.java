@@ -149,7 +149,10 @@ public final class ProfileModeActivity extends AppCompatActivity {
                       String proof = SensitiveData.redact(result);
                       if (proof.length() > 200) proof = proof.substring(0, 200);
                       status.setText(
-                          UiText.choose("切换失败，请重试：", "Switch failed, retry: ") + proof);
+                          UiText.format(
+                              UiText.choose("切换失败，请重试：%s", "Switch failed, retry: %s"), proof));
+                      setBusy(false);
+                      return;
                     }
                     queryState();
                   });

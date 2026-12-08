@@ -24,8 +24,7 @@ public final class DshaProfileMode {
   public static final String MODE_DSHA = "dsha";
 
   /** 官方实验包：官方侧选择；已选时 bulk 去掉 wrapper，避免替换。 */
-  public static final String EXPERIMENTAL_AUTO_REVIEW =
-      "@deepseek-ai/dsh-experimental-auto-review";
+  public static final String EXPERIMENTAL_AUTO_REVIEW = "@deepseek-ai/dsh-experimental-auto-review";
 
   /** 签名 wrapper：与实验包互斥，同一逻辑选择。 */
   public static final String WRAPPER_AUTO_REVIEW = "dsh-auto-review";

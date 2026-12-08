@@ -14,8 +14,7 @@ public class ProfileModeStateTest {
             + "PROFILE_STATE_OK\n";
     ProfileModeState.Snapshot snapshot = ProfileModeState.parse(output);
     assertNotNull(snapshot);
-    assertEquals(
-        List.of("@deepseek-ai/dsh-base", "@deepseek-ai/dsh-web-app"), snapshot.bundles);
+    assertEquals(List.of("@deepseek-ai/dsh-base", "@deepseek-ai/dsh-web-app"), snapshot.bundles);
     assertEquals(List.of("dsh-app-integration", "dsh-web-mobile"), snapshot.disabled);
     assertEquals(DshaProfileMode.Kind.OFFICIAL, snapshot.kind());
   }
@@ -36,8 +35,7 @@ public class ProfileModeStateTest {
   public void rejectsMissingLinesAndBadTokens() {
     assertNull(ProfileModeState.parse(null));
     assertNull(ProfileModeState.parse("PROFILE_STATE_BUNDLES: a\nPROFILE_STATE_OK\n"));
-    assertNull(
-        ProfileModeState.parse("PROFILE_STATE_BUNDLES: a\nPROFILE_STATE_DISABLED:\n"));
+    assertNull(ProfileModeState.parse("PROFILE_STATE_BUNDLES: a\nPROFILE_STATE_DISABLED:\n"));
     assertNull(
         ProfileModeState.parse(
             "PROFILE_STATE_BUNDLES: @deepseek-ai/dsh-base bad!name\n"

@@ -58,8 +58,7 @@ public final class ProfileModeState {
   /** 整档切换成功回执（任一方向）；失败输出返回 false。 */
   public static boolean switchCompleted(String output) {
     return output != null
-        && (output.contains("PROFILE_MODE_OFFICIAL_OK")
-            || output.contains("PROFILE_MODE_DSHA_OK"));
+        && (output.contains("PROFILE_MODE_OFFICIAL_OK") || output.contains("PROFILE_MODE_DSHA_OK"));
   }
 
   private static List<String> splitNames(String rest) {

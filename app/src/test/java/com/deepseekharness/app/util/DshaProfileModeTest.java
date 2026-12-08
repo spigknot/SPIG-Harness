@@ -53,8 +53,7 @@ public class DshaProfileModeTest {
 
   @Test
   public void kindOfMissingOfficialIsBroken() {
-    assertEquals(
-        DshaProfileMode.Kind.BROKEN, DshaProfileMode.kindOf(List.of("dsh-web-mobile")));
+    assertEquals(DshaProfileMode.Kind.BROKEN, DshaProfileMode.kindOf(List.of("dsh-web-mobile")));
     assertEquals(DshaProfileMode.Kind.BROKEN, DshaProfileMode.kindOf(List.of()));
   }
 
