@@ -208,6 +208,8 @@ public final class WorkspaceFilesActivity extends AppCompatActivity {
     body.addView(note);
     LinearLayout navigation = new LinearLayout(this);
     workspace = button(UiText.choose("工作目录", "Workspace"), () -> load(workspaceId, 0, true));
+    // The provider lists private documents, not the shared project tree.
+    if (sharedMediation != null) workspace.setVisibility(View.GONE);
     root = button("DSHA", () -> load("root"));
     up = button(UiText.choose("上一级", "Up"), this::parent);
     refresh = button(UiText.choose("刷新", "Refresh"), () -> load(model.directory));
@@ -341,6 +343,7 @@ public final class WorkspaceFilesActivity extends AppCompatActivity {
                   // Only the initial/configured-workspace action may try this one existing
                   // directory. A cancelled query or manual navigation keeps its own result.
                   if (!allowWorkspaceFallback
+                      || sharedMediation != null
                       || offset != 0
                       || control.isCancelled()
                       || error instanceof InterruptedIOException
