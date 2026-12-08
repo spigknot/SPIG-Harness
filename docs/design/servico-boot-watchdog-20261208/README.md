@@ -35,10 +35,15 @@
    false) durante o start, então o watchdog não atira no próprio boot.
 8. Restrições Android: boot não inicia Activity; não fabrica Ticket nem contorna o
    `WebStartProtection` (start de boot usa a admissão automática, que honra sentinel/stop).
-   `startForegroundService` a partir de background (receiver) é negado no Android 12+ sem
-   isenção (`ForegroundServiceStartNotAllowedException`); tipos do serviço
-   `specialUse|connectedDevice` (+ `FOREGROUND_SERVICE_DATA_SYNC` declarado p/ DataProtection)
-   não dão isenção de background-start; targetSdk 37. Tentativa real + fallback explícito.
+   `ACTION_BOOT_COMPLETED` está entre as isenções situacionais de background-start do
+   Android 12+ (lista oficial:
+   [restrictions-bg-start](https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start)),
+   sujeita a tipos/versões: no target 35+ (Android 15) a isenção deixa de valer para alguns
+   tipos de FGS ([behavior-changes-15#fgs-boot-completed](https://developer.android.com/about/versions/15/behavior-changes-15#fgs-boot-completed)).
+   Não se afirma que `specialUse`/`connectedDevice` (tipos do `HarnessService`; targetSdk 37)
+   estejam vedados ou liberados — OEM/estado do aparelho ainda podem negar
+   (`ForegroundServiceStartNotAllowedException`). Por isso tentativa real + fallback
+   explícito, nunca presunção.
 9. Não tocar Controle (`HarnessController`/`WebLifecycleController`) nem device
    (`DeviceBridgeService`/ADB): só leitura via getters e chamadas às APIs automáticas
    existentes.
@@ -48,15 +53,17 @@
 | Cenário | Resultado |
 |---|---|
 | Android 11 (API 30, minSdk) | `startForegroundService` de receiver permitido; `onStartCommand` mostra foreground em 5s (contrato já cumprido no topo do método); worker tenta start automático inicial |
-| Android 12+ sem isenção (caso comum) | `ForegroundServiceStartNotAllowedException`/`IllegalStateException` → catch explícito, `DiagnosticLog` `BACKGROUND_BOOT_FGS_DENIED`, ARM persiste; próxima abertura visível consome via gate |
-| Serviço aceito (qualquer versão) | `ACTION_BOOT` → foreground imediato → worker em thread própria (preflight de FS fora da main) → gate (`consumeDecision` + `bootAlreadyActive`) → `restartWebAutomatically(gen)` (admissão automática: honra sentinel, stop, blocked, geração) → sucesso limpa ARM e registra attempt na geração nova; rejeição transitória mantém ARM |
+| Android 12+ com isenção aplicável | `ACTION_BOOT_COMPLETED` consta nas isenções situacionais oficiais (sujeita a tipo/versão; target 35+ veta alguns tipos); `ACTION_BOOT` → foreground imediato → worker tenta start real sem UI |
+| Negação pelo sistema/OEM/estado (qualquer versão) | `ForegroundServiceStartNotAllowedException`/`IllegalStateException` → catch explícito (`IllegalStateException \| SecurityException`, sem classe de API 31), `DiagnosticLog` `BACKGROUND_BOOT_FGS_DENIED`, ARM persiste; próxima abertura visível consome via gate |
+| Serviço aceito (isenção aplicável) | `ACTION_BOOT` → foreground imediato → worker em thread própria (preflight de FS fora da main) → gate (`consumeDecision` + `bootAlreadyActive`) → `restartWebAutomatically(gen)` (admissão automática: honra sentinel, stop, blocked, geração) → sucesso limpa ARM e registra attempt na geração instalada; rejeição transitória mantém ARM |
 | `MY_PACKAGE_REPLACED` / `LOCKED_BOOT` / welcomed=false / toggle OFF | Nada (manutenção primeiro; direct-boot sem prefs; onboarding; opt-in) |
 | Corrida boot × start visível | `hasPreparing`/`requiresRuntimeProtection`/`isStarting` → `alreadyActive` → CLEAR sem duplicar; barreira de geração decide o vencedor |
 
 Tipos atuais (`AndroidManifest`): `HarnessService` = `specialUse|connectedDevice` com
-`PROPERTY_SPECIAL_USE_FGS_SUBTYPE` (servidor local + terminal). Nenhum tipo isenta
-background-start por si só; a isenção, quando existe, é situacional (atividade visível, CDM,
-device owner, FCM alta prioridade etc.) — por isso tentativa + fallback, nunca presunção.
+`PROPERTY_SPECIAL_USE_FGS_SUBTYPE` (servidor local + terminal). Não se afirma vedação nem
+liberação desses tipos no boot: a isenção de `ACTION_BOOT_COMPLETED` é situacional e varia
+por tipo/versão (ver links no §1 item 8); OEM/estado ainda podem negar — por isso tentativa
+real + fallback explícito, nunca presunção. Sem validação em aparelho nesta rodada.
 
 ## 3. Chaves (todas locais, fora de backup)
 
@@ -122,15 +129,17 @@ Corrompido → fallback OFF/0 via `PreferenceValue` (leitura nunca reescreve).
 
 ## 7. Testes (javac/JUnit puro em E; sem Gradle nesta sessão)
 
-`util/ServiceBootPolicyTest` (13), `util/BackgroundWatchdogPolicyTest` (10, inclui geração +
+`util/ServiceBootPolicyTest` (13), `util/BackgroundWatchdogPolicyTest` (9, inclui geração +
 estabilidade), `core/ConfigStoreBackgroundServiceTest` (Robolectric, 7 — líder executa).
+Total javac/JUnit em E: OK (22 tests); sem validação em aparelho nesta rodada.
 Compilação: `javac` das 2 policies + 2 testes com `junit-4.13.2` + `hamcrest-core-1.3` do cache
 Gradle; execução via `JUnitCore`. Saída em `E:/SIG-DSHA/integracao-01/servico/`.
 
 ## 8. Riscos / lacunas declaradas
 
-- Em Android 12+ o FGS de boot é negado no caso comum → boot real depende da próxima abertura
-  (fallback honesto e visível no diagnóstico `BACKGROUND_BOOT_FGS_DENIED`).
+- `ACTION_BOOT_COMPLETED` é isenção situacional (não garantia): negação por tipo/versão
+  (target 35+ veta alguns tipos), OEM ou estado do aparelho mantém o fallback ARM, honesto e
+  visível no diagnóstico `BACKGROUND_BOOT_FGS_DENIED`; sem validação em aparelho nesta rodada.
 - Boot consome 1/3 do RestartBudget in-memory (via `recordWebFailure` interno da admissão
   automática); orçamento local (5/gen, persistido) raramente vincula antes do upstream em
   loop rápido — alinha visibilidade, não amplia restarts.
