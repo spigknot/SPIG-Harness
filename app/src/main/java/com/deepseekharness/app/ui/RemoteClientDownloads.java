@@ -282,8 +282,9 @@ final class RemoteClientDownloads {
                   throw new IOException(
                       com.deepseekharness.app.util.RemoteClientText.get(
                           "文件未完整保存，请重试", "The file was not saved completely. Please try again."));
+                final long verifiedBytes = count;
                 staged.delete();
-                main.post(() -> listener.onStaged(null, null, null, count));
+                main.post(() -> listener.onStaged(null, null, null, verifiedBytes));
               } catch (Exception error) {
                 String detail =
                     error.getMessage() == null
