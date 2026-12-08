@@ -82,6 +82,11 @@ Fora disso: sem travessia de `/sdcard`, sem criação/deleção de pasta compart
 - **Fix sem enfraquecer o gate:** admissão e recheck do launch exigem `isShared(workdir) && needsPermission(workdir, granted)` — privado nunca toca `Environment`; compartilhado mantém `NEED_PERMISSION` fail-closed. `exited()` já só usava `isShared`.
 - **Teste REJECTED determinístico:** `NoStorageManager` local (mesmo padrão `GrantsAccordionTest`, `return false`) + `@Config(shadows=...)` no teste — sem depender do comportamento nativo. Fixtures não relacionados seguem com `/root/unit-test-workdir`.
 
-## 8. Fora de escopo (não fazer)
+## 8. Lead round 3 — 75/76 effd6254: `@Config` de método perdeu o `HostMetadata`
+
+- **Causa exata:** meu teste REJECTED declarava `shadows={NoStorageManager}` e perdeu o `HostMetadata` (lstat mockado) que todos os testes irmãos declaram; sem ele, `AndroidBackupFileSystem` falha no `Os.lstat` nativo → `ConfigurationSnapshots.blocked()` retorna `true` por qualquer `IOException` → `readyProfile` falha em `assertFalse(pending)`. Cada método precisa declarar o conjunto completo de shadows que usa; SDK/application seguem herdados da classe.
+- **Fix sem enfraquecer:** `shadows={HostMetadata, NoStorageManager}` no teste — lstat mockado (pending false) + grant `false` determinístico (REJECTED com mensagem). Asserções intactas.
+
+## 9. Fora de escopo (não fazer)
 
 - Portas 3080/3090, Controle, aparelho (sem probe), varredura de `/sdcard`, deleção em `/storage/...`, migração automática de workdir existente, push.
