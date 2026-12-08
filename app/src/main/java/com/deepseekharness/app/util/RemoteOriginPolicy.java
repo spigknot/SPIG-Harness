@@ -42,8 +42,7 @@ public final class RemoteOriginPolicy {
     if (port < 1 || port > 65535) return null;
     String lower = host.toLowerCase(Locale.ROOT);
     // Faixa 127/8 + nomes que imitam loopback (127.0.0.1.evil): remota nunca é este aparelho.
-    if (lower.equals("localhost") || lower.equals("[::1]") || lower.startsWith("127."))
-      return null;
+    if (lower.equals("localhost") || lower.equals("[::1]") || lower.startsWith("127.")) return null;
     return scheme + "://" + lower + ":" + port + "/";
   }
 
@@ -137,7 +136,8 @@ public final class RemoteOriginPolicy {
   }
 
   /** Escopo da manutenção de auth local: só o serviço de loopback. */
-  public static boolean isLoopbackService(String url) {    URI parsed = parseHttp(url);
+  public static boolean isLoopbackService(String url) {
+    URI parsed = parseHttp(url);
     if (parsed == null) return false;
     String host = parsed.getHost();
     return "http".equalsIgnoreCase(parsed.getScheme())

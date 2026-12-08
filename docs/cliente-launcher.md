@@ -62,10 +62,18 @@ fluxo local primeiro. Queremos uma porta de entrada central com:
    não executa). **Correção de escopo (P0 lead)**: cookies são por **host**, não por
    porta — a plataforma compartilha cookies entre portas do mesmo host; mesma origem
    do launcher é o critério estrito e este doc não promete isolamento por porta.
-   `externalContentUri` rejeita URI do próprio provider (`.updates`) no picker.
+   `externalContentUri` rejeita `file://`, `userId@` e todos os providers do app
+   (`.updates`/`.documents`/`.shizuku` + `PackageManager`); mesma barreira na URI
+   de salvar.
 6. **Persistência** (`util/RemoteClientTabs`, puro + testes): lista + seleção em texto
    simples com escape (sem `org.json` — stub Android quebra teste JVM puro);
    camada Android fina (SharedPreferences) fora do teste.
+   **PT-BR em camada do fork** (`util/RemoteClientText`, puro + testes): o catálogo
+   oficial é imutável (pin de bytes + `prepareUiLanguages` rejeita duplicata);
+   `messages.json`/`pt.json` voltaram ao baseline. Telas remotas usam só o overlay
+   (pt → mapa do fork; demais idiomas → `UiText.choose` oficial, que cai no en).
+   Falha de blob vira template único formatado com a msg (sem concatenação —
+   `check-ui-i18n` newFindings 0).
 7. **Upload remoto**: `WebUploadChooser.intent()` existente (estático, sem edição) +
    `onShowFileChooser` devolvendo `content://` externo (`externalContentUri`: nunca
    `file://`, nunca autoridade com `userId@`, nunca provider deste app).
@@ -96,20 +104,25 @@ fluxo local primeiro. Queremos uma porta de entrada central com:
    `cleartextTrafficPermitted=true` em base-config (global pré-existente) — http em
    LAN/Tailscale funciona sem mudança.
 9. **Sem Gradle nesta sessão** (líder faz build): TDD red-green executado via
-   `javac`/`java` + `junit-4.13.2` do cache para `util/` puro; UI verificada por
-   compilação contra `android.jar` + inspeção; gate completo fica com o líder.
+   `javac`/`java` + `junit-4.13.2` do cache para `util/` puro (com `UiMessages`
+   gerado em `E:` no sourcepath); UI verificada por compilação contra `android.jar`
+   + inspeção; `format-java.py --write` com o JDK 17 indicado; gate completo fica
+   com o líder.
 
 ## Verificação (antes do commit)
 
-- `javac` + `JUnitCore` verdes para `RemoteOriginPolicyTest`, `RemoteClientTabsTest`,
-  `RemoteClientEntryTest` (24 testes; logs em `E:/SIG-DSHA/integracao-01/cliente/logs/`).
+- `javac` + `JUnitCore` verdes para `RemoteClientTextTest`, `RemoteOriginPolicyTest`,
+  `RemoteClientTabsTest`, `RemoteClientEntryTest`
+  (30 testes; logs em `E:/SIG-DSHA/integracao-01/cliente/logs/`).
 - `grep addJavascriptInterface|WebMessageListener|HarnessService|prepareVisibleStart|startProtectedWeb`
   em `ui/ClienteLauncher*` e `ui/RemoteClient*` → só comentários.
 - `grep MainActivity` em `ui/ClienteLauncherActivity.java` → 1 uso (botão Local).
   `grep ConfigStore|HarnessController|BrowserTasks` na central → vazio.
-- `tools/i18n/messages.json` + `translations/pt.json` validados (parse); ids novos
-  m9503–m9526; `tools/java-format-files.json` com os 7 arquivos novos.
-- `git diff --stat`: arquivos novos + bloco manifest LAUNCHER + i18n + manifesto + este doc.
+- `tools/check-ui-i18n.py` → newFindings 0; `tools/check-source-hygiene.py` → PASS;
+  `tools/prepare-ui-languages.py` → 5743 entradas × 10 idiomas (saída em `E:`).
+  `tools/i18n/messages.json` + `translations/pt.json` no baseline (pin intacto);
+  `tools/java-format-files.json` com os 10 arquivos novos.
+- `git diff --stat`: arquivos novos + bloco manifest LAUNCHER + manifesto + este doc.
 
 ## Riscos / não-escopo
 

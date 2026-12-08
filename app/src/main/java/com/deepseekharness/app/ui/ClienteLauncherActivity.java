@@ -28,8 +28,9 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import com.deepseekharness.app.util.RemoteClientEntry;
 import com.deepseekharness.app.util.RemoteClientTabs;
+import com.deepseekharness.app.util.RemoteClientText;
 import com.deepseekharness.app.util.RemoteOriginPolicy;
-import com.deepseekharness.app.util.UiText;
+
 import java.io.File;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -141,7 +142,8 @@ public class ClienteLauncherActivity extends AppCompatActivity {
             File staged = pendingStaged;
             pendingStaged = null;
             if (staged == null) return;
-            if (result.getResultCode() == RESULT_OK && result.getData() != null
+            if (result.getResultCode() == RESULT_OK
+                && result.getData() != null
                 && result.getData().getData() != null) {
               Uri destination = result.getData().getData();
               // Destino dentro dos providers do app (ex. árvore Linux via
@@ -149,7 +151,7 @@ public class ClienteLauncherActivity extends AppCompatActivity {
               if (isOwnProviderAuthority(destination.getAuthority())) {
                 staged.delete();
                 toast(
-                    UiText.choose(
+                    RemoteClientText.get(
                         "不能保存到本应用的位置", "Cannot save into this app's own location."));
                 return;
               }
@@ -159,7 +161,7 @@ public class ClienteLauncherActivity extends AppCompatActivity {
                   new RemoteClientDownloads.Listener() {
                     @Override
                     public void onStaged(File done, String name, String mime, long bytes) {
-                      toast(UiText.choose("已保存到所选位置", "Saved to the chosen location"));
+                      toast(RemoteClientText.get("已保存到所选位置", "Saved to the chosen location"));
                     }
 
                     @Override
@@ -169,7 +171,7 @@ public class ClienteLauncherActivity extends AppCompatActivity {
                   });
             } else {
               staged.delete();
-              toast(UiText.text("已取消保存"));
+              toast(RemoteClientText.get("已取消保存", "Save canceled"));
             }
           });
 
@@ -219,8 +221,10 @@ public class ClienteLauncherActivity extends AppCompatActivity {
             new OnBackPressedCallback(true) {
               @Override
               public void handleOnBackPressed() {
-                if (current != null && currentKey != null
-                    && !RemoteClientTabs.LOCAL_KEY.equals(currentKey) && current.web.canGoBack()) {
+                if (current != null
+                    && currentKey != null
+                    && !RemoteClientTabs.LOCAL_KEY.equals(currentKey)
+                    && current.web.canGoBack()) {
                   current.web.goBack();
                   return;
                 }
@@ -267,20 +271,20 @@ public class ClienteLauncherActivity extends AppCompatActivity {
     int pad = dp(24);
     box.setPadding(pad, pad, pad, pad);
     TextView title = new TextView(this);
-    title.setText(UiText.choose("本机 DSH", "Local DSH"));
+    title.setText(RemoteClientText.get("本机 DSH", "Local DSH"));
     title.setTextSize(20f);
     title.setGravity(Gravity.CENTER);
     box.addView(title);
     TextView detail = new TextView(this);
     detail.setText(
-        UiText.choose(
+        RemoteClientText.get(
             "本机走现有入口与维护门禁；此页不启动、不解压任何环境。",
             "Local uses the existing entry and maintenance gate; this screen never starts or extracts anything."));
     detail.setGravity(Gravity.CENTER);
     detail.setPadding(0, dp(10), 0, dp(18));
     box.addView(detail);
     Button open = new Button(this);
-    open.setText(UiText.choose("打开本机（经 upstream 门禁）", "Open local (via upstream gate)"));
+    open.setText(RemoteClientText.get("打开本机（经 upstream 门禁）", "Open local (via upstream gate)"));
     open.setOnClickListener(
         v -> {
           // Único caminho ao Main: onboarding, manutenção e start continuam lá.
@@ -290,9 +294,8 @@ public class ClienteLauncherActivity extends AppCompatActivity {
     box.addView(open, new LinearLayout.LayoutParams(-1, dp(52)));
     TextView hint = new TextView(this);
     hint.setText(
-        UiText.choose(
-            "远程标签页在此切换，不会触动本机。",
-            "Remote tabs switch here without touching the local runtime."));
+        RemoteClientText.get(
+            "远程标签页在此切换，不会触动本机。", "Remote tabs switch here without touching the local runtime."));
     hint.setGravity(Gravity.CENTER);
     hint.setPadding(0, dp(14), 0, 0);
     box.addView(hint);
@@ -303,14 +306,14 @@ public class ClienteLauncherActivity extends AppCompatActivity {
 
   private void rebuildLabels() {
     labels.removeAllViews();
-    addLabel(RemoteClientTabs.LOCAL_KEY, UiText.choose("本机", "Local"), false);
+    addLabel(RemoteClientTabs.LOCAL_KEY, RemoteClientText.get("本机", "Local"), false);
     List<RemoteClientTabs.Tab> list = tabs.tabs();
     for (int i = 0; i < list.size(); i++) {
       addLabel(list.get(i).url(), list.get(i).label(), true);
     }
     Button add = new Button(this);
     add.setText("+");
-    add.setContentDescription(UiText.choose("添加远程标签", "Add remote tab"));
+    add.setContentDescription(RemoteClientText.get("添加远程标签", "Add remote tab"));
     final int index = -1;
     add.setOnClickListener(v -> showEditDialog(index));
     labels.addView(add);
@@ -325,10 +328,12 @@ public class ClienteLauncherActivity extends AppCompatActivity {
     label.setMinWidth(dp(68));
     label.setTag(key);
     label.setOnClickListener(v -> select(key));
-    if (editable) label.setOnLongClickListener(v -> {
-      showEditDialog(indexOf(key));
-      return true;
-    });
+    if (editable)
+      label.setOnLongClickListener(
+          v -> {
+            showEditDialog(indexOf(key));
+            return true;
+          });
     labels.addView(label);
   }
 
@@ -349,9 +354,7 @@ public class ClienteLauncherActivity extends AppCompatActivity {
 
   private void select(String key) {
     if (key == null) key = RemoteClientTabs.LOCAL_KEY;
-    if (!RemoteClientTabs.LOCAL_KEY.equals(key)
-        && tabs.selectedTab() == null
-        && indexOf(key) < 0) {
+    if (!RemoteClientTabs.LOCAL_KEY.equals(key) && tabs.selectedTab() == null && indexOf(key) < 0) {
       // Seleção salva pode apontar para aba removida: volta ao local.
       key = RemoteClientTabs.LOCAL_KEY;
     }
@@ -385,11 +388,12 @@ public class ClienteLauncherActivity extends AppCompatActivity {
     int pad = dp(24);
     form.setPadding(pad, dp(8), pad, 0);
     EditText name = new EditText(this);
-    name.setHint(UiText.choose("标签名", "Tab name"));
+    name.setHint(RemoteClientText.get("标签名", "Tab name"));
     name.setSingleLine(true);
     form.addView(name, new LinearLayout.LayoutParams(-1, -2));
     EditText address = new EditText(this);
-    address.setHint(UiText.choose("地址（例：192.168.1.50:3080）", "Address (e.g. 192.168.1.50:3080)"));
+    address.setHint(
+        RemoteClientText.get("地址（例：192.168.1.50:3080）", "Address (e.g. 192.168.1.50:3080)"));
     address.setSingleLine(true);
     form.addView(address, new LinearLayout.LayoutParams(-1, -2));
     if (index >= 0) {
@@ -400,34 +404,36 @@ public class ClienteLauncherActivity extends AppCompatActivity {
     DshaDialogBuilder builder =
         new DshaDialogBuilder(this)
             .setTitle(
-                UiText.choose(
+                RemoteClientText.get(
                     index < 0 ? "添加远程标签" : "编辑远程标签",
                     index < 0 ? "Add remote tab" : "Edit remote tab"))
             .setView(form)
             .setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(android.R.string.ok, null);
-    if (index >= 0) builder.setNeutralButton(UiText.choose("删除", "Remove"), null);
+    if (index >= 0) builder.setNeutralButton(RemoteClientText.get("删除", "Remove"), null);
     androidx.appcompat.app.AlertDialog dialog = builder.create();
     dialog.show();
-    dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)
+    dialog
+        .getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)
         .setOnClickListener(
             v -> {
               String title = name.getText().toString().trim();
               if (title.isEmpty()) {
-                name.setError(UiText.choose("请输入标签名", "Enter a tab name."));
+                name.setError(RemoteClientText.get("请输入标签名", "Enter a tab name."));
                 return;
               }
               String url = RemoteOriginPolicy.normalizeAddress(address.getText().toString());
               if (url == null) {
                 address.setError(
-                    UiText.choose(
+                    RemoteClientText.get(
                         "用 HTTP/HTTPS 并注明端口（例：192.168.1.50:3080）。",
                         "Use HTTP/HTTPS with a port (e.g. 192.168.1.50:3080)."));
                 return;
               }
               boolean ok = index < 0 ? tabs.add(title, url) : tabs.update(index, title, url);
               if (!ok) {
-                address.setError(UiText.choose("地址无效或已存在", "Invalid or duplicated address."));
+                address.setError(
+                    RemoteClientText.get("地址无效或已存在", "Invalid or duplicated address."));
                 return;
               }
               persist();
@@ -436,7 +442,8 @@ public class ClienteLauncherActivity extends AppCompatActivity {
               select(url);
             });
     if (index >= 0) {
-      dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL)
+      dialog
+          .getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL)
           .setOnClickListener(
               v -> {
                 closePage(tabs.tabs().get(index).url());
@@ -561,7 +568,7 @@ public class ClienteLauncherActivity extends AppCompatActivity {
       int pad = dp(22);
       error.setPadding(pad, pad, pad, pad);
       TextView title = new TextView(ClienteLauncherActivity.this);
-      title.setText(UiText.choose("无法打开此标签", "Cannot open this tab"));
+      title.setText(RemoteClientText.get("无法打开此标签", "Cannot open this tab"));
       title.setTextSize(18f);
       title.setGravity(Gravity.CENTER);
       error.addView(title);
@@ -570,7 +577,7 @@ public class ClienteLauncherActivity extends AppCompatActivity {
       detail.setPadding(0, dp(10), 0, dp(18));
       error.addView(detail);
       Button retry = new Button(ClienteLauncherActivity.this);
-      retry.setText(UiText.choose("重试", "Retry"));
+      retry.setText(RemoteClientText.get("重试", "Retry"));
       retry.setOnClickListener(v -> reload());
       error.addView(retry);
       error.setVisibility(View.GONE);
@@ -589,10 +596,11 @@ public class ClienteLauncherActivity extends AppCompatActivity {
                 try {
                   startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
                 } catch (android.content.ActivityNotFoundException unavailable) {
-                  toast(UiText.choose("没有可用的浏览器", "No browser available."));
+                  toast(RemoteClientText.get("没有可用的浏览器", "No browser available."));
                 }
               } else {
-                showError(origin, UiText.choose("已拦截此次站外跳转。", "Cross-origin navigation blocked."));
+                showError(
+                    origin, RemoteClientText.get("已拦截此次站外跳转。", "Cross-origin navigation blocked."));
               }
               return true;
             }
@@ -611,12 +619,12 @@ public class ClienteLauncherActivity extends AppCompatActivity {
                 try {
                   startActivity(new Intent(Intent.ACTION_VIEW, target));
                 } catch (android.content.ActivityNotFoundException unavailable) {
-                  toast(UiText.choose("没有可用的浏览器", "No browser available."));
+                  toast(RemoteClientText.get("没有可用的浏览器", "No browser available."));
                 }
               } else {
                 showError(
                     target.getAuthority(),
-                    UiText.choose("已拦截此次站外跳转。", "Cross-origin navigation blocked."));
+                    RemoteClientText.get("已拦截此次站外跳转。", "Cross-origin navigation blocked."));
               }
               return true;
             }
@@ -657,8 +665,8 @@ public class ClienteLauncherActivity extends AppCompatActivity {
               pendingUpload = callback;
               pendingUploadView = view;
               pendingUploadOrigin = origin;
-              boolean multiple = params != null
-                  && params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE;
+              boolean multiple =
+                  params != null && params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE;
               String[] types = params == null ? new String[0] : params.getAcceptTypes();
               Intent primary = WebUploadChooser.onlyImages(types) ? params.createIntent() : null;
               try {
@@ -668,13 +676,15 @@ public class ClienteLauncherActivity extends AppCompatActivity {
                 try {
                   RecentsPrivacyGuard.launch(
                       uploadPicker,
-                      WebUploads.fallback(
-                          WebUploadChooser.intent(null, multiple, types)));
+                      WebUploads.fallback(WebUploadChooser.intent(null, multiple, types)));
                 } catch (RuntimeException second) {
                   pendingUpload = null;
                   pendingUploadView = null;
                   callback.onReceiveValue(null);
-                  toast(UiText.text("无法打开文件选择器，请启用系统文件应用"));
+                  toast(
+                      RemoteClientText.get(
+                          "无法打开文件选择器，请启用系统文件应用",
+                          "Could not open the file picker. Enable the system Files app."));
                 }
               }
               return true;
@@ -713,7 +723,7 @@ public class ClienteLauncherActivity extends AppCompatActivity {
       }
       if (pendingStaged != null) {
         staged.delete();
-        toast(UiText.choose("请先完成当前保存", "Finish the current save first."));
+        toast(RemoteClientText.get("请先完成当前保存", "Finish the current save first."));
         return;
       }
       pendingStaged = staged;
@@ -725,7 +735,10 @@ public class ClienteLauncherActivity extends AppCompatActivity {
       } catch (RuntimeException unavailable) {
         pendingStaged = null;
         staged.delete();
-        toast(UiText.text("无法打开保存位置选择器，请启用系统文件应用后重试"));
+        toast(
+            RemoteClientText.get(
+                "无法打开保存位置选择器，请启用系统文件应用后重试",
+                "Could not open the save-location picker. Enable the system Files app and retry."));
       }
     }
   }
