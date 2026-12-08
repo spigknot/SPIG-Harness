@@ -70,6 +70,18 @@ Fora disso: sem travessia de `/sdcard`, sem criação/deleção de pasta compart
 - **Execução:** `ProjetosSelfTest.java` via `javac`/`java` (sem Gradle): `ran=49 failed=0 SELFTEST_GREEN` (`selftest-output.log`). JUnit (`SigSharedWorkdirTest`, `WebLaunchCommandTest`, `OneClickBackupTest` c/ casos Projetos) fica para o Gradle do líder — ainda NÃO integrar, sem push.
 - **Não tocado:** `WorkspaceFilesActivity` (mediação persistente do líder em `77a26f66`).
 
+## 8. CI 44f08129 — 7 falhas em WebLifecycle* (diagnóstico + fix neste worktree, sem push)
+
+- **Causa:** fixtures `WebLifecycleResponsivenessTest.create()` (reusado por `WebLifecycleStartProtectionTest`) nunca fixavam workdir → default real compartilhado + `granted=false` no Robolectric → `requestStart` REJECTED pelo gate. Testes que esperavam `ACCEPTED` + worker enfileirado quebraram (`remove(0)` em fila vazia / asserts de aceitação).
+- **Fix sem enfraquecer o gate:** `create()` fixa workdir privado explícito `/root/unit-test-workdir` (só nesses testes não relacionados); teste real novo `sharedDefaultWorkdirWithoutGrantIsRejectedWithoutSubstitutingPrivate` trava `startWeb==false` + mensagem Device grants + fila vazia + `!isStarting` com o default compartilhado sem grant.
+- **Execução:** JUnit fica com o Gradle do líder (sem paralelo aqui). Puro executado via `javac`/`java`: `ran=52 failed=0 SELFTEST_GREEN` (`selftest-output.log`).
+
+## 9. Lead round 2 — AIOOBE dentro de `granted()` + curto-circuito + shadow (sem push)
+
+- **Confirmado pelo repo:** `GrantsAccordionTest.NoStorageManager` documenta que o `isExternalStorageManager` nativo "vai越界 (AIOOBE)" no Robolectric sem volume; e Java sempre avalia o argumento `StorageAccess.granted(ctx)` antes de `needsPermission` — ou seja, TODO `startWeb` nos fixtures (mesmo privado) estourava no `Environment`, não só no `remove(0)`.
+- **Fix sem enfraquecer o gate:** admissão e recheck do launch exigem `isShared(workdir) && needsPermission(workdir, granted)` — privado nunca toca `Environment`; compartilhado mantém `NEED_PERMISSION` fail-closed. `exited()` já só usava `isShared`.
+- **Teste REJECTED determinístico:** `NoStorageManager` local (mesmo padrão `GrantsAccordionTest`, `return false`) + `@Config(shadows=...)` no teste — sem depender do comportamento nativo. Fixtures não relacionados seguem com `/root/unit-test-workdir`.
+
 ## 8. Fora de escopo (não fazer)
 
 - Portas 3080/3090, Controle, aparelho (sem probe), varredura de `/sdcard`, deleção em `/storage/...`, migração automática de workdir existente, push.

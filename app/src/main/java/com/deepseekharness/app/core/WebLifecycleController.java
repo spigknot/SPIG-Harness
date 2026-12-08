@@ -1016,9 +1016,12 @@ final class WebLifecycleController {
     }
     // Workdir compartilhado sem grant: mediação explícita no caminho normal e no boot/watchdog
     // (ambos passam por este funil). Sem fallback silencioso para o privado.
+    // Curto-circuito: Java sempre avalia argumentos; StorageAccess.granted toca o
+    // Environment nativo, então só é chamado quando o workdir é compartilhado.
     String configuredWorkdir = config.getWorkdir();
-    if (com.deepseekharness.app.util.SigSharedWorkdir.needsPermission(
-        configuredWorkdir, com.deepseekharness.app.StorageAccess.granted(ctx))) {
+    if (com.deepseekharness.app.util.SigSharedWorkdir.isShared(configuredWorkdir)
+        && com.deepseekharness.app.util.SigSharedWorkdir.needsPermission(
+            configuredWorkdir, com.deepseekharness.app.StorageAccess.granted(ctx))) {
       if (onStatus != null)
         onStatus.accept(
             com.deepseekharness.app.util.UiText.choose(
@@ -1214,8 +1217,9 @@ final class WebLifecycleController {
       // o valor pode ter mudado entre a admissão e o dispatch; sem isso o guest abortaria
       // sem a mensagem de acesso ou usaria um diretório trocado no meio do caminho.
       String launchWorkdir = config.getWorkdir();
-      if (com.deepseekharness.app.util.SigSharedWorkdir.needsPermission(
-          launchWorkdir, com.deepseekharness.app.StorageAccess.granted(ctx)))
+      if (com.deepseekharness.app.util.SigSharedWorkdir.isShared(launchWorkdir)
+          && com.deepseekharness.app.util.SigSharedWorkdir.needsPermission(
+              launchWorkdir, com.deepseekharness.app.StorageAccess.granted(ctx)))
         throw new IOException(
             com.deepseekharness.app.util.UiText.choose(
                 "工作目录在共享存储，但未获得文件访问授权：请先在“设备授权”页允许文件访问，再启动 Web。未使用私有目录替代，也未触碰共享文件。",
