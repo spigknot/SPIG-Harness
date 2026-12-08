@@ -37,15 +37,19 @@ public final class LanPortPolicyTest {
   }
 
   @Test
-  public void allBindAddressesPutsLoopbackFirstThenEveryLanAddress() {
-    // Hostnames never enter the bind list: no DNS can redirect the listen.
+  public void bindListKeepsEveryLanAddressButNeverLoopbackOrHostnames() {
+    // 127.0.0.1:3080 belongs exclusively to the local backend: the proxy never
+    // binds it, even when it is free. Hostnames never enter the bind list
+    // either: no DNS can redirect the listen.
     assertEquals(
-        java.util.List.of("127.0.0.1", "192.168.1.5", "100.64.0.5"),
-        LanPortPolicy.allBindAddresses(
-            java.util.Arrays.asList("192.168.1.5", "phone.local", "100.64.0.5", "8.8.8.8")));
-    assertEquals(
-        java.util.List.of("127.0.0.1"),
-        LanPortPolicy.allBindAddresses(java.util.List.of("8.8.8.8")));
+        java.util.List.of("192.168.1.5", "100.64.0.5"),
+        LanPortPolicy.lanBindAddresses(
+            java.util.Arrays.asList(
+                "127.0.0.1", "192.168.1.5", "phone.local", "100.64.0.5", "8.8.8.8")));
+    assertTrue(
+        LanPortPolicy.lanBindAddresses(
+                java.util.Arrays.asList("127.0.0.1", "8.8.8.8", null, ""))
+            .isEmpty());
   }
 
   @Test

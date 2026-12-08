@@ -29,23 +29,34 @@ public class Context {
  public Context getApplicationContext() { return this; }
  public SharedPreferences getSharedPreferences(String name, int mode) { return new SharedPreferences() {
   public String getString(String key, String fallback) { return values.getOrDefault(key, fallback); }
+  public boolean getBoolean(String key, boolean fallback) {
+   String value = values.get(key);
+   return value == null ? fallback : Boolean.parseBoolean(value);
+  }
   public Editor edit() { return new Editor() {
    public Editor putString(String key, String value) { values.put(key, value); return this; }
+   public Editor putBoolean(String key, boolean value) { values.put(key, Boolean.toString(value)); return this; }
    public void apply() {}
+   public boolean commit() { return true; }
   }; }
  }; }
 }''',
         'android/content/SharedPreferences.java': '''package android.content;
 public interface SharedPreferences {
  String getString(String key, String fallback);
+ boolean getBoolean(String key, boolean fallback);
  Editor edit();
- interface Editor { Editor putString(String key, String value); void apply(); }
+ interface Editor { Editor putString(String key, String value); Editor putBoolean(String key, boolean value); void apply(); boolean commit(); }
 }''',
         'android/util/Log.java': '''package android.util;
 public final class Log { public static int i(String tag, String message) { return 0; } }''',
         'com/deepseekharness/app/bridge/LocalNetworkAccess.java': '''package com.deepseekharness.app.bridge;
 public final class LocalNetworkAccess {
  public static boolean granted(android.content.Context context) { return true; }
+}''',
+        'com/deepseekharness/app/BuildConfig.java': '''package com.deepseekharness.app;
+public final class BuildConfig {
+ public static final String APPLICATION_ID = "io.github.sunsetrne.dsha.host";
 }''',
         'com/deepseekharness/app/util/UiMessages.java': '''package com.deepseekharness.app.util;
 public final class UiMessages {
@@ -76,7 +87,7 @@ public final class UiMessages {
     suffix = '.exe' if os.name == 'nt' else ''
     jdk = Path(args.jdk) / 'bin'
     tests = ['LanAuthTest', 'util.SocketDispatchTest', 'util.HttpProtocolTest', 'util.LanNetworkStateTest', 'util.LanAddressPolicyTest', 'util.LanAccessPresentationTest',
-             'util.BridgePortPolicyTest', 'util.LanPortPolicyTest', 'util.WebPortPolicyTest', 'util.WebPortSettingsTest', 'util.ConfigInputTest']
+             'util.BridgePortPolicyTest', 'util.LanPortPolicyTest', 'util.LanCookieHeaderTest', 'util.LanDevicePairingTest', 'util.WebPortPolicyTest', 'util.WebPortSettingsTest', 'util.ConfigInputTest']
     test_sources = [ROOT / 'app/src/test/java/com/deepseekharness/app' / (name.replace('.', '/') + '.java') for name in tests]
     command = [str(jdk / ('javac' + suffix)), '-encoding', 'UTF-8', '--release', '17', '-cp', cp,
                '-d', str(classes), '-sourcepath', os.pathsep.join(map(str, [stubs, overrides, ROOT / 'app/src/main/java', ROOT / 'app/src/test/java'])),

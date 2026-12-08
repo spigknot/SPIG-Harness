@@ -34,9 +34,9 @@ public final class NetworkDeviceAudit extends Instrumentation {
     @Override public void onStart(){Bundle result=new Bundle();Activity screen=null;Map<String,Object> metrics=new LinkedHashMap<>();
         try{
             DeviceAuditSupport.requireIsolated(getTargetContext());screen=DeviceAuditSupport.open(this,DeviceAuditActivity.class);
-            // 固定共享端口（本机回环与各 LAN 地址同号 3080）如果已被其它安装占用，
-            // 直接失败，不停止或接管其它进程。
-            for(String ip:com.deepseekharness.app.util.LanPortPolicy.allBindAddresses(com.deepseekharness.app.util.LanAddressPolicy.currentDiscovery().addresses()))try(ServerSocket probe=new ServerSocket()){probe.setReuseAddress(true);probe.bind(new InetSocketAddress(ip,com.deepseekharness.app.util.LanPortPolicy.SHARED_PORT));}catch(BindException occupied){throw new IOException("SHARED_PORT_OCCUPIED_3080:"+ip);}
+            // 固定共享端口（各 LAN 地址同号 3080；回环专属本机后端，不探测不占用）
+            // 如果已被其它安装占用，直接失败，不停止或接管其它进程。
+            for(String ip:com.deepseekharness.app.util.LanPortPolicy.lanBindAddresses(com.deepseekharness.app.util.LanAddressPolicy.currentDiscovery().addresses()))try(ServerSocket probe=new ServerSocket()){probe.setReuseAddress(true);probe.bind(new InetSocketAddress(ip,com.deepseekharness.app.util.LanPortPolicy.SHARED_PORT));}catch(BindException occupied){throw new IOException("SHARED_PORT_OCCUPIED_3080:"+ip);}
             backend=new Backend();token=LanProxyService.getLanToken(getTargetContext());startLan();
             metrics.put("before",sample());
             try(Socket socket=connect()){

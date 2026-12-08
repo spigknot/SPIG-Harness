@@ -121,6 +121,12 @@ public final class Constants {
    */
   public static final String KEY_LAN_REMEMBER = "lan_remember_devices";
 
+  /**
+   * 已配对设备库（salt+hash only，永不含 secret 明文）。本机私有，不进任何备份；
+   * 换密码或关记住设备即清空。重启后凭配对免密码换取新会话 cookie。
+   */
+  public static final String KEY_LAN_PAIRINGS = "lan_paired_devices_v1";
+
   /** 容器运行时：proroot / proot。 */
   public static final String KEY_CONTAINER_RUNTIME = "container_runtime";
 

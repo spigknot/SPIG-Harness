@@ -100,12 +100,28 @@ public class LanProxyHostTest {
     }
   }
 
+  /**
+   * DI-provided test address: resolved from the listener's own bound addresses
+   * (or {@code -Ddsha.test.lan.host} when the environment needs an explicit
+   * one). Never assumed to be loopback: production reserves 127.0.0.1:3080
+   * exclusively for the local backend, so the fixture must not weaken
+   * production to reach it.
+   */
+  static String CONNECT_HOST = null;
+
   static void start(Backend backend, long generation) throws Exception {
     assertTrue(LanProxyService.setDshAuthCookie(COOKIE, generation));
     LanProxyService.start(null, context(), backend.server.getLocalPort(), generation);
     long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(3);
     while (!LanProxyService.isBound() && System.nanoTime() < until) Thread.sleep(10);
     assertTrue("fixture LAN listener did not bind", LanProxyService.isBound());
+    String override = System.getProperty("dsha.test.lan.host");
+    java.util.List<String> bound = LanProxyService.boundAddresses(generation);
+    CONNECT_HOST =
+        override != null && !override.isEmpty()
+            ? override
+            : (bound.isEmpty() ? null : bound.get(0));
+    assertNotNull("no bound LAN address provides the DI test IP", CONNECT_HOST);
   }
 
   static byte[] request(String target, String token, boolean queryCredential) throws Exception {
@@ -113,9 +129,9 @@ public class LanProxyHostTest {
   }
 
   static byte[] requestAt(int port, String target, String token, boolean queryCredential) throws Exception {
-    try (Socket socket = new Socket("127.0.0.1", port)) {
+    try (Socket socket = new Socket(CONNECT_HOST, port)) {
       socket.setSoTimeout(4000);
-      String header = "GET " + target + " HTTP/1.1\r\nHost: 127.0.0.1:" + port + "\r\nConnection: close\r\n"
+      String header = "GET " + target + " HTTP/1.1\r\nHost: " + CONNECT_HOST + ":" + port + "\r\nConnection: close\r\n"
           + (queryCredential ? "" : "Cookie: dsha_lan=" + token + "\r\n") + "\r\n";
       socket.getOutputStream().write(header.getBytes(StandardCharsets.US_ASCII));
       return socket.getInputStream().readAllBytes();
@@ -131,12 +147,12 @@ public class LanProxyHostTest {
   }
 
   static String raw(String method, String target, String headers) throws Exception {
-    return rawHost(method, target, "127.0.0.1:" + LanProxyService.port(), headers);
+    return rawHost(method, target, CONNECT_HOST + ":" + LanProxyService.port(), headers);
   }
 
   static String rawHost(String method, String target, String host, String headers) throws Exception {
     int port = LanProxyService.port();
-    try (Socket socket = new Socket("127.0.0.1", port)) {
+    try (Socket socket = new Socket(CONNECT_HOST, port)) {
       socket.setSoTimeout(5000);
       socket.getOutputStream().write((method + " " + target + " HTTP/1.1\r\nHost: " + host
           + "\r\nConnection: close\r\n" + headers + "\r\n").getBytes(StandardCharsets.US_ASCII));
@@ -208,7 +224,7 @@ public class LanProxyHostTest {
     try (Backend backend = new Backend("same-origin")) {
       start(backend, 33);
       String session = cookieFrom(login(PASSWORD));
-      String origin = "http://127.0.0.1:" + LanProxyService.port();
+      String origin = "http://" + CONNECT_HOST + ":" + LanProxyService.port();
       String reply = raw("GET", "/", "Cookie: " + session + "\r\nOrigin: " + origin + "\r\nSec-Fetch-Site: same-origin\r\n");
       assertTrue(reply.endsWith("same-origin"));
       assertNotNull(backend.requests.poll(2, TimeUnit.SECONDS));
@@ -221,9 +237,9 @@ public class LanProxyHostTest {
     try (Backend backend = new Backend("cross-origin-ws")) {
       start(backend, 34);
       String session = cookieFrom(login(PASSWORD));
-      try (Socket socket = new Socket("127.0.0.1", LanProxyService.port())) {
+      try (Socket socket = new Socket(CONNECT_HOST, LanProxyService.port())) {
         socket.setSoTimeout(5000);
-        String headers = "GET /upgrade HTTP/1.1\r\nHost: 127.0.0.1:" + LanProxyService.port()
+        String headers = "GET /upgrade HTTP/1.1\r\nHost: " + CONNECT_HOST + ":" + LanProxyService.port()
             + "\r\nCookie: " + session + "\r\nOrigin: http://attacker.example\r\n"
             + "Sec-Fetch-Site: cross-site\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n"
             + "Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: AAAAAAAAAAAAAAAAAAAAAA==\r\n\r\n";
@@ -331,19 +347,19 @@ public class LanProxyHostTest {
       start(backend, 15);
       String token = LanProxyService.getLanToken(null);
       for (int i = 0; i < 8; i++) {
-        Socket socket = new Socket("127.0.0.1", LanProxyService.port());
+        Socket socket = new Socket(CONNECT_HOST, LanProxyService.port());
         idle.add(socket);
         socket.setSoTimeout(2500);
-        String header = "GET / HTTP/1.1\r\nHost: 127.0.0.1:" + LanProxyService.port() + "\r\nCookie: dsha_lan=" + token + "\r\n\r\n";
+        String header = "GET / HTTP/1.1\r\nHost: " + CONNECT_HOST + ":" + LanProxyService.port() + "\r\nCookie: dsha_lan=" + token + "\r\n\r\n";
         socket.getOutputStream().write(header.getBytes(StandardCharsets.US_ASCII));
         var input = socket.getInputStream();
         var head = HttpProtocol.readHead(input, socket, HttpProtocol.LAN, HttpProtocol.deadline(2500), false);
         assertEquals(200, head.status);
         HttpProtocol.copyBody(head.responseBody(HttpProtocol.parse(header, true)), input, new ByteArrayOutputStream());
       }
-      try (Socket current = new Socket("127.0.0.1", LanProxyService.port())) {
+      try (Socket current = new Socket(CONNECT_HOST, LanProxyService.port())) {
         current.setSoTimeout(2000);
-        current.getOutputStream().write(("GET / HTTP/1.1\r\nHost: 127.0.0.1:" + LanProxyService.port() + "\r\nCookie: dsha_lan=" + token + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+        current.getOutputStream().write(("GET / HTTP/1.1\r\nHost: " + CONNECT_HOST + ":" + LanProxyService.port() + "\r\nCookie: dsha_lan=" + token + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
         assertTrue("idle keep-alive sockets must not exhaust request workers", new String(current.getInputStream().readAllBytes(), StandardCharsets.US_ASCII).startsWith("HTTP/1.1 200"));
       }
     } finally { for (Socket socket : idle) socket.close(); }
@@ -363,14 +379,14 @@ public class LanProxyHostTest {
     try (Backend backend = new Backend("websocket")) {
       start(backend, 17);
       String token = LanProxyService.getLanToken(null);
-      String credential = " HTTP/1.1\r\nHost: 127.0.0.1:" + LanProxyService.port() + "\r\nOrigin: http://127.0.0.1:" + LanProxyService.port() + "\r\nCookie: dsha_lan=" + token
+      String credential = " HTTP/1.1\r\nHost: " + CONNECT_HOST + ":" + LanProxyService.port() + "\r\nOrigin: http://" + CONNECT_HOST + ":" + LanProxyService.port() + "\r\nCookie: dsha_lan=" + token
           + "\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: AAAAAAAAAAAAAAAAAAAAAA==\r\n\r\n";
-      try (Socket socket = new Socket("127.0.0.1", LanProxyService.port())) {
+      try (Socket socket = new Socket(CONNECT_HOST, LanProxyService.port())) {
         socket.setSoTimeout(3000);
         socket.getOutputStream().write(("GET /invalid-upgrade" + credential).getBytes(StandardCharsets.US_ASCII));
         assertTrue(new String(socket.getInputStream().readAllBytes(), StandardCharsets.US_ASCII).startsWith("HTTP/1.1 502"));
       }
-      try (Socket socket = new Socket("127.0.0.1", LanProxyService.port())) {
+      try (Socket socket = new Socket(CONNECT_HOST, LanProxyService.port())) {
         socket.setSoTimeout(3000);
         socket.getOutputStream().write(("GET /upgrade" + credential).getBytes(StandardCharsets.US_ASCII));
         var head = HttpProtocol.readHead(socket.getInputStream(), socket, HttpProtocol.LAN, HttpProtocol.deadline(3000), false);
@@ -407,9 +423,12 @@ public class LanProxyHostTest {
     }
   }
 
-  @Test public void independentApplicationsHoldSeparateLanPortsAndRejectEachOthersTokens() throws Exception {
+  @Test public void secondSameAppCannotStealTheFixedSharedPort() throws Exception {
     // Isolate static app state just as two Android processes do. Both execute
     // the same compiled production proxy; Android permission/context are stubs.
+    // The fixed shared 3080 has no silent fallback: the second same-app
+    // listener must fail visibly instead of quietly moving to another port or
+    // disturbing the first owner.
     URL location = LanProxyService.class.getProtectionDomain().getCodeSource().getLocation();
     try (java.net.URLClassLoader other = new java.net.URLClassLoader(
             new URL[] {location}, ClassLoader.getPlatformClassLoader());
@@ -425,22 +444,96 @@ public class LanProxyHostTest {
         proxy.getMethod("start", String.class, context, int.class, long.class)
             .invoke(null, null, context.getConstructor(String.class).newInstance(VERIFIER), second.server.getLocalPort(), 22L);
         java.lang.reflect.Method otherPort = proxy.getMethod("port", long.class);
-        long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(3);
-        int secondPort;
-        while ((secondPort = (Integer) otherPort.invoke(null, 22L)) == 0 && System.nanoTime() < until) Thread.sleep(10);
-        assertTrue(secondPort > 0);
-        assertNotEquals(firstPort, secondPort);
-        String secondToken = (String) proxy.getMethod("getLanToken", context).invoke(null, new Object[] {null});
-        assertNotEquals(firstToken, secondToken);
+        Thread.sleep(1500);
+        assertEquals("second same-app listener must fail visibly on the busy shared port",
+            0, ((Integer) otherPort.invoke(null, 22L)).intValue());
         assertTrue(new String(requestAt(firstPort, "/", firstToken, false), StandardCharsets.UTF_8).endsWith("first-app"));
-        assertTrue(new String(requestAt(secondPort, "/", secondToken, false), StandardCharsets.UTF_8).endsWith("second-app"));
-        assertTrue(new String(requestAt(firstPort, "/", secondToken, false), StandardCharsets.UTF_8).startsWith("HTTP/1.1 401"));
-        assertTrue(new String(requestAt(secondPort, "/", firstToken, false), StandardCharsets.UTF_8).startsWith("HTTP/1.1 401"));
+        assertTrue("first owner keeps serving after the failed second bind",
+            new String(requestAt(firstPort, "/", firstToken, false), StandardCharsets.UTF_8).endsWith("first-app"));
         LanProxyService.stop(21);
         assertEquals(0, LanProxyService.port(21));
-        assertEquals(secondPort, otherPort.invoke(null, 22L));
-        assertTrue(new String(requestAt(secondPort, "/", secondToken, false), StandardCharsets.UTF_8).endsWith("second-app"));
       } finally { otherStop.invoke(null); }
+    }
+  }
+
+  static android.content.Context rememberedContext() {
+    android.content.Context ctx = new android.content.Context(VERIFIER);
+    ctx.getSharedPreferences("deepseekharness", android.content.Context.MODE_PRIVATE)
+        .edit().putBoolean("lan_remember_devices", true).apply();
+    return ctx;
+  }
+
+  static String pairCookieFrom(String reply) {
+    for (String line : reply.split("\r\n"))
+      if (line.startsWith("Set-Cookie: dsha_pair=")) return line.substring("Set-Cookie: ".length()).split(";", 2)[0];
+    throw new AssertionError("missing pairing cookie: " + reply);
+  }
+
+  static String pairLogin(String pair) throws Exception {
+    // Like cookieFrom, the extracted value already carries its cookie name.
+    int port = LanProxyService.port();
+    try (Socket socket = new Socket(CONNECT_HOST, port)) {
+      socket.setSoTimeout(4000);
+      String header = "GET / HTTP/1.1\r\nHost: " + CONNECT_HOST + ":" + port + "\r\nConnection: close\r\n"
+          + "Cookie: " + pair + "\r\n\r\n";
+      socket.getOutputStream().write(header.getBytes(StandardCharsets.US_ASCII));
+      return new String(socket.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+    }
+  }
+
+  @Test public void rememberedDevicePairingSurvivesRestartAndDiesWithPasswordChange() throws Exception {
+    android.content.Context ctx = rememberedContext();
+    try (Backend backend = new Backend("paired")) {
+      assertTrue(LanProxyService.setDshAuthCookie(COOKIE, 40));
+      LanProxyService.start(null, ctx, backend.server.getLocalPort(), 40);
+      long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(3);
+      while (!LanProxyService.isBound() && System.nanoTime() < until) Thread.sleep(10);
+      assertTrue(LanProxyService.isBound());
+      java.util.List<String> bound = LanProxyService.boundAddresses(40);
+      CONNECT_HOST = bound.isEmpty() ? null : bound.get(0);
+      assertNotNull(CONNECT_HOST);
+      String reply = login(PASSWORD);
+      assertTrue(reply.startsWith("HTTP/1.1 303"));
+      String pair = pairCookieFrom(reply);
+      // Restart generation with a new backend: the pair cookie alone must mint
+      // a fresh session cookie, no password prompt.
+      try (Backend backend2 = new Backend("paired-restarted")) {
+        LanProxyService.stop(40);
+        assertTrue(LanProxyService.setDshAuthCookie(COOKIE, 41));
+        LanProxyService.start(null, ctx, backend2.server.getLocalPort(), 41);
+        until = System.nanoTime() + TimeUnit.SECONDS.toNanos(3);
+        while (!LanProxyService.isBound() && System.nanoTime() < until) Thread.sleep(10);
+        assertTrue(LanProxyService.isBound());
+        assertEquals("127.0.0.1:3080 belongs to the backend and is never proxied",
+            false, LanProxyService.boundAddresses(41).contains("127.0.0.1"));
+        String renewed = pairLogin(pair);
+        assertTrue(renewed.startsWith("HTTP/1.1 303"));
+        String session = cookieFrom(renewed);
+        try (Socket socket = new Socket(CONNECT_HOST, LanProxyService.port())) {
+          socket.setSoTimeout(4000);
+          socket.getOutputStream().write(("GET / HTTP/1.1\r\nHost: " + CONNECT_HOST + ":" + LanProxyService.port()
+              + "\r\nConnection: close\r\nCookie: " + session + "\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+          assertTrue(new String(socket.getInputStream().readAllBytes(), StandardCharsets.UTF_8).endsWith("paired-restarted"));
+        }
+      }
+      // A password change revokes every remembered device. Mirror production
+      // ConfigStore.setLanPassword (which clears the store key) on the same
+      // context, restart, and the old pair cookie must stop working while a
+      // fresh password login still works.
+      ctx.getSharedPreferences("deepseekharness", android.content.Context.MODE_PRIVATE)
+          .edit().putString("lan_paired_devices_v1", "").apply();
+      try (Backend backend3 = new Backend("paired-rotated")) {
+        LanProxyService.stop(41);
+        assertTrue(LanProxyService.setDshAuthCookie(COOKIE, 42));
+        LanProxyService.start(null, ctx, backend3.server.getLocalPort(), 42);
+        until = System.nanoTime() + TimeUnit.SECONDS.toNanos(3);
+        while (!LanProxyService.isBound() && System.nanoTime() < until) Thread.sleep(10);
+        assertTrue(LanProxyService.isBound());
+        assertTrue(pairLogin(pair).startsWith("HTTP/1.1 401"));
+        String relogin = login(PASSWORD);
+        assertTrue(relogin.startsWith("HTTP/1.1 303"));
+        assertTrue(pairCookieFrom(relogin).contains("."));
+      }
     }
   }
 }

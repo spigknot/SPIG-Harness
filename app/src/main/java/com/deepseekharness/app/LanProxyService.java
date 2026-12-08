@@ -81,6 +81,9 @@ public final class LanProxyService {
     final int backendPort;
     final String passwordVerifier;
     final boolean rememberDevices;
+    final Context appContext;
+    /** Remembered-device snapshot (hashes only); replaced atomically on pairing. */
+    volatile java.util.Map<String, com.deepseekharness.app.util.LanDevicePairing.Device> pairings;
     final SocketDispatch dispatch = new SocketDispatch("dsha-lan", 32, 8, 16, 8);
     final LanNetworkState network = new LanNetworkState();
     final LanLoginThrottle loginThrottle = new LanLoginThrottle();
@@ -89,7 +92,7 @@ public final class LanProxyService {
     /** Set only after at least one ServerSocket bind has completed successfully. */
     volatile boolean bound;
 
-    /** Every held listener: loopback user address plus each LAN address, same port. */
+    /** Every held listener: each LAN address on the shared port. Never loopback. */
     final java.util.List<ServerSocket> servers = new java.util.ArrayList<>();
     final java.util.List<Thread> workers = new java.util.ArrayList<>();
     volatile Thread acceptThread;
@@ -99,12 +102,16 @@ public final class LanProxyService {
         long generation,
         int backendPort,
         String passwordVerifier,
-        boolean rememberDevices) {
+        boolean rememberDevices,
+        java.util.Map<String, com.deepseekharness.app.util.LanDevicePairing.Device> pairings,
+        Context appContext) {
       this.epoch = epoch;
       this.generation = generation;
       this.backendPort = backendPort;
       this.passwordVerifier = passwordVerifier;
       this.rememberDevices = rememberDevices;
+      this.pairings = pairings;
+      this.appContext = appContext;
     }
   }
 
@@ -144,6 +151,37 @@ public final class LanProxyService {
 
   private static boolean isValidLanToken(String value) {
     return com.deepseekharness.app.util.LanTokenState.valid(value);
+  }
+
+  /** Load and prune the remembered-device store (hashes only, never secrets). */
+  private static java.util.Map<String, com.deepseekharness.app.util.LanDevicePairing.Device>
+      loadPairings(Context ctx) {
+    try {
+      String raw =
+          ctx.getApplicationContext()
+              .getSharedPreferences(Constants.PREFS, Context.MODE_PRIVATE)
+              .getString(com.deepseekharness.app.util.Constants.KEY_LAN_PAIRINGS, "");
+      return com.deepseekharness.app.util.LanDevicePairing.prune(
+          com.deepseekharness.app.util.LanDevicePairing.parse(raw), System.currentTimeMillis());
+    } catch (Throwable ignored) {
+      return new java.util.LinkedHashMap<>();
+    }
+  }
+
+  private static void savePairings(
+      Context ctx,
+      java.util.Map<String, com.deepseekharness.app.util.LanDevicePairing.Device> store) {
+    try {
+      ctx.getApplicationContext()
+          .getSharedPreferences(Constants.PREFS, Context.MODE_PRIVATE)
+          .edit()
+          .putString(
+              com.deepseekharness.app.util.Constants.KEY_LAN_PAIRINGS,
+              com.deepseekharness.app.util.LanDevicePairing.serialize(store))
+          .apply();
+    } catch (Throwable ignored) {
+      // A persistence failure only loses the pairing, never the session login.
+    }
   }
 
   /**
@@ -301,9 +339,18 @@ public final class LanProxyService {
         ctx.getApplicationContext()
             .getSharedPreferences(Constants.PREFS, Context.MODE_PRIVATE)
             .getBoolean(com.deepseekharness.app.util.Constants.KEY_LAN_REMEMBER, false);
+    java.util.Map<String, com.deepseekharness.app.util.LanDevicePairing.Device> pairings =
+        loadPairings(ctx);
     logPath = rootfsDir == null ? "" : rootfsDir + "/root/dsh-lan.log";
     ProxyRun run =
-        new ProxyRun(++nextRunEpoch, generation, resolvedBackend, passwordVerifier, rememberDevices);
+        new ProxyRun(
+            ++nextRunEpoch,
+            generation,
+            resolvedBackend,
+            passwordVerifier,
+            rememberDevices,
+            pairings,
+            ctx.getApplicationContext());
     // Keep the old compatibility field for rewriteResponse(String), but request
     // handling always uses the immutable port captured by ProxyRun.
     backendPort = resolvedBackend;
@@ -321,9 +368,10 @@ public final class LanProxyService {
         if (!isActiveRunLocked(run)) return;
         // A retired, not-yet-bound accept thread cannot race a replacement
         // listener for the same port after start/stop changed the active run.
-        // The shared fixed port is held on EVERY intended address at once
-        // (loopback user address plus Wi-Fi and Tailscale together), never on
-        // the conflicting wildcard that would steal the backend listener.
+        // The shared fixed port is held on EVERY intended LAN address at once
+        // (Wi-Fi and Tailscale together), never on the conflicting wildcard,
+        // and never on loopback: 127.0.0.1:3080 belongs exclusively to the
+        // local backend, before it starts and across its restarts.
         bound =
             com.deepseekharness.app.util.LanPortPolicy.bindAll(
                 com.deepseekharness.app.util.LanPortPolicy.preferred(
@@ -644,6 +692,25 @@ public final class LanProxyService {
         if (shouldLogConn(ip)) log(com.deepseekharness.app.util.UiText.format("连接来自 %s", ip));
         String token = LAN_TOKEN.current();
         if (!LanAuth.sessionOk(request.raw(), token)) {
+          // Remembered device pairing: a valid pair cookie is exchanged for a
+          // fresh session cookie without a new password prompt. The pair
+          // cookie never authorizes the request itself and never reaches the
+          // backend; only the fresh session cookie does.
+          String pair =
+              LanAuth.cookieValue(request.raw(), LanAuth.COOKIE_PAIR);
+          if (pair != null
+              && com.deepseekharness.app.util.LanDevicePairing.verify(
+                  run.pairings, pair, System.currentTimeMillis())) {
+            try {
+              synchronized (LanProxyService.class) {
+                if (isActiveRunLocked(run) && token.equals(LAN_TOKEN.current()))
+                  writeLanRedirect(out, token, request.target, run.rememberDevices, null);
+              }
+            } finally {
+              owner.close();
+            }
+            return;
+          }
           // Bound expensive password checks as well as online guessing per peer.
           if (!request.value("Authorization").isEmpty() && !run.loginThrottle.acquire(ip)) {
             fail(429, com.deepseekharness.app.util.LanFailureResponse.Reason.LOGIN_RATE_LIMIT);
@@ -656,8 +723,10 @@ public final class LanProxyService {
           run.loginThrottle.success(ip);
           try {
             synchronized (LanProxyService.class) {
-              if (isActiveRunLocked(run) && token.equals(LAN_TOKEN.current()))
-                writeLanRedirect(out, token, request.target, run.rememberDevices);
+              if (!isActiveRunLocked(run) || !token.equals(LAN_TOKEN.current())) return;
+              String pairSecret = null;
+              if (run.rememberDevices) pairSecret = pairDeviceLocked(run);
+              writeLanRedirect(out, token, request.target, run.rememberDevices, pairSecret);
             }
           } finally {
             owner.close();
@@ -857,8 +926,33 @@ public final class LanProxyService {
     }
   }
 
+  /**
+   * Create a per-device pairing from this password bootstrap. Only the salted
+   * hash is persisted (never the secret); the secret is returned once for the
+   * pair cookie. Callers must hold the class monitor.
+   */
+  private static String pairDeviceLocked(ProxyRun run) {
+    try {
+      com.deepseekharness.app.util.LanDevicePairing.Created created =
+          com.deepseekharness.app.util.LanDevicePairing.create(
+              RANDOM, System.currentTimeMillis());
+      java.util.Map<String, com.deepseekharness.app.util.LanDevicePairing.Device> copy =
+          new java.util.LinkedHashMap<>(run.pairings);
+      copy.put(created.device.id, created.device);
+      java.util.Map<String, com.deepseekharness.app.util.LanDevicePairing.Device> pruned =
+          com.deepseekharness.app.util.LanDevicePairing.prune(copy, System.currentTimeMillis());
+      if (!pruned.containsKey(created.device.id)) return null;
+      run.pairings = pruned;
+      savePairings(run.appContext, pruned);
+      return created.presented;
+    } catch (RuntimeException rejected) {
+      return null;
+    }
+  }
+
   private static void writeLanRedirect(
-      OutputStream out, String token, String target, boolean persistent) throws IOException {
+      OutputStream out, String token, String target, boolean persistent, String pairSecret)
+      throws IOException {
     if (!isValidLanToken(token)) {
       com.deepseekharness.app.util.LanFailureResponse.write(
           out,
@@ -878,17 +972,29 @@ public final class LanProxyService {
           false);
       return;
     }
-    String response =
-        "HTTP/1.1 303 See Other\r\n"
-            + "Location: "
-            + LanAuth.cleanRedirectTarget(target)
-            + "\r\nCache-Control: no-store\r\n"
-            + "Referrer-Policy: no-referrer\r\n"
-            + "Set-Cookie: "
-            + cookie
-            + "\r\n"
-            + "Content-Length: 0\r\nConnection: close\r\n\r\n";
-    out.write(response.getBytes(StandardCharsets.ISO_8859_1));
+    StringBuilder response =
+        new StringBuilder("HTTP/1.1 303 See Other\r\n")
+            .append("Location: ")
+            .append(LanAuth.cleanRedirectTarget(target))
+            .append("\r\nCache-Control: no-store\r\n")
+            .append("Referrer-Policy: no-referrer\r\n")
+            .append("Set-Cookie: ")
+            .append(cookie)
+            .append("\r\n");
+    if (pairSecret != null
+        && pairSecret.indexOf('.') > 0
+        && pairSecret.indexOf('.') == pairSecret.lastIndexOf('.')) {
+      response
+          .append("Set-Cookie: ")
+          .append(LanAuth.COOKIE_PAIR)
+          .append("=")
+          .append(pairSecret)
+          .append("; Path=/; Max-Age=")
+          .append(com.deepseekharness.app.util.LanDevicePairing.PAIR_COOKIE_MAX_AGE)
+          .append("; HttpOnly; SameSite=Strict\r\n");
+    }
+    response.append("Content-Length: 0\r\nConnection: close\r\n\r\n");
+    out.write(response.toString().getBytes(StandardCharsets.ISO_8859_1));
     out.flush();
   }
 

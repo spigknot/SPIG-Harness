@@ -36,14 +36,16 @@ public final class LanPortPolicy {
     return port == LEGACY_PORT || port == HISTORICAL_PORT;
   }
 
-  /** The loopback candidate is bound too when free (host fixtures, auto-mode user address). */
-  public static final String LOOPBACK_ADDRESS = "127.0.0.1";
-
   /**
    * Keep only numeric LAN-bindable IPv4 candidates (RFC 1918 plus CGNAT
    * 100.64/10 for Tailscale), preserving order and dropping duplicates,
    * loopback literals, public addresses, IPv6 and blanks. Never a hostname:
    * binding must not trigger a DNS lookup or serve a spoofed name.
+   *
+   * <p>127.0.0.1 is deliberately never a candidate: the loopback fixed port
+   * belongs exclusively to the local dsh backend, even before it starts or
+   * across its restarts. The proxy must not occupy loopback to satisfy a
+   * test; fixtures resolve a real bound address through the service instead.
    */
   public static java.util.List<String> lanBindAddresses(
       java.util.Collection<String> candidates) {
@@ -57,21 +59,6 @@ public final class LanPortPolicy {
           || addresses.contains(ip)) continue;
       addresses.add(ip);
     }
-    return addresses;
-  }
-
-  /**
-   * Every address the proxy accepts connections on: the loopback user address
-   * first (skipped automatically when the fixed backend owns it), then each
-   * LAN-bindable address (Wi-Fi and Tailscale simultaneously). Hostnames never
-   * enter this list, so no DNS resolution can redirect the bind.
-   */
-  public static java.util.List<String> allBindAddresses(
-      java.util.Collection<String> discoveryAddresses) {
-    java.util.List<String> addresses = new java.util.ArrayList<>();
-    addresses.add(LOOPBACK_ADDRESS);
-    for (String ip : lanBindAddresses(discoveryAddresses))
-      if (!addresses.contains(ip)) addresses.add(ip);
     return addresses;
   }
 
@@ -110,7 +97,7 @@ public final class LanPortPolicy {
     if (preferred < 1 || preferred > 65535) throw new IllegalArgumentException("LAN_PORT_RANGE");
     if (preferred != SHARED_PORT) return java.util.List.of(bind(preferred));
     return bindEach(
-        SHARED_PORT, allBindAddresses(LanAddressPolicy.currentDiscovery().addresses()));
+        SHARED_PORT, lanBindAddresses(LanAddressPolicy.currentDiscovery().addresses()));
   }
 
   /**

@@ -569,6 +569,32 @@ public class ConfigStore {
     return !text(com.deepseekharness.app.util.LanPassword.PREF_KEY, "").isEmpty();
   }
 
+  /** Paired-device store (hashes only); local-only, never backed up. */
+  public java.util.Map<String, com.deepseekharness.app.util.LanDevicePairing.Device>
+      lanPairings() {
+    return com.deepseekharness.app.util.LanDevicePairing.parse(
+        text(Constants.KEY_LAN_PAIRINGS, ""));
+  }
+
+  /** Persist pruned pairings; a password change wipes the store via {@link #setLanPassword}. */
+  public void saveLanPairings(
+      java.util.Map<String, com.deepseekharness.app.util.LanDevicePairing.Device> store) {
+    java.util.Map<String, com.deepseekharness.app.util.LanDevicePairing.Device> pruned =
+        com.deepseekharness.app.util.LanDevicePairing.prune(store, System.currentTimeMillis());
+    prefs
+        .edit()
+        .putString(
+            Constants.KEY_LAN_PAIRINGS,
+            com.deepseekharness.app.util.LanDevicePairing.serialize(pruned))
+        .apply();
+  }
+
+  /** Revoke every remembered device immediately. */
+  public void clearLanPairings() {
+    prefs.edit().remove(Constants.KEY_LAN_PAIRINGS).apply();
+    com.deepseekharness.app.LanProxyService.stopLanListener();
+  }
+
   /**
    * Remembered device pairing (opt-in, default off): a password login issues a
    * 12h cookie; off issues a browser-session cookie instead. Neither survives
@@ -580,7 +606,10 @@ public class ConfigStore {
 
   /** Apply immediately to future logins; existing cookies die with the generation. */
   public void setLanRememberDevices(boolean value) {
-    prefs.edit().putBoolean(Constants.KEY_LAN_REMEMBER, value).apply();
+    var edit = prefs.edit().putBoolean(Constants.KEY_LAN_REMEMBER, value);
+    // Turning the opt-in off revokes every remembered device pairing at once.
+    if (!value) edit.remove(Constants.KEY_LAN_PAIRINGS);
+    edit.apply();
     com.deepseekharness.app.LanProxyService.stopLanListener();
   }
 
@@ -588,9 +617,11 @@ public class ConfigStore {
   public void setLanPassword(String password) {
     String verifier = com.deepseekharness.app.util.LanPassword.create(password);
     com.deepseekharness.app.LanProxyService.stopLanListener();
+    // A password change revokes every remembered device pairing at once.
     if (!prefs
         .edit()
         .putString(com.deepseekharness.app.util.LanPassword.PREF_KEY, verifier)
+        .remove(Constants.KEY_LAN_PAIRINGS)
         .commit()) throw new IllegalStateException("LAN password could not be saved");
     com.deepseekharness.app.LanProxyService.stopLanListener();
   }

@@ -8,7 +8,7 @@ F12补充：同代进程身份后来转为UNKNOWN时，最终发布门禁会拒�
 
 “配置 → 允许局域网访问”默认关闭。保存开启后，当前 Web 必须已完成本次实际端口的鉴权；应用才使用该后端建立 LAN 代理并显示带 token 的访问链接。Android API37起还需本地网络权限，较低系统不申请该新权限。系统许可失败不会被 DSHA 开关覆盖。
 
-只将应用当前显示的链接交给需要访问的可信浏览器。固定 3080 修订（sig/portas）：当前应用与本机后端**同号 3080**，按每个地址单绑——本机回环 `127.0.0.1:3080`、Wi-Fi（如 `192.168.1.5:3080`）与 Tailscale（如 `100.x:3080`）同时监听，永不用与后端冲突的 `0.0.0.0:3080` 通配；给旧 `com.dsh.client` 保留3081，历史 3082 保留不再监听。任一地址占满只跳过该地址并记诊断，不换端口、不杀占用者；无一能绑则可见失败。后端为本轮已鉴权的 `127.0.0.1:<实际Web端口>`（固定 3080；显式 `auto` 下内部动态但用户地址恒为 3080），设备桥也不随之对外开放。升级后请从Main重新复制链接；界面及复制回调均核对本轮实际监听、端口与代次。详见[端口与网络](ports-and-networking.md)。
+只将应用当前显示的链接交给需要访问的可信浏览器。固定 3080 修订（sig/portas）：当前应用与本机后端**同号 3080**，按每个 LAN 地址单绑——Wi-Fi（如 `192.168.1.5:3080`）与 Tailscale（如 `100.x:3080`）同时监听，永不用与后端冲突的 `0.0.0.0:3080` 通配，**永不占用回环 `127.0.0.1:3080`（专属本机后端，启动前/重启期间也不碰；只绑上它不算成功）**；给旧 `com.dsh.client` 保留3081，历史 3082 保留不再监听。任一地址占满只跳过该地址并记诊断，不换端口、不杀占用者；无一能绑则可见失败。后端为本轮已鉴权的 `127.0.0.1:<实际Web端口>`（固定 3080；显式 `auto` 下内部动态但用户地址恒为 3080），设备桥也不随之对外开放。升级后请从Main重新复制链接；界面及复制回调均核对本轮实际监听、端口与代次。详见[端口与网络](ports-and-networking.md)。
 
 地址选择含 CGNAT 100.64/10：Tailscale 网卡（如 `tailscale0`）即使报 point-to-point，只要地址落在 100.64/10 即视为可达 mesh 地址并同时绑定；`InetAddress.isSiteLocalAddress` 会排除该段，故此处显式匹配。主机名永不进入绑定候选，不做 DNS 解析。
 
@@ -24,19 +24,19 @@ F12的宿主重建恢复先核私有记录、APK/descriptor/root及本轮进程�
 
 ## 明文与认证边界
 
-[LanProxyService](../app/src/main/java/com/deepseekharness/app/LanProxyService.java)使用普通 HTTP，没有 TLS。流量、对话及 token可能被同网观察者看到，只应在可信网络使用；这不是一个用于公网暴露的安全网关。平台背景与本项目边界见[安全模型](security-model.md)。
+[LanProxyService](../app/src/main/java/com/deepseekharness/app/LanProxyService.java)使用普通 HTTP，没有 TLS。流量、对话及 token可能被同网观察者看到：只应在可信网络使用，优先走可信加密隧道（如 Tailscale/WireGuard 等 VPN——本代理的 CGNAT/Tailscale 地址支持正是为此：隧道提供加密与身份，代理只做应用层鉴权）；绝不直接暴露到公网。这不是一个用于公网暴露的安全网关。平台背景与本项目边界见[安全模型](security-model.md)。
 
 每轮生成32字节安全随机 token，链接中的精确 `token=` 或 `dsha_lan` cookie可认证。[LanAuth](../app/src/main/java/com/deepseekharness/app/LanAuth.java)做常数时间比较，不把任意自定义头作为旁路。首次有效链接返回303，签发两档 cookie（见下）；重定向保留原路径和其他查询参数，只移除LAN `token`，例如OAuth callback的code/state不应被改成根路径。任何 cookie 寿命都不能延长服务端本轮token寿命；停止/撤销/换代次后旧cookie仍无效。
 
-记住设备配对是显式 opt-in（配置 → 设密码对话框勾选，默认关闭）：关闭时签发浏览器会话 cookie（关闭浏览器即失效）；开启后签发 `HttpOnly; SameSite=Strict; Max-Age=43200`（12h）cookie，设备在**本轮 dsh 内**免密码，直至代次结束、停监听、改密码或关选项。跨重启的持久配对不在此实现（重启后凭密码重登）。upstream BrowserAuth 按代次签发且仅回环，不适合做 LAN 持久凭据，故沿用本代理机制。
+记住设备配对是显式 opt-in（配置 → 设密码对话框勾选，默认关闭）。关闭时只签发浏览器会话 cookie（关闭浏览器即失效）；开启后签发 `HttpOnly; SameSite=Strict; Max-Age=43200`（12h）会话 cookie，**并**签发 `dsha_pair` 配对 cookie（`Max-Age=7776000`，90 天）：设备凭配对在 dsh 重启后免密码换取新会话 cookie，直至配对过期、停监听、改密码或关选项。配对实现（`LanDevicePairing`）：每设备随机 id+secret，只存 salted SHA-256（secret 永不落盘），常数时间比较，90 天过期，最多 16 台（最早创建先淘汰），撤销=改密码/关选项即清库，不进备份，不复用后端 token。后端凭据从不发给设备，设备配对也从不发给后端（重写请求时 Cookie 整组丢弃，只注入本轮 BrowserAuth）。upstream BrowserAuth 按代次签发且仅回环，不适合做 LAN 持久凭据，故沿用本代理机制。
 
 后端 DSH token/cookie由代理在已核验的本机目标使用，不直接把3090 `X-Token`或后端凭据当作浏览器可转发凭据。请求/响应处理、WebSocket升级、分块和连接额度仍由受限HTTP处理链控制。
 
-主机校验保持严格数字匹配：`Host` 必须精确等于接受该连接的 socket 地址与端口（如 LAN socket 上的 `192.168.1.5:3080`）。`127.0.0.1:3080`、`localhost:3080` 出现在 LAN socket 上一律 403（防 loopback/Host spoof）；主机名（如 `phone.local:3080`）永不通过——不做 DNS 解析，不给攻击者可影响的解析链。回环 socket 上的 `127.0.0.1:3080` 仍是合法同源（供本机浏览器与宿主夹具直连）。
+主机校验保持严格数字匹配：`Host` 必须精确等于接受该连接的 socket 地址与端口（如 LAN socket 上的 `192.168.1.5:3080`）。`127.0.0.1:3080`、`localhost:3080` 出现在 LAN socket 上一律 403（防 loopback/Host spoof）；主机名（如 `phone.local:3080`）永不通过——不做 DNS 解析，不给攻击者可影响的解析链。生产代理永不监听回环：`127.0.0.1:3080` 只属于本机后端。
 
 F11将后端实际端口未知的0保留为未就绪，不能偷偷回退3080；同代次鉴权更新到新实际端口时替换对应代理目标。普通业务401/403透传该请求，不把任意业务拒绝提升成整轮BrowserAuth失效。读头空闲连接与短请求分别限额，慢头连接不占满业务派发池。
 
-接口/地址集合变化约每秒检查一次：回收旧连接及对应companion，保留wildcard监听和本轮LAN token。快速在相同接口、相同地址间替换网络不保证被观察到。显示地址由[LanAddressPolicy](../app/src/main/java/com/deepseekharness/app/util/LanAddressPolicy.java)选取up、非loopback/非P2P的RFC1918候选，优先wlan/wifi，再eth；没有合适候选就不使用其他私网兜底。显示地址只是保守候选，不是网络可达证明。
+接口/地址集合变化约每秒检查一次：回收旧连接及对应companion，保留本轮监听与LAN token（单绑地址不跟随换网迁移，需重进启动页确认；自动重绑为后续工作）。快速在相同接口、相同地址间替换网络不保证被观察到。显示/绑定地址由[LanAddressPolicy](../app/src/main/java/com/deepseekharness/app/util/LanAddressPolicy.java)选取up、非loopback的 RFC1918 + CGNAT 100.64/10 候选（Tailscale 网卡即使 point-to-point 也收），优先wlan/wifi，再eth/tailscale；蜂窝/隧道/未知名、私网外地址一律排除，没有合适候选就无监听（可见失败）。显示地址只是保守候选，不是网络可达证明。
 
 ## 失败时按这一顺序看
 
@@ -53,6 +53,6 @@ LAN日志由服务脱敏后写入专用日志和logcat；不要将完整带token
 
 ## 源码与验证
 
-配置入口：[ConfigFragment](../app/src/main/java/com/deepseekharness/app/ui/ConfigFragment.java)、[LocalNetworkAccess](../app/src/main/java/com/deepseekharness/app/bridge/LocalNetworkAccess.java)；认证状态：[LanAuthBridge](../app/src/main/java/com/deepseekharness/app/core/LanAuthBridge.java)、[LanTokenState](../app/src/main/java/com/deepseekharness/app/util/LanTokenState.java)；失败响应：[LanFailureResponse](../app/src/main/java/com/deepseekharness/app/util/LanFailureResponse.java)。关联测试为 [LanAuthTest](../app/src/test/java/com/deepseekharness/app/LanAuthTest.java)、[LanAuthBridgeTest](../app/src/test/java/com/deepseekharness/app/core/LanAuthBridgeTest.java)、[LanTokenStateTest](../app/src/test/java/com/deepseekharness/app/util/LanTokenStateTest.java)。源码单测不能替代真实Wi-Fi、系统权限、网络隔离或长流设备验证。
+配置入口：[ConfigFragment](../app/src/main/java/com/deepseekharness/app/ui/ConfigFragment.java)、[LocalNetworkAccess](../app/src/main/java/com/deepseekharness/app/bridge/LocalNetworkAccess.java)；认证状态：[LanAuthBridge](../app/src/main/java/com/deepseekharness/app/core/LanAuthBridge.java)、[LanTokenState](../app/src/main/java/com/deepseekharness/app/util/LanTokenState.java)；配对：[LanDevicePairing](../app/src/main/java/com/deepseekharness/app/util/LanDevicePairing.java)、[LanCookieHeader](../app/src/main/java/com/deepseekharness/app/util/LanCookieHeader.java)；失败响应：[LanFailureResponse](../app/src/main/java/com/deepseekharness/app/util/LanFailureResponse.java)。关联测试为 [LanAuthTest](../app/src/test/java/com/deepseekharness/app/LanAuthTest.java)、[LanAuthBridgeTest](../app/src/test/java/com/deepseekharness/app/core/LanAuthBridgeTest.java)、[LanTokenStateTest](../app/src/test/java/com/deepseekharness/app/util/LanTokenStateTest.java)、[LanDevicePairingTest](../app/src/test/java/com/deepseekharness/app/util/LanDevicePairingTest.java)、[LanCookieHeaderTest](../app/src/test/java/com/deepseekharness/app/util/LanCookieHeaderTest.java)。源码单测不能替代真实Wi-Fi、系统权限、网络隔离或长流设备验证。
 
-F11的[test-lan-proxy.py](../tools/test-lan-proxy.py)在JDK17以实际生产代理和主机loopback socket加逻辑回归共49项通过；保留修复前44项中5失败对照。Android Context/许可/日志为宿主stub，未操作设备、ADB、真实Wi-Fi切换或运行APK；未知OEM/热点/VPN兼容仍未验证。精确最终执行范围由本轮交付回执绑定，不能把本段当手机LAN验收。
+固定 3080 修订的[test-lan-proxy.py](../tools/test-lan-proxy.py)在JDK17/21以实际生产代理加真实 LAN 地址 socket（测试 IP 由监听到的绑定地址经 DI 提供，可经 `dsha.test.lan.host` 覆盖；永不假定回环）执行全部回归：多地址同号监听、回环独占、第二同应用占位可见失败、配对跨重启与换密码撤销。Android Context/许可/日志为宿主stub，未操作设备、ADB、真实Wi-Fi切换或运行APK；未知OEM/热点/VPN兼容仍未验证。精确最终执行范围由本轮交付回执绑定，不能把本段当手机LAN验收。
