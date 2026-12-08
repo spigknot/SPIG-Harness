@@ -28,6 +28,18 @@ import org.robolectric.annotation.Implements;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = WebLifecycleResponsivenessTest.App.class)
 public final class WebLifecycleResponsivenessTest {
+  /**
+   * Robolectric não tem volume de armazenamento: o isExternalStorageManager nativo estoura
+   * (AIOOBE). Sem grant explícito, como no aparelho sem "All files access".
+   */
+  @Implements(android.os.Environment.class)
+  public static final class NoStorageManager {
+    @Implementation
+    protected static boolean isExternalStorageManager() {
+      return false;
+    }
+  }
+
   /** Only lstat metadata for private empty host directories; no guest/transaction I/O is mocked. */
   @Implements(Os.class)
   public static final class HostMetadata {
@@ -194,6 +206,7 @@ public final class WebLifecycleResponsivenessTest {
   }
 
   @Test
+  @Config(shadows = WebLifecycleResponsivenessTest.NoStorageManager.class)
   public void sharedDefaultWorkdirWithoutGrantIsRejectedWithoutSubstitutingPrivate()
       throws Exception {
     readyProfile();
