@@ -31,7 +31,9 @@ public final class LanAddressPolicy {
     if (name == null) return -1;
     name = name.toLowerCase(java.util.Locale.ROOT);
     if (name.startsWith("wlan") || name.startsWith("wifi")) return 2;
-    if (name.startsWith("eth")) return 1;
+    // Tailscale (typically "tailscale0") carries CGNAT 100.64/10 mesh addresses;
+    // it is a real peer-reachable interface, unlike cellular/radio/tunnel names.
+    if (name.startsWith("eth") || name.startsWith("tailscale")) return 1;
     // A private cellular, tunnel, radio or unknown interface is not evidence of
     // an address another LAN device can use. Do not advertise it as a fallback.
     return -1;
@@ -46,10 +48,13 @@ public final class LanAddressPolicy {
     List<Candidate> usable = new ArrayList<>();
     boolean ipv6 = false;
     for (Candidate candidate : candidates) {
+      // TUN-style mesh interfaces (e.g. tailscale0) often report point-to-point;
+      // a CGNAT 100.64/10 address there is still a peer-reachable mesh address,
+      // so only the CGNAT range bypasses the point-to-point exclusion.
       if (candidate == null
           || !candidate.up
           || candidate.loopback
-          || candidate.pointToPoint
+          || (candidate.pointToPoint && !isCgnatShared(candidate.address))
           || priority(candidate.interfaceName) < 0) continue;
       if (privateIpv4(candidate.address)) usable.add(candidate);
       else if (candidate.address != null && candidate.address.indexOf(':') >= 0) {
@@ -112,6 +117,12 @@ public final class LanAddressPolicy {
     }
   }
 
+  /**
+   * LAN-bindable IPv4: RFC 1918 private ranges plus CGNAT shared space
+   * {@code 100.64.0.0/10} used by Tailscale mesh addresses. {@code
+   * InetAddress.isSiteLocalAddress} excludes 100.64/10, so the CGNAT range is
+   * matched explicitly here instead of relying on it.
+   */
   public static boolean privateIpv4(String address) {
     if (address == null) return false;
     String[] parts = address.split("\\.", -1);
@@ -124,6 +135,21 @@ public final class LanAddressPolicy {
     }
     return bytes[0] == 10
         || bytes[0] == 192 && bytes[1] == 168
-        || bytes[0] == 172 && bytes[1] >= 16 && bytes[1] <= 31;
+        || bytes[0] == 172 && bytes[1] >= 16 && bytes[1] <= 31
+        || isCgnatShared(address);
+  }
+
+  /** Strict CGNAT shared-space check: {@code 100.64.0.0/10} (100.64–100.127). */
+  public static boolean isCgnatShared(String address) {
+    if (address == null) return false;
+    String[] parts = address.split("\\.", -1);
+    if (parts.length != 4) return false;
+    int[] bytes = new int[4];
+    for (int i = 0; i < parts.length; i++) {
+      if (!parts[i].matches("0|[1-9][0-9]{0,2}")) return false;
+      bytes[i] = Integer.parseInt(parts[i]);
+      if (bytes[i] > 255) return false;
+    }
+    return bytes[0] == 100 && bytes[1] >= 64 && bytes[1] <= 127;
   }
 }

@@ -11,6 +11,11 @@ public class LanRequestOriginTest {
     return LanRequestOrigin.allowed(host, origin, site, "192.168.1.5", 3082, ws);
   }
 
+  private boolean allowedShared(
+      List<String> host, List<String> origin, List<String> site, boolean ws) {
+    return LanRequestOrigin.allowed(host, origin, site, "192.168.1.5", 3080, ws);
+  }
+
   @Test
   public void sameOriginAndNavigationAreAllowedButRebindingAndCrossOriginAreNot() {
     assertTrue(allowed(HOST, List.of(), List.of("none"), false));
@@ -25,5 +30,45 @@ public class LanRequestOriginTest {
     assertFalse(
         allowed(
             HOST, List.of("http://192.168.1.5:3082", "http://attacker.example"), List.of(), false));
+  }
+
+  @Test
+  public void sharedPortRejectsLocalhostSpoofFromTheNetwork() {
+    List<String> lanHost = List.of("192.168.1.5:3080");
+    // Same-origin LAN navigation and WebSocket upgrade on the shared port.
+    assertTrue(allowedShared(lanHost, List.of(), List.of("none"), false));
+    assertTrue(
+        allowedShared(
+            lanHost, List.of("http://192.168.1.5:3080"), List.of("same-origin"), true));
+    // A network peer must not bypass LAN auth by claiming a loopback Host.
+    assertFalse(
+        allowedShared(List.of("127.0.0.1:3080"), List.of(), List.of("none"), false));
+    assertFalse(
+        allowedShared(List.of("localhost:3080"), List.of(), List.of("none"), false));
+    // A loopback Origin on a LAN socket is equally rejected.
+    assertFalse(
+        allowedShared(lanHost, List.of("http://127.0.0.1:3080"), List.of("same-origin"), true));
+    assertFalse(
+        allowedShared(
+            List.of("127.0.0.1:3080"),
+            List.of("http://192.168.1.5:3080"),
+            List.of("same-origin"),
+            false));
+  }
+
+  @Test
+  public void hostnamesNeverPassBecauseNoDnsIsConsulted() {
+    List<String> lanHost = List.of("192.168.1.5:3080");
+    // The authority check is an exact numeric IP:port match against the
+    // accepting socket. Names cannot equal it, so they fail closed without
+    // any DNS lookup that an attacker could influence.
+    assertFalse(allowedShared(List.of("phone.local:3080"), List.of(), List.of("none"), false));
+    assertFalse(allowedShared(List.of("Phone.Local:3080"), List.of(), List.of("none"), false));
+    assertFalse(allowedShared(List.of("[::1]:3080"), List.of(), List.of("none"), false));
+    assertFalse(
+        allowedShared(
+            lanHost, List.of("http://phone.local:3080"), List.of("same-origin"), false));
+    assertFalse(
+        allowedShared(List.of("user@192.168.1.5:3080"), List.of(), List.of("none"), false));
   }
 }

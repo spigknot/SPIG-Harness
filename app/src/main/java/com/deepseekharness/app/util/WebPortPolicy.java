@@ -25,6 +25,21 @@ public final class WebPortPolicy {
     }
   }
 
+  /**
+   * Fixed local port (loopback 3080) without silent fallback. Returns the
+   * requested port when it can be bound, otherwise throws a visible
+   * {@link IOException} carrying the port number. Never kills the occupying
+   * process and never switches to another port silently.
+   */
+  public static final int FIXED_LOCAL_PORT = 3080;
+
+  public static Choice chooseFixed(int preferred, Probe probe) throws IOException {
+    if (preferred < 1 || preferred > 65535 || reserved(preferred))
+      throw new IllegalArgumentException("WEB_FIXED_PORT");
+    if (probe.available(preferred)) return new Choice(preferred, preferred);
+    throw new BindException("EADDRINUSE: address already in use 127.0.0.1:" + preferred);
+  }
+
   /** 0 交给 dsh/操作系统在真正监听时分配，不预先挑号再赌端口仍空闲。 */
   public static Choice choose(int preferred, int previous, Probe probe) throws IOException {
     if (preferred < 0 || preferred > 65535) throw new IllegalArgumentException("Invalid Web port");

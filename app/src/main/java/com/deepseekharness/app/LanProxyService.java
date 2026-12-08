@@ -33,7 +33,6 @@ public final class LanProxyService {
 
   private static final String TAG = "DSHA-LanProxy";
   private static final String PREF_LAN_TOKEN = Constants.KEY_LAN_TOKEN_V2;
-  private static final String LAN_COOKIE_MAX_AGE = "43200";
   private static final SecureRandom RANDOM = new SecureRandom();
 
   /** Historical preference only; published links must use port(generation). */
@@ -81,22 +80,38 @@ public final class LanProxyService {
     final long generation;
     final int backendPort;
     final String passwordVerifier;
+    final boolean rememberDevices;
+    final Context appContext;
+    /** Remembered-device snapshot (hashes only); replaced atomically on pairing. */
+    volatile java.util.Map<String, com.deepseekharness.app.util.LanDevicePairing.Device> pairings;
     final SocketDispatch dispatch = new SocketDispatch("dsha-lan", 32, 8, 16, 8);
     final LanNetworkState network = new LanNetworkState();
     final LanLoginThrottle loginThrottle = new LanLoginThrottle();
     volatile boolean active = true;
 
-    /** Set only after the ServerSocket bind has completed successfully. */
+    /** Set only after at least one ServerSocket bind has completed successfully. */
     volatile boolean bound;
 
-    volatile ServerSocket server;
+    /** Every held listener: each LAN address on the shared port. Never loopback. */
+    final java.util.List<ServerSocket> servers = new java.util.ArrayList<>();
+    final java.util.List<Thread> workers = new java.util.ArrayList<>();
     volatile Thread acceptThread;
 
-    ProxyRun(long epoch, long generation, int backendPort, String passwordVerifier) {
+    ProxyRun(
+        long epoch,
+        long generation,
+        int backendPort,
+        String passwordVerifier,
+        boolean rememberDevices,
+        java.util.Map<String, com.deepseekharness.app.util.LanDevicePairing.Device> pairings,
+        Context appContext) {
       this.epoch = epoch;
       this.generation = generation;
       this.backendPort = backendPort;
       this.passwordVerifier = passwordVerifier;
+      this.rememberDevices = rememberDevices;
+      this.pairings = pairings;
+      this.appContext = appContext;
     }
   }
 
@@ -136,6 +151,37 @@ public final class LanProxyService {
 
   private static boolean isValidLanToken(String value) {
     return com.deepseekharness.app.util.LanTokenState.valid(value);
+  }
+
+  /** Load and prune the remembered-device store (hashes only, never secrets). */
+  private static java.util.Map<String, com.deepseekharness.app.util.LanDevicePairing.Device>
+      loadPairings(Context ctx) {
+    try {
+      String raw =
+          ctx.getApplicationContext()
+              .getSharedPreferences(Constants.PREFS, Context.MODE_PRIVATE)
+              .getString(com.deepseekharness.app.util.Constants.KEY_LAN_PAIRINGS, "");
+      return com.deepseekharness.app.util.LanDevicePairing.prune(
+          com.deepseekharness.app.util.LanDevicePairing.parse(raw), System.currentTimeMillis());
+    } catch (Throwable ignored) {
+      return new java.util.LinkedHashMap<>();
+    }
+  }
+
+  private static void savePairings(
+      Context ctx,
+      java.util.Map<String, com.deepseekharness.app.util.LanDevicePairing.Device> store) {
+    try {
+      ctx.getApplicationContext()
+          .getSharedPreferences(Constants.PREFS, Context.MODE_PRIVATE)
+          .edit()
+          .putString(
+              com.deepseekharness.app.util.Constants.KEY_LAN_PAIRINGS,
+              com.deepseekharness.app.util.LanDevicePairing.serialize(store))
+          .apply();
+    } catch (Throwable ignored) {
+      // A persistence failure only loses the pairing, never the session login.
+    }
   }
 
   /**
@@ -289,8 +335,22 @@ public final class LanProxyService {
     if (passwordVerifier == null || passwordVerifier.isEmpty()) return;
     getLanToken(ctx);
     if (!isValidLanToken(LAN_TOKEN.current())) return;
+    boolean rememberDevices =
+        ctx.getApplicationContext()
+            .getSharedPreferences(Constants.PREFS, Context.MODE_PRIVATE)
+            .getBoolean(com.deepseekharness.app.util.Constants.KEY_LAN_REMEMBER, false);
+    java.util.Map<String, com.deepseekharness.app.util.LanDevicePairing.Device> pairings =
+        loadPairings(ctx);
     logPath = rootfsDir == null ? "" : rootfsDir + "/root/dsh-lan.log";
-    ProxyRun run = new ProxyRun(++nextRunEpoch, generation, resolvedBackend, passwordVerifier);
+    ProxyRun run =
+        new ProxyRun(
+            ++nextRunEpoch,
+            generation,
+            resolvedBackend,
+            passwordVerifier,
+            rememberDevices,
+            pairings,
+            ctx.getApplicationContext());
     // Keep the old compatibility field for rewriteResponse(String), but request
     // handling always uses the immutable port captured by ProxyRun.
     backendPort = resolvedBackend;
@@ -302,57 +362,58 @@ public final class LanProxyService {
   }
 
   private static void acceptLoop(ProxyRun run) {
-    ServerSocket ss = null;
+    java.util.List<ServerSocket> bound = new java.util.ArrayList<>();
     try {
       synchronized (LanProxyService.class) {
-        if (!isActiveRunLocked(run)) {
-          closeQuietly(ss);
-          return;
-        }
+        if (!isActiveRunLocked(run)) return;
         // A retired, not-yet-bound accept thread cannot race a replacement
         // listener for the same port after start/stop changed the active run.
-        ss =
-            com.deepseekharness.app.util.LanPortPolicy.bind(
+        // The shared fixed port is held on EVERY intended LAN address at once
+        // (Wi-Fi and Tailscale together), never on the conflicting wildcard,
+        // and never on loopback: 127.0.0.1:3080 belongs exclusively to the
+        // local backend, before it starts and across its restarts.
+        bound =
+            com.deepseekharness.app.util.LanPortPolicy.bindAll(
                 com.deepseekharness.app.util.LanPortPolicy.preferred(
                     com.deepseekharness.app.util.AppIdentity.applicationId()));
-        ss.setSoTimeout(1000);
-        run.server = ss;
+        for (ServerSocket ss : bound) ss.setSoTimeout(1000);
+        run.servers.addAll(bound);
         run.bound = true;
       }
-      log(
-          com.deepseekharness.app.util.UiText.format(
-              "LAN 代理已启动：0.0.0.0:%s -> 127.0.0.1:%s", ss.getLocalPort(), run.backendPort));
+      for (ServerSocket ss : bound) {
+        String boundAddress =
+            ss.getInetAddress() == null ? "" : ss.getInetAddress().getHostAddress();
+        log(
+            com.deepseekharness.app.util.UiText.format(
+                "LAN 代理已启动：%s:%s -> 127.0.0.1:%s",
+                boundAddress, ss.getLocalPort(), run.backendPort));
+      }
       run.network.poll();
-      long nextNetworkCheck = System.nanoTime() + 1_000_000_000L;
-      while (isActiveRun(run)) {
-        try {
-          if (System.nanoTime() >= nextNetworkCheck) {
-            nextNetworkCheck = System.nanoTime() + 1_000_000_000L;
-            // The wildcard listener remains usable after a Wi-Fi/address change.
-            // Reclaim old streams so unreachable peers cannot exhaust its lanes.
-            if (run.network.poll()) run.dispatch.closeConnections();
+      if (bound.size() == 1) {
+        acceptOn(run, bound.get(0));
+      } else {
+        java.util.List<Thread> workers = new java.util.ArrayList<>();
+        for (int i = 1; i < bound.size(); i++) {
+          final ServerSocket ss = bound.get(i);
+          Thread worker =
+              new Thread(() -> acceptOn(run, ss), "dsha-lan-accept-" + run.epoch + "-" + i);
+          worker.setDaemon(true);
+          synchronized (LanProxyService.class) {
+            // A stop racing the bind cannot leak an untracked worker.
+            if (!isActiveRunLocked(run)) return;
+            run.workers.add(worker);
           }
-          Socket client = ss.accept();
-          client.setSoTimeout(HttpProtocol.LAN.timeoutMs);
-          if (!isActiveRun(run)) {
-            closeQuietly(client);
-            continue;
-          }
-          SocketDispatch.Ticket ticket = run.dispatch.accept(client);
-          if (ticket == null) continue;
+          workers.add(worker);
+          worker.start();
+        }
+        acceptOn(run, bound.get(0));
+        for (Thread worker : workers) {
           try {
-            new LanConnection(ticket, run).next(true);
-          } catch (Throwable rejected) {
-            ticket.close();
+            worker.join();
+          } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return;
           }
-        } catch (java.net.SocketTimeoutException idle) {
-          // Periodically inspect interface identity without restarting the run,
-          // revoking credentials, or relying on an open Activity.
-        } catch (IOException e) {
-          if (isActiveRun(run))
-            log(
-                com.deepseekharness.app.util.UiText.format(
-                    "接收连接失败：%s", e.getClass().getSimpleName()));
         }
       }
     } catch (IOException e) {
@@ -367,9 +428,11 @@ public final class LanProxyService {
       if (isActiveRun(run)) log("LAN 代理运行失败：" + e.getClass().getSimpleName());
     } finally {
       synchronized (LanProxyService.class) {
-        closeQuietly(ss);
-        if (run.server == ss) run.server = null;
-        run.bound = false;
+        for (ServerSocket ss : bound) {
+          closeQuietly(ss);
+          run.servers.remove(ss);
+        }
+        if (run.servers.isEmpty()) run.bound = false;
         if (activeRun == run) {
           run.active = false;
           activeRun = null;
@@ -377,6 +440,46 @@ public final class LanProxyService {
       }
       closeRunSockets(run);
       run.dispatch.close();
+    }
+  }
+
+  /** Accept connections on one of the run's held address:port sockets. */
+  private static void acceptOn(ProxyRun run, ServerSocket ss) {
+    long nextNetworkCheck = System.nanoTime() + 1_000_000_000L;
+    while (isActiveRun(run)) {
+      try {
+        if (System.nanoTime() >= nextNetworkCheck) {
+          nextNetworkCheck = System.nanoTime() + 1_000_000_000L;
+          // Per-address listeners cannot follow a Wi-Fi/address change; reclaim
+          // old streams so unreachable peers cannot exhaust the lanes. A stale
+          // address stays visibly bound until the next start; it never migrates
+          // silently to another port.
+          if (run.network.poll()) run.dispatch.closeConnections();
+        }
+        Socket client = ss.accept();
+        client.setSoTimeout(HttpProtocol.LAN.timeoutMs);
+        if (!isActiveRun(run)) {
+          closeQuietly(client);
+          continue;
+        }
+        SocketDispatch.Ticket ticket = run.dispatch.accept(client);
+        if (ticket == null) continue;
+        try {
+          new LanConnection(ticket, run).next(true);
+        } catch (Throwable rejected) {
+          ticket.close();
+        }
+      } catch (java.net.SocketTimeoutException idle) {
+        // Periodically inspect interface identity without restarting the run,
+        // revoking credentials, or relying on an open Activity.
+      } catch (IOException e) {
+        if (isActiveRun(run))
+          log(
+              com.deepseekharness.app.util.UiText.format(
+                  "接收连接失败：%s", e.getClass().getSimpleName()));
+      } catch (RuntimeException e) {
+        if (isActiveRun(run)) log("LAN 代理运行失败：" + e.getClass().getSimpleName());
+      }
     }
   }
 
@@ -447,15 +550,34 @@ public final class LanProxyService {
   /** The port belongs to this exact authenticated Web generation, or is unavailable. */
   public static synchronized int port(long generation) {
     ProxyRun run = activeRun;
-    return isActiveRunLocked(run)
-            && run.generation == generation
-            && hasDshAuth(generation)
-            && run.bound
-            && run.server != null
-            && run.server.isBound()
-            && !run.server.isClosed()
-        ? run.server.getLocalPort()
-        : 0;
+    if (!isActiveRunLocked(run)
+        || run.generation != generation
+        || !hasDshAuth(generation)
+        || !run.bound) return 0;
+    for (ServerSocket ss : run.servers) {
+      if (ss != null && ss.isBound() && !ss.isClosed()) return ss.getLocalPort();
+    }
+    return 0;
+  }
+
+  /**
+   * Snapshot of the numeric-IP addresses currently accepting connections for
+   * this generation (no credentials). The UI offers one same-port service URL
+   * per address, so Wi-Fi and Tailscale peers each get a working entry.
+   */
+  public static synchronized java.util.List<String> boundAddresses(long generation) {
+    ProxyRun run = activeRun;
+    java.util.List<String> addresses = new java.util.ArrayList<>();
+    if (!isActiveRunLocked(run)
+        || run.generation != generation
+        || !hasDshAuth(generation)
+        || !run.bound) return addresses;
+    for (ServerSocket ss : run.servers) {
+      if (ss == null || !ss.isBound() || ss.isClosed() || ss.getInetAddress() == null) continue;
+      String host = ss.getInetAddress().getHostAddress();
+      if (host != null && !host.isEmpty() && !addresses.contains(host)) addresses.add(host);
+    }
+    return addresses;
   }
 
   public static synchronized int port() {
@@ -480,14 +602,22 @@ public final class LanProxyService {
     if (run == null) return;
     if (activeRun == run) activeRun = null;
     run.active = false;
-    closeQuietly(run.server);
-    run.server = null;
+    for (ServerSocket ss : run.servers) closeQuietly(ss);
+    run.servers.clear();
+    run.bound = false;
     if (run.acceptThread != null) run.acceptThread.interrupt();
+    for (Thread worker : run.workers) worker.interrupt();
+    run.workers.clear();
     run.dispatch.close();
   }
 
   private static void closeRunSockets(ProxyRun run) {
     if (run == null) return;
+    synchronized (LanProxyService.class) {
+      for (ServerSocket ss : run.servers) closeQuietly(ss);
+      run.servers.clear();
+      run.bound = false;
+    }
     run.dispatch.close();
   }
 
@@ -562,6 +692,25 @@ public final class LanProxyService {
         if (shouldLogConn(ip)) log(com.deepseekharness.app.util.UiText.format("连接来自 %s", ip));
         String token = LAN_TOKEN.current();
         if (!LanAuth.sessionOk(request.raw(), token)) {
+          // Remembered device pairing: a valid pair cookie is exchanged for a
+          // fresh session cookie without a new password prompt. The pair
+          // cookie never authorizes the request itself and never reaches the
+          // backend; only the fresh session cookie does.
+          String pair =
+              LanAuth.cookieValue(request.raw(), LanAuth.COOKIE_PAIR);
+          if (pair != null
+              && com.deepseekharness.app.util.LanDevicePairing.verify(
+                  run.pairings, pair, System.currentTimeMillis())) {
+            try {
+              synchronized (LanProxyService.class) {
+                if (isActiveRunLocked(run) && token.equals(LAN_TOKEN.current()))
+                  writeLanRedirect(out, token, request.target, run.rememberDevices, null);
+              }
+            } finally {
+              owner.close();
+            }
+            return;
+          }
           // Bound expensive password checks as well as online guessing per peer.
           if (!request.value("Authorization").isEmpty() && !run.loginThrottle.acquire(ip)) {
             fail(429, com.deepseekharness.app.util.LanFailureResponse.Reason.LOGIN_RATE_LIMIT);
@@ -574,8 +723,10 @@ public final class LanProxyService {
           run.loginThrottle.success(ip);
           try {
             synchronized (LanProxyService.class) {
-              if (isActiveRunLocked(run) && token.equals(LAN_TOKEN.current()))
-                writeLanRedirect(out, token, request.target);
+              if (!isActiveRunLocked(run) || !token.equals(LAN_TOKEN.current())) return;
+              String pairSecret = null;
+              if (run.rememberDevices) pairSecret = pairDeviceLocked(run);
+              writeLanRedirect(out, token, request.target, run.rememberDevices, pairSecret);
             }
           } finally {
             owner.close();
@@ -775,7 +926,32 @@ public final class LanProxyService {
     }
   }
 
-  private static void writeLanRedirect(OutputStream out, String token, String target)
+  /**
+   * Create a per-device pairing from this password bootstrap. Only the salted
+   * hash is persisted (never the secret); the secret is returned once for the
+   * pair cookie. Callers must hold the class monitor.
+   */
+  private static String pairDeviceLocked(ProxyRun run) {
+    try {
+      com.deepseekharness.app.util.LanDevicePairing.Created created =
+          com.deepseekharness.app.util.LanDevicePairing.create(
+              RANDOM, System.currentTimeMillis());
+      java.util.Map<String, com.deepseekharness.app.util.LanDevicePairing.Device> copy =
+          new java.util.LinkedHashMap<>(run.pairings);
+      copy.put(created.device.id, created.device);
+      java.util.Map<String, com.deepseekharness.app.util.LanDevicePairing.Device> pruned =
+          com.deepseekharness.app.util.LanDevicePairing.prune(copy, System.currentTimeMillis());
+      if (!pruned.containsKey(created.device.id)) return null;
+      run.pairings = pruned;
+      savePairings(run.appContext, pruned);
+      return created.presented;
+    } catch (RuntimeException rejected) {
+      return null;
+    }
+  }
+
+  private static void writeLanRedirect(
+      OutputStream out, String token, String target, boolean persistent, String pairSecret)
       throws IOException {
     if (!isValidLanToken(token)) {
       com.deepseekharness.app.util.LanFailureResponse.write(
@@ -785,21 +961,40 @@ public final class LanProxyService {
           false);
       return;
     }
-    String response =
-        "HTTP/1.1 303 See Other\r\n"
-            + "Location: "
-            + LanAuth.cleanRedirectTarget(target)
-            + "\r\nCache-Control: no-store\r\n"
-            + "Referrer-Policy: no-referrer\r\n"
-            + "Set-Cookie: "
-            + LanAuth.COOKIE_NAME
-            + "="
-            + token
-            + "; Path=/; Max-Age="
-            + LAN_COOKIE_MAX_AGE
-            + "; HttpOnly; SameSite=Strict\r\n"
-            + "Content-Length: 0\r\nConnection: close\r\n\r\n";
-    out.write(response.getBytes(StandardCharsets.ISO_8859_1));
+    String cookie =
+        com.deepseekharness.app.util.LanCookieHeader.build(
+            LanAuth.COOKIE_NAME, token, persistent);
+    if (cookie.isEmpty()) {
+      com.deepseekharness.app.util.LanFailureResponse.write(
+          out,
+          503,
+          com.deepseekharness.app.util.LanFailureResponse.Reason.TOKEN_UNAVAILABLE,
+          false);
+      return;
+    }
+    StringBuilder response =
+        new StringBuilder("HTTP/1.1 303 See Other\r\n")
+            .append("Location: ")
+            .append(LanAuth.cleanRedirectTarget(target))
+            .append("\r\nCache-Control: no-store\r\n")
+            .append("Referrer-Policy: no-referrer\r\n")
+            .append("Set-Cookie: ")
+            .append(cookie)
+            .append("\r\n");
+    if (pairSecret != null
+        && pairSecret.indexOf('.') > 0
+        && pairSecret.indexOf('.') == pairSecret.lastIndexOf('.')) {
+      response
+          .append("Set-Cookie: ")
+          .append(LanAuth.COOKIE_PAIR)
+          .append("=")
+          .append(pairSecret)
+          .append("; Path=/; Max-Age=")
+          .append(com.deepseekharness.app.util.LanDevicePairing.PAIR_COOKIE_MAX_AGE)
+          .append("; HttpOnly; SameSite=Strict\r\n");
+    }
+    response.append("Content-Length: 0\r\nConnection: close\r\n\r\n");
+    out.write(response.toString().getBytes(StandardCharsets.ISO_8859_1));
     out.flush();
   }
 

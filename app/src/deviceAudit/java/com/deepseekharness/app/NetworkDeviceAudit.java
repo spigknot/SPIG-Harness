@@ -19,7 +19,9 @@ public final class NetworkDeviceAudit extends Instrumentation {
     private void pass(String name){tests.add(Map.of("name",name,"status","PASS"));Bundle value=new Bundle();value.putString("case",name);value.putString("status","PASS");sendStatus(1,value);}
     private static byte[] bytes(String text){return text.getBytes(StandardCharsets.ISO_8859_1);}
     private static void write(OutputStream out,String value)throws IOException{out.write(bytes(value));out.flush();}
-    private Socket connect()throws IOException{Socket value=new Socket();value.connect(new InetSocketAddress("127.0.0.1",LanProxyService.LAN_PORT),2000);value.setSoTimeout(8000);clients.add(value);return value;}
+    private Socket connect()throws IOException{int port=LanProxyService.port();check(port==com.deepseekharness.app.util.LanPortPolicy.SHARED_PORT,"LAN_SHARED_PORT");Socket value=new Socket();value.connect(new InetSocketAddress(lanConnectAddress(),port),2000);value.setSoTimeout(8000);clients.add(value);return value;}
+    /** Prefer the loopback listener the fixture binds; fall back to the first held LAN address. */
+    private String lanConnectAddress(){for(String addr:LanProxyService.boundAddresses(generation))if("127.0.0.1".equals(addr))return addr;java.util.List<String> bound=LanProxyService.boundAddresses(generation);return bound.isEmpty()?"127.0.0.1":bound.get(0);}
     private String header(String method,String path,String more){return method+" "+path+" HTTP/1.1\r\nHost: localhost\r\nCookie: dsha_lan="+token+"\r\n"+more+"\r\n";}
     private HttpProtocol.Head response(Socket socket)throws IOException{return HttpProtocol.readHead(socket.getInputStream(),socket,HttpProtocol.LAN,HttpProtocol.deadline(8000),false);}
     private byte[] body(Socket socket,HttpProtocol.Head head,String method)throws Exception{ByteArrayOutputStream out=new ByteArrayOutputStream();HttpProtocol.copyBody(head.responseBody(HttpProtocol.parse(header(method,"/",""),true)),socket.getInputStream(),out);return out.toByteArray();}
@@ -32,8 +34,9 @@ public final class NetworkDeviceAudit extends Instrumentation {
     @Override public void onStart(){Bundle result=new Bundle();Activity screen=null;Map<String,Object> metrics=new LinkedHashMap<>();
         try{
             DeviceAuditSupport.requireIsolated(getTargetContext());screen=DeviceAuditSupport.open(this,DeviceAuditActivity.class);
-            // 固定服务端口如果已被其它安装占用，直接失败，不停止或接管其它进程。
-            try(ServerSocket probe=new ServerSocket()){probe.bind(new InetSocketAddress("127.0.0.1",LanProxyService.LAN_PORT));}
+            // 固定共享端口（各 LAN 地址同号 3080；回环专属本机后端，不探测不占用）
+            // 如果已被其它安装占用，直接失败，不停止或接管其它进程。
+            for(String ip:com.deepseekharness.app.util.LanPortPolicy.lanBindAddresses(com.deepseekharness.app.util.LanAddressPolicy.currentDiscovery().addresses()))try(ServerSocket probe=new ServerSocket()){probe.setReuseAddress(true);probe.bind(new InetSocketAddress(ip,com.deepseekharness.app.util.LanPortPolicy.SHARED_PORT));}catch(BindException occupied){throw new IOException("SHARED_PORT_OCCUPIED_3080:"+ip);}
             backend=new Backend();token=LanProxyService.getLanToken(getTargetContext());startLan();
             metrics.put("before",sample());
             try(Socket socket=connect()){

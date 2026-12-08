@@ -7,16 +7,21 @@ public final class WebPortSettings {
 
   private WebPortSettings() {}
 
+  /**
+   * Fixed 3080 is the local default. A legacy 3080, a missing value or an
+   * unparseable value all resolve to fixed (the port reader defaults them to
+   * {@code 3080}); only a legacy reserved port falls back to auto because it
+   * can never be used as a fixed Web port. Explicit choices are respected.
+   */
   public static String mode(String stored, String legacyPort) {
     if (AUTO.equals(stored) || FIXED.equals(stored)) return stored;
     if (stored != null) return AUTO;
     try {
       int port = Integer.parseInt(legacyPort == null ? "" : legacyPort.trim());
-      return port > 0 && port <= 65535 && port != 3080 && !WebPortPolicy.reserved(port)
-          ? FIXED
-          : AUTO;
+      if (WebPortPolicy.reserved(port)) return AUTO;
+      return FIXED;
     } catch (NumberFormatException invalid) {
-      return AUTO;
+      return FIXED;
     }
   }
 

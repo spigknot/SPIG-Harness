@@ -807,6 +807,14 @@ public class ConfigFragment extends Fragment {
     confirmation.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
     fields.addView(password);
     fields.addView(confirmation);
+    // Remembered pairing opt-in (default off): a checked box issues a 12h
+    // cookie on the next password login; unchecked keeps browser-session
+    // cookies. Neither survives a dsh generation change.
+    android.widget.CheckBox remember = new android.widget.CheckBox(context);
+    remember.setText(
+        UiText.choose("记住此设备 12 小时（本轮 dsh 内有效）", "Remember this device for 12 hours (this dsh run only)"));
+    remember.setChecked(config.isLanRememberDevices());
+    fields.addView(remember);
     var dialog =
         new DshaDialogBuilder(context)
             .setTitle(R.string.lan_password_button)
@@ -827,6 +835,7 @@ public class ConfigFragment extends Fragment {
                 return;
               }
               if (!savingLanPassword.compareAndSet(false, true)) return;
+              boolean rememberDevices = remember.isChecked();
               password.setText("");
               confirmation.setText("");
               dialog.dismiss();
@@ -837,6 +846,7 @@ public class ConfigFragment extends Fragment {
                         boolean saved = false;
                         try {
                           config.setLanPassword(value);
+                          config.setLanRememberDevices(rememberDevices);
                           saved = true;
                         } catch (RuntimeException ignoredFailure) {
                           // Do not log exception details: the input is a secret.

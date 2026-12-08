@@ -19,6 +19,15 @@ final class LanAuth {
   /** Cookie owned by the DSHA LAN proxy, never by dsh itself. */
   static final String COOKIE_NAME = "dsha_lan";
 
+  /**
+   * Persistent per-device pairing credential, issued only from a password
+   * bootstrap while the host opt-in is on. Session cookies authorize ordinary
+   * requests; the pair cookie only proves a remembered device and is
+   * exchanged for a fresh session cookie, never used as the request
+   * credential itself.
+   */
+  static final String COOKIE_PAIR = "dsha_pair";
+
   private LanAuth() {}
 
   /** Return the credential source for one complete request header. */
@@ -46,6 +55,21 @@ final class LanAuth {
     }
     if (cookie != null && constantTimeEquals(token, cookie)) return AUTH_OK;
     return AUTH_DENY;
+  }
+
+  /** Read one exact cookie value from the request header, or null. */
+  static String cookieValue(String head, String name) {
+    if (head == null || name == null || name.isEmpty()) return null;
+    for (String line : head.split("\\r?\\n")) {
+      int colon = line.indexOf(':');
+      if (colon <= 0 || !line.substring(0, colon).trim().equalsIgnoreCase("Cookie")) continue;
+      for (String part : line.substring(colon + 1).split(";")) {
+        String cookie = part.trim();
+        String prefix = name + "=";
+        if (cookie.startsWith(prefix)) return cookie.substring(prefix.length()).trim();
+      }
+    }
+    return null;
   }
 
   /** Session cookies, never query parameters, authorize ordinary proxy requests. */

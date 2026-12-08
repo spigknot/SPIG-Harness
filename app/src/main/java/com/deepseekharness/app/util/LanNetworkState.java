@@ -35,16 +35,26 @@ public final class LanNetworkState {
       if (interfaces == null) return null;
       while (interfaces.hasMoreElements()) {
         NetworkInterface network = interfaces.nextElement();
-        if (!network.isUp() || network.isLoopback() || network.isPointToPoint()) continue;
+        if (!network.isUp() || network.isLoopback()) continue;
         String name = network.getName();
         if (name == null) continue;
         // Cellular/VPN transitions do not retire a still usable LAN connection.
         if (name.matches("(?i)(rmnet|v4-rmnet|ccmni|pdp|wwan|tun|tap|ppp).*")) continue;
+        boolean pointToPoint;
+        try {
+          pointToPoint = network.isPointToPoint();
+        } catch (java.net.SocketException unavailable) {
+          return null;
+        }
         var addresses = network.getInetAddresses();
         while (addresses.hasMoreElements()) {
           var address = addresses.nextElement();
+          // TUN-style mesh interfaces (e.g. tailscale0) often report
+          // point-to-point; a CGNAT 100.64/10 address there is still tracked.
           if (address instanceof Inet4Address
-              && LanAddressPolicy.privateIpv4(address.getHostAddress()))
+              && LanAddressPolicy.privateIpv4(address.getHostAddress())
+              && (!pointToPoint
+                  || LanAddressPolicy.isCgnatShared(address.getHostAddress())))
             result.add(name + ":" + network.getIndex() + ":" + address.getHostAddress());
         }
       }

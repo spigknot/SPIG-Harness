@@ -46,8 +46,16 @@ public class LanAddressPolicyTest {
   @Test
   public void acceptsExactPrivateRanges() {
     for (String ip :
-        new String[] {"10.0.0.1", "10.255.255.255", "172.16.0.1", "172.31.255.255", "192.168.0.1"})
-      assertTrue(ip, LanAddressPolicy.privateIpv4(ip));
+        new String[] {
+          "10.0.0.1",
+          "10.255.255.255",
+          "172.16.0.1",
+          "172.31.255.255",
+          "192.168.0.1",
+          "100.64.0.1",
+          "100.127.255.255",
+          "100.100.100.100"
+        }) assertTrue(ip, LanAddressPolicy.privateIpv4(ip));
   }
 
   @Test
@@ -67,9 +75,56 @@ public class LanAddressPolicyTest {
           "10.0.0.01",
           " 10.0.0.1",
           "10.0.0.1:3081",
-          "10.0.0.1\n"
+          "10.0.0.1\n",
+          "100.63.255.255",
+          "100.128.0.0",
+          "99.64.0.1",
+          "101.64.0.1"
         }) assertFalse(ip, LanAddressPolicy.privateIpv4(ip));
     assertFalse(LanAddressPolicy.privateIpv4(null));
+  }
+
+  @Test
+  public void cgnatRangeIsExplicitBecauseSiteLocalExcludesIt() {
+    // Java isSiteLocalAddress() is false for 100.64/10, so the mesh range is
+    // matched explicitly instead of relying on it.
+    for (String ip : new String[] {"100.64.0.1", "100.100.0.1", "100.127.255.255"})
+      assertTrue(ip, LanAddressPolicy.isCgnatShared(ip));
+    for (String ip :
+        new String[] {"100.63.255.255", "100.128.0.0", "10.0.0.1", "192.168.0.1", null, ""})
+      assertFalse(ip, LanAddressPolicy.isCgnatShared(ip));
+  }
+
+  @Test
+  public void tailscaleMeshJoinsWifiAndEthernetWhileRadioStaysExcluded() {
+    var candidates =
+        java.util.List.of(
+            candidate("rmnet_data0", "100.64.0.2"),
+            candidate("tun0", "100.64.0.3"),
+            candidate("eth0", "192.168.10.2"),
+            candidate("tailscale0", "100.64.0.5"),
+            candidate("wlan0", "192.168.1.2"));
+    assertEquals(
+        java.util.List.of("192.168.1.2", "192.168.10.2", "100.64.0.5"),
+        LanAddressPolicy.discover(candidates).addresses());
+  }
+
+  @Test
+  public void pointToPointMeshAddressIsStillUsableButCellularRadioIsNot() {
+    // TUN-style mesh interfaces often report point-to-point; a CGNAT address
+    // there is still peer-reachable.
+    assertEquals(
+        java.util.List.of("100.64.0.5"),
+        LanAddressPolicy.discover(
+                java.util.List.of(
+                    new LanAddressPolicy.Candidate("tailscale0", "100.64.0.5", true, false, true)))
+            .addresses());
+    assertTrue(
+        LanAddressPolicy.discover(
+                java.util.List.of(
+                    new LanAddressPolicy.Candidate("rmnet_data0", "100.64.0.2", true, false, true)))
+            .addresses()
+            .isEmpty());
   }
 
   @Test
@@ -81,9 +136,11 @@ public class LanAddressPolicyTest {
                 candidate("wlan0", "192.168.1.3"),
                 candidate("wlan0", "192.168.1.2"),
                 candidate("wifi1", "192.168.1.2"),
+                candidate("tailscale0", "100.64.0.9"),
                 candidate("tun0", "10.3.0.2")));
     assertEquals(
-        java.util.List.of("192.168.1.2", "192.168.1.3", "10.2.0.2"), discovery.addresses());
+        java.util.List.of("192.168.1.2", "192.168.1.3", "10.2.0.2", "100.64.0.9"),
+        discovery.addresses());
     assertFalse(discovery.ipv6Only());
     assertEquals(LanAddressPolicy.Failure.NONE, discovery.failure());
   }
