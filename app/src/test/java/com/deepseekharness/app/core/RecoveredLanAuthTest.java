@@ -219,19 +219,75 @@ public final class RecoveredLanAuthTest {
     final java.lang.reflect.Method currentSnapshot, writeRequest;
     final String token;
 
+    /**
+     * Build a ProxyRun through its stable leading parameters (epoch,
+     * generation, backend port, password verifier), defaulting any appended
+     * run state. Later production fields must keep working defaults so this
+     * fixture does not drift with every new member.
+     */
+    private static Object newProxyRun(
+        Class<?> runType, long generation, int port, String verifier) throws Exception {
+      java.lang.reflect.Constructor<?> best = null;
+      for (var candidate : runType.getDeclaredConstructors()) {
+        var params = candidate.getParameterTypes();
+        if (params.length >= 4
+            && params[0] == long.class
+            && params[1] == long.class
+            && params[2] == int.class
+            && params[3] == String.class
+            && (best == null || params.length > best.getParameterTypes().length)) best = candidate;
+      }
+      if (best == null)
+        throw new AssertionError(
+            "ProxyRun(long,long,int,String,...) constructor not found: the stable prefix was removed");
+      var params = best.getParameterTypes();
+      Object[] args = new Object[params.length];
+      args[0] = 1L;
+      args[1] = generation;
+      args[2] = port;
+      args[3] = verifier;
+      for (int i = 4; i < params.length; i++) args[i] = defaultRunArg(params[i]);
+      best.setAccessible(true);
+      return best.newInstance(args);
+    }
+
+    private static Object defaultRunArg(Class<?> type) {
+      if (type == boolean.class) return false;
+      if (type == int.class) return 0;
+      if (type == long.class) return 0L;
+      if (type == String.class) return "";
+      if (type == java.util.Map.class) return new java.util.LinkedHashMap<>();
+      if (type == java.util.List.class) return new java.util.ArrayList<>();
+      if (type == android.content.Context.class) return null;
+      throw new AssertionError(
+          "unsupported ProxyRun parameter " + type.getName() + ": update the fixture");
+    }
+
+    /** Hold the fixture listener in the current multi-socket list, or the legacy single field. */
+    private static void attachListener(Class<?> runType, Object run, ServerSocket listener)
+        throws Exception {
+      try {
+        var servers = runType.getDeclaredField("servers");
+        servers.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        var held = (java.util.List<ServerSocket>) servers.get(run);
+        held.add(listener);
+        return;
+      } catch (NoSuchFieldException legacy) {
+        var server = runType.getDeclaredField("server");
+        server.setAccessible(true);
+        server.set(run, listener);
+      }
+    }
+
     ProxyFixture(long generation) throws Exception {
       LanProxyService.clearDshAuth(0);
       assertTrue(LanProxyService.setDshAuthCookie(COOKIE, generation));
       token = LanProxyService.getLanToken(null);
       Class<?> runType = Class.forName(LanProxyService.class.getName() + "$ProxyRun");
-      var constructor =
-          runType.getDeclaredConstructor(long.class, long.class, int.class, String.class);
-      constructor.setAccessible(true);
       String verifier = com.deepseekharness.app.util.LanPassword.create("fixture-password");
-      run = constructor.newInstance(1L, generation, listener.getLocalPort(), verifier);
-      var server = runType.getDeclaredField("server");
-      server.setAccessible(true);
-      server.set(run, listener);
+      run = newProxyRun(runType, generation, listener.getLocalPort(), verifier);
+      attachListener(runType, run, listener);
       var bound = runType.getDeclaredField("bound");
       bound.setAccessible(true);
       bound.setBoolean(run, true);
