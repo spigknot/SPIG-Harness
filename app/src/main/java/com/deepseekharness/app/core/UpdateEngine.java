@@ -48,19 +48,23 @@ public final class UpdateEngine {
   }
 
   public static final String FEED = com.deepseekharness.app.util.UpdateLocations.FEED;
+
   /**
    * Lab sem canal (spigknot/SIG-DSHA)：feed vazio desativa qualquer consulta de rede do
    * atualizador；check() informa o usuário em vez de tocar na rede. null = segue {@link
    * #FEED}（padrão upstream, preservado para a suíte via DI）.
    */
   public static final String NO_FEED = "";
+
   private static final ExecutorService IO = Executors.newSingleThreadExecutor();
   private final AtomicBoolean busy = new AtomicBoolean();
   private volatile boolean cancelled;
   private volatile HttpURLConnection connection;
   private volatile String channel;
+
   /** null = segue {@link #FEED}；vazio = sem canal, nenhuma rede. Lab define via {@link #get}. */
   private volatile String feedOverride;
+
   // 预览通道也可选中稳定版，来源必须记录所选通道，不能从 release.channel 推断。
   private volatile String candidateChannel;
   private boolean startupChecked;
@@ -139,8 +143,9 @@ public final class UpdateEngine {
   /**
    * Troca o feed consultado por check(). null restaura {@link #FEED} (upstream)；
    * {@link #NO_FEED} desativa a rede e faz check() apenas informar o usuário (Lab sem canal).
+   * Visibilidade de pacote: somente produção do mesmo pacote e testes.
    */
-  public void setFeedOverride(String feed) {
+  void setFeedOverride(String feed) {
     feedOverride = feed;
   }
 
@@ -150,11 +155,11 @@ public final class UpdateEngine {
   }
 
   private String noChannelMessage() {
-    return com.deepseekharness.app.util.UiText.choose(
-        "本 Lab 未配置 APK 更新通道，不会联网检查；新版本请到 fork 仓库查看",
-        "This Lab has no APK update channel and performs no network check; see the fork repository for releases")
-        + "\n"
-        + com.deepseekharness.app.util.Constants.REPOSITORY_URL;
+    return com.deepseekharness.app.util.UiText.format(
+        com.deepseekharness.app.util.UiText.choose(
+            "本 Lab 未配置 APK 更新通道，不会联网检查；新版本请到 fork 仓库查看：%s",
+            "This Lab has no APK update channel and performs no network check; see the fork repository for releases: %s"),
+        com.deepseekharness.app.util.Constants.REPOSITORY_URL);
   }
 
   private String checkingMessage() {
