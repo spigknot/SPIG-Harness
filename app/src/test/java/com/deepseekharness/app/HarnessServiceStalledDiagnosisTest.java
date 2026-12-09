@@ -7,14 +7,12 @@ import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 import com.deepseekharness.app.core.ConfigStore;
+import com.deepseekharness.app.core.DiagnosticLog;
 import com.deepseekharness.app.core.HarnessController;
 import com.deepseekharness.app.core.RuntimeTasks;
 import com.deepseekharness.app.core.WebStopCoordinator;
 import com.deepseekharness.app.util.WebLifecycle;
 import com.deepseekharness.app.util.WebStartProtection;
-import java.io.File;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -41,7 +39,8 @@ import org.robolectric.shadows.ShadowService;
     application = HarnessServiceStalledDiagnosisTest.App.class,
     shadows = {
       HarnessServiceStalledDiagnosisTest.Controller.class,
-      HarnessServiceStalledDiagnosisTest.Bridge.class
+      HarnessServiceStalledDiagnosisTest.Bridge.class,
+      HarnessServiceStalledDiagnosisTest.Log.class
     })
 @LooperMode(LooperMode.Mode.PAUSED)
 public final class HarnessServiceStalledDiagnosisTest {
@@ -68,6 +67,16 @@ public final class HarnessServiceStalledDiagnosisTest {
     @Implementation
     protected static HttpShellService.Lease acquire(Context context) {
       return null;
+    }
+  }
+
+  @Implements(value = DiagnosticLog.class, isInAndroidSdk = false)
+  public static final class Log {
+    static final java.util.List<String> entries = new java.util.ArrayList<>();
+
+    @Implementation
+    protected static void record(Context context, String stage, String message) {
+      entries.add(stage + " " + message);
     }
   }
 
@@ -202,6 +211,7 @@ public final class HarnessServiceStalledDiagnosisTest {
   @Before
   public void prepare() {
     app = (App) RuntimeEnvironment.getApplication();
+    Log.entries.clear();
     Controller.value = Shadow.newInstanceOf(HarnessController.class);
     Controller.lifecycle = new WebLifecycle();
     Controller.protection =
@@ -225,16 +235,11 @@ public final class HarnessServiceStalledDiagnosisTest {
   }
 
   /** Linhas BACKGROUND_START_STALLED no arquivo bruto (sem compactação de display). */
-  private int countStalledMarks() throws Exception {
-    com.deepseekharness.app.backup.AndroidBackupFileSystem fs =
-        new com.deepseekharness.app.backup.AndroidBackupFileSystem();
-    File folder =
-        com.deepseekharness.app.util.ColdInstallPackages.privateFiles(
-            fs, new File(app.getApplicationInfo().dataDir), app.getFilesDir());
-    File history = new File(folder, "diagnostic-events.txt");
-    if (!history.isFile()) return 0;
-    String raw = new String(Files.readAllBytes(history.toPath()), StandardCharsets.UTF_8);
-    return raw.split("BACKGROUND_START_STALLED", -1).length - 1;
+  private int countStalledMarks() {
+    int count = 0;
+    for (String entry : Log.entries)
+      if (entry.contains("BACKGROUND_START_STALLED")) count++;
+    return count;
   }
 
   private boolean serviceStopped() {
