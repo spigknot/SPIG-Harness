@@ -598,7 +598,61 @@ public final class LanProxyService {
     run.bindings = java.util.Collections.unmodifiableMap(held);
     run.hostnames = java.util.Collections.unmodifiableMap(names);
     run.policy = policy;
+    logBindDiagnosis(run, discovery, ips, bindings, held);
     return bound;
+  }
+
+  /**
+   * Read-only bind diagnosis: what enumeration saw vs what is actually held.
+   * Counts and interface names only — never addresses, tokens or reasons
+   * beyond busy/refused — and deduplicated so rebind flaps do not spam.
+   */
+  private static void logBindDiagnosis(
+      ProxyRun run,
+      com.deepseekharness.app.util.LanAddressPolicy.Discovery discovery,
+      java.util.List<String> wanted,
+      java.util.Map<String, com.deepseekharness.app.util.LanInterfacePolicy.Binding> bindings,
+      java.util.Map<String, com.deepseekharness.app.util.LanInterfacePolicy.Binding> held) {
+    java.util.Set<String> seenNames = new java.util.TreeSet<>();
+    int entries = 0;
+    if (discovery != null && discovery.entries() != null) {
+      entries = discovery.entries().size();
+      for (com.deepseekharness.app.util.LanAddressPolicy.Candidate candidate :
+          discovery.entries()) {
+        if (candidate != null && candidate.interfaceName() != null)
+          seenNames.add(candidate.interfaceName());
+      }
+    }
+    String summaryKey =
+        "bind-" + run.epoch + "-" + entries + "-" + seenNames.size() + "-" + held.size();
+    if (com.deepseekharness.app.util.LanLogDedupe.shouldLog(
+        summaryKey, System.currentTimeMillis(), 60_000L))
+      log(
+          com.deepseekharness.app.util.UiText.format(
+              "LAN 诊断：发现 %s 个可用地址（%s 个接口），已绑定 %s 个",
+              entries, seenNames.size(), held.size()));
+    java.util.List<String> missingNames = new java.util.ArrayList<>();
+    if (wanted != null) {
+      for (String ip : wanted) {
+        if (held.containsKey(ip)) continue;
+        com.deepseekharness.app.util.LanInterfacePolicy.Binding binding =
+            bindings == null ? null : bindings.get(ip);
+        String name =
+            binding == null || binding.ifName() == null || binding.ifName().isEmpty()
+                ? "?"
+                : binding.ifName();
+        if (!missingNames.contains(name)) missingNames.add(name);
+      }
+    }
+    if (!missingNames.isEmpty()
+        && com.deepseekharness.app.util.LanLogDedupe.shouldLog(
+            "bind-missing-" + run.epoch + "-" + String.join(",", missingNames),
+            System.currentTimeMillis(),
+            60_000L))
+      log(
+          com.deepseekharness.app.util.UiText.format(
+              "LAN 诊断：%s 个地址未能绑定，接口：%s（可能被占用或拒绝）",
+              missingNames.size(), String.join(", ", missingNames)));
   }
 
   /**
@@ -632,6 +686,26 @@ public final class LanProxyService {
           closeQuietly(ss);
           held.remove();
         }
+      }
+      if (!plan.gone().isEmpty()) {
+        java.util.List<String> goneNames = new java.util.ArrayList<>();
+        for (String ip : plan.gone()) {
+          com.deepseekharness.app.util.LanInterfacePolicy.Binding binding = current.get(ip);
+          String name =
+              binding == null || binding.ifName() == null || binding.ifName().isEmpty()
+                  ? "?"
+                  : binding.ifName();
+          if (!goneNames.contains(name)) goneNames.add(name);
+        }
+        java.util.Collections.sort(goneNames);
+        if (com.deepseekharness.app.util.LanLogDedupe.shouldLog(
+            "rebind-gone-" + run.epoch + "-" + String.join(",", goneNames),
+            System.currentTimeMillis(),
+            60_000L))
+          log(
+              com.deepseekharness.app.util.UiText.format(
+                  "LAN 诊断：以下接口不再可用，已关闭相应监听：%s",
+                  String.join(", ", goneNames)));
       }
       java.util.Map<String, com.deepseekharness.app.util.LanInterfacePolicy.Binding> merged =
           new java.util.LinkedHashMap<>();

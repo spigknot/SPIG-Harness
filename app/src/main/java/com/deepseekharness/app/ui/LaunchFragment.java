@@ -1281,12 +1281,89 @@ public class LaunchFragment extends Fragment {
   }
 
   private String lanStatusForDisplay(LanAccessPresentation access) {
-    if (needsLanPassword(access)) return getString(R.string.lan_password_required_launch);
-    if (access.state == LanAccessPresentation.State.READY)
-      return getString(R.string.lan_address_overview, String.join("\n", access.services))
-          + "\n"
-          + lanPolicySummary();
-    return lanStatus(access);
+    String base;
+    if (needsLanPassword(access)) base = getString(R.string.lan_password_required_launch);
+    else if (access.state == LanAccessPresentation.State.READY)
+      base =
+          getString(R.string.lan_address_overview, String.join("\n", access.services))
+              + "\n"
+              + lanPolicySummary();
+    else base = lanStatus(access);
+    String health = lanHealthLine(access);
+    return health.isEmpty() ? base : base + "\n" + health;
+  }
+
+  /**
+   * One-line, read-only serving diagnosis for the access dialog: what the
+   * enumerator sees vs what the listener holds. Interface names and counts
+   * only — never addresses, tokens or passwords — computed on demand when
+   * the view renders, with no background work.
+   */
+  private String lanHealthLine(LanAccessPresentation access) {
+    if (controller == null || access == null) return "";
+    com.deepseekharness.app.util.LanAddressPolicy.Discovery discovery =
+        com.deepseekharness.app.util.LanAddressPolicy.currentDiscovery();
+    com.deepseekharness.app.core.ConfigStore config = controller.config();
+    int port = com.deepseekharness.app.LanProxyService.port(access.generation);
+    java.util.List<String> held =
+        port > 0
+            ? com.deepseekharness.app.LanProxyService.boundAddresses(access.generation)
+            : java.util.List.of();
+    com.deepseekharness.app.util.LanHealthSnapshot.Snapshot snapshot =
+        com.deepseekharness.app.util.LanHealthSnapshot.capture(
+            discovery, config.lanPolicy(), config.lanIfaceModes(), held);
+    switch (snapshot.state()) {
+      case ENUM_UNAVAILABLE:
+        return com.deepseekharness.app.util.UiText.choose(
+            "诊断：接口读取暂时不可用；仍在监听 "
+                + snapshot.held()
+                + " 个地址（以实际链接为准）。",
+            "Diagnosis: interface reading temporarily unavailable; still holding "
+                + snapshot.held()
+                + " address(es) — bound links above are authoritative.");
+      case NO_CANDIDATES:
+        return snapshot.held() > 0
+            ? com.deepseekharness.app.util.UiText.choose(
+                "诊断：当前无可用接口/地址；仍在监听 "
+                    + snapshot.held()
+                    + " 个地址（以实际链接为准）。",
+                "Diagnosis: no usable interface/address right now; still holding "
+                    + snapshot.held()
+                    + " address(es) — bound links above are authoritative.")
+            : com.deepseekharness.app.util.UiText.choose(
+                "诊断：当前无可用接口/地址，故无监听。",
+                "Diagnosis: no usable interface/address right now, so nothing is listening.");
+      case ALL_OFF:
+        return com.deepseekharness.app.util.UiText.choose(
+            "诊断：以下接口被例外关闭："
+                + android.text.TextUtils.join(", ", snapshot.offNames())
+                + "；其余沿用全局策略。",
+            "Diagnosis: switched off by exception: "
+                + android.text.TextUtils.join(", ", snapshot.offNames())
+                + "; the rest follow the global policy.");
+      case PARTIAL:
+        return com.deepseekharness.app.util.UiText.choose(
+            "诊断：期望 "
+                + snapshot.wanted()
+                + " 个地址，实际 "
+                + snapshot.held()
+                + " 个；未绑定："
+                + android.text.TextUtils.join(", ", snapshot.refusedNames())
+                + "（可能被占用或拒绝，可重试）",
+            "Diagnosis: wanted "
+                + snapshot.wanted()
+                + " address(es), holding "
+                + snapshot.held()
+                + "; not bound: "
+                + android.text.TextUtils.join(", ", snapshot.refusedNames())
+                + " (possibly busy or refused; retry)");
+      case OK:
+        return com.deepseekharness.app.util.UiText.choose(
+            "诊断：全部 " + snapshot.wanted() + " 个地址已监听确认。",
+            "Diagnosis: all " + snapshot.wanted() + " address(es) confirmed listening.");
+      default:
+        return "";
+    }
   }
 
   static String lanStatus(LanAccessPresentation access) {
