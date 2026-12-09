@@ -1,0 +1,213 @@
+package com.deepseekharness.app.ui;
+
+import static org.junit.Assert.*;
+
+import androidx.appcompat.app.AlertDialog;
+import android.content.Context;
+import android.content.DialogInterface;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.ListView;
+import android.widget.TextView;
+import com.deepseekharness.app.R;
+import com.deepseekharness.app.util.UiText;
+import java.util.Arrays;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.LooperMode;
+import org.robolectric.shadows.ShadowDialog;
+
+/**
+ * Regression test for the empty "Manage" dialog: {@code setMessage} combined
+ * with {@code setItems}/{@code setSingleChoiceItems} on one AlertDialog shows
+ * only the message plus Cancel (Android prioritizes the message), and
+ * {@code setView} hides the message the same way. These tests drive the real
+ * dialog builders and assert the rows are VISIBLE and clickable — with no LAN
+ * state involved at all.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)
+@LooperMode(LooperMode.Mode.PAUSED)
+public final class LanAccessDialogRowsTest {
+  private Context themed;
+
+  @Before
+  public void setUp() {
+    UiText.setLanguage("en");
+    themed =
+        new android.view.ContextThemeWrapper(
+            RuntimeEnvironment.getApplication(), R.style.Theme_DeepseekHarness);
+  }
+
+  @After
+  public void tearDown() {
+    UiText.setLanguage("zh");
+  }
+
+  private static AlertDialog latest() {
+    AlertDialog dialog = (AlertDialog) ShadowDialog.getLatestDialog();
+    assertNotNull("a dialog must be shown", dialog);
+    assertTrue("the dialog must be showing", dialog.isShowing());
+    return dialog;
+  }
+
+  private static ListView requireList(AlertDialog dialog) {
+    ListView list = dialog.findViewById(android.R.id.list);
+    assertNotNull("the option list must exist in the shown dialog", list);
+    assertEquals(
+        "the option list must be visible, not swallowed by the message",
+        View.VISIBLE,
+        list.getVisibility());
+    assertNotNull(list.getAdapter());
+    return list;
+  }
+
+  private static String headerText(ListView list) {
+    // The helper lays out header first, list second: no R id needed.
+    assertTrue("the list must live in the helper column", list.getParent() instanceof ViewGroup);
+    ViewGroup column = (ViewGroup) list.getParent();
+    assertTrue("the explanation header must be the first row", column.getChildAt(0) instanceof TextView);
+    return ((TextView) column.getChildAt(0)).getText().toString();
+  }
+
+  private static String inputHeaderText(EditText input) {
+    assertTrue(input.getParent() instanceof ViewGroup);
+    ViewGroup column = (ViewGroup) input.getParent();
+    assertTrue(column.getChildAt(0) instanceof TextView);
+    return ((TextView) column.getChildAt(0)).getText().toString();
+  }
+
+  private static View rowView(ListView list, int position) {
+    return list.getAdapter().getView(position, null, list);
+  }
+
+  @Test
+  public void accessListShowsExplanationAndClickableRowsWithLanOff() {
+    // No LAN state is touched anywhere here: the dialog is pure UI over data.
+    AtomicInteger clicked = new AtomicInteger(-1);
+    List<String> items =
+        Arrays.asList("Global policy: password required", "tun0 (100.114.88.45): inherit (currently password)");
+    LanAccessDialogs.showList(
+        themed,
+        "Per-interface access policy",
+        "The master switch off disables everything.",
+        items,
+        null,
+        null,
+        (dialog, which) -> clicked.set(which));
+    AlertDialog dialog = latest();
+    ListView list = requireList(dialog);
+    // The explanation that used to hide the rows must be visible too.
+    assertTrue(headerText(list).contains("master switch off"));
+    assertEquals(2, list.getAdapter().getCount());
+    assertTrue(
+        ((TextView) rowView(list, 0).findViewById(android.R.id.text1))
+            .getText()
+            .toString()
+            .contains("Global policy"));
+    assertTrue(
+        ((TextView) rowView(list, 1).findViewById(android.R.id.text1))
+            .getText()
+            .toString()
+            .contains("tun0"));
+    list.performItemClick(rowView(list, 1), 1, list.getAdapter().getItemId(1));
+    assertEquals("tapping a row must report its exact index", 1, clicked.get());
+    assertTrue("the caller dismisses explicitly; the helper must not", dialog.isShowing());
+    dialog.dismiss();
+  }
+
+  @Test
+  public void singleChoiceShowsCheckedRowAndNeutralAction() {
+    AtomicInteger clicked = new AtomicInteger(-1);
+    AtomicInteger neutral = new AtomicInteger(0);
+    List<String> items =
+        Arrays.asList(
+            "Inherit global (currently password)",
+            "Password required",
+            "Open, no password",
+            "Off for this interface");
+    LanAccessDialogs.showSingleChoice(
+        themed,
+        "tun0",
+        "Hostnames: numeric IPs only",
+        items,
+        2,
+        "Hostnames…",
+        (dialog, which) -> neutral.incrementAndGet(),
+        (dialog, which) -> clicked.set(which));
+    AlertDialog dialog = latest();
+    ListView list = requireList(dialog);
+    assertTrue(headerText(list).contains("Hostnames: numeric IPs only"));
+    assertEquals(ListView.CHOICE_MODE_SINGLE, list.getChoiceMode());
+    assertEquals(4, list.getAdapter().getCount());
+    assertEquals("the pre-checked row must stay checked", 2, list.getCheckedItemPosition());
+    assertTrue(
+        ((TextView) rowView(list, 2).findViewById(android.R.id.text1))
+            .getText()
+            .toString()
+            .contains("Open, no password"));
+    list.performItemClick(rowView(list, 0), 0, list.getAdapter().getItemId(0));
+    assertEquals(0, clicked.get());
+    assertNotNull(dialog.getButton(DialogInterface.BUTTON_NEUTRAL));
+    assertEquals(
+        View.VISIBLE, dialog.getButton(DialogInterface.BUTTON_NEUTRAL).getVisibility());
+    assertTrue(dialog.getButton(DialogInterface.BUTTON_NEUTRAL).performClick());
+    assertEquals(1, neutral.get());
+    dialog.dismiss();
+  }
+
+  @Test
+  public void inputDialogKeepsExplanationAndFieldAndStaysOpenOnSave() {
+    AtomicReference<String> saved = new AtomicReference<>();
+    LanAccessDialogs.InputShown shown =
+        LanAccessDialogs.showInput(
+            themed,
+            "Interface tun0 hostnames",
+            "Only these hostnames work on this interface.",
+            "e.g. oneplus15",
+            "oneplus15",
+            "Save",
+            (dialog, text) -> saved.set(text));
+    AlertDialog dialog = latest();
+    assertSame(shown.dialog, dialog);
+    assertTrue(inputHeaderText(shown.input).contains("Only these hostnames"));
+    assertEquals("oneplus15", shown.input.getText().toString());
+    assertEquals("e.g. oneplus15", shown.input.getHint().toString());
+    // The stock positive button would auto-dismiss; the helper must not, so a
+    // validation error keeps the typed text on screen.
+    assertTrue(dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick());
+    assertEquals("oneplus15", saved.get());
+    assertTrue("failed validation must keep the dialog open", dialog.isShowing());
+    dialog.dismiss();
+  }
+
+  @Test
+  public void emptyInterfaceListStillShowsTheGlobalRow() {
+    // This is the reported "empty Manage" shape: with no interfaces and no
+    // exceptions the dialog must still offer its single global row.
+    AtomicInteger clicked = new AtomicInteger(-1);
+    LanAccessDialogs.showList(
+        themed,
+        "Per-interface access policy",
+        "The master switch off disables everything.",
+        java.util.Collections.singletonList("Global policy: password required"),
+        null,
+        null,
+        (dialog, which) -> clicked.set(which));
+    AlertDialog dialog = latest();
+    ListView list = requireList(dialog);
+    assertEquals(1, list.getAdapter().getCount());
+    list.performItemClick(rowView(list, 0), 0, list.getAdapter().getItemId(0));
+    assertEquals(0, clicked.get());
+    dialog.dismiss();
+  }
+}
