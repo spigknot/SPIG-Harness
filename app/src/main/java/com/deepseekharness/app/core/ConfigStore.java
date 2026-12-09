@@ -573,6 +573,60 @@ public class ConfigStore {
     return !text(com.deepseekharness.app.util.LanPassword.PREF_KEY, "").isEmpty();
   }
 
+  /**
+   * Global LAN serving policy: {@code password} (default, fail toward auth) or
+   * {@code open} ("no password on all interfaces", set only after the explicit
+   * confirmation). Local-only, never backed up.
+   */
+  public com.deepseekharness.app.util.LanMode lanPolicy() {
+    return com.deepseekharness.app.util.LanMode.parseGlobal(
+        text(Constants.KEY_LAN_POLICY, "password"));
+  }
+
+  /** Changing the global policy revokes every LAN session at once. */
+  public void setLanPolicy(com.deepseekharness.app.util.LanMode mode) {
+    if (mode == null
+        || (mode != com.deepseekharness.app.util.LanMode.PASSWORD
+            && mode != com.deepseekharness.app.util.LanMode.OPEN)) {
+      mode = com.deepseekharness.app.util.LanMode.PASSWORD;
+    }
+    prefs.edit().putString(Constants.KEY_LAN_POLICY, mode.name().toLowerCase(java.util.Locale.ROOT)).apply();
+    com.deepseekharness.app.LanProxyService.stopLanListener();
+  }
+
+  /**
+   * Per-interface exceptions keyed by exact interface name (e.g. {@code tun0}).
+   * Missing names inherit the global policy; malformed lines are skipped and
+   * unknown mode strings deny that interface. Local-only, never backed up.
+   */
+  public java.util.Map<String, com.deepseekharness.app.util.LanMode> lanIfaceModes() {
+    return com.deepseekharness.app.util.LanInterfacePolicy.parseExceptions(
+        text(Constants.KEY_LAN_IFACE_MODES, ""));
+  }
+
+  /** An INHERIT (or null) value removes the exception; any change revokes sessions. */
+  public void setLanIfaceMode(String ifName, com.deepseekharness.app.util.LanMode mode) {
+    java.util.Map<String, com.deepseekharness.app.util.LanMode> modes = lanIfaceModes();
+    if (ifName != null) {
+      String name = ifName.trim();
+      if (!name.isEmpty()
+          && name.indexOf(' ') < 0
+          && name.indexOf('=') < 0
+          && name.indexOf('\n') < 0) {
+        if (mode == null || mode == com.deepseekharness.app.util.LanMode.INHERIT)
+          modes.remove(name);
+        else modes.put(name, mode);
+      }
+    }
+    prefs
+        .edit()
+        .putString(
+            Constants.KEY_LAN_IFACE_MODES,
+            com.deepseekharness.app.util.LanInterfacePolicy.serializeExceptions(modes))
+        .apply();
+    com.deepseekharness.app.LanProxyService.stopLanListener();
+  }
+
   /** Paired-device store (hashes only); local-only, never backed up. */
   public java.util.Map<String, com.deepseekharness.app.util.LanDevicePairing.Device> lanPairings() {
     return com.deepseekharness.app.util.LanDevicePairing.parse(

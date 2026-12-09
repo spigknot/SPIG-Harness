@@ -1,6 +1,7 @@
 package com.deepseekharness.app.util;
 
 import java.net.Inet4Address;
+import java.net.Inet6Address;
 import java.net.NetworkInterface;
 import java.util.*;
 import java.util.function.Supplier;
@@ -39,22 +40,17 @@ public final class LanNetworkState {
         String name = network.getName();
         if (name == null) continue;
         // Cellular/VPN transitions do not retire a still usable LAN connection.
-        if (name.matches("(?i)(rmnet|v4-rmnet|ccmni|pdp|wwan|tun|tap|ppp).*")) continue;
-        boolean pointToPoint;
-        try {
-          pointToPoint = network.isPointToPoint();
-        } catch (java.net.SocketException unavailable) {
-          return null;
-        }
+        // Every usable address is tracked regardless of interface name or
+        // point-to-point flag; the serving policy decides separately.
         var addresses = network.getInetAddresses();
         while (addresses.hasMoreElements()) {
           var address = addresses.nextElement();
-          // TUN-style mesh interfaces (e.g. tailscale0) often report
-          // point-to-point; a CGNAT 100.64/10 address there is still tracked.
-          if (address instanceof Inet4Address
-              && LanAddressPolicy.privateIpv4(address.getHostAddress())
-              && (!pointToPoint || LanAddressPolicy.isCgnatShared(address.getHostAddress())))
-            result.add(name + ":" + network.getIndex() + ":" + address.getHostAddress());
+          String literal = address.getHostAddress();
+          boolean usable =
+              address instanceof Inet4Address
+                  ? LanAddressPolicy.usableIpv4(literal)
+                  : address instanceof Inet6Address && LanAddressPolicy.usableIpv6(literal);
+          if (usable) result.add(name + ":" + network.getIndex() + ":" + literal);
         }
       }
       return result;

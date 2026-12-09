@@ -61,6 +61,14 @@
                         <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/config_lan_mode" style="@style/ConfigSwitch" android:layout_width="wrap_content" android:layout_height="wrap_content" />
                     </LinearLayout>
                     <TextView android:id="@+id/config_lan_hint" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_config_note" app:drawableStartCompat="@drawable/ic_onb_alert" android:drawablePadding="8dp" app:drawableTint="@color/shell_warn" android:includeFontPadding="false" android:lineSpacingExtra="2dp" android:paddingStart="@dimen/config_row_pad_start" android:paddingEnd="@dimen/config_row_pad_end" android:paddingTop="8dp" android:paddingBottom="9dp" android:text="@string/ui_lan_unencrypted" android:textColor="@color/shell_warn" android:textSize="12sp" android:visibility="gone" />
+                    <!-- 按接口的访问策略：全局密码/免密码 + 各接口例外。文案在代码中设置。 -->
+                    <LinearLayout android:id="@+id/config_lan_access_row" style="@style/ConfigRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="?attr/selectableItemBackground" android:clickable="true" android:focusable="true">
+                        <LinearLayout android:id="@+id/config_lan_access_text" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:importantForAccessibility="noHideDescendants">
+                            <TextView android:id="@+id/config_lan_access_title" style="@style/ConfigRowTitle" android:layout_width="match_parent" android:layout_height="wrap_content" />
+                            <TextView android:id="@+id/config_lan_access_summary" style="@style/ConfigRowSub" android:layout_width="match_parent" android:layout_height="wrap_content" />
+                        </LinearLayout>
+                        <androidx.appcompat.widget.AppCompatButton android:id="@+id/config_lan_access_button" style="@style/ConfigChip" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" />
+                    </LinearLayout>
                     <View style="@style/ShellDivider" android:layout_marginStart="0dp" />
                     <!-- 运行时兼容选项：折叠行 -->
                     <LinearLayout android:id="@+id/config_adv_header" style="@style/ConfigRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="?attr/selectableItemBackground" android:clickable="true" android:focusable="true">

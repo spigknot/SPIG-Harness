@@ -1113,8 +1113,42 @@ public class LaunchFragment extends Fragment {
         enabled && permission && authenticated && port > 0
             ? LanAddressPolicy.currentDiscovery()
             : null;
+    // Only held listener addresses are offered as URLs; discovery alone never
+    // advertises an unbound address.
+    java.util.List<String> bound =
+        port > 0 ? LanProxyService.boundAddresses(generation) : java.util.List.of();
     return LanAccessPresentation.capture(
-        enabled, permission, generation, authenticated, port, discovery);
+        enabled, permission, generation, authenticated, port, discovery, bound);
+  }
+
+  /**
+   * One-line serving scope for the status view: the global policy plus any
+   * per-interface exception, so scope and inheritance stay visible. English
+   * mirrors the Chinese labels one to one.
+   */
+  private String lanPolicySummary() {
+    boolean open =
+        controller.config().lanPolicy() == com.deepseekharness.app.util.LanMode.OPEN;
+    java.util.List<String> parts = new java.util.ArrayList<>();
+    parts.add(
+        open
+            ? com.deepseekharness.app.util.UiText.choose("全局：免密码", "Global: open")
+            : com.deepseekharness.app.util.UiText.choose("全局：需密码", "Global: password required"));
+    for (java.util.Map.Entry<String, com.deepseekharness.app.util.LanMode> entry :
+        controller.config().lanIfaceModes().entrySet()) {
+      String mode =
+          entry.getValue() == com.deepseekharness.app.util.LanMode.OPEN
+              ? com.deepseekharness.app.util.UiText.choose("免密码", "open")
+              : entry.getValue() == com.deepseekharness.app.util.LanMode.PASSWORD
+                  ? com.deepseekharness.app.util.UiText.choose("需密码", "password")
+                  : com.deepseekharness.app.util.UiText.choose("关闭", "off");
+      parts.add(
+          entry.getKey()
+              + com.deepseekharness.app.util.UiText.choose("：", ": ")
+              + mode
+              + com.deepseekharness.app.util.UiText.choose("（例外）", " (exception)"));
+    }
+    return android.text.TextUtils.join(" · ", parts);
   }
 
   /** LAN status remains visible when disabled; opening this view never enables a listener. */
@@ -1249,7 +1283,9 @@ public class LaunchFragment extends Fragment {
   private String lanStatusForDisplay(LanAccessPresentation access) {
     if (needsLanPassword(access)) return getString(R.string.lan_password_required_launch);
     if (access.state == LanAccessPresentation.State.READY)
-      return getString(R.string.lan_address_overview, String.join("\n", access.services));
+      return getString(R.string.lan_address_overview, String.join("\n", access.services))
+          + "\n"
+          + lanPolicySummary();
     return lanStatus(access);
   }
 
@@ -1279,14 +1315,10 @@ public class LaunchFragment extends Fragment {
           UiText.choose(
               "局域网代理已监听，但暂时无法读取网络接口。请检查 Wi-Fi 或以太网连接后刷新。",
               "The LAN listener is ready, but network interfaces could not be read. Check Wi-Fi or Ethernet and refresh.");
-      case IPV6_ONLY ->
-          UiText.choose(
-              "局域网代理已监听，检测到 IPv6，但没有可分享的私有 IPv4 地址；此代理使用 IPv4。请连接提供私有 IPv4 地址的 Wi-Fi、以太网或 Tailscale 组网。",
-              "The LAN listener is ready. IPv6 was detected, but no shareable private IPv4 address is available. This proxy uses IPv4. Connect to Wi-Fi, Ethernet or a Tailscale mesh that provides private IPv4.");
       case NO_ADDRESS ->
           UiText.choose(
-              "局域网代理已监听，但没有可分享的私有 IPv4 地址。请连接 Wi-Fi、以太网或 Tailscale 组网后刷新；蜂窝移动数据地址不会作为局域网链接。",
-              "The LAN listener is ready, but no shareable private IPv4 address is available. Connect to Wi-Fi, Ethernet or a Tailscale mesh and refresh. Cellular addresses are excluded.");
+              "局域网代理已监听，但当前没有任何可用的网络地址。请连接 Wi-Fi、移动数据、热点或 VPN 组网后刷新；新出现的接口会自动沿用全局策略（包括已明确选择的免密码）并在按接口设置中可见。",
+              "The LAN listener is ready, but no usable network address exists right now. Connect to Wi-Fi, cellular, hotspot or a VPN mesh and refresh. New interfaces inherit the global policy automatically (including an expressly chosen passwordless one) and appear under per-interface settings.");
       case READY -> String.join("\n", access.services);
     };
   }

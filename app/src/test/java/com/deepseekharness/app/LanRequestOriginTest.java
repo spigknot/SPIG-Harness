@@ -53,6 +53,42 @@ public class LanRequestOriginTest {
             false));
   }
 
+  private boolean allowedV6(
+      List<String> host, List<String> origin, List<String> site, boolean ws) {
+    return LanRequestOrigin.allowed(host, origin, site, "2001:db8::2", 3080, ws);
+  }
+
+  @Test
+  public void ipv6SocketsRequireBracketedExactMatch() {
+    List<String> host = List.of("[2001:db8::2]:3080");
+    assertTrue(allowedV6(host, List.of(), List.of("none"), false));
+    assertTrue(
+        allowedV6(host, List.of("http://[2001:db8::2]:3080"), List.of("same-origin"), true));
+    // Unbracketed, spoofed, or non-literal Host values fail closed.
+    assertFalse(
+        allowedV6(List.of("2001:db8::2:3080"), List.of(), List.of("none"), false));
+    assertFalse(allowedV6(List.of("[2001:db8::3]:3080"), List.of(), List.of("none"), false));
+    assertFalse(allowedV6(List.of("[::1]:3080"), List.of(), List.of("none"), false));
+    assertFalse(
+        allowedV6(
+            host, List.of("http://[2001:db8::3]:3080"), List.of("same-origin"), false));
+  }
+
+  @Test
+  public void magicDnsNamesNeverPassOnAnySocket() {
+    // VPN MagicDNS names resolve only inside the mesh DNS; the proxy never
+    // resolves names, so the numeric address URL must be used instead.
+    assertFalse(
+        allowedShared(List.of("phone.tailnet.ts.net:3080"), List.of(), List.of("none"), false));
+    assertFalse(
+        allowedV6(List.of("[phone.tailnet.ts.net]:3080"), List.of(), List.of("none"), false));
+    assertFalse(
+        LanRequestOrigin.allowed(
+            List.of("phone.tailnet.ts.net:3080"), List.of(), List.of(), "tun0", 3080, false));
+    assertFalse(
+        LanRequestOrigin.allowed(List.of(), List.of(), List.of(), "tun0", 3080, false));
+  }
+
   @Test
   public void hostnamesNeverPassBecauseNoDnsIsConsulted() {
     List<String> lanHost = List.of("192.168.1.5:3080");

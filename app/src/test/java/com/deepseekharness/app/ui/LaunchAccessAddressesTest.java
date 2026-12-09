@@ -190,7 +190,9 @@ public final class LaunchAccessAddressesTest {
         Controller.generation,
         true,
         49231,
-        new LanAddressPolicy.Discovery(addresses, false, LanAddressPolicy.Failure.NONE));
+        new LanAddressPolicy.Discovery(
+            addresses, java.util.List.of(), LanAddressPolicy.Failure.NONE),
+        addresses);
   }
 
   private AlertDialog open() {

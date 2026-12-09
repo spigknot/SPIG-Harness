@@ -40,20 +40,21 @@ public final class NetworkDeviceAudit extends Instrumentation {
     out.flush();
   }
 
+  private String lastHost = "127.0.0.1";
+
   private Socket connect() throws IOException {
     int port = LanProxyService.port();
     check(port == com.deepseekharness.app.util.LanPortPolicy.SHARED_PORT, "LAN_SHARED_PORT");
+    lastHost = lanConnectAddress();
     Socket value = new Socket();
-    value.connect(new InetSocketAddress(lanConnectAddress(), port), 2000);
+    value.connect(new InetSocketAddress(lastHost, port), 2000);
     value.setSoTimeout(8000);
     clients.add(value);
     return value;
   }
 
-  /** Prefer the loopback listener the fixture binds; fall back to the first held LAN address. */
+  /** Connect to the first held address; the Host header must equal it exactly. */
   private String lanConnectAddress() {
-    for (String addr : LanProxyService.boundAddresses(generation))
-      if ("127.0.0.1".equals(addr)) return addr;
     java.util.List<String> bound = LanProxyService.boundAddresses(generation);
     return bound.isEmpty() ? "127.0.0.1" : bound.get(0);
   }
@@ -62,7 +63,9 @@ public final class NetworkDeviceAudit extends Instrumentation {
     return method
         + " "
         + path
-        + " HTTP/1.1\r\nHost: localhost\r\nCookie: dsha_lan="
+        + " HTTP/1.1\r\nHost: "
+        + lastHost
+        + "\r\nCookie: dsha_lan="
         + token
         + "\r\n"
         + more
@@ -107,11 +110,10 @@ public final class NetworkDeviceAudit extends Instrumentation {
     try {
       DeviceAuditSupport.requireIsolated(getTargetContext());
       screen = DeviceAuditSupport.open(this, DeviceAuditActivity.class);
-      // 固定共享端口（各 LAN 地址同号 3080；回环专属本机后端，不探测不占用）
+      // 固定共享端口（全局可用地址同号 3080；回环专属本机后端，不探测不占用）
       // 如果已被其它安装占用，直接失败，不停止或接管其它进程。
       for (String ip :
-          com.deepseekharness.app.util.LanPortPolicy.lanBindAddresses(
-              com.deepseekharness.app.util.LanAddressPolicy.currentDiscovery().addresses()))
+          com.deepseekharness.app.util.LanAddressPolicy.currentDiscovery().addresses())
         try (ServerSocket probe = new ServerSocket()) {
           probe.setReuseAddress(true);
           probe.bind(

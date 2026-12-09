@@ -140,6 +140,15 @@ public class ConfigFragment extends Fragment {
     renderLanPassword(c.hasLanPassword(), false);
     v.findViewById(R.id.config_lan_password)
         .setOnClickListener(x -> showLanPasswordDialog(c, lanPasswordStatus));
+    ((TextView) v.findViewById(R.id.config_lan_access_title))
+        .setText(UiText.choose("按接口的访问策略", "Per-interface access policy"));
+    ((androidx.appcompat.widget.AppCompatButton) v.findViewById(R.id.config_lan_access_button))
+        .setText(UiText.choose("管理", "Manage"));
+    renderLanAccess(c);
+    v.findViewById(R.id.config_lan_access_row)
+        .setOnClickListener(x -> showLanAccessDialog(c));
+    v.findViewById(R.id.config_lan_access_button)
+        .setOnClickListener(x -> showLanAccessDialog(c));
     overlay.setChecked(pref(ctx, "overlay_stream", false));
     ((TextView) v.findViewById(R.id.config_overlay_style))
         .setText(UiText.choose("外观与行为", "Appearance"));
@@ -889,6 +898,207 @@ public class ConfigFragment extends Fragment {
                       "dsha-lan-password")
                   .start();
             });
+  }
+
+  /** Access-policy row: global policy plus per-interface exceptions, with inheritance shown. */
+  private void renderLanAccess(ConfigStore config) {
+    if (root == null) return;
+    TextView summary = root.findViewById(R.id.config_lan_access_summary);
+    boolean open =
+        config.lanPolicy() == com.deepseekharness.app.util.LanMode.OPEN;
+    java.util.List<String> parts = new java.util.ArrayList<>();
+    parts.add(
+        open
+            ? UiText.choose("全局：所有接口免密码", "Global: open on all interfaces")
+            : UiText.choose("全局：需密码", "Global: password required"));
+    for (java.util.Map.Entry<String, com.deepseekharness.app.util.LanMode> entry :
+        config.lanIfaceModes().entrySet()) {
+      String mode =
+          entry.getValue() == com.deepseekharness.app.util.LanMode.OPEN
+              ? UiText.choose("免密码", "open")
+              : entry.getValue() == com.deepseekharness.app.util.LanMode.PASSWORD
+                  ? UiText.choose("需密码", "password")
+                  : UiText.choose("关闭", "off");
+      parts.add(entry.getKey() + UiText.choose("：", ": ") + mode);
+    }
+    summary.setText(android.text.TextUtils.join(" · ", parts));
+  }
+
+  /** First level: global policy plus one row per known interface name. */
+  private void showLanAccessDialog(ConfigStore config) {
+    if (!isAdded()) return;
+    Context context = requireContext();
+    java.util.Map<String, java.util.List<String>> byName = lanInterfaceNames();
+    java.util.Map<String, com.deepseekharness.app.util.LanMode> exceptions = config.lanIfaceModes();
+    java.util.List<String> names = new java.util.ArrayList<>(exceptions.keySet());
+    for (String name : byName.keySet()) if (!names.contains(name)) names.add(name);
+    java.util.Collections.sort(names);
+    boolean open =
+        config.lanPolicy() == com.deepseekharness.app.util.LanMode.OPEN;
+    java.util.List<String> items = new java.util.ArrayList<>();
+    items.add(
+        UiText.choose("全局策略：", "Global policy: ")
+            + (open
+                ? UiText.choose("所有接口免密码", "open on all interfaces")
+                : UiText.choose("需密码", "password required")));
+    for (String name : names) {
+      com.deepseekharness.app.util.LanMode mode = exceptions.get(name);
+      String addresses = String.join(", ", byName.getOrDefault(name, java.util.List.of()));
+      items.add(
+          name
+              + (addresses.isEmpty()
+                  ? ""
+                  : " (" + addresses + ")")
+              + UiText.choose("：", ": ")
+              + (mode == null
+                  ? UiText.choose(
+                      "继承（当前" + (open ? "免密码" : "需密码") + "）",
+                      "inherit (currently " + (open ? "open" : "password") + ")")
+                  : mode == com.deepseekharness.app.util.LanMode.OPEN
+                      ? UiText.choose("免密码（例外）", "open (exception)")
+                      : mode == com.deepseekharness.app.util.LanMode.PASSWORD
+                          ? UiText.choose("需密码（例外）", "password (exception)")
+                          : UiText.choose("关闭（例外）", "off (exception)")));
+    }
+    new DshaDialogBuilder(context)
+        .setTitle(UiText.choose("按接口的访问策略", "Per-interface access policy"))
+        .setMessage(
+            UiText.choose(
+                "主开关关闭则全部不监听。接口名相同的设备走同一条例外；新出现的接口自动沿用全局策略（包括已明确选择的免密码）。",
+                "The master switch off disables everything. Same-named interfaces share one exception; newly appearing interfaces inherit the global policy automatically (including an expressly chosen open)."))
+        .setItems(
+            items.toArray(new String[0]),
+            (dialog, which) -> {
+              if (!isAdded()) return;
+              if (which == 0) showGlobalPolicyDialog(config);
+              else showIfaceModeDialog(config, names.get(which - 1));
+            })
+        .setNegativeButton(android.R.string.cancel, null)
+        .show();
+  }
+
+  /** Global policy choice; opening every interface requires explicit confirmation. */
+  private void showGlobalPolicyDialog(ConfigStore config) {
+    if (!isAdded()) return;
+    Context context = requireContext();
+    boolean open =
+        config.lanPolicy() == com.deepseekharness.app.util.LanMode.OPEN;
+    new DshaDialogBuilder(context)
+        .setTitle(UiText.choose("全局策略", "Global policy"))
+        .setSingleChoiceItems(
+            new String[] {
+              UiText.choose("需密码", "Password required"),
+              UiText.choose("所有接口免密码", "Open on all interfaces")
+            },
+            open ? 1 : 0,
+            (dialog, which) -> {
+              if (!isAdded()) return;
+              if (which == 1 && !open) {
+                dialog.dismiss();
+                confirmOpenEverywhere(config, null);
+                return;
+              }
+              if (which == 0 && open) config.setLanPolicy(com.deepseekharness.app.util.LanMode.PASSWORD);
+              dialog.dismiss();
+              renderLanAccess(config);
+            })
+        .setNegativeButton(android.R.string.cancel, null)
+        .show();
+  }
+
+  /** Per-interface exception; opening one interface also requires explicit confirmation. */
+  private void showIfaceModeDialog(ConfigStore config, String ifName) {
+    if (!isAdded()) return;
+    Context context = requireContext();
+    boolean open =
+        config.lanPolicy() == com.deepseekharness.app.util.LanMode.OPEN;
+    com.deepseekharness.app.util.LanMode current = config.lanIfaceModes().get(ifName);
+    int checked = current == null ? 0 : current == com.deepseekharness.app.util.LanMode.OPEN ? 2 : current == com.deepseekharness.app.util.LanMode.PASSWORD ? 1 : 3;
+    new DshaDialogBuilder(context)
+        .setTitle(ifName)
+        .setSingleChoiceItems(
+            new String[] {
+              UiText.choose(
+                  "继承全局（当前" + (open ? "免密码" : "需密码") + "）",
+                  "Inherit global (currently " + (open ? "open" : "password") + ")"),
+              UiText.choose("需密码", "Password required"),
+              UiText.choose("免密码", "Open, no password"),
+              UiText.choose("关闭此接口", "Off for this interface")
+            },
+            checked,
+            (dialog, which) -> {
+              if (!isAdded()) return;
+              com.deepseekharness.app.util.LanMode mode =
+                  which == 1
+                      ? com.deepseekharness.app.util.LanMode.PASSWORD
+                      : which == 2
+                          ? com.deepseekharness.app.util.LanMode.OPEN
+                          : which == 3
+                              ? com.deepseekharness.app.util.LanMode.OFF
+                              : com.deepseekharness.app.util.LanMode.INHERIT;
+              if (mode == com.deepseekharness.app.util.LanMode.OPEN
+                  && current != com.deepseekharness.app.util.LanMode.OPEN) {
+                dialog.dismiss();
+                confirmOpenEverywhere(config, ifName);
+                return;
+              }
+              dialog.dismiss();
+              config.setLanIfaceMode(ifName, mode);
+              renderLanAccess(config);
+            })
+        .setNegativeButton(android.R.string.cancel, null)
+        .show();
+  }
+
+  /**
+   * Explicit confirmation before any passwordless exposure. Saving revokes
+   * every LAN session at once, so previously issued cookies stop working.
+   */
+  private void confirmOpenEverywhere(ConfigStore config, String onlyIface) {
+    if (!isAdded()) return;
+    Context context = requireContext();
+    String scope =
+        onlyIface == null
+            ? UiText.choose(
+                "所有可达接口（Wi-Fi、VPN/组网、蜂窝数据/热点及将来出现的新接口，包括公网 IP）上的设备都将直接访问，无需密码。",
+                "Devices reachable on any interface (Wi-Fi, VPN/mesh, cellular/hotspot and future interfaces, including public IPs) will have direct access without a password.")
+            : UiText.choose(
+                "接口 " + onlyIface + " 上的设备将直接访问，无需密码。",
+                "Devices on interface " + onlyIface + " will have direct access without a password.");
+    new DshaDialogBuilder(context)
+        .setTitle(UiText.choose("确认为免密码开放？", "Confirm passwordless exposure?"))
+        .setMessage(
+            scope
+                + "\n\n"
+                + UiText.choose(
+                    "按接口例外仍可收紧单个接口。密码仍需保留：作为备用登录、记住设备与撤销凭证；改密码或关选项会立即撤销全部会话。",
+                    "Per-interface exceptions can still tighten single interfaces. A password stays configured as fallback login, device pairing and revocation anchor; changing it or turning options off revokes all sessions immediately."))
+        .setPositiveButton(
+            UiText.choose("确认开放", "Confirm exposure"),
+            (dialog, which) -> {
+              if (!isAdded()) return;
+              if (onlyIface == null)
+                config.setLanPolicy(com.deepseekharness.app.util.LanMode.OPEN);
+              else
+                config.setLanIfaceMode(onlyIface, com.deepseekharness.app.util.LanMode.OPEN);
+              renderLanAccess(config);
+            })
+        .setNegativeButton(android.R.string.cancel, null)
+        .show();
+  }
+
+  /** Live interface names grouped with their current addresses; saved exceptions included. */
+  private java.util.Map<String, java.util.List<String>> lanInterfaceNames() {
+    java.util.Map<String, java.util.List<String>> byName = new java.util.LinkedHashMap<>();
+    for (com.deepseekharness.app.util.LanAddressPolicy.Candidate candidate :
+        com.deepseekharness.app.util.LanAddressPolicy.currentDiscovery().entries()) {
+      if (candidate == null || candidate.interfaceName() == null) continue;
+      java.util.List<String> addresses =
+          byName.computeIfAbsent(candidate.interfaceName(), k -> new java.util.ArrayList<>());
+      if (candidate.address() != null && !addresses.contains(candidate.address()))
+        addresses.add(candidate.address());
+    }
+    return byName;
   }
 
   // Submission is not proof of a successful asynchronous bind. The Launch page
