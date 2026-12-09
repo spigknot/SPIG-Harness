@@ -937,10 +937,9 @@ public class ConfigFragment extends Fragment {
         config.lanPolicy() == com.deepseekharness.app.util.LanMode.OPEN;
     java.util.List<String> items = new java.util.ArrayList<>();
     items.add(
-        UiText.choose("全局策略：", "Global policy: ")
-            + (open
-                ? UiText.choose("所有接口免密码", "open on all interfaces")
-                : UiText.choose("需密码", "password required")));
+        open
+            ? UiText.choose("全局策略：所有接口免密码", "Global policy: open on all interfaces")
+            : UiText.choose("全局策略：需密码", "Global policy: password required"));
     for (String name : names) {
       com.deepseekharness.app.util.LanMode mode = exceptions.get(name);
       String addresses = String.join(", ", byName.getOrDefault(name, java.util.List.of()));
@@ -951,9 +950,9 @@ public class ConfigFragment extends Fragment {
                   : " (" + addresses + ")")
               + UiText.choose("：", ": ")
               + (mode == null
-                  ? UiText.choose(
-                      "继承（当前" + (open ? "免密码" : "需密码") + "）",
-                      "inherit (currently " + (open ? "open" : "password") + ")")
+                  ? UiText.format(
+                      UiText.choose("继承（当前%1$s）", "inherit (currently %1$s)"),
+                      UiText.choose(open ? "免密码" : "需密码", open ? "open" : "password"))
                   : mode == com.deepseekharness.app.util.LanMode.OPEN
                       ? UiText.choose("免密码（例外）", "open (exception)")
                       : mode == com.deepseekharness.app.util.LanMode.PASSWORD
@@ -1018,9 +1017,9 @@ public class ConfigFragment extends Fragment {
         .setTitle(ifName)
         .setSingleChoiceItems(
             new String[] {
-              UiText.choose(
-                  "继承全局（当前" + (open ? "免密码" : "需密码") + "）",
-                  "Inherit global (currently " + (open ? "open" : "password") + ")"),
+              UiText.format(
+                  UiText.choose("继承全局（当前%1$s）", "Inherit global (currently %1$s)"),
+                  UiText.choose(open ? "免密码" : "需密码", open ? "open" : "password")),
               UiText.choose("需密码", "Password required"),
               UiText.choose("免密码", "Open, no password"),
               UiText.choose("关闭此接口", "Off for this interface")
@@ -1062,17 +1061,19 @@ public class ConfigFragment extends Fragment {
             ? UiText.choose(
                 "所有可达接口（Wi-Fi、VPN/组网、蜂窝数据/热点及将来出现的新接口，包括公网 IP）上的设备都将直接访问，无需密码。",
                 "Devices reachable on any interface (Wi-Fi, VPN/mesh, cellular/hotspot and future interfaces, including public IPs) will have direct access without a password.")
-            : UiText.choose(
-                "接口 " + onlyIface + " 上的设备将直接访问，无需密码。",
-                "Devices on interface " + onlyIface + " will have direct access without a password.");
+            : UiText.format(
+                UiText.choose(
+                    "接口 %1$s 上的设备将直接访问，无需密码。",
+                    "Devices on interface %1$s will have direct access without a password."),
+                onlyIface);
     new DshaDialogBuilder(context)
         .setTitle(UiText.choose("确认为免密码开放？", "Confirm passwordless exposure?"))
         .setMessage(
-            scope
-                + "\n\n"
-                + UiText.choose(
-                    "按接口例外仍可收紧单个接口。密码仍需保留：作为备用登录、记住设备与撤销凭证；改密码或关选项会立即撤销全部会话。",
-                    "Per-interface exceptions can still tighten single interfaces. A password stays configured as fallback login, device pairing and revocation anchor; changing it or turning options off revokes all sessions immediately."))
+            UiText.format(
+                UiText.choose(
+                    "%1$s\n\n按接口例外仍可收紧单个接口。密码仍需保留：作为备用登录、记住设备与撤销凭证；改密码或关选项会立即撤销全部会话。",
+                    "%1$s\n\nPer-interface exceptions can still tighten single interfaces. A password stays configured as fallback login, device pairing and revocation anchor; changing it or turning options off revokes all sessions immediately."),
+                scope))
         .setPositiveButton(
             UiText.choose("确认开放", "Confirm exposure"),
             (dialog, which) -> {

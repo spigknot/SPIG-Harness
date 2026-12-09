@@ -1143,10 +1143,11 @@ public class LaunchFragment extends Fragment {
                   ? com.deepseekharness.app.util.UiText.choose("需密码", "password")
                   : com.deepseekharness.app.util.UiText.choose("关闭", "off");
       parts.add(
-          entry.getKey()
-              + com.deepseekharness.app.util.UiText.choose("：", ": ")
-              + mode
-              + com.deepseekharness.app.util.UiText.choose("（例外）", " (exception)"));
+          com.deepseekharness.app.util.UiText.format(
+              com.deepseekharness.app.util.UiText.choose(
+                  "%1$s：%2$s（例外）", "%1$s: %2$s (exception)"),
+              entry.getKey(),
+              mode));
     }
     return android.text.TextUtils.join(" · ", parts);
   }
