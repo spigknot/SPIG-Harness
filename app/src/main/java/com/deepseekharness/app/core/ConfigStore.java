@@ -560,12 +560,32 @@ public class ConfigStore {
             values.get("proot_disable_seccomp"), false));
   }
 
+  /**
+   * Effective LAN enablement: the master switch <em>and</em> a recorded
+   * consent revision. Legacy installs whose switch predates consent stay
+   * closed until explicitly activated again; the revision is local-only and
+   * never backed up or imported.
+   */
   public boolean isLanMode() {
-    return flag(Constants.KEY_LAN_MODE, false);
+    return flag(Constants.KEY_LAN_MODE, false)
+        && com.deepseekharness.app.util.LanConsent.effective(true, lanConsentRevision());
   }
 
   public void setLanMode(boolean v) {
-    prefs.edit().putBoolean(Constants.KEY_LAN_MODE, v).apply();
+    var edit = prefs.edit().putBoolean(Constants.KEY_LAN_MODE, v);
+    // An explicit activation records the current consent revision, so later
+    // toggles and restarts preserve the option without asking again.
+    if (v) edit.putInt(Constants.KEY_LAN_CONSENT_REV,
+        com.deepseekharness.app.util.LanConsent.CURRENT_REVISION);
+    edit.apply();
+  }
+
+  private int lanConsentRevision() {
+    try {
+      return prefs.getInt(Constants.KEY_LAN_CONSENT_REV, 0);
+    } catch (RuntimeException unreadable) {
+      return 0;
+    }
   }
 
   /** Password verifier remains local and is never included in backup exports. */
@@ -602,6 +622,26 @@ public class ConfigStore {
   public java.util.Map<String, com.deepseekharness.app.util.LanMode> lanIfaceModes() {
     return com.deepseekharness.app.util.LanInterfacePolicy.parseExceptions(
         text(Constants.KEY_LAN_IFACE_MODES, ""));
+  }
+
+  /**
+   * Operator-configured hostnames per interface name (exact match only).
+   * Empty by default, which keeps numeric-IP-only checking.
+   */
+  public java.util.Map<String, java.util.List<String>> lanHostnames() {
+    return com.deepseekharness.app.util.LanInterfacePolicy.parseHostnames(
+        text(Constants.KEY_LAN_HOSTNAMES, ""));
+  }
+
+  /** Replacing the whole hostname table revokes every LAN session at once. */
+  public void setLanHostnames(java.util.Map<String, java.util.List<String>> table) {
+    prefs
+        .edit()
+        .putString(
+            Constants.KEY_LAN_HOSTNAMES,
+            com.deepseekharness.app.util.LanInterfacePolicy.serializeHostnames(table))
+        .apply();
+    com.deepseekharness.app.LanProxyService.stopLanListener();
   }
 
   /** An INHERIT (or null) value removes the exception; any change revokes sessions. */

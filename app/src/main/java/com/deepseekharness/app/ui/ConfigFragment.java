@@ -1013,8 +1013,17 @@ public class ConfigFragment extends Fragment {
         config.lanPolicy() == com.deepseekharness.app.util.LanMode.OPEN;
     com.deepseekharness.app.util.LanMode current = config.lanIfaceModes().get(ifName);
     int checked = current == null ? 0 : current == com.deepseekharness.app.util.LanMode.OPEN ? 2 : current == com.deepseekharness.app.util.LanMode.PASSWORD ? 1 : 3;
+    java.util.List<String> ifNames =
+        config.lanHostnames().getOrDefault(ifName, java.util.List.of());
+    String namesLine =
+        ifNames.isEmpty()
+            ? UiText.choose("主机名：仅数字 IP", "Hostnames: numeric IPs only")
+            : UiText.format(
+                UiText.choose("主机名：%1$s", "Hostnames: %1$s"),
+                android.text.TextUtils.join(", ", ifNames));
     new DshaDialogBuilder(context)
         .setTitle(ifName)
+        .setMessage(namesLine)
         .setSingleChoiceItems(
             new String[] {
               UiText.format(
@@ -1043,6 +1052,80 @@ public class ConfigFragment extends Fragment {
               }
               dialog.dismiss();
               config.setLanIfaceMode(ifName, mode);
+              renderLanAccess(config);
+            })
+        .setNeutralButton(
+            UiText.choose("主机名…", "Hostnames…"),
+            (dialog, which) -> {
+              if (!isAdded()) return;
+              dialog.dismiss();
+              showIfaceHostnamesDialog(config, ifName);
+            })
+        .setNegativeButton(android.R.string.cancel, null)
+        .show();
+  }
+
+  /**
+   * Operator-allowlisted hostnames for one interface (comma-separated).
+   * Entries are normalized strictly (lowercase, single optional trailing
+   * dot); invalid ones are rejected with their names, nothing is resolved
+   * and nothing is inferred from past requests. Saving revokes sessions.
+   */
+  private void showIfaceHostnamesDialog(ConfigStore config, String ifName) {
+    if (!isAdded()) return;
+    Context context = requireContext();
+    java.util.List<String> current =
+        config.lanHostnames().getOrDefault(ifName, java.util.List.of());
+    android.widget.EditText input = new android.widget.EditText(context);
+    input.setText(android.text.TextUtils.join(", ", current));
+    input.setHint(
+        UiText.choose(
+            "如 oneplus15, phone.tailnet.ts.net（逗号分隔，留空清除）",
+            "e.g. oneplus15, phone.tailnet.ts.net (comma-separated, empty clears)"));
+    input.setSingleLine(false);
+    input.setMinLines(2);
+    new DshaDialogBuilder(context)
+        .setTitle(
+            UiText.format(
+                UiText.choose("接口 %1$s 的主机名", "Interface %1$s hostnames"),
+                ifName))
+        .setMessage(
+            UiText.choose(
+                "仅这些主机名可用于此接口（需带正确端口，如 oneplus15:3080）。比较只看小写与单一点结尾，不做 DNS 解析，不从请求中学习新名。不配置则只接受数字 IP。",
+                "Only these hostnames work on this interface (with the correct port, e.g. oneplus15:3080). Comparison is lowercase plus an optional single trailing dot only; no DNS resolution, nothing learned from requests. Empty means numeric IPs only."))
+        .setView(input)
+        .setPositiveButton(
+            UiText.choose("保存", "Save"),
+            (dialog, which) -> {
+              if (!isAdded()) return;
+              String raw = input.getText().toString();
+              java.util.List<String> names = new java.util.ArrayList<>();
+              java.util.List<String> bad = new java.util.ArrayList<>();
+              for (String part : raw.split(",")) {
+                String trimmed = part.trim();
+                if (trimmed.isEmpty()) continue;
+                String normalized =
+                    com.deepseekharness.app.LanRequestOrigin.normalizeHostname(trimmed);
+                if (normalized == null) bad.add(trimmed);
+                else if (!names.contains(normalized)) names.add(normalized);
+              }
+              if (!bad.isEmpty()) {
+                Toast.makeText(
+                        context,
+                        UiText.format(
+                            UiText.choose(
+                                "主机名无效，已拒绝：%1$s", "Invalid hostnames, rejected: %1$s"),
+                            android.text.TextUtils.join(", ", bad)),
+                        Toast.LENGTH_LONG)
+                    .show();
+                return;
+              }
+              java.util.Map<String, java.util.List<String>> table = config.lanHostnames();
+              java.util.Map<String, java.util.List<String>> next =
+                  new java.util.LinkedHashMap<>(table);
+              if (names.isEmpty()) next.remove(ifName);
+              else next.put(ifName, names);
+              config.setLanHostnames(next);
               renderLanAccess(config);
             })
         .setNegativeButton(android.R.string.cancel, null)

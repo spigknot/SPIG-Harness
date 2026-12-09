@@ -155,6 +155,30 @@ public final class LanInterfacePolicyTest {
   }
 
   @Test
+  public void hostnameTablesRoundTripAndSkipGarbage() {
+    java.util.Map<String, java.util.List<String>> table = new java.util.LinkedHashMap<>();
+    table.put("wlan0", java.util.List.of("OnePlus15", "oneplus15.", "phone.tailnet.ts.net"));
+    table.put("tun0", java.util.List.of("*.evil", "bad_name", "ok-name"));
+    table.put("bad iface", java.util.List.of("x"));
+    table.put("", java.util.List.of("y"));
+    String raw = LanInterfacePolicy.serializeHostnames(table);
+    java.util.Map<String, java.util.List<String>> parsed = LanInterfacePolicy.parseHostnames(raw);
+    assertEquals(
+        java.util.List.of("oneplus15", "phone.tailnet.ts.net"), parsed.get("wlan0"));
+    assertEquals(java.util.List.of("ok-name"), parsed.get("tun0"));
+    assertFalse(parsed.containsKey("bad iface"));
+    assertFalse(parsed.containsKey(""));
+    // Malformed lines never poison the whole table.
+    java.util.Map<String, java.util.List<String>> tolerant =
+        LanInterfacePolicy.parseHostnames("wlan0=oneplus15\nbroken-line\ntun0=a,b,a\n=noname\nlo=");
+    assertEquals(java.util.List.of("oneplus15"), tolerant.get("wlan0"));
+    assertEquals(java.util.List.of("a", "b"), tolerant.get("tun0"));
+    assertEquals(2, tolerant.size());
+    assertTrue(LanInterfacePolicy.parseHostnames(null).isEmpty());
+    assertTrue(LanInterfacePolicy.serializeHostnames(null).isEmpty());
+  }
+
+  @Test
   public void duplicateAddressBindsOnceKeepingFirstInterface() {
     List<LanInterfacePolicy.Binding> resolved =
         LanInterfacePolicy.resolve(

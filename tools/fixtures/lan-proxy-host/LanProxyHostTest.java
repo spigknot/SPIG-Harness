@@ -497,24 +497,32 @@ public class LanProxyHostTest {
     }
   }
 
+  static String rawNamedHost(String host, String headers) throws Exception {
+    int port = LanProxyService.port();
+    try (Socket socket = new Socket(CONNECT_HOST, port)) {
+      socket.setSoTimeout(5000);
+      socket.getOutputStream().write(("GET / HTTP/1.1\r\nHost: " + host
+          + "\r\nConnection: close\r\n" + headers + "\r\n").getBytes(StandardCharsets.US_ASCII));
+      return new String(socket.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+    }
+  }
+
   @Test public void globalOpenPolicyServesWithoutPasswordAndPasswordExceptionOverrides() throws Exception {
-    // Global "no password on all interfaces": an unauthenticated request mints
-    // a session directly (303), no password prompt, no pairing.
+    // Global "no password on all interfaces": unauthenticated requests are
+    // served directly (200) with NO session cookie minted, so nothing issued
+    // here can ever authorize a password-gated interface.
     android.content.Context ctx = openPolicyContext();
     try (Backend backend = new Backend("open-global")) {
       assertTrue(LanProxyService.setDshAuthCookie(COOKIE, 50));
       LanProxyService.start(null, ctx, backend.server.getLocalPort(), 50);
       resolveConnectHost(50);
-      String issued = raw("GET", "/", "");
-      assertTrue(issued.startsWith("HTTP/1.1 303"));
-      assertFalse("open mode must not pair devices without a password", issued.contains("dsha_pair="));
-      String session = cookieFrom(issued);
-      String direct =
-          new String(requestAt(LanProxyService.port(), "/", session.substring("dsha_lan=".length()), false), StandardCharsets.UTF_8);
+      String direct = raw("GET", "/", "");
+      assertTrue(direct.startsWith("HTTP/1.1 200"));
       assertTrue(direct.endsWith("open-global"));
+      assertFalse("open mode must not mint any session credential", direct.contains("dsha_lan="));
+      assertFalse("open mode must not pair devices without a password", direct.contains("dsha_pair="));
       // A per-interface exception back to password revokes open access
-      // immediately: restart, then the same address demands the password and
-      // the open-era session cookie no longer authorizes anything.
+      // immediately: restart, then the same address demands the password.
       String ifName = LanProxyService.boundInterfaces(50).get(CONNECT_HOST);
       assertNotNull("bound address must resolve to an interface", ifName);
       ctx.getSharedPreferences("deepseekharness", android.content.Context.MODE_PRIVATE)
@@ -525,14 +533,121 @@ public class LanProxyHostTest {
         LanProxyService.start(null, ctx, backend2.server.getLocalPort(), 51);
         resolveConnectHost(51);
         assertTrue(raw("GET", "/", "").startsWith("HTTP/1.1 401"));
-        assertTrue(raw("GET", "/", "Cookie: " + session + "\r\n").startsWith("HTTP/1.1 401"));
         String relogin = login(PASSWORD);
         assertTrue(relogin.startsWith("HTTP/1.1 303"));
         String authed = cookieFrom(relogin);
         String forwarded =
             new String(requestAt(LanProxyService.port(), "/", authed.substring("dsha_lan=".length()), false), StandardCharsets.UTF_8);
         assertTrue(forwarded.endsWith("open-overridden"));
+        // Turning the exception off unbinds that interface with no residual
+        // exposure, while inheriting interfaces keep serving.
+        String offAddr = CONNECT_HOST;
+        ctx.getSharedPreferences("deepseekharness", android.content.Context.MODE_PRIVATE)
+            .edit().putString("lan_iface_modes", ifName + "=off").apply();
+        try (Backend backend3 = new Backend("open-again")) {
+          LanProxyService.stopLanListener();
+          assertTrue(LanProxyService.setDshAuthCookie(COOKIE, 52));
+          LanProxyService.start(null, ctx, backend3.server.getLocalPort(), 52);
+          resolveConnectHost(52);
+          assertFalse("off interface must not stay bound",
+              LanProxyService.boundAddresses(52).contains(offAddr));
+          // No residual exposure on the disabled interface: either the
+          // connection is refused (nothing listens there) or, when an
+          // unrelated process holds the wildcard on this host, its answer
+          // must carry no DSHA credential, reason or backend body.
+          boolean residual = false;
+          try (Socket probe = new Socket()) {
+            probe.connect(new InetSocketAddress(offAddr, LanProxyService.port()), 2000);
+            probe.setSoTimeout(2000);
+            probe.getOutputStream().write(("GET / HTTP/1.1\r\nHost: " + offAddr + ":" + LanProxyService.port()
+                + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+            String reply = new String(probe.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            residual = reply.contains("dsha_lan=") || reply.contains("dsha_pair=")
+                || reply.contains("X-Dsha-Lan-Reason") || reply.contains("DSHA LAN")
+                || reply.endsWith("open-again");
+          } catch (java.io.IOException expected) {
+            // Refused: nothing listens on the disabled address. Clean.
+          }
+          assertFalse("disabled interface must not serve DSHA content", residual);
+          assertTrue("inheriting interfaces keep serving",
+              raw("GET", "/", "").startsWith("HTTP/1.1 200"));
+          // The password session minted before the mode change is revoked by
+          // the restart: flip the interface back to password and it must no
+          // longer authorize anything.
+          ctx.getSharedPreferences("deepseekharness", android.content.Context.MODE_PRIVATE)
+              .edit().putString("lan_iface_modes", ifName + "=password").apply();
+          try (Backend backend4 = new Backend("open-revoked")) {
+            LanProxyService.stopLanListener();
+            assertTrue(LanProxyService.setDshAuthCookie(COOKIE, 53));
+            LanProxyService.start(null, ctx, backend4.server.getLocalPort(), 53);
+            resolveConnectHost(53);
+            assertTrue("revoked password session must not authorize anything",
+                raw("GET", "/", "Cookie: " + authed + "\r\n").startsWith("HTTP/1.1 401"));
+            String relogin2 = login(PASSWORD);
+            assertTrue(relogin2.startsWith("HTTP/1.1 303"));
+          }
+        }
       }
+    }
+  }
+
+  @Test public void operatorAllowlistedHostnamesServeWithPasswordWhileOthersStayClosed() throws Exception {
+    // Hostnames never pass unless the operator allowlisted them for the
+    // accepting socket's interface. Auth still applies normally on top.
+    android.content.Context ctx = context();
+    try (Backend backend = new Backend("named-host")) {
+      assertTrue(LanProxyService.setDshAuthCookie(COOKIE, 60));
+      LanProxyService.start(null, ctx, backend.server.getLocalPort(), 60);
+      resolveConnectHost(60);
+      String ifName = LanProxyService.boundInterfaces(60).get(CONNECT_HOST);
+      assertNotNull("bound address must resolve to an interface", ifName);
+      ctx.getSharedPreferences("deepseekharness", android.content.Context.MODE_PRIVATE)
+          .edit().putString("lan_hostnames", ifName + "=oneplus15,phone.tailnet.ts.net").apply();
+      LanProxyService.stopLanListener();
+      assertTrue(LanProxyService.setDshAuthCookie(COOKIE, 61));
+      LanProxyService.start(null, ctx, backend.server.getLocalPort(), 61);
+      resolveConnectHost(61);
+      int port = LanProxyService.port();
+      // Unconfigured names, near-miss prefixes and the wrong port stay closed.
+      assertTrue(rawNamedHost("otherbox:" + port, "").startsWith("HTTP/1.1 403"));
+      assertTrue(rawNamedHost("oneplusends:" + port, "").startsWith("HTTP/1.1 403"));
+      assertTrue(rawNamedHost("oneplus15:" + (port + 1), "").startsWith("HTTP/1.1 403"));
+      assertTrue(rawBareHostname("oneplus15").startsWith("HTTP/1.1 403"));
+      // Allowlisted short name and MagicDNS name both pass Host validation,
+      // then follow the normal password + session-cookie flow end to end.
+      for (String name : new String[] {"oneplus15", "phone.tailnet.ts.net", "OnePlus15", "oneplus15."}) {
+        String denied = rawNamedHost(name + ":" + port, "");
+        assertTrue("password still required over hostname", denied.startsWith("HTTP/1.1 401"));
+        String reply = rawNamedHost(name + ":" + port, "Authorization: " + basic(PASSWORD) + "\r\n");
+        assertTrue(reply.startsWith("HTTP/1.1 303"));
+        String session = cookieFrom(reply);
+        String body =
+            new String(
+                requestNamedHost(name, port, session.substring("dsha_lan=".length())),
+                StandardCharsets.UTF_8);
+        assertTrue(body.endsWith("named-host"));
+      }
+      // Backend must receive the dsh cookie, never the LAN session: check one
+      // backend request carried the fixture cookie and no password.
+      HttpProtocol.Head request = backend.requests.poll(2, TimeUnit.SECONDS);
+      assertNotNull(request);
+      assertEquals(COOKIE, request.value("Cookie"));
+      assertTrue(request.value("Authorization").isEmpty());
+    }
+  }
+
+  static String rawBareHostname(String name) throws Exception {
+    // A registration without an explicit port can never match a listener.
+    return rawNamedHost(name, "");
+  }
+
+  static byte[] requestNamedHost(String name, int port, String token) throws Exception {
+    try (Socket socket = new Socket(CONNECT_HOST, port)) {
+      socket.setSoTimeout(4000);
+      String header = "GET / HTTP/1.1\r\nHost: " + name + ":" + port + "\r\nConnection: close\r\n"
+          + "Cookie: dsha_lan=" + token + "\r\n\r\n";
+      socket.getOutputStream().write(header.getBytes(StandardCharsets.US_ASCII));
+      return socket.getInputStream().readAllBytes();
     }
   }
 
