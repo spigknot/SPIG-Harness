@@ -336,6 +336,33 @@ public final class LaunchAccessAddressesTest {
   }
 
   @Test
+  public void openPolicyWithoutPasswordShowsLinksWithExplicitWarning() {
+    // Fork fresh-install default: global open, no password anywhere. The
+    // password gate must not fire, links are shown directly, and the first-run
+    // warning travels with the scope line.
+    Controller.config.setLanMode(true);
+    Controller.config.setLanPolicy(com.deepseekharness.app.util.LanMode.OPEN);
+    RuntimeEnvironment.getApplication()
+        .getSharedPreferences(com.deepseekharness.app.util.Constants.PREFS, Context.MODE_PRIVATE)
+        .edit()
+        .remove(com.deepseekharness.app.util.LanPassword.PREF_KEY)
+        .commit();
+    entry.snapshot = snapshot(true, true, List.of("192.168.1.2"));
+    AlertDialog dialog = open();
+    String shown = body(dialog);
+    assertTrue(shown.contains("http://192.168.1.2:49231/"));
+    assertTrue(shown.contains("Global: open"));
+    assertTrue(shown.contains("anyone able to reach this port"));
+    assertFalse("open serving must not demand a password", shown.contains("No LAN password"));
+    assertEquals("Copy LAN link", copyButton(dialog).getText().toString());
+    assertTrue(copyButton(dialog).isEnabled());
+    click(copyButton(dialog));
+    assertEquals(
+        "http://192.168.1.2:49231/?token=" + LAN_TOKEN,
+        clipboard().getPrimaryClip().getItemAt(0).getText().toString());
+  }
+
+  @Test
   public void localCopyIsAvailableOnlyWhenALocalAddressExists() {
     AlertDialog dialog = open();
     assertEquals("Copy local URL", copyButton(dialog).getText().toString());

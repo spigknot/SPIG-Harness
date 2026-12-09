@@ -15,9 +15,14 @@ public class ConfigStore {
 
   private final SharedPreferences prefs;
   private final KeyVault vault;
+  private final Context appContext;
   private static final Object COLD_SELECTION_LOCK = new Object();
 
+  /** Fresh installs older than this without any prefs are treated as wiped/corrupt, never fresh. */
+  private static final long FRESH_INSTALL_WINDOW_MS = 48L * 3600L * 1000L;
+
   public ConfigStore(Context ctx) {
+    this.appContext = ctx.getApplicationContext();
     this.prefs = ctx.getSharedPreferences(Constants.PREFS, Context.MODE_PRIVATE);
     this.vault = new KeyVault(ctx);
     // 启动计数备份已移除；覆盖安装与旧备份恢复均不能重新启用。
@@ -585,6 +590,79 @@ public class ConfigStore {
       return prefs.getInt(Constants.KEY_LAN_CONSENT_REV, 0);
     } catch (RuntimeException unreadable) {
       return 0;
+    }
+  }
+
+  /**
+   * Fork first-run default, applied once and only on a genuinely fresh
+   * install: LAN on, global open, no password required. Any LAN key already
+   * present counts as an explicit prior decision and is never reinterpreted;
+   * any other evidence of prior use (onboarded, kept API key, custom workdir,
+   * updated or stale install) fails closed to legacy behavior, so backups and
+   * corruption can never silently authorize LAN. Must only be called from the
+   * first-run (onboarding) path, never from boot/lifecycle paths.
+   */
+  public com.deepseekharness.app.util.LanForkDefaults.Decision ensureForkLanDefaults() {
+    if (prefs.contains(Constants.KEY_LAN_SCOPE_V))
+      return com.deepseekharness.app.util.LanForkDefaults.Decision.ALREADY_DECIDED;
+    boolean lanKeyPresent =
+        prefs.contains(Constants.KEY_LAN_MODE)
+            || prefs.contains(Constants.KEY_LAN_POLICY)
+            || prefs.contains(Constants.KEY_LAN_CONSENT_REV)
+            || prefs.contains(com.deepseekharness.app.util.LanPassword.PREF_KEY)
+            || prefs.contains(Constants.KEY_LAN_REMEMBER)
+            || prefs.contains(Constants.KEY_LAN_PAIRINGS)
+            || prefs.contains(Constants.KEY_LAN_IFACE_MODES)
+            || prefs.contains(Constants.KEY_LAN_HOSTNAMES);
+    boolean priorUse = isWelcomed() || hasStoredApiKey() || hasCustomWorkdir() || installPredatesUse();
+    com.deepseekharness.app.util.LanForkDefaults.Decision decision =
+        com.deepseekharness.app.util.LanForkDefaults.decide(false, lanKeyPresent, priorUse);
+    if (decision == com.deepseekharness.app.util.LanForkDefaults.Decision.FRESH_APPLY) {
+      prefs.edit().putInt(Constants.KEY_LAN_SCOPE_V, 1).apply();
+      // setLanMode records the consent revision; setLanPolicy(OPEN) needs no
+      // confirmation here because this branch only runs on a clean install.
+      setLanMode(true);
+      setLanPolicy(com.deepseekharness.app.util.LanMode.OPEN);
+      return com.deepseekharness.app.util.LanForkDefaults.Decision.FRESH_APPLY;
+    }
+    prefs.edit().putInt(Constants.KEY_LAN_SCOPE_V, 1).apply();
+    return com.deepseekharness.app.util.LanForkDefaults.Decision.LEGACY_KEPT;
+  }
+
+  private boolean hasStoredApiKey() {
+    try {
+      Object stored = prefs.getAll().get(Constants.KEY_API_KEY);
+      return stored instanceof String && !((String) stored).isEmpty();
+    } catch (RuntimeException unreadable) {
+      return true;
+    }
+  }
+
+  private boolean hasCustomWorkdir() {
+    try {
+      return !Constants.DEFAULT_WORKDIR.equals(getWorkdir());
+    } catch (RuntimeException unreadable) {
+      return true;
+    }
+  }
+
+  /**
+   * Updated (never a fresh install) or installed long before first use (wiped
+   * or corrupted prefs). Fail closed on any doubt, including clock or package
+   * lookup failures.
+   */
+  private boolean installPredatesUse() {
+    try {
+      android.content.pm.PackageInfo info =
+          appContext
+              .getPackageManager()
+              .getPackageInfo(appContext.getPackageName(), 0);
+      if (info == null) return true;
+      if (info.firstInstallTime != info.lastUpdateTime) return true;
+      long ageMs = System.currentTimeMillis() - info.firstInstallTime;
+      return ageMs < 0 || ageMs > FRESH_INSTALL_WINDOW_MS;
+    } catch (Throwable unexpected) {
+      return true;
     }
   }
 

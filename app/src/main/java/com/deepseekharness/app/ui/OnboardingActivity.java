@@ -540,6 +540,10 @@ public final class OnboardingActivity extends AppCompatActivity {
 
   /** 环境已就绪：进入主界面，并由 FirstRunWebStart 在主界面就绪后自动启动一次 Web。 */
   void enterMain() {
+    // Fork first-run default (open LAN, no password) applies only on a clean
+    // install; upgrades, restores and corrupt prefs stay exactly as they are.
+    // Runs before setWelcomed so the legacy check can tell them apart.
+    new ConfigStore(this).ensureForkLanDefaults();
     new ConfigStore(this).setWelcomed(true);
     openMain(FirstRunWebStart.mainIntent(this, true));
   }
@@ -549,6 +553,8 @@ public final class OnboardingActivity extends AppCompatActivity {
    * 绝不写就绪标记；终端、Web 与插件仍须通过环境门禁。
    */
   void enterLimited() {
+    // Same fork first-run default as enterMain; must precede setWelcomed too.
+    new ConfigStore(this).ensureForkLanDefaults();
     new ConfigStore(this).setWelcomed(true);
     boolean limited = true;
     try {

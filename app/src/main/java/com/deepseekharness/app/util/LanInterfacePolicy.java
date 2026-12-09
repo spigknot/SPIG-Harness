@@ -125,6 +125,24 @@ public final class LanInterfacePolicy {
     return out;
   }
 
+  /**
+   * Whether serving under this policy needs a configured password: the global
+   * policy is password-gated, or some explicit per-interface exception demands
+   * a password. INHERIT follows the global; OFF never serves. A null global is
+   * treated as password-gated (fail closed).
+   */
+  public static boolean requiresPassword(
+      LanMode global, java.util.Map<String, LanMode> exceptions) {
+    LanMode effective = global == null ? LanMode.PASSWORD : global;
+    if (effective == LanMode.PASSWORD) return true;
+    if (exceptions != null) {
+      for (LanMode mode : exceptions.values()) {
+        if (mode != null && mode.resolve(effective) == LanMode.PASSWORD) return true;
+      }
+    }
+    return false;
+  }
+
   /** Rebind diff: which desired bindings are kept, which held addresses are gone, which are fresh. */
   public record Rebind(
       java.util.List<Binding> keep, java.util.List<String> gone, java.util.List<Binding> fresh) {}

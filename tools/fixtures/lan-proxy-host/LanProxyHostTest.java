@@ -651,6 +651,162 @@ public class LanProxyHostTest {
     }
   }
 
+  static android.content.Context freshContext() {
+    return new android.content.Context();
+  }
+
+  static com.deepseekharness.app.core.ConfigStore storeOf(android.content.Context ctx) {
+    return new com.deepseekharness.app.core.ConfigStore(ctx);
+  }
+
+  @Test public void freshInstallDefaultsToOpenLanWithoutPasswordOrPairing() throws Exception {
+    android.content.Context ctx = freshContext();
+    com.deepseekharness.app.core.ConfigStore config = storeOf(ctx);
+    assertEquals(com.deepseekharness.app.util.LanForkDefaults.Decision.FRESH_APPLY,
+        config.ensureForkLanDefaults());
+    assertTrue("fresh installs are enabled without manual activation", config.isLanMode());
+    assertEquals(com.deepseekharness.app.util.LanMode.OPEN, config.lanPolicy());
+    assertFalse(config.hasLanPassword());
+    assertTrue(config.lanPairings().isEmpty());
+    assertEquals("fork decision is recorded exactly once",
+        com.deepseekharness.app.util.LanForkDefaults.Decision.ALREADY_DECIDED,
+        config.ensureForkLanDefaults());
+    assertTrue(config.isLanMode());
+  }
+
+  @Test public void explicitLegacyConfigIsNeverReinterpreted() throws Exception {
+    // Explicit master-off survives the fork default.
+    android.content.Context off = freshContext();
+    off.getSharedPreferences("deepseekharness", android.content.Context.MODE_PRIVATE)
+        .edit().putBoolean("lan_mode", false).apply();
+    assertEquals(com.deepseekharness.app.util.LanForkDefaults.Decision.LEGACY_KEPT,
+        storeOf(off).ensureForkLanDefaults());
+    assertFalse(storeOf(off).isLanMode());
+    // Explicit password mode survives too, and stays password-gated.
+    android.content.Context locked = freshContext();
+    locked.getSharedPreferences("deepseekharness", android.content.Context.MODE_PRIVATE)
+        .edit().putString("lan_policy", "password").apply();
+    assertEquals(com.deepseekharness.app.util.LanForkDefaults.Decision.LEGACY_KEPT,
+        storeOf(locked).ensureForkLanDefaults());
+    assertFalse(storeOf(locked).isLanMode());
+    // A corrupt stored value counts as prior config: fail closed, never open.
+    android.content.Context corrupt = freshContext();
+    corrupt.getSharedPreferences("deepseekharness", android.content.Context.MODE_PRIVATE)
+        .edit().putString("lan_policy", "???").apply();
+    assertEquals(com.deepseekharness.app.util.LanForkDefaults.Decision.LEGACY_KEPT,
+        storeOf(corrupt).ensureForkLanDefaults());
+    assertFalse(storeOf(corrupt).isLanMode());
+  }
+
+  @Test public void priorUseEvidenceIsNeverReinterpretedAsFresh() throws Exception {
+    // Onboarded before.
+    android.content.Context welcomed = freshContext();
+    new com.deepseekharness.app.core.ConfigStore(welcomed).setWelcomed(true);
+    assertEquals(com.deepseekharness.app.util.LanForkDefaults.Decision.LEGACY_KEPT,
+        storeOf(welcomed).ensureForkLanDefaults());
+    assertFalse(storeOf(welcomed).isLanMode());
+    // Restored API key (backups never carry LAN keys).
+    android.content.Context restored = freshContext();
+    restored.getSharedPreferences("deepseekharness", android.content.Context.MODE_PRIVATE)
+        .edit().putString("api_key", "ciphertext").apply();
+    assertEquals(com.deepseekharness.app.util.LanForkDefaults.Decision.LEGACY_KEPT,
+        storeOf(restored).ensureForkLanDefaults());
+    assertFalse(storeOf(restored).isLanMode());
+    // Updated app (never a fresh install).
+    android.content.Context updated = freshContext();
+    updated.lastUpdateTime = updated.firstInstallTime + 60_000L;
+    assertEquals(com.deepseekharness.app.util.LanForkDefaults.Decision.LEGACY_KEPT,
+        storeOf(updated).ensureForkLanDefaults());
+    assertFalse(storeOf(updated).isLanMode());
+    // Stale install with wiped prefs (corruption), not a fresh install.
+    android.content.Context wiped = freshContext();
+    wiped.firstInstallTime = System.currentTimeMillis() - 72L * 3600L * 1000L;
+    wiped.lastUpdateTime = wiped.firstInstallTime;
+    assertEquals(com.deepseekharness.app.util.LanForkDefaults.Decision.LEGACY_KEPT,
+        storeOf(wiped).ensureForkLanDefaults());
+    assertFalse(storeOf(wiped).isLanMode());
+  }
+
+  @Test public void passwordGatedInstallRefusesPasswordlessBootBind() throws Exception {
+    // Global password mode without a password verifier must never bind,
+    // with or without dsh auth: fail closed exactly like before.
+    android.content.Context ctx = freshContext();
+    ctx.getSharedPreferences("deepseekharness", android.content.Context.MODE_PRIVATE)
+        .edit().putString("lan_policy", "password").apply();
+    LanProxyService.stop(0);
+    LanProxyService.start(null, ctx, com.deepseekharness.app.util.LanPortPolicy.SHARED_PORT, 0);
+    Thread.sleep(300);
+    assertFalse(LanProxyService.isBound());
+  }
+
+  @Test public void bootBindsOpenListenerWithoutLocalAuthAndUpgradesOnBackendReady() throws Exception {
+    // Fresh fork install: open policy, no password, no dsh auth. The boot
+    // path must bind without opening any workspace or exchanging auth.
+    android.content.Context ctx = freshContext();
+    assertEquals(com.deepseekharness.app.util.LanForkDefaults.Decision.FRESH_APPLY,
+        storeOf(ctx).ensureForkLanDefaults());
+    LanProxyService.stop(0);
+    LanProxyService.start(null, ctx, com.deepseekharness.app.util.LanPortPolicy.SHARED_PORT, 0);
+    long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(3);
+    while (!LanProxyService.isBound() && System.nanoTime() < until) Thread.sleep(10);
+    assertTrue("boot must bind without local auth or password", LanProxyService.isBound());
+    // No backend auth yet: fail closed with 503, never 401/403, never proxied.
+    java.util.List<String> usable =
+        com.deepseekharness.app.util.LanAddressPolicy.currentDiscovery().addresses();
+    assertFalse(usable.isEmpty());
+    String bootHost = usable.get(0);
+    String refused;
+    try (Socket socket = new Socket()) {
+      socket.connect(new InetSocketAddress(bootHost, com.deepseekharness.app.util.LanPortPolicy.SHARED_PORT), 2000);
+      socket.setSoTimeout(4000);
+      socket.getOutputStream().write(("GET / HTTP/1.1\r\nHost: " + bootHost + ":"
+          + com.deepseekharness.app.util.LanPortPolicy.SHARED_PORT
+          + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+      refused = new String(socket.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+    }
+    assertTrue(refused.startsWith("HTTP/1.1 503"));
+    assertTrue(refused.contains("X-Dsha-Lan-Reason: backend-auth-not-ready"));
+    // The backend boots later with real auth: the listener upgrades in place
+    // and serves open, still without any password.
+    try (Backend backend = new Backend("boot-upgraded")) {
+      assertTrue(LanProxyService.setDshAuthCookie(COOKIE, 77));
+      LanProxyService.start(null, ctx, backend.server.getLocalPort(), 77);
+      resolveConnectHost(77);
+      String direct = raw("GET", "/", "");
+      assertTrue(direct.startsWith("HTTP/1.1 200"));
+      assertTrue(direct.endsWith("boot-upgraded"));
+      assertFalse(direct.contains("dsha_lan="));
+    }
+  }
+
+  @Test public void disablingLanKeepsLoopbackServing() throws Exception {
+    // Turning LAN off must close only the externally reachable listener: the
+    // loopback backend keeps serving and dsh auth stays valid.
+    android.content.Context ctx = openPolicyContext();
+    try (Backend backend = new Backend("loopback-survives")) {
+      assertTrue(LanProxyService.setDshAuthCookie(COOKIE, 78));
+      LanProxyService.start(null, ctx, backend.server.getLocalPort(), 78);
+      resolveConnectHost(78);
+      assertTrue(raw("GET", "/", "").endsWith("loopback-survives"));
+      LanProxyService.stopLanListener();
+      assertFalse(LanProxyService.isBound());
+      assertTrue("disabling LAN retains dsh authentication",
+          LanProxyService.hasDshAuth(78));
+      // Loopback backend answers directly, untouched by the LAN shutdown.
+      String loopback;
+      try (Socket socket = new Socket()) {
+        socket.connect(new InetSocketAddress("127.0.0.1", backend.server.getLocalPort()), 2000);
+        socket.setSoTimeout(4000);
+        socket.getOutputStream().write(("GET / HTTP/1.1\r\nHost: 127.0.0.1:"
+            + backend.server.getLocalPort() + "\r\nConnection: close\r\nCookie: "
+            + COOKIE + "\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+        loopback = new String(socket.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+      }
+      assertTrue(loopback.startsWith("HTTP/1.1 200"));
+      assertTrue(loopback.endsWith("loopback-survives"));
+    }
+  }
+
   @Test public void rememberedDevicePairingSurvivesRestartAndDiesWithPasswordChange() throws Exception {
     android.content.Context ctx = rememberedContext();
     try (Backend backend = new Backend("paired")) {
