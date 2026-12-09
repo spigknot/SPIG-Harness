@@ -89,13 +89,15 @@ public class PackageInfo {
 }''',
         'android/util/Log.java': '''package android.util;
 public final class Log {
- public static int i(String tag, String message) { return 0; }
- public static int d(String tag, String message) { return 0; }
- public static int w(String tag, String message) { return 0; }
- public static int w(String tag, String message, Throwable error) { return 0; }
- public static int e(String tag, String message) { return 0; }
- public static int e(String tag, String message, Throwable error) { return 0; }
- public static int v(String tag, String message) { return 0; }
+ public static final java.util.List<String> LINES = new java.util.concurrent.CopyOnWriteArrayList<>();
+ private static int record(String tag, String message) { LINES.add(tag + " " + message); return 0; }
+ public static int i(String tag, String message) { return record(tag, message); }
+ public static int d(String tag, String message) { return record(tag, message); }
+ public static int w(String tag, String message) { return record(tag, message); }
+ public static int w(String tag, String message, Throwable error) { return record(tag, message); }
+ public static int e(String tag, String message) { return record(tag, message); }
+ public static int e(String tag, String message, Throwable error) { return record(tag, message); }
+ public static int v(String tag, String message) { return record(tag, message); }
 }''',
         'android/util/Base64.java': '''package android.util;
 public final class Base64 {
@@ -198,6 +200,7 @@ public final class LocalNetworkAccess {
         'com/deepseekharness/app/BuildConfig.java': '''package com.deepseekharness.app;
 public final class BuildConfig {
  public static final String APPLICATION_ID = "io.github.sunsetrne.dsha.host";
+ public static final boolean DEBUG = true;
 }''',
         'com/deepseekharness/app/util/UiMessages.java': '''package com.deepseekharness.app.util;
 public final class UiMessages {

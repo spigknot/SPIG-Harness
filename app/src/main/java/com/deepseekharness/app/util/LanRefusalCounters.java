@@ -1,10 +1,13 @@
 package com.deepseekharness.app.util;
 
 /**
- * Process-lifetime refusal counters keyed by failure reason (e.g.
- * {@code PROXY_BUSY}, {@code BAD_REQUEST}). Counts only — never requests,
+ * Process-lifetime refusal counters keyed by HTTP status, failure reason and
+ * serving branch (e.g. {@code refused_503_PROXY_BUSY_stream} vs
+ * {@code refused_503_PROXY_BUSY_handoff} vs {@code refused_400_BAD_REQUEST_refusal}),
+ * so 400 (parse) vs 403 (origin/Host) vs 431 (size) and short vs long vs
+ * handoff 503s never collapse into one bucket. Counts only — never requests,
  * addresses, tokens or bodies — so the snapshot is safe for logs and tests.
- * Dispatch-lane refusals are counted separately in {@link SocketDispatch}.
+ * Keys outside the closed allowlist are dropped silently.
  */
 public final class LanRefusalCounters {
   private LanRefusalCounters() {}
@@ -12,10 +15,34 @@ public final class LanRefusalCounters {
   private static final java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicLong>
       COUNTS = new java.util.concurrent.ConcurrentHashMap<>();
 
-  /** Record one refusal for a reason name; nulls are ignored. */
-  public static void count(String reason) {
-    if (reason == null) return;
-    COUNTS.computeIfAbsent(reason, key -> new java.util.concurrent.atomic.AtomicLong())
+  /** Serving branch where a refusal can originate; unknown lanes are never logged. */
+  public static final java.util.Set<String> BRANCHES =
+      java.util.Collections.unmodifiableSet(
+          new java.util.HashSet<>(
+              java.util.Arrays.asList(
+                  "accept", "read", "request", "stream", "handoff", "pump", "refusal")));
+
+  /** Closed allowlist: 4xx/5xx statuses only, known reasons only, known branches only. */
+  public static boolean allowed(int status, String reason, String branch) {
+    if (status < 400 || status > 599 || reason == null || branch == null) return false;
+    if (!BRANCHES.contains(branch)) return false;
+    try {
+      LanFailureResponse.Reason.valueOf(reason);
+    } catch (IllegalArgumentException unknown) {
+      return false;
+    }
+    return true;
+  }
+
+  static String key(int status, String reason, String branch) {
+    return status + "_" + reason + "_" + branch;
+  }
+
+  /** Count one refusal; anything outside the allowlist is dropped silently. */
+  public static void count(int status, String reason, String branch) {
+    if (!allowed(status, reason, branch)) return;
+    final String fingerprint = key(status, reason, branch);
+    COUNTS.computeIfAbsent(fingerprint, missing -> new java.util.concurrent.atomic.AtomicLong())
         .incrementAndGet();
   }
 

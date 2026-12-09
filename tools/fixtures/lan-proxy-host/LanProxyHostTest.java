@@ -824,10 +824,22 @@ public class LanProxyHostTest {
     }
   }
 
-  static long refusedCount(String reason) {
+  static long refusedCount(int status, String reason, String branch) {
     // Process-lifetime refusal counters: tests assert deltas, never absolutes.
-    Number value = LanProxyService.resourceMetrics().get("refused_" + reason);
+    Number value =
+        LanProxyService.resourceMetrics().get("refused_" + status + "_" + reason + "_" + branch);
     return value == null ? 0 : value.longValue();
+  }
+
+  static java.util.List<String> refusalLines() {
+    // The host android.util.Log stub records every line for assertions.
+    return new java.util.ArrayList<>(android.util.Log.LINES);
+  }
+
+  static boolean hasRefusalLine(int status, String reason, String branch) {
+    String needle = "status=" + status + " reason=" + reason + " branch=" + branch;
+    for (String line : refusalLines()) if (line.contains(needle)) return true;
+    return false;
   }
 
   static long dispatchCount(String key) {
@@ -849,11 +861,16 @@ public class LanProxyHostTest {
       LanProxyService.start(null, ctx, backend.server.getLocalPort(), 80);
       resolveConnectHost(80);
       int port = LanProxyService.port();
-      long busyBefore = refusedCount("PROXY_BUSY");
-      long badBefore = refusedCount("BAD_REQUEST");
+      long busyStreamBefore = refusedCount(503, "PROXY_BUSY", "stream");
+      long busyHandoffBefore = refusedCount(503, "PROXY_BUSY", "handoff");
+      long busyRequestBefore = refusedCount(503, "PROXY_BUSY", "request");
+      long bad400Before = refusedCount(400, "BAD_REQUEST", "refusal");
+      long bad403Before = refusedCount(403, "BAD_REQUEST", "refusal");
+      long bad431Before = refusedCount(431, "BAD_REQUEST", "refusal");
       long streamBefore = dispatchCount("rejectedStream");
       long requestBefore = dispatchCount("rejectedRequest");
       long acceptBefore = dispatchCount("rejectedAccept");
+      int refusalLinesBefore = refusalLines().size();
       java.util.concurrent.ExecutorService traffic =
           java.util.concurrent.Executors.newFixedThreadPool(8, r -> {
             Thread thread = new Thread(r, "lan-fixture-traffic");
@@ -914,9 +931,20 @@ public class LanProxyHostTest {
           requestBefore, dispatchCount("rejectedRequest"));
       assertEquals("ordinary traffic must not hit the accept cap",
           acceptBefore, dispatchCount("rejectedAccept"));
-      assertEquals("no proxy-busy may fire under ordinary traffic",
-          busyBefore, refusedCount("PROXY_BUSY"));
-      assertEquals("ordinary traffic is well-formed", badBefore, refusedCount("BAD_REQUEST"));
+      assertEquals("no stream proxy-busy may fire under ordinary traffic",
+          busyStreamBefore, refusedCount(503, "PROXY_BUSY", "stream"));
+      assertEquals("no handoff proxy-busy may fire under ordinary traffic",
+          busyHandoffBefore, refusedCount(503, "PROXY_BUSY", "handoff"));
+      assertEquals("no request proxy-busy may fire under ordinary traffic",
+          busyRequestBefore, refusedCount(503, "PROXY_BUSY", "request"));
+      assertEquals("ordinary traffic is well-formed (400)", bad400Before,
+          refusedCount(400, "BAD_REQUEST", "refusal"));
+      assertEquals("ordinary traffic is well-formed (403)", bad403Before,
+          refusedCount(403, "BAD_REQUEST", "refusal"));
+      assertEquals("ordinary traffic is well-formed (431)", bad431Before,
+          refusedCount(431, "BAD_REQUEST", "refusal"));
+      assertEquals("concurrent ordinary traffic must not spam the refusal log",
+          refusalLinesBefore, refusalLines().size());
     }
   }
 
@@ -930,10 +958,13 @@ public class LanProxyHostTest {
       LanProxyService.start(null, ctx, backend.server.getLocalPort(), 81);
       resolveConnectHost(81);
       int port = LanProxyService.port();
-      long busyBefore = refusedCount("PROXY_BUSY");
-      long badBefore = refusedCount("BAD_REQUEST");
+      long busyStreamBefore = refusedCount(503, "PROXY_BUSY", "stream");
+      long busyHandoffBefore = refusedCount(503, "PROXY_BUSY", "handoff");
+      long busyRequestBefore = refusedCount(503, "PROXY_BUSY", "request");
+      long bad400Before = refusedCount(400, "BAD_REQUEST", "refusal");
       long streamBefore = dispatchCount("rejectedStream");
       long requestBefore = dispatchCount("rejectedRequest");
+      int refusalLinesBefore = refusalLines().size();
       java.util.concurrent.ExecutorService holders =
           java.util.concurrent.Executors.newFixedThreadPool(8, r -> {
             Thread thread = new Thread(r, "lan-fixture-holder");
@@ -969,9 +1000,25 @@ public class LanProxyHostTest {
         assertTrue("the ninth concurrent stream must be refused", ninth.startsWith("HTTP/1.1 503"));
         assertTrue(ninth.contains("X-Dsha-Lan-Reason: proxy-busy"));
         assertEquals(streamBefore + 1, dispatchCount("rejectedStream"));
-        assertEquals(busyBefore + 1, refusedCount("PROXY_BUSY"));
+        assertEquals(busyStreamBefore + 1, refusedCount(503, "PROXY_BUSY", "stream"));
+        assertEquals("handoff lane must be untouched", busyHandoffBefore,
+            refusedCount(503, "PROXY_BUSY", "handoff"));
         assertEquals("short lane must be untouched", requestBefore, dispatchCount("rejectedRequest"));
-        assertEquals("malformed family must be untouched", badBefore, refusedCount("BAD_REQUEST"));
+        assertEquals("short proxy-busy must be untouched", busyRequestBefore,
+            refusedCount(503, "PROXY_BUSY", "request"));
+        assertEquals("malformed family must be untouched", bad400Before,
+            refusedCount(400, "BAD_REQUEST", "refusal"));
+        // The refusal is logged once, unequivocally, with reason AND branch —
+        // and the line carries no addresses, hosts, cookies or tokens.
+        assertTrue("logcat must record reason and branch",
+            hasRefusalLine(503, "PROXY_BUSY", "stream"));
+        for (String line : refusalLines().subList(refusalLinesBefore, refusalLines().size())) {
+          assertFalse("refusal log must not leak the peer address: " + line,
+              line.contains(CONNECT_HOST));
+          assertFalse("refusal log must not leak credentials: " + line,
+              line.contains("dsha_") || line.contains("Cookie"));
+          assertFalse("refusal log must not leak URLs: " + line, line.contains("http"));
+        }
       } finally {
         stallRelease(backend);
         holders.shutdownNow();
@@ -1000,8 +1047,8 @@ public class LanProxyHostTest {
       assertTrue(LanProxyService.setDshAuthCookie(COOKIE, 82));
       LanProxyService.start(null, ctx, backend.server.getLocalPort(), 82);
       resolveConnectHost(82);
-      long busyBefore = refusedCount("PROXY_BUSY");
-      long badBefore = refusedCount("BAD_REQUEST");
+      long busyBefore = refusedCount(503, "PROXY_BUSY", "stream");
+      long badBefore = refusedCount(400, "BAD_REQUEST", "refusal");
       long streamBefore = dispatchCount("rejectedStream");
       String reply;
       try (Socket socket = new Socket(CONNECT_HOST, LanProxyService.port())) {
@@ -1013,9 +1060,12 @@ public class LanProxyHostTest {
       }
       assertTrue(reply.startsWith("HTTP/1.1 400"));
       assertTrue(reply.contains("X-Dsha-Lan-Reason: bad-request"));
-      assertEquals(badBefore + 1, refusedCount("BAD_REQUEST"));
-      assertEquals("saturation family must be untouched", busyBefore, refusedCount("PROXY_BUSY"));
+      assertEquals(badBefore + 1, refusedCount(400, "BAD_REQUEST", "refusal"));
+      assertEquals("saturation family must be untouched", busyBefore,
+          refusedCount(503, "PROXY_BUSY", "stream"));
       assertEquals(streamBefore, dispatchCount("rejectedStream"));
+      assertTrue("logcat must record the 400 distinctly from saturation",
+          hasRefusalLine(400, "BAD_REQUEST", "refusal"));
       assertNull(backend.requests.poll(200, TimeUnit.MILLISECONDS));
     }
   }
