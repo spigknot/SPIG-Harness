@@ -452,14 +452,19 @@ public final class HarnessServiceBootResumeTest {
     armBoot();
     service.get().onStartCommand(
         new Intent(app, HarnessService.class).setAction(HarnessService.ACTION_BOOT), 0, 1);
+    // Sincroniza pela thread do worker (dentro do wait => viu restoring=true), não pelo
+    // trace (só sai após o loop): replica o restore rápido do f31005ed, sem timeout de 60s.
     long deadline = android.os.SystemClock.elapsedRealtime() + 5000;
-    while (android.os.SystemClock.elapsedRealtime() < deadline
-        && bootArmLines().stream().noneMatch(l -> l.startsWith("BOOT_ARM KEEP restore"))) {
+    Thread bootWorker = null;
+    while (android.os.SystemClock.elapsedRealtime() < deadline && bootWorker == null) {
       Thread.sleep(100);
+      for (Thread t : Thread.getAllStackTraces().keySet()) {
+        if (t.getName().equals("dsha-boot-start") && t.getState() == Thread.State.TIMED_WAITING) {
+          bootWorker = t;
+        }
+      }
     }
-    assertTrue(
-        "worker deve ver o restore em voo",
-        bootArmLines().stream().anyMatch(l -> l.startsWith("BOOT_ARM KEEP restore")));
+    assertNotNull("worker deve estar esperando o restore", bootWorker);
     // io conclui (nada vivo) e o callback aposenta na hora, como em produção; o destroy
     // explícito replica a ordem do main looper (onDestroy antes do próximo poll de 1s).
     Controller.restoring = false;
@@ -477,6 +482,9 @@ public final class HarnessServiceBootResumeTest {
     assertTrue(config().isBackgroundBootArmed());
     assertEquals(0, countBootStarts());
     assertTrue(serviceStopped());
+    assertEquals(
+        1,
+        bootArmLines().stream().filter(l -> l.startsWith("BOOT_ARM KEEP restore")).count());
     assertEquals(
         1,
         Log.entries.stream()
