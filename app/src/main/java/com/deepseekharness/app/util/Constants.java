@@ -136,8 +136,9 @@ public final class Constants {
   public static final String KEY_LAN_TOKEN_V2 = "lan_token_v2";
 
   /**
-   * 记住设备配对（opt-in，默认关闭）：开启后密码登录签发 12 小时 cookie，
-   * 关闭则只签发浏览器会话 cookie。两种都不跨 dsh 代次，均可经停监听/换密码撤销。
+   * 记住设备配对（opt-in，默认关闭）：开启后每次密码登录都会配对该设备，
+   * 90 天内重启免密码；关闭则只签发浏览器会话 cookie。会话 cookie 始终随
+   * dsh 代次失效；配对跨重启有效，改密码或关选项即整体撤销。
    */
   public static final String KEY_LAN_REMEMBER = "lan_remember_devices";
 

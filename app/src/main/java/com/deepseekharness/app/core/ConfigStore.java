@@ -599,15 +599,19 @@ public class ConfigStore {
   }
 
   /**
-   * Remembered device pairing (opt-in, default off): a password login issues a
-   * 12h cookie; off issues a browser-session cookie instead. Neither survives
-   * a dsh generation change. Local-only, never backed up.
+   * Remembered device pairing (opt-in, default off): while on, every password
+   * login also pairs that device for 90 days across dsh restarts; off leaves
+   * only browser-session logins. The 12h session cookie itself stays
+   * generation-bound either way. Local-only, never backed up.
    */
   public boolean isLanRememberDevices() {
     return flag(Constants.KEY_LAN_REMEMBER, false);
   }
 
-  /** Apply immediately to future logins; existing cookies die with the generation. */
+  /**
+   * Apply immediately to future logins; existing session cookies die with the
+   * generation, existing pairings die with the store wipe below.
+   */
   public void setLanRememberDevices(boolean value) {
     var edit = prefs.edit().putBoolean(Constants.KEY_LAN_REMEMBER, value);
     // Turning the opt-in off revokes every remembered device pairing at once.

@@ -173,7 +173,7 @@ LAN 有独立 token／cookie，不向远端客户端暴露 DSH 启动 token 或�
 记住设备配对是显式 opt-in（配置 → 设密码对话框勾选，默认关闭）：关闭只签发
 浏览器会话 cookie；开启签发 `Max-Age=43200` 的 12h 会话 cookie **并**签发 `dsha_pair`
 配对 cookie（`Max-Age=7776000`，90 天）：设备凭配对在 dsh 重启后免密码换取新会话
-cookie，直至配对过期、停监听、改密码或关选项。每设备随机 secret，只存 salted
+cookie，直至配对过期、改密码或关记住选项（停监听重开不影响配对）。每设备随机 secret，只存 salted
 SHA-256（secret 永不落盘），常数时间比较，90 天过期，最多 16 台，不进备份，
 改密码/关选项即整体撤销，不复用后端 token。
 LAN 当前是 HTTP 代理，没有在此实现 TLS 终结：只用在可信网络，优先走可信加密隧道（如 Tailscale/WireGuard 等 VPN——本代理支持 CGNAT/Tailscale 地址正是为此：隧道负责加密与身份，代理只做应用层鉴权）；绝不直接暴露公网。
