@@ -1130,9 +1130,14 @@ public class LaunchFragment extends Fragment {
     boolean open =
         controller.config().lanPolicy() == com.deepseekharness.app.util.LanMode.OPEN;
     java.util.List<String> parts = new java.util.ArrayList<>();
+    // First-run notice lives here on purpose: READY always renders this line,
+    // so anyone who can reach the port is told plainly that no password stands
+    // in the way. The leading labels stay stable for status assertions.
     parts.add(
         open
-            ? com.deepseekharness.app.util.UiText.choose("全局：免密码", "Global: open")
+            ? com.deepseekharness.app.util.UiText.choose(
+                "全局：免密码（任何能连上本端口者皆可直接访问）",
+                "Global: open (anyone able to reach this port can access it directly)")
             : com.deepseekharness.app.util.UiText.choose("全局：需密码", "Global: password required"));
     for (java.util.Map.Entry<String, com.deepseekharness.app.util.LanMode> entry :
         controller.config().lanIfaceModes().entrySet()) {
@@ -1275,8 +1280,21 @@ public class LaunchFragment extends Fragment {
         .show();
   }
 
+  /**
+   * A password prompt (or gate) only makes sense when serving actually demands
+   * a password somewhere: global password mode or an explicit per-interface
+   * password exception. All-open serving needs none, so fresh installs without
+   * a password still get their links.
+   */
+  private boolean lanNeedsPassword() {
+    if (controller == null) return true;
+    return com.deepseekharness.app.util.LanInterfacePolicy.requiresPassword(
+        controller.config().lanPolicy(), controller.config().lanIfaceModes());
+  }
+
   private boolean needsLanPassword(LanAccessPresentation access) {
     return access.state != LanAccessPresentation.State.DISABLED
+        && lanNeedsPassword()
         && !controller.config().hasLanPassword();
   }
 
@@ -1484,7 +1502,7 @@ public class LaunchFragment extends Fragment {
             (dialog, which) -> {
               if (!isAdded()
                   || generation != controller.getWebGeneration()
-                  || !controller.config().hasLanPassword()
+                  || (lanNeedsPassword() && !controller.config().hasLanPassword())
                   || !lanAccess().stillOffers(generation, service)) {
                 connectionChanged();
                 return;

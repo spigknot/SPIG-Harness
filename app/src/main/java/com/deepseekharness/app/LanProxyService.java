@@ -392,12 +392,26 @@ public final class LanProxyService {
       stopLanListener();
       return;
     }
-    if (!hasDshAuth(generation)) return;
+    if (ctx == null) return;
     // The explicit overload receives the authenticated actual port. An unknown
     // value cannot authorize forwarding to an unrelated service on port 3080.
     if (backend <= 0
         || backend > 65535
         || com.deepseekharness.app.util.WebPortPolicy.reserved(backend)) return;
+    // Open-only serving needs no configured password (generation 0 pre-auth
+    // boot binds fall in here). Anything password-gated without a verifier
+    // can never authorize, so refuse exactly like before.
+    LanPolicy servingPolicy = readPolicy(ctx);
+    String passwordVerifier =
+        ctx.getApplicationContext()
+            .getSharedPreferences(Constants.PREFS, Context.MODE_PRIVATE)
+            .getString(com.deepseekharness.app.util.LanPassword.PREF_KEY, "");
+    if (com.deepseekharness.app.util.LanInterfacePolicy.requiresPassword(
+            servingPolicy.global, servingPolicy.exceptions)
+        && (passwordVerifier == null || passwordVerifier.isEmpty())) return;
+    // Generation 0 means pre-auth boot listening (serves 503 until the backend
+    // authenticates); real generations still require current dsh auth.
+    if (generation > 0 && !hasDshAuth(generation)) return;
     int resolvedBackend = backend;
     ProxyRun previous = activeRun;
     if (isActiveRunLocked(previous)) {
@@ -405,12 +419,6 @@ public final class LanProxyService {
       deactivateRunLocked(previous);
       closeRunSockets(previous);
     }
-    if (ctx == null) return;
-    String passwordVerifier =
-        ctx.getApplicationContext()
-            .getSharedPreferences(Constants.PREFS, Context.MODE_PRIVATE)
-            .getString(com.deepseekharness.app.util.LanPassword.PREF_KEY, "");
-    if (passwordVerifier == null || passwordVerifier.isEmpty()) return;
     getLanToken(ctx);
     if (!isValidLanToken(LAN_TOKEN.current())) return;
     boolean rememberDevices =

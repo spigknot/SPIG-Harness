@@ -179,6 +179,27 @@ public final class LanInterfacePolicyTest {
   }
 
   @Test
+  public void requiresPasswordOnlyWhenSomeInterfaceDemandsIt() {
+    // Null or password global always needs a password, regardless of exceptions.
+    assertTrue(LanInterfacePolicy.requiresPassword(null, Map.of()));
+    assertTrue(LanInterfacePolicy.requiresPassword(LanMode.PASSWORD, Map.of()));
+    assertTrue(
+        LanInterfacePolicy.requiresPassword(LanMode.PASSWORD, exceptions("tun0", LanMode.OPEN)));
+    // An open global needs one only when an explicit per-interface exception
+    // demands it; INHERIT and OFF never do.
+    assertFalse(LanInterfacePolicy.requiresPassword(LanMode.OPEN, null));
+    assertFalse(LanInterfacePolicy.requiresPassword(LanMode.OPEN, Map.of()));
+    assertFalse(
+        LanInterfacePolicy.requiresPassword(LanMode.OPEN, exceptions("tun0", LanMode.OPEN)));
+    assertFalse(
+        LanInterfacePolicy.requiresPassword(LanMode.OPEN, exceptions("tun0", LanMode.OFF)));
+    assertFalse(
+        LanInterfacePolicy.requiresPassword(LanMode.OPEN, exceptions("tun0", LanMode.INHERIT)));
+    assertTrue(
+        LanInterfacePolicy.requiresPassword(LanMode.OPEN, exceptions("tun0", LanMode.PASSWORD)));
+  }
+
+  @Test
   public void duplicateAddressBindsOnceKeepingFirstInterface() {
     List<LanInterfacePolicy.Binding> resolved =
         LanInterfacePolicy.resolve(

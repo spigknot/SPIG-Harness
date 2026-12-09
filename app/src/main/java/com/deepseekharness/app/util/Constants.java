@@ -152,6 +152,12 @@ public final class Constants {
    */
   public static final String KEY_LAN_PAIRINGS = "lan_paired_devices_v1";
 
+  /**
+   * Fork 范围标记（整数 1）：记录“全新安装默认已裁定”。只由首次运行写入；
+   * 升级/恢复/损坏一律不得据此开启 LAN。本机私有，不进备份、不导入。
+   */
+  public static final String KEY_LAN_SCOPE_V = "lan_scope_v";
+
   /** 容器运行时：proroot / proot。 */
   public static final String KEY_CONTAINER_RUNTIME = "container_runtime";
 

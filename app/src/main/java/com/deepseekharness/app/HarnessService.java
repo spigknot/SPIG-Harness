@@ -592,9 +592,13 @@ public class HarnessService extends Service {
     if (!keepAliveRunning
         || !c.config().isLanMode()
         || c.isUserStopped()
-        || c.isRestartBlocked()
-        || !LanProxyService.hasDshAuth(generation)
-        || LanProxyService.isBound()) return;
+        || c.isRestartBlocked()) return;
+    // Generation 0 (pre-auth boot) may bind open-only without dsh auth; real
+    // generations still require it. A bound run that does not serve this exact
+    // generation is replaced below instead of stranding a pre-auth listener.
+    if (generation > 0 && !LanProxyService.hasDshAuth(generation)) return;
+    if (LanProxyService.isBound()
+        && (generation == 0 || LanProxyService.port(generation) > 0)) return;
     try {
       LanProxyService.start(
           c.proot().getRootfsDir().getAbsolutePath(), this, c.getWebPort(), generation);
