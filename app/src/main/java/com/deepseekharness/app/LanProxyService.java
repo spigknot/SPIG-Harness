@@ -1032,6 +1032,10 @@ public final class LanProxyService {
     }
 
     void fail(int status, com.deepseekharness.app.util.LanFailureResponse.Reason reason) {
+      // Refusals are counted by reason for diagnosis; the response itself is
+      // unchanged (safe status, reason header, no request details).
+      com.deepseekharness.app.util.LanRefusalCounters.count(
+          reason == null ? null : reason.name());
       try {
         com.deepseekharness.app.util.LanFailureResponse.write(out, status, reason, headOnly);
       } catch (IOException ignored) {
@@ -1314,10 +1318,19 @@ public final class LanProxyService {
     }
   }
 
-  /** 仅返回计数，不包含请求、地址或鉴权资料。 */
+  /**
+   * 仅返回计数，不包含请求、地址或鉴权资料。拒绝按原因（dialect
+   * LanFailureResponse Reason）与按 dispatch 通道分别计数，便于把一次 503
+   * 归因到饱和、未就绪或越权，而不是猜测。
+   */
   public static java.util.Map<String, Long> resourceMetrics() {
     ProxyRun run = activeRun;
-    return run == null ? java.util.Collections.emptyMap() : run.dispatch.metrics();
+    java.util.Map<String, Long> out = new java.util.LinkedHashMap<>();
+    if (run != null) out.putAll(run.dispatch.metrics());
+    for (java.util.Map.Entry<String, Long> entry :
+        com.deepseekharness.app.util.LanRefusalCounters.snapshot().entrySet())
+      out.put("refused_" + entry.getKey(), entry.getValue());
+    return java.util.Collections.unmodifiableMap(out);
   }
 
   /**

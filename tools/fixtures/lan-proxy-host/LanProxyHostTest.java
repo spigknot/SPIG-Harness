@@ -22,6 +22,8 @@ public class LanProxyHostTest {
     final ServerSocket server = new ServerSocket(0, 16, InetAddress.getByName("127.0.0.1"));
     final String label;
     final BlockingQueue<HttpProtocol.Head> requests = new LinkedBlockingQueue<>();
+    final java.util.concurrent.CountDownLatch stallOpen = new java.util.concurrent.CountDownLatch(1);
+    final java.util.concurrent.atomic.AtomicInteger stallArrivals = new java.util.concurrent.atomic.AtomicInteger();
     final ExecutorService workers = Executors.newCachedThreadPool(r -> {
       Thread thread = new Thread(r, "lan-fixture-backend");
       thread.setDaemon(true);
@@ -47,6 +49,21 @@ public class LanProxyHostTest {
         if (request == null) return;
         requests.add(request);
         assertEquals(COOKIE, request.value("Cookie"));
+        if (request.target.startsWith("/stall")) {
+          // Bounded long-lived EventSource: holds its stream lane until the
+          // test releases it, then closes normally. Ordinary shape, no flood.
+          stallArrivals.incrementAndGet();
+          socket.getOutputStream().write(("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\nConnection: keep-alive\r\n\r\n: open\n\n").getBytes(StandardCharsets.US_ASCII));
+          socket.getOutputStream().flush();
+          try {
+            stallOpen.await(10, TimeUnit.SECONDS);
+          } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+          }
+          socket.getOutputStream().write((": done:" + label).getBytes(StandardCharsets.US_ASCII));
+          socket.getOutputStream().flush();
+          return;
+        }
         if (request.target.equals("/upgrade")) {
           String accept = Base64.getEncoder().encodeToString(java.security.MessageDigest.getInstance("SHA-1").digest(
               (request.value("Sec-WebSocket-Key") + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").getBytes(StandardCharsets.US_ASCII)));
@@ -804,6 +821,202 @@ public class LanProxyHostTest {
       }
       assertTrue(loopback.startsWith("HTTP/1.1 200"));
       assertTrue(loopback.endsWith("loopback-survives"));
+    }
+  }
+
+  static long refusedCount(String reason) {
+    // Process-lifetime refusal counters: tests assert deltas, never absolutes.
+    Number value = LanProxyService.resourceMetrics().get("refused_" + reason);
+    return value == null ? 0 : value.longValue();
+  }
+
+  static long dispatchCount(String key) {
+    Number value = LanProxyService.resourceMetrics().get(key);
+    return value == null ? 0 : value.longValue();
+  }
+
+  static void stallRelease(Backend backend) {
+    backend.stallOpen.countDown();
+  }
+
+  @Test public void ordinaryBrowserTrafficNeverTripsRefusalCounters() throws Exception {
+    // Bounded, ordinary shapes only: browser-like parallel GETs, one
+    // EventSource-shaped fetch and one WebSocket handshake. No floods, no
+    // slowloris, no malformed bytes. Quotas must be sufficient for this.
+    android.content.Context ctx = openPolicyContext();
+    try (Backend backend = new Backend("ordinary")) {
+      assertTrue(LanProxyService.setDshAuthCookie(COOKIE, 80));
+      LanProxyService.start(null, ctx, backend.server.getLocalPort(), 80);
+      resolveConnectHost(80);
+      int port = LanProxyService.port();
+      long busyBefore = refusedCount("PROXY_BUSY");
+      long badBefore = refusedCount("BAD_REQUEST");
+      long streamBefore = dispatchCount("rejectedStream");
+      long requestBefore = dispatchCount("rejectedRequest");
+      long acceptBefore = dispatchCount("rejectedAccept");
+      java.util.concurrent.ExecutorService traffic =
+          java.util.concurrent.Executors.newFixedThreadPool(8, r -> {
+            Thread thread = new Thread(r, "lan-fixture-traffic");
+            thread.setDaemon(true);
+            return thread;
+          });
+      try {
+        java.util.List<java.util.concurrent.Future<String>> replies = new java.util.ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+          final int round = i;
+          for (int j = 0; j < 3; j++) {
+            replies.add(traffic.submit(() -> {
+              try (Socket socket = new Socket(CONNECT_HOST, port)) {
+                socket.setSoTimeout(5000);
+                String extra = round == 0 ? "Accept: text/event-stream\r\n" : "";
+                socket.getOutputStream().write(("GET /ordinary-" + round + " HTTP/1.1\r\nHost: "
+                    + CONNECT_HOST + ":" + port + "\r\nConnection: close\r\n" + extra + "\r\n")
+                    .getBytes(StandardCharsets.US_ASCII));
+                return new String(socket.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+              }
+            }));
+          }
+        }
+        // One WebSocket handshake with a short echo exchange, then clean close.
+        replies.add(traffic.submit(() -> {
+          try (Socket socket = new Socket(CONNECT_HOST, port)) {
+            socket.setSoTimeout(5000);
+            // Ordinary browsers always send Origin on a WS handshake; a
+            // missing Origin is correctly refused (fail closed).
+            socket.getOutputStream().write(("GET /upgrade HTTP/1.1\r\nHost: " + CONNECT_HOST + ":"
+                + port + "\r\nOrigin: http://" + CONNECT_HOST + ":" + port + "\r\n"
+                + "Sec-Fetch-Site: same-origin\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n"
+                + "Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: AAAAAAAAAAAAAAAAAAAAAA==\r\n\r\n")
+                .getBytes(StandardCharsets.US_ASCII));
+            HttpProtocol.Head head = HttpProtocol.readHead(socket.getInputStream(), socket,
+                HttpProtocol.LAN, HttpProtocol.deadline(5000), false);
+            if (head.status != 101) return "HTTP/1.1 " + head.status;
+            // The fixture backend echoes raw bytes without parsing WS framing.
+            socket.getOutputStream().write("ABC".getBytes(StandardCharsets.US_ASCII));
+            socket.getOutputStream().flush();
+            byte[] echo = socket.getInputStream().readNBytes(3);
+            return "HTTP/1.1 101 echo=" + new String(echo, StandardCharsets.US_ASCII);
+          }
+        }));
+        int ok = 0;
+        for (java.util.concurrent.Future<String> reply : replies) {
+          String body = reply.get(15, TimeUnit.SECONDS);
+          if (body.startsWith("HTTP/1.1 200") && body.endsWith("ordinary")) ok++;
+          if (body.equals("HTTP/1.1 101 echo=ABC")) ok++;
+        }
+        assertEquals("every ordinary request must succeed", replies.size(), ok);
+      } finally {
+        traffic.shutdownNow();
+      }
+      assertEquals("ordinary traffic must not hit the stream lane cap",
+          streamBefore, dispatchCount("rejectedStream"));
+      assertEquals("ordinary traffic must not hit the request lane cap",
+          requestBefore, dispatchCount("rejectedRequest"));
+      assertEquals("ordinary traffic must not hit the accept cap",
+          acceptBefore, dispatchCount("rejectedAccept"));
+      assertEquals("no proxy-busy may fire under ordinary traffic",
+          busyBefore, refusedCount("PROXY_BUSY"));
+      assertEquals("ordinary traffic is well-formed", badBefore, refusedCount("BAD_REQUEST"));
+    }
+  }
+
+  @Test public void concurrentEventStreamsRefuseExactlyPastCapacity() throws Exception {
+    // Bounded mechanism check with ordinary shapes: the stream lane holds 8
+    // threads with no queue, so the 9th concurrent streamable request is
+    // refused with proxy-busy while every other lane stays untouched.
+    android.content.Context ctx = openPolicyContext();
+    try (Backend backend = new Backend("stream-cap")) {
+      assertTrue(LanProxyService.setDshAuthCookie(COOKIE, 81));
+      LanProxyService.start(null, ctx, backend.server.getLocalPort(), 81);
+      resolveConnectHost(81);
+      int port = LanProxyService.port();
+      long busyBefore = refusedCount("PROXY_BUSY");
+      long badBefore = refusedCount("BAD_REQUEST");
+      long streamBefore = dispatchCount("rejectedStream");
+      long requestBefore = dispatchCount("rejectedRequest");
+      java.util.concurrent.ExecutorService holders =
+          java.util.concurrent.Executors.newFixedThreadPool(8, r -> {
+            Thread thread = new Thread(r, "lan-fixture-holder");
+            thread.setDaemon(true);
+            return thread;
+          });
+      java.util.List<java.util.concurrent.Future<String>> held =
+          new java.util.ArrayList<>();
+      try {
+        for (int i = 0; i < 8; i++) {
+          final int n = i;
+          held.add(holders.submit(() -> {
+            try (Socket socket = new Socket(CONNECT_HOST, port)) {
+              socket.setSoTimeout(15000);
+              socket.getOutputStream().write(("GET /stall-" + n + " HTTP/1.1\r\nHost: "
+                  + CONNECT_HOST + ":" + port + "\r\nAccept: text/event-stream\r\n"
+                  + "Connection: keep-alive\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+              return new String(socket.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            }
+          }));
+        }
+        long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (backend.stallArrivals.get() < 8 && System.nanoTime() < until) Thread.sleep(20);
+        assertEquals("all eight stream slots must be held", 8, backend.stallArrivals.get());
+        String ninth;
+        try (Socket socket = new Socket(CONNECT_HOST, port)) {
+          socket.setSoTimeout(5000);
+          socket.getOutputStream().write(("GET /stall-9 HTTP/1.1\r\nHost: " + CONNECT_HOST + ":"
+              + port + "\r\nAccept: text/event-stream\r\nConnection: keep-alive\r\n\r\n")
+              .getBytes(StandardCharsets.US_ASCII));
+          ninth = new String(socket.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        }
+        assertTrue("the ninth concurrent stream must be refused", ninth.startsWith("HTTP/1.1 503"));
+        assertTrue(ninth.contains("X-Dsha-Lan-Reason: proxy-busy"));
+        assertEquals(streamBefore + 1, dispatchCount("rejectedStream"));
+        assertEquals(busyBefore + 1, refusedCount("PROXY_BUSY"));
+        assertEquals("short lane must be untouched", requestBefore, dispatchCount("rejectedRequest"));
+        assertEquals("malformed family must be untouched", badBefore, refusedCount("BAD_REQUEST"));
+      } finally {
+        stallRelease(backend);
+        holders.shutdownNow();
+      }
+      // After release the lane drains and ordinary streaming works again.
+      for (java.util.concurrent.Future<String> reply : held)
+        assertTrue(reply.get(15, TimeUnit.SECONDS).endsWith("stream-cap"));
+      stallRelease(backend);
+      String retry;
+      try (Socket socket = new Socket(CONNECT_HOST, port)) {
+        socket.setSoTimeout(5000);
+        socket.getOutputStream().write(("GET /stall-again HTTP/1.1\r\nHost: " + CONNECT_HOST + ":"
+            + port + "\r\nAccept: text/event-stream\r\nConnection: keep-alive\r\n\r\n")
+            .getBytes(StandardCharsets.US_ASCII));
+        retry = new String(socket.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+      }
+      assertTrue(retry.startsWith("HTTP/1.1 200"));
+    }
+  }
+
+  @Test public void malformedAbsoluteFormFailsBadRequestNotProxyBusy() throws Exception {
+    // The 4xx family is separate from saturation: an invalid request line is
+    // a 400 bad-request, never a 503, and consumes no dispatch slot.
+    android.content.Context ctx = openPolicyContext();
+    try (Backend backend = new Backend("bad-request")) {
+      assertTrue(LanProxyService.setDshAuthCookie(COOKIE, 82));
+      LanProxyService.start(null, ctx, backend.server.getLocalPort(), 82);
+      resolveConnectHost(82);
+      long busyBefore = refusedCount("PROXY_BUSY");
+      long badBefore = refusedCount("BAD_REQUEST");
+      long streamBefore = dispatchCount("rejectedStream");
+      String reply;
+      try (Socket socket = new Socket(CONNECT_HOST, LanProxyService.port())) {
+        socket.setSoTimeout(5000);
+        socket.getOutputStream().write(("GET http://example.invalid/ HTTP/1.1\r\nHost: "
+            + CONNECT_HOST + ":" + LanProxyService.port() + "\r\nConnection: close\r\n\r\n")
+            .getBytes(StandardCharsets.US_ASCII));
+        reply = new String(socket.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+      }
+      assertTrue(reply.startsWith("HTTP/1.1 400"));
+      assertTrue(reply.contains("X-Dsha-Lan-Reason: bad-request"));
+      assertEquals(badBefore + 1, refusedCount("BAD_REQUEST"));
+      assertEquals("saturation family must be untouched", busyBefore, refusedCount("PROXY_BUSY"));
+      assertEquals(streamBefore, dispatchCount("rejectedStream"));
+      assertNull(backend.requests.poll(200, TimeUnit.MILLISECONDS));
     }
   }
 
