@@ -314,11 +314,56 @@ public class HarnessService extends Service {
     CLEAR_ARMED
   }
 
+  /**
+   * Veredito + gate que decidiu (diagnóstico; mesma ordem de
+   * `ServiceBootPolicy.consumeDecision`, sem mudar nenhuma decisão; sem prefs privadas).
+   */
+  static final class BootArmVerdict {
+    final BootArmAction action;
+    final String gate;
+
+    BootArmVerdict(BootArmAction action, String gate) {
+      this.action = action;
+      this.gate = gate;
+    }
+  }
+
+  /** Última transição de ARM registrada (dedupe; só transições vão ao diagnóstico). */
+  private volatile String lastBootArmTraceKey = "";
+
+  /**
+   * Registra uma transição de ARM (no máximo uma linha por transição ação/gate/geração;
+   * sem URLs, tokens, portas ou prefs — só ação, gate, geração e relógio monotônico).
+   */
+  private void traceBootArm(BootArmAction action, String gate, long generation) {
+    String key = action.name() + "|" + gate + "|" + generation;
+    if (key.equals(lastBootArmTraceKey)) return;
+    lastBootArmTraceKey = key;
+    String shortAction =
+        action == BootArmAction.START_NOW
+            ? "START"
+            : action == BootArmAction.CLEAR_ARMED ? "CLEAR" : "KEEP";
+    try {
+      com.deepseekharness.app.core.DiagnosticLog.record(
+          this,
+          "BOOT_ARM",
+          shortAction
+              + " "
+              + gate
+              + " generation="
+              + generation
+              + " t="
+              + android.os.SystemClock.elapsedRealtime());
+    } catch (RuntimeException ignored) {
+    }
+  }
+
   void runBootAttempt() {
     try {
       if (DshaApp.from(this).harnessService().current() != this) return;
       // Gate transitória (restore em voo) se resolve sozinha: espera limitada em vez de
       // desistir no primeiro tick e estacionar sem wake quando ninguém abre o app (d4b2ee6d).
+      boolean sawRestore = c.isRestoringWebSession();
       long waitStart = android.os.SystemClock.elapsedRealtime();
       while (DshaApp.from(this).harnessService().current() == this
           && c.isRestoringWebSession()
@@ -330,8 +375,11 @@ public class HarnessService extends Service {
           return;
         }
       }
+      if (sawRestore) traceBootArm(BootArmAction.KEEP_ARMED, "restore", c.getWebGeneration());
       if (DshaApp.from(this).harnessService().current() != this) return;
-      switch (classifyBootArm()) {
+      BootArmVerdict verdict = classifyBootArm();
+      traceBootArm(verdict.action, verdict.gate, c.getWebGeneration());
+      switch (verdict.action) {
         case START_NOW:
           attemptBootStartOnce();
           return;
@@ -353,16 +401,42 @@ public class HarnessService extends Service {
     }
   }
 
-  private BootArmAction classifyBootArm() {
+  private BootArmVerdict classifyBootArm() {
     final boolean enabled, welcomed, armed;
     try {
       enabled = c.config().isBackgroundStartOnBoot();
       welcomed = c.config().isWelcomed();
       armed = c.config().isBackgroundBootArmed();
     } catch (RuntimeException unavailable) {
-      return BootArmAction.KEEP_ARMED;
+      return new BootArmVerdict(BootArmAction.KEEP_ARMED, "prefs");
     }
-    if (!armed) return BootArmAction.KEEP_ARMED;
+    if (!armed) return new BootArmVerdict(BootArmAction.KEEP_ARMED, "idle");
+    final boolean userStopped, stopping, restartBlocked, restoreChecking, hasUnresolved,
+        environmentReady, alreadyActive, autoRestartAllowed;
+    try {
+      userStopped = c.isUserStopped();
+      stopping = c.isStopping();
+      restartBlocked = c.isRestartBlocked();
+      restoreChecking = c.isRestoringWebSession();
+      hasUnresolved = c.hasUnresolvedWebSession();
+      environmentReady = c.isEnvironmentReady();
+      alreadyActive = bootAlreadyActive();
+      autoRestartAllowed = c.canAutoRestart();
+    } catch (RuntimeException unavailable) {
+      return new BootArmVerdict(BootArmAction.KEEP_ARMED, "prefs");
+    }
+    // Ordem idêntica a ServiceBootPolicy.consumeDecision; a decisão final continua vindo
+    // dela (fonte única), aqui só se registra QUAL gate decidiu.
+    if (!enabled) return new BootArmVerdict(BootArmAction.CLEAR_ARMED, "opt_out");
+    if (!welcomed) return new BootArmVerdict(BootArmAction.CLEAR_ARMED, "not_welcomed");
+    if (userStopped) return new BootArmVerdict(BootArmAction.CLEAR_ARMED, "user_stopped");
+    if (stopping) return new BootArmVerdict(BootArmAction.CLEAR_ARMED, "stopping");
+    if (restartBlocked) return new BootArmVerdict(BootArmAction.CLEAR_ARMED, "blocked");
+    if (!autoRestartAllowed) return new BootArmVerdict(BootArmAction.CLEAR_ARMED, "no_auto");
+    if (alreadyActive) return new BootArmVerdict(BootArmAction.CLEAR_ARMED, "active");
+    if (restoreChecking) return new BootArmVerdict(BootArmAction.KEEP_ARMED, "restore");
+    if (hasUnresolved) return new BootArmVerdict(BootArmAction.KEEP_ARMED, "unresolved");
+    if (!environmentReady) return new BootArmVerdict(BootArmAction.KEEP_ARMED, "env");
     com.deepseekharness.app.util.ServiceBootPolicy.ConsumeDecision decision;
     try {
       decision =
@@ -370,23 +444,23 @@ public class HarnessService extends Service {
               enabled,
               welcomed,
               true,
-              c.isUserStopped(),
-              c.isStopping(),
-              c.isRestartBlocked(),
-              c.isRestoringWebSession(),
-              c.hasUnresolvedWebSession(),
-              c.isEnvironmentReady(),
-              bootAlreadyActive(),
-              c.canAutoRestart());
+              userStopped,
+              stopping,
+              restartBlocked,
+              restoreChecking,
+              hasUnresolved,
+              environmentReady,
+              alreadyActive,
+              autoRestartAllowed);
     } catch (RuntimeException unavailable) {
-      return BootArmAction.KEEP_ARMED;
+      return new BootArmVerdict(BootArmAction.KEEP_ARMED, "prefs");
     }
     if (decision
         == com.deepseekharness.app.util.ServiceBootPolicy.ConsumeDecision.CLEAR_WITHOUT_START)
-      return BootArmAction.CLEAR_ARMED;
+      return new BootArmVerdict(BootArmAction.CLEAR_ARMED, "gate");
     if (decision
         != com.deepseekharness.app.util.ServiceBootPolicy.ConsumeDecision.CONSUME_AND_START)
-      return BootArmAction.KEEP_ARMED;
+      return new BootArmVerdict(BootArmAction.KEEP_ARMED, "gate");
     long current = c.getWebGeneration();
     long now = android.os.SystemClock.elapsedRealtime();
     int stored;
@@ -396,16 +470,16 @@ public class HarnessService extends Service {
       attemptsGeneration = c.config().getBackgroundWatchdogGeneration();
       last = c.config().getBackgroundWatchdogLastRestart();
     } catch (RuntimeException unavailable) {
-      return BootArmAction.KEEP_ARMED;
+      return new BootArmVerdict(BootArmAction.KEEP_ARMED, "prefs");
     }
     switch (com.deepseekharness.app.util.BackgroundWatchdogPolicy.bootRetry(
         stored, attemptsGeneration, current, now, last)) {
       case READY:
-        return BootArmAction.START_NOW;
+        return new BootArmVerdict(BootArmAction.START_NOW, "ready");
       case WAIT:
-        return BootArmAction.KEEP_ARMED;
+        return new BootArmVerdict(BootArmAction.KEEP_ARMED, "wait");
       default:
-        return BootArmAction.CLEAR_ARMED;
+        return new BootArmVerdict(BootArmAction.CLEAR_ARMED, "exhausted");
     }
   }
 
@@ -456,7 +530,9 @@ public class HarnessService extends Service {
           .post(this::retireIdlePreparation);
       return;
     }
-    switch (classifyBootArm()) {
+    BootArmVerdict verdict = classifyBootArm();
+    traceBootArm(verdict.action, verdict.gate, c.getWebGeneration());
+    switch (verdict.action) {
       case START_NOW:
         attemptBootStartOnce();
         return;

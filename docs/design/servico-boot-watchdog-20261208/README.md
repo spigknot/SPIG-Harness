@@ -132,11 +132,11 @@ Corrompido → fallback OFF/0 via `PreferenceValue` (leitura nunca reescreve).
 `util/ServiceBootPolicyTest` (13), `util/BackgroundWatchdogPolicyTest` (18, inclui geração +
 estabilidade + estagnação + boot-retry), `core/ConfigStoreBackgroundServiceTest` (Robolectric, 7),
 `HarnessServiceStalledDiagnosisTest` (Robolectric, 5 — serviço real + controller dublado),
-`HarnessServiceBootResumeTest` (Robolectric, 7 — worker espera restore e inicia sem Activity;
+`HarnessServiceBootResumeTest` (Robolectric, 13 — worker espera restore e inicia sem Activity;
 opt-out/stop/budget/concorrência preservados; keepalive re-dirige com backoff e aposenta
 quando nada pende) e `core/WebLifecycleToolsStageFailureTest` (Robolectric, 2 — start
 admitido morre no estágio runtime-tools sem lançar node, com gate de recovery fechando
-retries; vale p/ admissão automática do BOOT e p/ manual). Total: 52/52 (Gradle) + 31
+retries; vale p/ admissão automática do BOOT e p/ manual). Total: 58/58 (Gradle) + 31
 puros (javac/JUnit), BUILD SUCCESSFUL, slot Gradle próprio autorizado; sem validação em
 aparelho (PJA110 intocado).
 Compilação pura: `javac` das 2 policies + 2 testes com `junit-4.13.2` + `hamcrest-core-1.3`
@@ -223,7 +223,7 @@ atestada — auth vazia nunca é prova, guarda nunca é contornada):
   restart; preparação, nova geração, auth viva, sessão viva, restore ambíguo e stop
   confirmado não geram marca. RED comprovado contra semântica 1292caeb (mutação
   temporária sem dedupe: `expected:<1> but was:<5>`); GREEN 5/5 no código final.
-  Suite completa: 13+18+7+5+7+2 = 52/52 (Gradle) + 31 puros, BUILD SUCCESSFUL.
+  Suite completa: 13+18+7+5+13+2 = 58/58 (Gradle) + 31 puros, BUILD SUCCESSFUL.
 - Marcador `SERVICE_RETIRE_IDLE` em `retireIdlePreparation` (só registra aposentadoria
   real, já deduplicado): morte do processo não passa pelo `onDestroy` e não deixa
   marcador — próximo incidente decide-se pelo tail do diagnóstico.
@@ -244,7 +244,7 @@ Diagnóstico específico proposto (sem credenciais, sem loop, uma leitura):
 ## 10. Incidente d4b2ee6d: ARM KEEP sem wake (worker single-shot + retire)
 
 Sintoma (líder): FGS permitido pós-BOOT_COMPLETED (CE desbloqueado);
-\SERVICE_RETIRE_IDLE generation=0\, nenhum \BACKGROUND_BOOT_START\, porta fechada 6min,
+SERVICE_RETIRE_IDLE generation=0, nenhum BACKGROUND_BOOT_START, porta fechada 6min,
 sem saída de processo. Causa: worker correu 1x durante gate transitória (restore)
 → KEEP → keepalive aposentou o serviço (sem proteção, gen 0); ARM ficou, mas ninguém
 reavalia sem Activity — estacionado para sempre, sem wake quando a gate abre.
@@ -252,16 +252,37 @@ reavalia sem Activity — estacionado para sempre, sem wake quando a gate abre.
 Fix (sem Controle/device; TDD; sem retry irrestrito, sem diagnóstico conclusivo):
 - Worker espera a gate transitória (só restore se resolve sozinho; 60s, poll 1s, fora
   da main) e reavalia; env-não-pronto continua exigindo usuário (sem espera inútil).
-- \BackgroundWatchdogPolicy.bootRetry\ (puro + 5 testes): orçamento COMPARTILHADO
+- BackgroundWatchdogPolicy.bootRetry (puro + 5 testes): orçamento COMPARTILHADO
   (teto 5/ep + backoff 30s→8min); primeira tentativa do episódio é imediata
   (uptime pós-reboot é pequeno); nova geração zera.
 - Keepalive idle: ARM + gate verde + budget → UMA tentativa inline
-  (\ttemptBootStartOnce\: registra admitida E rejeitada no ledger p/ espaçar/capar);
+  (attemptBootStartOnce: registra admitida E rejeitada no ledger p/ espaçar/capar);
   sem ARM → aposenta; ARM morto (CLEAR/budget esgotado) → limpa + aposenta; ARM vivo
   mas gate fechada → aposenta sem limpar (manual retoma). Stop explícito/opt-out
   nunca ressuscita (CLEAR em todos os ramos); manual ignora o budget (intenção do
   usuário sempre vale).
-- \HarnessServiceBootResumeTest\ (7, TDD RED→GREEN): transitória→pronto sem Activity;
+- `HarnessServiceBootResumeTest` (7 + 6 de rastreio, TDD RED→GREEN): transitória→pronto sem Activity;
   opt-out/stop; budget esgotado; concorrência; re-drive com backoff; retire idle;
   env-não-pronto mantém ARM. RED inicial: API inexistente (compile fail) + gate
   fechada até episódio-imediato virar teste puro.
+
+## 11. Rastreio boot-arm (só diagnóstico, sem mudar lógica — critério reprovou na 53d55aed)
+
+Levantamento prévio: nenhum log/recibo existente distingue qual gate decidiu
+CLEAR/KEEP/RETRY (BOOT_START, STALLED, RETIRE_IDLE, WEB_HEALTH e prefs avulsas
+registram estados, não a decisão; `canAutoRestart()==false` não diz qual condição).
+Lacuna confirmada → rastreio mínimo, sem tocar tentativas:
+- `BootArmVerdict(action, gate)` em `HarnessService`: mesma ordem de
+  `ServiceBootPolicy.consumeDecision` (fonte da DECISÃO continua sendo ele),
+  só nomeia a gate: `idle opt_out not_welcomed user_stopped stopping blocked
+  no_auto active restore unresolved env ready wait exhausted prefs`.
+- Linha `BOOT_ARM <AÇÃO> <gate> generation=<n> t=<elapsedMs>` (sem URLs, tokens,
+  portas ou prefs; timestamp do próprio log + `t=` monotônico).
+- Worker registra 1 linha por execução (inclui `restore` ao ENTRAR na espera);
+  keepalive registra só TRANSIÇÃO de (ação,gate,geração) — tick repetido não repete.
+- `HarnessServiceBootResumeTest` +6: cada gate travada (opt_out, exhausted, wait,
+  ready, restore→ready, env) + dedupe (3× igual = 1 linha; mudança = 2ª linha).
+- Proposta (sem implementar): com o tail do próximo incidente, se `wait` repetir
+  sem `ready`, o backoff está longo demais; se `exhausted` aparecer sem falha
+  visível, o ledger mistura boot+watchdog e merece orçamento separado; se `restore`
+  nunca virar `ready`, a espera de 60s é curta. Sem esse tail, nenhum ajuste.
