@@ -17,6 +17,59 @@ public final class LanInterfacePolicy {
    * are skipped; an unknown mode denies that interface instead of inheriting
    * a possibly permissive global.
    */
+  /**
+   * Parse operator-configured hostnames per interface: lines of
+   * {@code ifname=name1,name2}. Names are normalized strictly
+   * (see LanRequestOrigin); invalid entries are dropped, never resolved.
+   * Missing interfaces simply have no entry.
+   */
+  public static java.util.Map<String, java.util.List<String>> parseHostnames(String raw) {
+    java.util.Map<String, java.util.List<String>> out = new java.util.LinkedHashMap<>();
+    if (raw == null || raw.isEmpty()) return out;
+    for (String line : raw.split("\n")) {
+      int eq = line.indexOf('=');
+      if (eq <= 0) continue;
+      String name = line.substring(0, eq).trim();
+      if (name.isEmpty()
+          || name.indexOf(' ') >= 0
+          || name.indexOf('=') >= 0
+          || name.indexOf('\n') >= 0) continue;
+      java.util.List<String> hosts = new java.util.ArrayList<>();
+      for (String part : line.substring(eq + 1).split(",")) {
+        String normalized =
+            com.deepseekharness.app.LanRequestOrigin.normalizeHostname(part.trim());
+        if (normalized != null && !hosts.contains(normalized)) hosts.add(normalized);
+      }
+      if (!hosts.isEmpty()) out.put(name, java.util.Collections.unmodifiableList(hosts));
+    }
+    return out;
+  }
+
+  /** Serialize back to the persisted form. */
+  public static String serializeHostnames(java.util.Map<String, java.util.List<String>> map) {
+    StringBuilder out = new StringBuilder();
+    if (map == null) return "";
+    for (java.util.Map.Entry<String, java.util.List<String>> entry : map.entrySet()) {
+      if (entry.getKey() == null || entry.getValue() == null) continue;
+      String name = entry.getKey().trim();
+      if (name.isEmpty()
+          || name.indexOf(' ') >= 0
+          || name.indexOf('=') >= 0
+          || name.indexOf('\n') >= 0) continue;
+      java.util.List<String> hosts = new java.util.ArrayList<>();
+      for (String host : entry.getValue()) {
+        String normalized =
+            com.deepseekharness.app.LanRequestOrigin.normalizeHostname(
+                host == null ? null : host.trim());
+        if (normalized != null && !hosts.contains(normalized)) hosts.add(normalized);
+      }
+      if (hosts.isEmpty()) continue;
+      if (out.length() > 0) out.append('\n');
+      out.append(name).append('=').append(String.join(",", hosts));
+    }
+    return out.toString();
+  }
+
   public static java.util.Map<String, LanMode> parseExceptions(String raw) {
     java.util.Map<String, LanMode> modes = new java.util.LinkedHashMap<>();
     if (raw == null || raw.isEmpty()) return modes;

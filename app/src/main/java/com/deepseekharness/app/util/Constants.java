@@ -123,6 +123,12 @@ public final class Constants {
   public static final String KEY_LAN_REMEMBER = "lan_remember_devices";
 
   /**
+   * LAN 显式开通的同意版本（整数；当前见 LanConsent.CURRENT_REVISION）。
+   * 只由主动打开写入；旧版本遗留的开关无此值时视为未开通。本机私有，不进备份、不导入。
+   */
+  public static final String KEY_LAN_CONSENT_REV = "lan_consent_rev";
+
+  /**
    * 全局 LAN 服务策略："password"（默认，连接需密码/配对）或 "open"
    *（所有接口免密码，需经显式确认才可开启）。本机私有，不进备份。
    */
@@ -133,6 +139,12 @@ public final class Constants {
    * 无记录的接口（含将来出现的新接口）沿用全局策略。本机私有，不进备份。
    */
   public static final String KEY_LAN_IFACE_MODES = "lan_iface_modes";
+
+  /**
+   * 按接口授权的主机名（每行 "接口名=名1,名2"，须显式配置；默认空即仅数字 IP）。
+   * 只做严格语法归一化比较，永不做 DNS 解析、不从请求推断。本机私有，不进备份。
+   */
+  public static final String KEY_LAN_HOSTNAMES = "lan_hostnames";
 
   /**
    * 已配对设备库（salt+hash only，永不含 secret 明文）。本机私有，不进任何备份；
