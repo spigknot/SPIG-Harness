@@ -74,11 +74,13 @@ public final class HarnessServiceBootResumeTest {
 
   @Implements(value = DiagnosticLog.class, isInAndroidSdk = false)
   public static final class Log {
-    static final java.util.List<String> entries = new java.util.ArrayList<>();
+    static final java.util.List<String> entries = new java.util.concurrent.CopyOnWriteArrayList<>();
+    static volatile java.util.concurrent.CountDownLatch bootStarted;
 
     @Implementation
     protected static void record(Context context, String stage, String message) {
       entries.add(stage + " " + message);
+      if ("BACKGROUND_BOOT_START".equals(stage)) bootStarted.countDown();
     }
   }
 
@@ -223,6 +225,7 @@ public final class HarnessServiceBootResumeTest {
   @Before
   public void prepare() {
     app = (App) RuntimeEnvironment.getApplication();
+    Log.bootStarted = new java.util.concurrent.CountDownLatch(1);
     Log.entries.clear();
     Controller.value = Shadow.newInstanceOf(HarnessController.class);
     Controller.lifecycle = new WebLifecycle();
@@ -501,11 +504,7 @@ public final class HarnessServiceBootResumeTest {
     Controller.restoreCallback.run();
     service.get().onStartCommand(
         new Intent(app, HarnessService.class).setAction(HarnessService.ACTION_BOOT), 0, 1);
-    long joinDeadline = android.os.SystemClock.elapsedRealtime() + 15_000;
-    while (android.os.SystemClock.elapsedRealtime() < joinDeadline
-        && Controller.restarts == 0) {
-      Thread.sleep(100);
-    }
+    assertTrue("boot marker not published", Log.bootStarted.await(15, java.util.concurrent.TimeUnit.SECONDS));
     assertEquals(1, Controller.restarts);
     assertFalse(config().isBackgroundBootArmed());
     assertEquals(1, countBootStarts());
