@@ -981,17 +981,10 @@ public final class LanProxyService {
             .append("Set-Cookie: ")
             .append(cookie)
             .append("\r\n");
-    if (pairSecret != null
-        && pairSecret.indexOf('.') > 0
-        && pairSecret.indexOf('.') == pairSecret.lastIndexOf('.')) {
-      response
-          .append("Set-Cookie: ")
-          .append(LanAuth.COOKIE_PAIR)
-          .append("=")
-          .append(pairSecret)
-          .append("; Path=/; Max-Age=")
-          .append(com.deepseekharness.app.util.LanDevicePairing.PAIR_COOKIE_MAX_AGE)
-          .append("; HttpOnly; SameSite=Strict\r\n");
+    String pairCookie =
+        com.deepseekharness.app.util.LanCookieHeader.pair(LanAuth.COOKIE_PAIR, pairSecret);
+    if (!pairCookie.isEmpty()) {
+      response.append("Set-Cookie: ").append(pairCookie).append("\r\n");
     }
     response.append("Content-Length: 0\r\nConnection: close\r\n\r\n");
     out.write(response.toString().getBytes(StandardCharsets.ISO_8859_1));

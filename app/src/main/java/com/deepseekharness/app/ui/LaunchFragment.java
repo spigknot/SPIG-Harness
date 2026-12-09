@@ -1281,12 +1281,12 @@ public class LaunchFragment extends Fragment {
               "The LAN listener is ready, but network interfaces could not be read. Check Wi-Fi or Ethernet and refresh.");
       case IPV6_ONLY ->
           UiText.choose(
-              "局域网代理已监听，检测到 IPv6，但没有可分享的私有 IPv4 地址；此代理使用 IPv4。请连接提供私有 IPv4 地址的 Wi-Fi 或以太网。",
-              "The LAN listener is ready. IPv6 was detected, but no shareable private IPv4 address is available. This proxy uses IPv4. Connect to Wi-Fi or Ethernet that provides private IPv4.");
+              "局域网代理已监听，检测到 IPv6，但没有可分享的私有 IPv4 地址；此代理使用 IPv4。请连接提供私有 IPv4 地址的 Wi-Fi、以太网或 Tailscale 组网。",
+              "The LAN listener is ready. IPv6 was detected, but no shareable private IPv4 address is available. This proxy uses IPv4. Connect to Wi-Fi, Ethernet or a Tailscale mesh that provides private IPv4.");
       case NO_ADDRESS ->
           UiText.choose(
-              "局域网代理已监听，但没有可分享的 Wi-Fi 或以太网私有 IPv4 地址。请连接局域网后刷新；VPN 或移动数据地址不会作为局域网链接。",
-              "The LAN listener is ready, but no shareable Wi-Fi or Ethernet private IPv4 address is available. Connect to a LAN and refresh. VPN and cellular addresses are excluded.");
+              "局域网代理已监听，但没有可分享的私有 IPv4 地址。请连接 Wi-Fi、以太网或 Tailscale 组网后刷新；蜂窝移动数据地址不会作为局域网链接。",
+              "The LAN listener is ready, but no shareable private IPv4 address is available. Connect to Wi-Fi, Ethernet or a Tailscale mesh and refresh. Cellular addresses are excluded.");
       case READY -> String.join("\n", access.services);
     };
   }

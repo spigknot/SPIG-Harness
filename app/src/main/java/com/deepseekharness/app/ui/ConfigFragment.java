@@ -448,13 +448,32 @@ public class ConfigFragment extends Fragment {
     TextView hint = root.findViewById(R.id.config_lan_hint);
     hint.setVisibility(enabled ? View.VISIBLE : View.GONE);
     String unencrypted = getString(R.string.ui_lan_unencrypted);
-    hint.setText(
+    boolean remembered =
         hasPassword
-            ? unencrypted
-            : UiText.format(
+            && requireContext()
+                .getSharedPreferences(
+                    com.deepseekharness.app.util.Constants.PREFS, Context.MODE_PRIVATE)
+                .getBoolean(
+                    com.deepseekharness.app.util.Constants.KEY_LAN_REMEMBER, false);
+    hint.setText(
+        !hasPassword
+            ? UiText.format(
                 "%s %s",
                 UiText.choose("未设密码时监听不会启动。", "Without a password the listener won't start."),
-                unencrypted));
+                unencrypted)
+            : remembered
+                ? UiText.format(
+                    "%s %s",
+                    unencrypted,
+                    UiText.choose(
+                        "已记住登录设备：90 天内免密码；取消勾选或改密码即撤销全部配对。",
+                        "Logged-in devices stay paired: no password for 90 days. Uncheck the option or change the password to revoke all pairings."))
+                : UiText.format(
+                    "%s %s",
+                    unencrypted,
+                    UiText.choose(
+                        "未记住设备：每次打开浏览器都需用密码登录。",
+                        "Devices are not remembered: each new browser session needs a password login.")));
     redescribe(R.id.config_lan_text, R.id.config_lan_mode);
   }
 
@@ -807,12 +826,15 @@ public class ConfigFragment extends Fragment {
     confirmation.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
     fields.addView(password);
     fields.addView(confirmation);
-    // Remembered pairing opt-in (default off): a checked box issues a 12h
-    // cookie on the next password login; unchecked keeps browser-session
-    // cookies. Neither survives a dsh generation change.
+    // Remembered pairing opt-in (default off): when checked, every device
+    // that logs in with the password stays paired for 90 days, across dsh
+    // restarts, until unchecked or the password changes (both revoke all).
+    // The session cookie itself stays 12h and generation-bound either way.
     android.widget.CheckBox remember = new android.widget.CheckBox(context);
     remember.setText(
-        UiText.choose("记住此设备 12 小时（本轮 dsh 内有效）", "Remember this device for 12 hours (this dsh run only)"));
+        UiText.choose(
+            "记住用密码登录的设备（90 天内免密码，可随时撤销）",
+            "Remember devices that log in with the password (no password for 90 days; revocable anytime)"));
     remember.setChecked(config.isLanRememberDevices());
     fields.addView(remember);
     var dialog =

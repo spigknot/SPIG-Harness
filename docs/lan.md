@@ -12,7 +12,7 @@ F12补充：同代进程身份后来转为UNKNOWN时，最终发布门禁会拒�
 
 地址选择含 CGNAT 100.64/10：Tailscale 网卡（如 `tailscale0`）即使报 point-to-point，只要地址落在 100.64/10 即视为可达 mesh 地址并同时绑定；`InetAddress.isSiteLocalAddress` 会排除该段，故此处显式匹配。主机名永不进入绑定候选，不做 DNS 解析。
 
-关闭开关会撤销本轮 token、关闭外部监听与对应连接；本机 DSH cookie不因撤销 LAN 被清除。重新开启或服务新一轮启动应使用新链接，不能复用截图或书签中的旧 token。开关、token存储与当前服务内存身份并非同一状态；旧持久值不能替代本轮有效 token。
+关闭开关会撤销本轮 token、关闭外部监听与对应连接；本机 DSH cookie不因撤销 LAN 被清除。重新开启或服务新一轮启动应使用新链接，不能复用截图或书签中的旧 token 链接；但已配对设备的 `dsha_pair` cookie 不属此类——它正是用来在新代次免密码换取新会话 cookie 的，90 天内有效（除非过期、改密码或关记住选项）。开关、token 存储与当前服务内存身份并非同一状态；过期的旧 token 链接不能替代本轮有效 token。
 
 ## 严格恢复后复用已经验证的鉴权
 
@@ -26,9 +26,9 @@ F12的宿主重建恢复先核私有记录、APK/descriptor/root及本轮进程�
 
 [LanProxyService](../app/src/main/java/com/deepseekharness/app/LanProxyService.java)使用普通 HTTP，没有 TLS。流量、对话及 token可能被同网观察者看到：只应在可信网络使用，优先走可信加密隧道（如 Tailscale/WireGuard 等 VPN——本代理的 CGNAT/Tailscale 地址支持正是为此：隧道提供加密与身份，代理只做应用层鉴权）；绝不直接暴露到公网。这不是一个用于公网暴露的安全网关。平台背景与本项目边界见[安全模型](security-model.md)。
 
-每轮生成32字节安全随机 token，链接中的精确 `token=` 或 `dsha_lan` cookie可认证。[LanAuth](../app/src/main/java/com/deepseekharness/app/LanAuth.java)做常数时间比较，不把任意自定义头作为旁路。首次有效链接返回303，签发两档 cookie（见下）；重定向保留原路径和其他查询参数，只移除LAN `token`，例如OAuth callback的code/state不应被改成根路径。任何 cookie 寿命都不能延长服务端本轮token寿命；停止/撤销/换代次后旧cookie仍无效。
+每轮生成32字节安全随机 token，链接中的精确 `token=` 或 `dsha_lan` 会话 cookie可认证。[LanAuth](../app/src/main/java/com/deepseekharness/app/LanAuth.java)做常数时间比较，不把任意自定义头作为旁路。首次有效链接返回303，签发会话 cookie（见下档位）；重定向保留原路径和其他查询参数，只移除LAN `token`，例如OAuth callback的code/state不应被改成根路径。会话 cookie 的寿命不能延长服务端本轮token寿命：停止监听、撤销或换代次后，旧会话 cookie 一律无效——但 `dsha_pair` 配对 cookie 不属此类，它正是用来跨代次换取新会话 cookie 的，只有过期（90 天）、改密码或关记住选项才能使其失效。
 
-记住设备配对是显式 opt-in（配置 → 设密码对话框勾选，默认关闭）。关闭时只签发浏览器会话 cookie（关闭浏览器即失效）；开启后签发 `HttpOnly; SameSite=Strict; Max-Age=43200`（12h）会话 cookie，**并**签发 `dsha_pair` 配对 cookie（`Max-Age=7776000`，90 天）：设备凭配对在 dsh 重启后免密码换取新会话 cookie，直至配对过期、停监听、改密码或关选项。配对实现（`LanDevicePairing`）：每设备随机 id+secret，只存 salted SHA-256（secret 永不落盘），常数时间比较，90 天过期，最多 16 台（最早创建先淘汰），撤销=改密码/关选项即清库，不进备份，不复用后端 token。后端凭据从不发给设备，设备配对也从不发给后端（重写请求时 Cookie 整组丢弃，只注入本轮 BrowserAuth）。upstream BrowserAuth 按代次签发且仅回环，不适合做 LAN 持久凭据，故沿用本代理机制。
+记住设备配对是显式 opt-in（配置 → 设密码对话框勾选，默认关闭）；勾选后，每台用密码登录的设备都会被记住（新设备登录即配对，无需逐台批准）。关闭时只签发浏览器会话 cookie（关闭浏览器即失效）；开启后签发 `HttpOnly; SameSite=Strict; Max-Age=43200`（12h）会话 cookie，**并**签发 `dsha_pair` 配对 cookie（`Max-Age=7776000`，90 天）：设备凭配对在 dsh 重启、停监听重开后免密码换取新会话 cookie，直至配对过期、改密码或关记住选项（这两者立即撤销全部配对）。配对实现（`LanDevicePairing`）：每设备随机 id+secret，只存 salted SHA-256（secret 永不落盘），常数时间比较，90 天过期，最多 16 台（最早创建先淘汰），撤销=改密码/关选项即清库，不进备份，不复用后端 token。后端凭据从不发给设备，设备配对也从不发给后端（重写请求时 Cookie 整组丢弃，只注入本轮 BrowserAuth）。upstream BrowserAuth 按代次签发且仅回环，不适合做 LAN 持久凭据，故沿用本代理机制。
 
 后端 DSH token/cookie由代理在已核验的本机目标使用，不直接把3090 `X-Token`或后端凭据当作浏览器可转发凭据。请求/响应处理、WebSocket升级、分块和连接额度仍由受限HTTP处理链控制。
 

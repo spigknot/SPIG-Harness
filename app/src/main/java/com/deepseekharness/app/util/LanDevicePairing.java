@@ -19,7 +19,11 @@ import java.util.Map;
  * store, and this store is worthless without the live run's session token.
  */
 public final class LanDevicePairing {
-  /** Pairing lifetime: 90 days, still capped by every dsh generation. */
+  /**
+   * Pairing lifetime: 90 days from creation, across dsh restarts. Only the
+   * session cookies minted from a pairing are bound to a generation; the
+   * pairing record itself survives them until expiry or revocation.
+   */
   public static final long PAIRING_TTL_MS = 90L * 24 * 3600 * 1000;
   /** Pair-cookie Max-Age matching the pairing lifetime (90 days in seconds). */
   public static final String PAIR_COOKIE_MAX_AGE = "7776000";
