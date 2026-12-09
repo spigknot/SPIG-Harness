@@ -66,6 +66,33 @@ public final class BackgroundWatchdogPolicy {
   }
 
   /**
+   * Remanescente de start falho que merece UMA linha de diagnóstico (puro, sem Android).
+   *
+   * <p>Qualquer falha entre `runtime-tools` e a autenticação (throw no prepare, saída do node
+   * pré-auth) deixa `currentRun` setado com `authUrl` vazio: o probe retorna UNCONFIGURED para
+   * sempre e nenhum watchdog restarta (só UNCONFIGURED nunca é candidato). Auth vazia NUNCA é
+   * prova de falha terminal e NUNCA autoriza aposentar o serviço (a guarda
+   * `requiresRuntimeProtection` não é contornada): isto alimenta apenas um diagnóstico
+   * deduplicado por geração. Aposentadoria continua exclusiva do stop confirmado. Nunca
+   * atinge start saudável, start em andamento, stop manual, restore ou sessão não resolvida.
+   */
+  public static boolean shouldReportStalledStart(
+      boolean authUrlEmpty,
+      long generation,
+      boolean starting,
+      boolean stopping,
+      boolean userStopped,
+      boolean hasPreparing,
+      boolean requiresProtection,
+      boolean restoreChecking,
+      boolean hasUnresolved) {
+    if (!authUrlEmpty || generation <= 0) return false;
+    if (starting || stopping || userStopped) return false;
+    if (hasPreparing || restoreChecking || hasUnresolved) return false;
+    return requiresProtection;
+  }
+
+  /**
    * Pode tentar um restart automático agora?
    *
    * @param enabled opção persistente (default OFF; OFF nunca restarta)
