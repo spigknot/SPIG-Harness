@@ -161,7 +161,7 @@ public final class LanAccessDialogRowsTest {
     assertEquals(
         View.VISIBLE, dialog.getButton(DialogInterface.BUTTON_NEUTRAL).getVisibility());
     assertTrue(dialog.getButton(DialogInterface.BUTTON_NEUTRAL).performClick());
-    org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+    org.robolectric.shadows.ShadowLooper.shadowMainLooper().idle();
     assertEquals(1, neutral.get());
     dialog.dismiss();
   }
