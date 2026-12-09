@@ -1,0 +1,167 @@
+package com.deepseekharness.app.util;
+
+import static org.junit.Assert.*;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.junit.Test;
+
+/**
+ * Per-interface mode resolution matrix. New interfaces inherit the global
+ * policy (including open, when expressly chosen); ambiguous input fails
+ * closed and never binds.
+ */
+public final class LanInterfacePolicyTest {
+  private static LanAddressPolicy.Candidate candidate(String name, String address) {
+    return new LanAddressPolicy.Candidate(name, address, true, false, false);
+  }
+
+  private static Map<String, LanMode> exceptions(Object... pairs) {
+    Map<String, LanMode> map = new LinkedHashMap<>();
+    for (int i = 0; i < pairs.length; i += 2) map.put((String) pairs[i], (LanMode) pairs[i + 1]);
+    return map;
+  }
+
+  private static List<String> ips(List<LanInterfacePolicy.Binding> bindings) {
+    List<String> out = new ArrayList<>();
+    for (LanInterfacePolicy.Binding binding : bindings) out.add(binding.ip());
+    return out;
+  }
+
+  @Test
+  public void precedenceMatrixGlobalTimesException() {
+    List<LanAddressPolicy.Candidate> candidates =
+        List.of(candidate("wlan0", "192.168.1.2"), candidate("tun0", "100.100.100.100"));
+    // Global password.
+    assertEquals(
+        List.of(LanMode.PASSWORD, LanMode.PASSWORD),
+        modes(LanInterfacePolicy.resolve(candidates, LanMode.PASSWORD, Map.of())));
+    assertEquals(
+        List.of(LanMode.PASSWORD, LanMode.OPEN),
+        modes(
+            LanInterfacePolicy.resolve(
+                candidates, LanMode.PASSWORD, exceptions("tun0", LanMode.OPEN))));
+    assertEquals(
+        List.of("192.168.1.2"),
+        ips(LanInterfacePolicy.resolve(candidates, LanMode.PASSWORD, exceptions("tun0", LanMode.OFF))));
+    // Global open.
+    assertEquals(
+        List.of(LanMode.OPEN, LanMode.OPEN),
+        modes(LanInterfacePolicy.resolve(candidates, LanMode.OPEN, Map.of())));
+    assertEquals(
+        List.of(LanMode.PASSWORD, LanMode.OPEN),
+        modes(
+            LanInterfacePolicy.resolve(candidates, LanMode.OPEN, exceptions("wlan0", LanMode.PASSWORD))));
+    assertEquals(
+        List.of("192.168.1.2"),
+        ips(LanInterfacePolicy.resolve(candidates, LanMode.OPEN, exceptions("tun0", LanMode.OFF))));
+  }
+
+  private static List<LanMode> modes(List<LanInterfacePolicy.Binding> bindings) {
+    List<LanMode> out = new ArrayList<>();
+    for (LanInterfacePolicy.Binding binding : bindings) out.add(binding.mode());
+    return out;
+  }
+
+  @Test
+  public void newInterfacesInheritGlobalIncludingExpressOpen() {
+    List<LanAddressPolicy.Candidate> candidates =
+        List.of(candidate("wlan0", "192.168.1.2"), candidate("rmnet_data0", "10.20.30.40"));
+    // An interface that appears later and has no saved exception follows the
+    // global policy — including open, which is only ever set expressly.
+    List<LanInterfacePolicy.Binding> resolved =
+        LanInterfacePolicy.resolve(candidates, LanMode.OPEN, Map.of());
+    assertEquals(2, resolved.size());
+    assertEquals(LanMode.OPEN, resolved.get(0).mode());
+    assertEquals(LanMode.OPEN, resolved.get(1).mode());
+    resolved = LanInterfacePolicy.resolve(candidates, LanMode.PASSWORD, Map.of());
+    assertEquals(LanMode.PASSWORD, resolved.get(0).mode());
+    assertEquals(LanMode.PASSWORD, resolved.get(1).mode());
+  }
+
+  @Test
+  public void mixedModesKeepEachInterfaceSeparate() {
+    List<LanAddressPolicy.Candidate> candidates =
+        List.of(
+            candidate("wlan0", "192.168.1.2"),
+            candidate("tun0", "100.100.100.100"),
+            candidate("rmnet_data0", "10.20.30.40"));
+    List<LanInterfacePolicy.Binding> resolved =
+        LanInterfacePolicy.resolve(
+            candidates,
+            LanMode.PASSWORD,
+            exceptions("tun0", LanMode.OPEN, "rmnet_data0", LanMode.OFF));
+    assertEquals(2, resolved.size());
+    assertEquals("192.168.1.2", resolved.get(0).ip());
+    assertEquals("wlan0", resolved.get(0).ifName());
+    assertEquals(LanMode.PASSWORD, resolved.get(0).mode());
+    assertEquals("100.100.100.100", resolved.get(1).ip());
+    assertEquals("tun0", resolved.get(1).ifName());
+    assertEquals(LanMode.OPEN, resolved.get(1).mode());
+  }
+
+  @Test
+  public void ambiguousInputFailsClosed() {
+    List<LanAddressPolicy.Candidate> candidates =
+        new ArrayList<>();
+    candidates.add(candidate("wlan0", "192.168.1.2"));
+    candidates.add(candidate("tun0", ""));
+    candidates.add(candidate("tun1", null));
+    candidates.add(null);
+    Map<String, LanMode> exceptions = new LinkedHashMap<>();
+    exceptions.put("wlan0", null);
+    List<LanInterfacePolicy.Binding> resolved =
+        LanInterfacePolicy.resolve(candidates, LanMode.PASSWORD, exceptions);
+    assertEquals(List.of("192.168.1.2"), ips(resolved));
+    // A null global can only deny.
+    assertTrue(
+        LanInterfacePolicy.resolve(List.of(candidate("wlan0", "192.168.1.2")), null, Map.of())
+            .isEmpty());
+    assertTrue(LanInterfacePolicy.resolve(null, LanMode.PASSWORD, Map.of()).isEmpty());
+    assertTrue(LanInterfacePolicy.resolve(List.of(), LanMode.PASSWORD, null).isEmpty());
+  }
+
+  @Test
+  public void rebindDiffKeepsDropsAndAddsExactly() {
+    var desired =
+        LanInterfacePolicy.resolve(
+            List.of(
+                candidate("wlan0", "192.168.1.2"),
+                candidate("tun0", "100.100.100.100"),
+                candidate("eth0", "10.0.0.2")),
+            LanMode.PASSWORD,
+            Map.of());
+    // Steady state: everything already held.
+    var steady =
+        LanInterfacePolicy.diff(desired, List.of("192.168.1.2", "100.100.100.100", "10.0.0.2"));
+    assertTrue(steady.gone().isEmpty());
+    assertTrue(steady.fresh().isEmpty());
+    assertEquals(3, steady.keep().size());
+    // Interface vanish + new arrival in one change.
+    var changed = LanInterfacePolicy.diff(desired, List.of("192.168.1.2", "10.9.9.9"));
+    assertEquals(List.of("10.9.9.9"), changed.gone());
+    assertEquals(1, changed.keep().size());
+    assertEquals("192.168.1.2", changed.keep().get(0).ip());
+    assertEquals(
+        List.of("100.100.100.100", "10.0.0.2"),
+        changed.fresh().stream().map(LanInterfacePolicy.Binding::ip).toList());
+    // Empty current set binds everything; null inputs bind nothing but fail safe.
+    assertEquals(3, LanInterfacePolicy.diff(desired, List.of()).fresh().size());
+    assertTrue(LanInterfacePolicy.diff(desired, null).gone().isEmpty());
+    var empty = LanInterfacePolicy.diff(null, List.of("192.168.1.2"));
+    assertEquals(List.of("192.168.1.2"), empty.gone());
+    assertTrue(empty.fresh().isEmpty() && empty.keep().isEmpty());
+  }
+
+  @Test
+  public void duplicateAddressBindsOnceKeepingFirstInterface() {
+    List<LanInterfacePolicy.Binding> resolved =
+        LanInterfacePolicy.resolve(
+            List.of(candidate("wlan0", "192.168.1.2"), candidate("eth0", "192.168.1.2")),
+            LanMode.PASSWORD,
+            Map.of());
+    assertEquals(1, resolved.size());
+    assertEquals("wlan0", resolved.get(0).ifName());
+  }
+}

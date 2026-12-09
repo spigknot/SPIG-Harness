@@ -84,6 +84,15 @@ public final class LanProxyService {
     final Context appContext;
     /** Remembered-device snapshot (hashes only); replaced atomically on pairing. */
     volatile java.util.Map<String, com.deepseekharness.app.util.LanDevicePairing.Device> pairings;
+    /**
+     * Effective serving policy per bound local address, replaced atomically
+     * on bind/rebind. A request is authorized by the mode of the socket that
+     * accepted it — never by a client-declared Host or Origin.
+     */
+    volatile java.util.Map<String, com.deepseekharness.app.util.LanInterfacePolicy.Binding>
+        bindings = java.util.Collections.emptyMap();
+    /** Serving policy snapshot used for rebinds; settings changes restart the run. */
+    volatile LanPolicy policy;
     final SocketDispatch dispatch = new SocketDispatch("dsha-lan", 32, 8, 16, 8);
     final LanNetworkState network = new LanNetworkState();
     final LanLoginThrottle loginThrottle = new LanLoginThrottle();
@@ -126,9 +135,53 @@ public final class LanProxyService {
 
   private LanProxyService() {}
 
-  /** Return this process's 256-bit LAN credential; revoked stored values are never reused. */
+  /** Serving policy snapshot: the global default plus per-interface exceptions. */
+  private static final class LanPolicy {
+    final com.deepseekharness.app.util.LanMode global;
+    final java.util.Map<String, com.deepseekharness.app.util.LanMode> exceptions;
+
+    LanPolicy(
+        com.deepseekharness.app.util.LanMode global,
+        java.util.Map<String, com.deepseekharness.app.util.LanMode> exceptions) {
+      this.global = global;
+      this.exceptions = exceptions;
+    }
+  }
+
+  /** Read the serving policy; any failure falls back to deny (fail closed). */
+  private static LanPolicy readPolicy(Context ctx) {
+    com.deepseekharness.app.util.LanMode global =
+        com.deepseekharness.app.util.LanMode.PASSWORD;
+    java.util.Map<String, com.deepseekharness.app.util.LanMode> exceptions =
+        new java.util.LinkedHashMap<>();
+    try {
+      android.content.SharedPreferences prefs =
+          ctx.getApplicationContext()
+              .getSharedPreferences(Constants.PREFS, Context.MODE_PRIVATE);
+      global =
+          com.deepseekharness.app.util.LanMode.parseGlobal(
+              prefs.getString(
+                  com.deepseekharness.app.util.Constants.KEY_LAN_POLICY, "password"));
+      exceptions =
+          com.deepseekharness.app.util.LanInterfacePolicy.parseExceptions(
+              prefs.getString(
+                  com.deepseekharness.app.util.Constants.KEY_LAN_IFACE_MODES, ""));
+    } catch (Throwable ignored) {
+      global = com.deepseekharness.app.util.LanMode.PASSWORD;
+      exceptions = new java.util.LinkedHashMap<>();
+    }
+    return new LanPolicy(global, exceptions);
+  }
+
+  /**
+   * Return this process's 256-bit LAN credential; revoked stored values are never reused.
+   * While a listener is bound, the held generation's credential is returned so
+   * fixtures and audits exercise the exact value the sockets enforce.
+   */
   public static synchronized String getLanToken(Context ctx) {
-    if (isValidLanToken(LAN_TOKEN.current())) return LAN_TOKEN.current();
+    ProxyRun run = activeRun;
+    if (run != null && !run.servers.isEmpty() && isValidLanToken(LAN_TOKEN.current()))
+      return LAN_TOKEN.current();
     String generated =
         LAN_TOKEN.ensure(
             () -> {
@@ -368,52 +421,61 @@ public final class LanProxyService {
         if (!isActiveRunLocked(run)) return;
         // A retired, not-yet-bound accept thread cannot race a replacement
         // listener for the same port after start/stop changed the active run.
-        // The shared fixed port is held on EVERY intended LAN address at once
-        // (Wi-Fi and Tailscale together), never on the conflicting wildcard,
-        // and never on loopback: 127.0.0.1:3080 belongs exclusively to the
-        // local backend, before it starts and across its restarts.
-        bound =
-            com.deepseekharness.app.util.LanPortPolicy.bindAll(
-                com.deepseekharness.app.util.LanPortPolicy.preferred(
-                    com.deepseekharness.app.util.AppIdentity.applicationId()));
+        // The fixed port is held on every intended address at once (Wi-Fi,
+        // VPN mesh, Ethernet, cellular and hotspot together), never on the
+        // conflicting wildcard, and never on loopback: 127.0.0.1:3080 belongs
+        // exclusively to the local backend, before it starts and across its
+        // restarts.
+        bound = bindRunAddresses(run);
         for (ServerSocket ss : bound) ss.setSoTimeout(1000);
         run.servers.addAll(bound);
         run.bound = true;
       }
       for (ServerSocket ss : bound) {
-        String boundAddress =
-            ss.getInetAddress() == null ? "" : ss.getInetAddress().getHostAddress();
-        log(
-            com.deepseekharness.app.util.UiText.format(
-                "LAN 代理已启动：%s:%s -> 127.0.0.1:%s",
-                boundAddress, ss.getLocalPort(), run.backendPort));
+        logBoundSocket(run, ss);
       }
       run.network.poll();
-      if (bound.size() == 1) {
-        acceptOn(run, bound.get(0));
-      } else {
-        java.util.List<Thread> workers = new java.util.ArrayList<>();
-        for (int i = 1; i < bound.size(); i++) {
-          final ServerSocket ss = bound.get(i);
-          Thread worker =
-              new Thread(() -> acceptOn(run, ss), "dsha-lan-accept-" + run.epoch + "-" + i);
-          worker.setDaemon(true);
-          synchronized (LanProxyService.class) {
-            // A stop racing the bind cannot leak an untracked worker.
-            if (!isActiveRunLocked(run)) return;
-            run.workers.add(worker);
-          }
-          workers.add(worker);
-          worker.start();
+      for (int i = 0; i < bound.size(); i++) {
+        final ServerSocket ss = bound.get(i);
+        Thread worker =
+            new Thread(() -> acceptOn(run, ss), "dsha-lan-accept-" + run.epoch + "-" + i);
+        worker.setDaemon(true);
+        synchronized (LanProxyService.class) {
+          // A stop racing the bind cannot leak an untracked worker.
+          if (!isActiveRunLocked(run)) return;
+          run.workers.add(worker);
         }
-        acceptOn(run, bound.get(0));
-        for (Thread worker : workers) {
-          try {
-            worker.join();
-          } catch (InterruptedException interrupted) {
-            Thread.currentThread().interrupt();
-            return;
+        worker.start();
+      }
+      // Supervise: network changes rebind just the difference (new interfaces
+      // inherit the serving policy); a failed observation retires the run
+      // instead of serving blind. Interruption means a stop won the race.
+      while (isActiveRun(run)) {
+        try {
+          Thread.sleep(1000);
+        } catch (InterruptedException stopping) {
+          Thread.currentThread().interrupt();
+          break;
+        }
+        try {
+          if (run.network.poll()) {
+            run.dispatch.closeConnections();
+            rebindChangedAddresses(run);
           }
+        } catch (RuntimeException failed) {
+          log("LAN 网络观察失败：" + failed.getClass().getSimpleName());
+          synchronized (LanProxyService.class) {
+            if (isActiveRunLocked(run)) deactivateRunLocked(run);
+          }
+          break;
+        }
+      }
+      for (Thread worker : new java.util.ArrayList<>(run.workers)) {
+        try {
+          worker.join();
+        } catch (InterruptedException interrupted) {
+          Thread.currentThread().interrupt();
+          break;
         }
       }
     } catch (IOException e) {
@@ -443,19 +505,159 @@ public final class LanProxyService {
     }
   }
 
+  /** Log one bound listener without credentials; interface and mode stay visible. */
+  private static void logBoundSocket(ProxyRun run, ServerSocket ss) {
+    String boundAddress =
+        ss.getInetAddress() == null ? "" : ss.getInetAddress().getHostAddress();
+    com.deepseekharness.app.util.LanInterfacePolicy.Binding binding =
+        run.bindings == null ? null : run.bindings.get(boundAddress);
+    String detail =
+        binding == null
+            ? boundAddress
+            : boundAddress + " [" + binding.ifName() + "/" + binding.mode().name() + "]";
+    log(
+        com.deepseekharness.app.util.UiText.format(
+            "LAN 代理已启动：%s:%s -> 127.0.0.1:%s", detail, ss.getLocalPort(), run.backendPort));
+  }
+
+  /**
+   * Bind every serving address for this run and record its effective mode.
+   * OFF interfaces are skipped visibly (logged by count, never bound).
+   */
+  private static java.util.List<ServerSocket> bindRunAddresses(ProxyRun run) throws IOException {
+    com.deepseekharness.app.util.LanAddressPolicy.Discovery discovery =
+        com.deepseekharness.app.util.LanAddressPolicy.currentDiscovery();
+    LanPolicy policy = readPolicy(run.appContext);
+    java.util.List<com.deepseekharness.app.util.LanInterfacePolicy.Binding> wanted =
+        com.deepseekharness.app.util.LanInterfacePolicy.resolve(
+            discovery.entries(), policy.global, policy.exceptions);
+    java.util.Map<String, com.deepseekharness.app.util.LanInterfacePolicy.Binding> bindings =
+        new java.util.LinkedHashMap<>();
+    java.util.List<String> ips = new java.util.ArrayList<>();
+    int skipped = 0;
+    for (com.deepseekharness.app.util.LanInterfacePolicy.Binding binding : wanted) {
+      if (binding.mode() == com.deepseekharness.app.util.LanMode.OFF) {
+        skipped++;
+        continue;
+      }
+      ips.add(binding.ip());
+      bindings.put(binding.ip(), binding);
+    }
+    if (skipped > 0)
+      log(
+          com.deepseekharness.app.util.UiText.format(
+              "LAN 跳过 %s 个已关闭接口的地址", skipped));
+    int preferred =
+        com.deepseekharness.app.util.LanPortPolicy.preferred(
+            com.deepseekharness.app.util.AppIdentity.applicationId());
+    if (ips.isEmpty()) throw new java.net.BindException("LAN_SHARED_PORT_UNAVAILABLE: " + preferred);
+    java.util.List<ServerSocket> bound =
+        com.deepseekharness.app.util.LanPortPolicy.bindEach(preferred, ips);
+    // Only actually held addresses become servable, so a busy address that
+    // fell out of the bind can never authorize a request.
+    java.util.Map<String, com.deepseekharness.app.util.LanInterfacePolicy.Binding> held =
+        new java.util.LinkedHashMap<>();
+    for (ServerSocket ss : bound) {
+      String ip = ss.getInetAddress() == null ? "" : ss.getInetAddress().getHostAddress();
+      if (bindings.containsKey(ip)) held.put(ip, bindings.get(ip));
+    }
+    run.bindings = java.util.Collections.unmodifiableMap(held);
+    run.policy = policy;
+    return bound;
+  }
+
+  /**
+   * Rebind just the difference after an interface/address change: close and
+   * drop vanished addresses, bind and serve new ones (which inherit the
+   * serving policy, including open when expressly chosen). Kept addresses
+   * keep their sessions. If nothing remains servable the run retires so a
+   * later restart can pick the network back up.
+   */
+  private static void rebindChangedAddresses(ProxyRun run) {
+    synchronized (LanProxyService.class) {
+      if (!isActiveRunLocked(run)) return;
+      java.util.Map<String, com.deepseekharness.app.util.LanInterfacePolicy.Binding> current =
+          run.bindings == null
+              ? java.util.Collections.emptyMap()
+              : new java.util.LinkedHashMap<>(run.bindings);
+      LanPolicy policy = run.policy != null ? run.policy : readPolicy(run.appContext);
+      com.deepseekharness.app.util.LanInterfacePolicy.Rebind plan =
+          com.deepseekharness.app.util.LanInterfacePolicy.diff(
+              com.deepseekharness.app.util.LanInterfacePolicy.resolve(
+                  com.deepseekharness.app.util.LanAddressPolicy.currentDiscovery().entries(),
+                  policy.global,
+                  policy.exceptions),
+              current.keySet());
+      if (plan.gone().isEmpty() && plan.fresh().isEmpty()) return;
+      java.util.Iterator<ServerSocket> held = run.servers.iterator();
+      while (held.hasNext()) {
+        ServerSocket ss = held.next();
+        String ip = ss.getInetAddress() == null ? "" : ss.getInetAddress().getHostAddress();
+        if (plan.gone().contains(ip)) {
+          closeQuietly(ss);
+          held.remove();
+        }
+      }
+      java.util.Map<String, com.deepseekharness.app.util.LanInterfacePolicy.Binding> merged =
+          new java.util.LinkedHashMap<>();
+      for (com.deepseekharness.app.util.LanInterfacePolicy.Binding binding : plan.keep())
+        merged.put(binding.ip(), binding);
+      java.util.List<String> fresh = new java.util.ArrayList<>();
+      for (com.deepseekharness.app.util.LanInterfacePolicy.Binding binding : plan.fresh())
+        fresh.add(binding.ip());
+      if (!fresh.isEmpty()) {
+        java.util.Map<String, com.deepseekharness.app.util.LanInterfacePolicy.Binding> wanted =
+            new java.util.LinkedHashMap<>();
+        for (com.deepseekharness.app.util.LanInterfacePolicy.Binding binding : plan.fresh())
+          wanted.putIfAbsent(binding.ip(), binding);
+        try {
+          java.util.List<ServerSocket> added =
+              com.deepseekharness.app.util.LanPortPolicy.bindEach(
+                  com.deepseekharness.app.util.LanPortPolicy.preferred(
+                      com.deepseekharness.app.util.AppIdentity.applicationId()),
+                  fresh);
+          int index = run.workers.size();
+          for (ServerSocket ss : added) {
+            ss.setSoTimeout(1000);
+            String ip =
+                ss.getInetAddress() == null ? "" : ss.getInetAddress().getHostAddress();
+            if (wanted.containsKey(ip)) merged.put(ip, wanted.get(ip));
+            run.servers.add(ss);
+            logBoundSocket(run, ss);
+            final ServerSocket heldSocket = ss;
+            Thread worker =
+                new Thread(
+                    () -> acceptOn(run, heldSocket),
+                    "dsha-lan-accept-" + run.epoch + "-rebind-" + index);
+            index++;
+            worker.setDaemon(true);
+            if (!isActiveRunLocked(run)) {
+              closeQuietly(ss);
+              run.servers.remove(ss);
+              continue;
+            }
+            run.workers.add(worker);
+            worker.start();
+          }
+        } catch (IOException | RuntimeException failed) {
+          log("LAN 增量绑定失败：" + failed.getClass().getSimpleName());
+        }
+      }
+      run.bindings = java.util.Collections.unmodifiableMap(merged);
+      if (run.servers.isEmpty()) {
+        run.bound = false;
+        deactivateRunLocked(run);
+      }
+    }
+  }
+
   /** Accept connections on one of the run's held address:port sockets. */
   private static void acceptOn(ProxyRun run, ServerSocket ss) {
-    long nextNetworkCheck = System.nanoTime() + 1_000_000_000L;
     while (isActiveRun(run)) {
       try {
-        if (System.nanoTime() >= nextNetworkCheck) {
-          nextNetworkCheck = System.nanoTime() + 1_000_000_000L;
-          // Per-address listeners cannot follow a Wi-Fi/address change; reclaim
-          // old streams so unreachable peers cannot exhaust the lanes. A stale
-          // address stays visibly bound until the next start; it never migrates
-          // silently to another port.
-          if (run.network.poll()) run.dispatch.closeConnections();
-        }
+        // A socket dropped by a rebind stops its worker instead of spinning on
+        // a closed listener. The supervisor owns network polling now.
+        if (ss.isClosed()) return;
         Socket client = ss.accept();
         client.setSoTimeout(HttpProtocol.LAN.timeoutMs);
         if (!isActiveRun(run)) {
@@ -590,6 +792,47 @@ public final class LanProxyService {
     return port(generation) > 0 && isValidLanToken(token) ? token : "";
   }
 
+  /**
+   * Snapshot of bound address to effective serving mode (e.g. {@code PASSWORD}),
+   * so the UI can explain scope and inheritance per interface. Empty unless the
+   * listener is currently held for this generation.
+   */
+  public static synchronized java.util.Map<String, String> boundModes(long generation) {
+    java.util.Map<String, String> modes = new java.util.LinkedHashMap<>();
+    ProxyRun run = activeRun;
+    if (!isActiveRunLocked(run)
+        || run.generation != generation
+        || !hasDshAuth(generation)
+        || !run.bound
+        || run.bindings == null) return modes;
+    for (java.util.Map.Entry<String, com.deepseekharness.app.util.LanInterfacePolicy.Binding> entry :
+        run.bindings.entrySet()) {
+      if (entry.getValue() != null && entry.getValue().mode() != null)
+        modes.put(entry.getKey(), entry.getValue().mode().name());
+    }
+    return modes;
+  }
+
+  /**
+   * Snapshot of bound address to owning interface name (e.g. {@code tun0}),
+   * for per-interface exception editing. Empty unless the listener is held.
+   */
+  public static synchronized java.util.Map<String, String> boundInterfaces(long generation) {
+    java.util.Map<String, String> names = new java.util.LinkedHashMap<>();
+    ProxyRun run = activeRun;
+    if (!isActiveRunLocked(run)
+        || run.generation != generation
+        || !hasDshAuth(generation)
+        || !run.bound
+        || run.bindings == null) return names;
+    for (java.util.Map.Entry<String, com.deepseekharness.app.util.LanInterfacePolicy.Binding> entry :
+        run.bindings.entrySet()) {
+      if (entry.getValue() != null && entry.getValue().ifName() != null)
+        names.put(entry.getKey(), entry.getValue().ifName());
+    }
+    return names;
+  }
+
   private static boolean isActiveRun(ProxyRun run) {
     return run != null && run.active && activeRun == run;
   }
@@ -675,14 +918,31 @@ public final class LanProxyService {
         }
         headOnly = request.method.equals("HEAD");
         boolean websocket = request.websocketRequest();
+        String localIp =
+            owner.socket.getLocalAddress() == null
+                ? ""
+                : owner.socket.getLocalAddress().getHostAddress();
         if (!LanRequestOrigin.allowed(
             request.values("Host"),
             request.values("Origin"),
             request.values("Sec-Fetch-Site"),
-            owner.socket.getLocalAddress().getHostAddress(),
+            localIp,
             owner.socket.getLocalPort(),
             websocket)) {
           fail(403);
+          return;
+        }
+        // The serving mode follows the LOCAL address that accepted this
+        // socket; a client-declared Host or Origin never selects it. An
+        // unknown local address fails closed instead of guessing a policy.
+        com.deepseekharness.app.util.LanInterfacePolicy.Binding binding =
+            run.bindings == null ? null : run.bindings.get(localIp);
+        com.deepseekharness.app.util.LanMode mode =
+            binding == null
+                ? null
+                : binding.mode();
+        if (mode == null) {
+          fail(503, com.deepseekharness.app.util.LanFailureResponse.Reason.TOKEN_UNAVAILABLE);
           return;
         }
         String ip =
@@ -692,6 +952,21 @@ public final class LanProxyService {
         if (shouldLogConn(ip)) log(com.deepseekharness.app.util.UiText.format("连接来自 %s", ip));
         String token = LAN_TOKEN.current();
         if (!LanAuth.sessionOk(request.raw(), token)) {
+          if (mode == com.deepseekharness.app.util.LanMode.OPEN) {
+            // Passwordless interface: mint a session directly, no password
+            // prompt, no pairing, no login throttling. Host/origin checks,
+            // backend privacy and the separate-password-tier rule above still
+            // apply; switching this interface back revokes everything.
+            try {
+              synchronized (LanProxyService.class) {
+                if (isActiveRunLocked(run) && token.equals(LAN_TOKEN.current()))
+                  writeLanRedirect(out, token, request.target, run.rememberDevices, null);
+              }
+            } finally {
+              owner.close();
+            }
+            return;
+          }
           // Remembered device pairing: a valid pair cookie is exchanged for a
           // fresh session cookie without a new password prompt. The pair
           // cookie never authorizes the request itself and never reaches the

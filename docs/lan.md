@@ -26,13 +26,15 @@ F12的宿主重建恢复先核私有记录、APK/descriptor/root及本轮进程�
 
 [LanProxyService](../app/src/main/java/com/deepseekharness/app/LanProxyService.java)使用普通 HTTP，没有 TLS。流量、对话及 token可能被同网观察者看到：只应在可信网络使用，优先走可信加密隧道（如 Tailscale/WireGuard 等 VPN——本代理的 CGNAT/Tailscale 地址支持正是为此：隧道提供加密与身份，代理只做应用层鉴权）；绝不直接暴露到公网。这不是一个用于公网暴露的安全网关。平台背景与本项目边界见[安全模型](security-model.md)。
 
-每轮生成32字节安全随机 token，链接中的精确 `token=` 或 `dsha_lan` 会话 cookie可认证。[LanAuth](../app/src/main/java/com/deepseekharness/app/LanAuth.java)做常数时间比较，不把任意自定义头作为旁路。首次有效链接返回303，签发会话 cookie（见下档位）；重定向保留原路径和其他查询参数，只移除LAN `token`，例如OAuth callback的code/state不应被改成根路径。会话 cookie 的寿命不能延长服务端本轮token寿命：停止监听、撤销或换代次后，旧会话 cookie 一律无效——但 `dsha_pair` 配对 cookie 不属此类，它正是用来跨代次换取新会话 cookie 的，只有过期（90 天）、改密码或关记住选项才能使其失效。
+每轮生成32字节安全随机 token，链接中的精确 `token=` 或 `dsha_lan` 会话 cookie可认证。[LanAuth](../app/src/main/java/com/deepseekharness/app/LanAuth.java)做常数时间比较，不把任意自定义头作为旁路。首次有效链接返回303，签发会话 cookie；重定向保留原路径和其他查询参数，只移除LAN `token`，例如OAuth callback的code/state不应被改成根路径。会话 cookie 的寿命不能延长服务端本轮token寿命：停止监听、撤销或换代次后，旧会话 cookie 一律无效——但 `dsha_pair` 配对 cookie 不属此类，它正是用来跨代次换取新会话 cookie 的，只有过期（90 天）、改密码或关记住选项才能使其失效。
 
-记住设备配对是显式 opt-in（配置 → 设密码对话框勾选，默认关闭）；勾选后，每台用密码登录的设备都会被记住（新设备登录即配对，无需逐台批准）。关闭时只签发浏览器会话 cookie（关闭浏览器即失效）；开启后签发 `HttpOnly; SameSite=Strict; Max-Age=43200`（12h）会话 cookie，**并**签发 `dsha_pair` 配对 cookie（`Max-Age=7776000`，90 天）：设备凭配对在 dsh 重启、停监听重开后免密码换取新会话 cookie，直至配对过期、改密码或关记住选项（这两者立即撤销全部配对）。配对实现（`LanDevicePairing`）：每设备随机 id+secret，只存 salted SHA-256（secret 永不落盘），常数时间比较，90 天过期，最多 16 台（最早创建先淘汰），撤销=改密码/关选项即清库，不进备份，不复用后端 token。后端凭据从不发给设备，设备配对也从不发给后端（重写请求时 Cookie 整组丢弃，只注入本轮 BrowserAuth）。upstream BrowserAuth 按代次签发且仅回环，不适合做 LAN 持久凭据，故沿用本代理机制。
+服务模式是全局加例外。主开关“允许访问网络”打开全部可用接口（Wi-Fi、VPN/组网、Ethernet、蜂窝数据/热点及将来出现的新接口，IPv4 与可用 IPv6，不限 RFC1918/CGNAT）；全局策略为“需密码”（默认）或“所有接口免密码”（开启需显式确认）。按接口例外可设继承（默认，沿用全局——包括已明确选择的免密码）、需密码、免密码、关闭单个接口；新出现的接口自动沿用全局。策略按接受连接的 socket 本地地址执行，绝不信任客户端声明的 Host/Origin。免密码接口跳过密码与配对检查，但主机校验、来源校验、后端凭据私有、无桥接保持不变；**任何策略或例外改动都会重启监听并撤销全部会话**。即使全局免密码，仍须先设好密码（备用登录、记住设备与撤销锚点）。
+
+记住设备配对是显式 opt-in（配置 → 设密码对话框勾选，默认关闭）；勾选后，每台用密码登录的设备都会被记住（新设备登录即配对，无需逐台批准），只在需密码的接口上生效。关闭时只签发浏览器会话 cookie（关闭浏览器即失效）；开启后签发 `HttpOnly; SameSite=Strict; Max-Age=43200`（12h）会话 cookie，**并**签发 `dsha_pair` 配对 cookie（`Max-Age=7776000`，90 天）：设备凭配对在 dsh 重启、停监听重开后免密码换取新会话 cookie，直至配对过期、改密码或关记住选项（这两者立即撤销全部配对）。配对实现（`LanDevicePairing`）：每设备随机 id+secret，只存 salted SHA-256（secret 永不落盘），常数时间比较，90 天过期，最多 16 台（最早创建先淘汰），撤销=改密码/关选项即清库，不进备份，不复用后端 token。后端凭据从不发给设备，设备配对也从不发给后端（重写请求时 Cookie 整组丢弃，只注入本轮 BrowserAuth）。upstream BrowserAuth 按代次签发且仅回环，不适合做 LAN 持久凭据，故沿用本代理机制。
 
 后端 DSH token/cookie由代理在已核验的本机目标使用，不直接把3090 `X-Token`或后端凭据当作浏览器可转发凭据。请求/响应处理、WebSocket升级、分块和连接额度仍由受限HTTP处理链控制。
 
-主机校验保持严格数字匹配：`Host` 必须精确等于接受该连接的 socket 地址与端口（如 LAN socket 上的 `192.168.1.5:3080`）。`127.0.0.1:3080`、`localhost:3080` 出现在 LAN socket 上一律 403（防 loopback/Host spoof）；主机名（如 `phone.local:3080`）永不通过——不做 DNS 解析，不给攻击者可影响的解析链。生产代理永不监听回环：`127.0.0.1:3080` 只属于本机后端。
+主机校验保持严格数字匹配：`Host` 必须精确等于接受该连接的 socket 地址与端口（如 LAN socket 上的 `192.168.1.5:3080`，IPv6 用方括号 `[2001:db8::2]:3080`）。`127.0.0.1:3080`、`localhost:3080` 出现在 LAN socket 上一律 403（防 loopback/Host spoof）；主机名**包括 VPN MagicDNS 名**（如 `phone.local:3080`、`phone.tailnet.ts.net:3080`）永不通过——不做 DNS 解析，不给攻击者可影响的解析链，请改用数字 IP 地址。生产代理永不监听回环：`127.0.0.1:3080` 只属于本机后端。
 
 F11将后端实际端口未知的0保留为未就绪，不能偷偷回退3080；同代次鉴权更新到新实际端口时替换对应代理目标。普通业务401/403透传该请求，不把任意业务拒绝提升成整轮BrowserAuth失效。读头空闲连接与短请求分别限额，慢头连接不占满业务派发池。
 

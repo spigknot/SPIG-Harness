@@ -463,6 +463,22 @@ public class LanProxyHostTest {
     return ctx;
   }
 
+  static android.content.Context openPolicyContext() {
+    android.content.Context ctx = new android.content.Context(VERIFIER);
+    ctx.getSharedPreferences("deepseekharness", android.content.Context.MODE_PRIVATE)
+        .edit().putString("lan_policy", "open").apply();
+    return ctx;
+  }
+
+  static void resolveConnectHost(long generation) throws Exception {
+    long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(3);
+    while (!LanProxyService.isBound() && System.nanoTime() < until) Thread.sleep(10);
+    assertTrue("fixture LAN listener did not bind", LanProxyService.isBound());
+    java.util.List<String> bound = LanProxyService.boundAddresses(generation);
+    CONNECT_HOST = bound.isEmpty() ? null : bound.get(0);
+    assertNotNull("no bound LAN address provides the DI test IP", CONNECT_HOST);
+  }
+
   static String pairCookieFrom(String reply) {
     for (String line : reply.split("\r\n"))
       if (line.startsWith("Set-Cookie: dsha_pair=")) return line.substring("Set-Cookie: ".length()).split(";", 2)[0];
@@ -478,6 +494,45 @@ public class LanProxyHostTest {
           + "Cookie: " + pair + "\r\n\r\n";
       socket.getOutputStream().write(header.getBytes(StandardCharsets.US_ASCII));
       return new String(socket.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+    }
+  }
+
+  @Test public void globalOpenPolicyServesWithoutPasswordAndPasswordExceptionOverrides() throws Exception {
+    // Global "no password on all interfaces": an unauthenticated request mints
+    // a session directly (303), no password prompt, no pairing.
+    android.content.Context ctx = openPolicyContext();
+    try (Backend backend = new Backend("open-global")) {
+      assertTrue(LanProxyService.setDshAuthCookie(COOKIE, 50));
+      LanProxyService.start(null, ctx, backend.server.getLocalPort(), 50);
+      resolveConnectHost(50);
+      String issued = raw("GET", "/", "");
+      assertTrue(issued.startsWith("HTTP/1.1 303"));
+      assertFalse("open mode must not pair devices without a password", issued.contains("dsha_pair="));
+      String session = cookieFrom(issued);
+      String direct =
+          new String(requestAt(LanProxyService.port(), "/", session.substring("dsha_lan=".length()), false), StandardCharsets.UTF_8);
+      assertTrue(direct.endsWith("open-global"));
+      // A per-interface exception back to password revokes open access
+      // immediately: restart, then the same address demands the password and
+      // the open-era session cookie no longer authorizes anything.
+      String ifName = LanProxyService.boundInterfaces(50).get(CONNECT_HOST);
+      assertNotNull("bound address must resolve to an interface", ifName);
+      ctx.getSharedPreferences("deepseekharness", android.content.Context.MODE_PRIVATE)
+          .edit().putString("lan_iface_modes", ifName + "=password").apply();
+      try (Backend backend2 = new Backend("open-overridden")) {
+        LanProxyService.stopLanListener();
+        assertTrue(LanProxyService.setDshAuthCookie(COOKIE, 51));
+        LanProxyService.start(null, ctx, backend2.server.getLocalPort(), 51);
+        resolveConnectHost(51);
+        assertTrue(raw("GET", "/", "").startsWith("HTTP/1.1 401"));
+        assertTrue(raw("GET", "/", "Cookie: " + session + "\r\n").startsWith("HTTP/1.1 401"));
+        String relogin = login(PASSWORD);
+        assertTrue(relogin.startsWith("HTTP/1.1 303"));
+        String authed = cookieFrom(relogin);
+        String forwarded =
+            new String(requestAt(LanProxyService.port(), "/", authed.substring("dsha_lan=".length()), false), StandardCharsets.UTF_8);
+        assertTrue(forwarded.endsWith("open-overridden"));
+      }
     }
   }
 

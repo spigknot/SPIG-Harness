@@ -1,0 +1,106 @@
+package com.deepseekharness.app.util;
+
+/**
+ * Resolve the effective serving mode per discovered interface. Interfaces
+ * that appear later and have no saved exception inherit the global policy —
+ * including open, which is only ever set expressly. Ambiguous input fails
+ * closed: blank addresses, null entries and null modes never bind.
+ */
+public final class LanInterfacePolicy {
+  private LanInterfacePolicy() {}
+
+  /** One bindable address with the interface that owns it and its effective mode. */
+  public record Binding(String ip, String ifName, LanMode mode) {}
+
+  /**
+   * Parse a persisted exception map ({@code name=mode} lines). Malformed lines
+   * are skipped; an unknown mode denies that interface instead of inheriting
+   * a possibly permissive global.
+   */
+  public static java.util.Map<String, LanMode> parseExceptions(String raw) {
+    java.util.Map<String, LanMode> modes = new java.util.LinkedHashMap<>();
+    if (raw == null || raw.isEmpty()) return modes;
+    for (String line : raw.split("\n")) {
+      int eq = line.indexOf('=');
+      if (eq <= 0) continue;
+      String name = line.substring(0, eq).trim();
+      String value = line.substring(eq + 1).trim();
+      if (name.isEmpty()
+          || name.indexOf(' ') >= 0
+          || name.indexOf('=') >= 0
+          || value.isEmpty()) continue;
+      modes.put(name, LanMode.parseException(value));
+    }
+    return modes;
+  }
+
+  /** Serialize back to the persisted form. */
+  public static String serializeExceptions(java.util.Map<String, LanMode> modes) {
+    StringBuilder out = new StringBuilder();
+    if (modes == null) return "";
+    for (java.util.Map.Entry<String, LanMode> entry : modes.entrySet()) {
+      if (entry.getKey() == null || entry.getValue() == null) continue;
+      String name = entry.getKey().trim();
+      if (name.isEmpty()
+          || name.indexOf(' ') >= 0
+          || name.indexOf('=') >= 0
+          || name.indexOf('\n') >= 0) continue;
+      if (out.length() > 0) out.append('\n');
+      out.append(name).append('=').append(entry.getValue().name().toLowerCase(java.util.Locale.ROOT));
+    }
+    return out.toString();
+  }
+
+  public static java.util.List<Binding> resolve(
+      java.util.List<LanAddressPolicy.Candidate> usable,
+      LanMode global,
+      java.util.Map<String, LanMode> exceptions) {
+    java.util.List<Binding> out = new java.util.ArrayList<>();
+    if (usable == null) return out;
+    java.util.Set<String> seen = new java.util.HashSet<>();
+    for (LanAddressPolicy.Candidate candidate : usable) {
+      if (candidate == null || candidate.address() == null) continue;
+      String ip = candidate.address().trim();
+      if (ip.isEmpty() || !seen.add(ip)) continue;
+      String name = candidate.interfaceName() == null ? "" : candidate.interfaceName().trim();
+      LanMode mode = exceptions == null ? LanMode.INHERIT : exceptions.get(name);
+      if (mode == null) mode = LanMode.INHERIT;
+      mode = mode.resolve(global);
+      if (mode == LanMode.OFF) continue;
+      out.add(new Binding(ip, name, mode));
+    }
+    return out;
+  }
+
+  /** Rebind diff: which desired bindings are kept, which held addresses are gone, which are fresh. */
+  public record Rebind(
+      java.util.List<Binding> keep, java.util.List<String> gone, java.util.List<Binding> fresh) {}
+
+  public static Rebind diff(
+      java.util.List<Binding> desired, java.util.Collection<String> bound) {
+    java.util.List<Binding> keep = new java.util.ArrayList<>();
+    java.util.List<Binding> fresh = new java.util.ArrayList<>();
+    java.util.Set<String> held = new java.util.HashSet<>();
+    if (bound != null) held.addAll(bound);
+    if (desired != null) {
+      for (Binding binding : desired) {
+        if (binding == null || binding.ip() == null) continue;
+        if (held.contains(binding.ip())) keep.add(binding);
+        else fresh.add(binding);
+      }
+    }
+    java.util.Set<String> wanted = new java.util.HashSet<>();
+    if (desired != null) {
+      for (Binding binding : desired) {
+        if (binding != null && binding.ip() != null) wanted.add(binding.ip());
+      }
+    }
+    java.util.List<String> gone = new java.util.ArrayList<>();
+    for (String ip : held) if (!wanted.contains(ip)) gone.add(ip);
+    java.util.Collections.sort(gone);
+    return new Rebind(
+        java.util.Collections.unmodifiableList(keep),
+        java.util.Collections.unmodifiableList(gone),
+        java.util.Collections.unmodifiableList(fresh));
+  }
+}

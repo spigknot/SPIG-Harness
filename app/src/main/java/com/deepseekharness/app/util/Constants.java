@@ -123,6 +123,18 @@ public final class Constants {
   public static final String KEY_LAN_REMEMBER = "lan_remember_devices";
 
   /**
+   * 全局 LAN 服务策略："password"（默认，连接需密码/配对）或 "open"
+   *（所有接口免密码，需经显式确认才可开启）。本机私有，不进备份。
+   */
+  public static final String KEY_LAN_POLICY = "lan_policy";
+
+  /**
+   * 按接口例外（每行 "接口名=模式"，模式 inherit/password/open/off）。
+   * 无记录的接口（含将来出现的新接口）沿用全局策略。本机私有，不进备份。
+   */
+  public static final String KEY_LAN_IFACE_MODES = "lan_iface_modes";
+
+  /**
    * 已配对设备库（salt+hash only，永不含 secret 明文）。本机私有，不进任何备份；
    * 换密码或关记住设备即清空。重启后凭配对免密码换取新会话 cookie。
    */
