@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runtimeId": "2618a3a068f5ea6a16c9e52ac020691e7963e47f4034887060b67c07beea6a46",
+  "runtimeId": "1c1684e7dc66457c5f657c9dfe4291e1f3dd3b2db75abbdcf9875fee47b9a421",
   "baseVersion": "10",
   "dshVersion": "0.2.2-rc.1",
   "launcherContract": "DSHA_ARM64_V2",
@@ -10,7 +10,7 @@
     "DeviceShellExecutor.java": "b24b8b8045cc8938378015ed2463193b39baeb62f6e95fdf61861c9f6b3aba6f",
     "DshaAccessibilityService.java": "3e0209e464bf83f3d05fe08f9f4f8c9d55049af69d4a0335c0d13b1b1f090580",
     "DshaApp.java": "f1042cf7de0baa8c93f3134f123ccebbf2c1347ab583da68a1a700bdee12e5c8",
-    "HarnessService.java": "ce1bf62e727ca197eda54285d0f087e2b6eb48a81581643386cfdfc05cd1bf08",
+    "HarnessService.java": "24a5587abdb02035b98561eebd8b1e6ae823b682bdfa5c6443f8b61863d1f014",
     "HttpShellService.java": "3dc69dc072c60e85b23dffb1fa7aaf24378b797b6bdda70e3e73618cc3a85ae8",
     "LanAuth.java": "60157c636b792595bbb63574a959a82d459d5e82ccc4eb3c336ac03c75e49c9c",
     "LanProxyService.java": "fd84300d990314d2230720819b3d48af847e0c35294c12b049d7ae0c5916026c",

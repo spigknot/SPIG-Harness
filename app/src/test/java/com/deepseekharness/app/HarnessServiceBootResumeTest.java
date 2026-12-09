@@ -343,5 +343,85 @@ public final class HarnessServiceBootResumeTest {
     assertEquals(0, Controller.restarts);
     assertTrue(config().isBackgroundBootArmed());
     assertTrue(serviceStopped());
+    assertTrace("BOOT_ARM KEEP env generation=0");
+  }
+
+  private java.util.List<String> bootArmLines() {
+    java.util.List<String> lines = new java.util.ArrayList<>();
+    for (String entry : Log.entries)
+      if (entry.contains("BOOT_ARM")) lines.add(entry);
+    return lines;
+  }
+
+  private void assertTrace(String prefix) {
+    assertEquals(1, bootArmLines().size());
+    assertTrue(
+        "trace inesperado: " + bootArmLines(), bootArmLines().get(0).startsWith(prefix));
+  }
+
+  @Test
+  public void traceNamesOptOutGate() {
+    armBoot();
+    config().setBackgroundStartOnBoot(false);
+    service.get().runBootAttempt();
+    assertTrace("BOOT_ARM CLEAR opt_out generation=0");
+  }
+
+  @Test
+  public void traceNamesBudgetExhaustedGate() {
+    armBoot();
+    for (int i = 0; i < 5; i++) config().recordBackgroundWatchdogRestart(1000L * (i + 1), 0);
+    service.get().runBootAttempt();
+    assertTrace("BOOT_ARM CLEAR exhausted generation=0");
+  }
+
+  @Test
+  public void traceNamesBackoffWaitGate() {
+    armBoot();
+    long now = android.os.SystemClock.elapsedRealtime();
+    config().recordBackgroundWatchdogRestart(now, 0);
+    service.get().keepaliveIdle();
+    assertTrace("BOOT_ARM KEEP wait generation=0");
+    assertFalse(serviceStopped());
+  }
+
+  @Test
+  public void traceNamesReadyAttempt() {
+    armBoot();
+    service.get().runBootAttempt();
+    assertTrace("BOOT_ARM START ready generation=0");
+    assertEquals(1, countBootStarts());
+  }
+
+  @Test
+  public void traceDedupesRepeatedTicksAndLogsTransitions() {
+    armBoot();
+    long now = android.os.SystemClock.elapsedRealtime();
+    config().recordBackgroundWatchdogRestart(now, 0);
+    service.get().keepaliveIdle();
+    service.get().keepaliveIdle();
+    service.get().keepaliveIdle();
+    assertEquals(1, bootArmLines().size());
+    assertTrue(bootArmLines().get(0).startsWith("BOOT_ARM KEEP wait generation=0"));
+    Controller.environmentReady = false;
+    service.get().keepaliveIdle();
+    assertEquals(2, bootArmLines().size());
+    assertTrue(bootArmLines().get(1).startsWith("BOOT_ARM KEEP env generation=0"));
+  }
+
+  @Test
+  public void traceNamesRestoreWaitThenReady() throws Exception {
+    armBoot();
+    Controller.restoring = true;
+    Thread worker =
+        new Thread(() -> service.get().runBootAttempt(), "fixture-boot-trace");
+    worker.start();
+    Thread.sleep(2500);
+    Controller.restoring = false;
+    worker.join(15_000);
+    assertFalse(worker.isAlive());
+    assertEquals(2, bootArmLines().size());
+    assertTrue(bootArmLines().get(0).startsWith("BOOT_ARM KEEP restore generation=0"));
+    assertTrue(bootArmLines().get(1).startsWith("BOOT_ARM START ready generation=0"));
   }
 }
