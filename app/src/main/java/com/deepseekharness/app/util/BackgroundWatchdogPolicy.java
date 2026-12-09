@@ -92,6 +92,35 @@ public final class BackgroundWatchdogPolicy {
     return requiresProtection;
   }
 
+  /** Estado do orçamento para UMA tentativa de boot (gate verde, sem probe). */
+  public enum BootRetry {
+    READY,
+    WAIT,
+    EXHAUSTED
+  }
+
+  /**
+   * Boot pendente pode tentar agora? Mesmo orçamento compartilhado do watchdog (teto 5 por
+   * geração + backoff), sem probe: vale para a tentativa inicial do worker e para o
+   * re-drive do keepalive enquanto o ARM persistir. Nova geração zera por definição.
+   */
+  public static BootRetry bootRetry(
+      int storedAttempts,
+      long attemptsGeneration,
+      long currentGeneration,
+      long nowMs,
+      long lastRestartAt) {
+    int effective = effectiveAttempts(storedAttempts, attemptsGeneration, currentGeneration);
+    if (isBlockedLocally(effective)) return BootRetry.EXHAUSTED;
+    // Primeira tentativa do episódio é imediata (pós-reboot o uptime é pequeno; o backoff
+    // existe para espaçar REPETIÇÕES, não a primeira tentativa).
+    if (effective == 0) return BootRetry.READY;
+    long effectiveLast = attemptsGeneration == currentGeneration ? Math.max(0, lastRestartAt) : 0;
+    return nowMs - effectiveLast >= delayForAttempt(effective + 1)
+        ? BootRetry.READY
+        : BootRetry.WAIT;
+  }
+
   /**
    * Pode tentar um restart automático agora?
    *

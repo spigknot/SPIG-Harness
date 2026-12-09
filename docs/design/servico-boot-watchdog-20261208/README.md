@@ -129,15 +129,18 @@ Corrompido → fallback OFF/0 via `PreferenceValue` (leitura nunca reescreve).
 
 ## 7. Testes (javac/JUnit puro + Robolectric em slot Gradle próprio autorizado)
 
-`util/ServiceBootPolicyTest` (13), `util/BackgroundWatchdogPolicyTest` (13, inclui geração +
-estabilidade + estagnação), `core/ConfigStoreBackgroundServiceTest` (Robolectric, 7),
-`HarnessServiceStalledDiagnosisTest` (Robolectric, 5 — serviço real + controller dublado) e
-`core/WebLifecycleToolsStageFailureTest` (Robolectric, 2 — start admitido morre no estágio
-runtime-tools sem lançar node, com gate de recovery fechando retries; vale p/ admissão
-automática do BOOT e p/ manual). Total: 40/40, BUILD SUCCESSFUL; sem validação em aparelho
-(a VM do incidente é o PJA110, intocado).
+`util/ServiceBootPolicyTest` (13), `util/BackgroundWatchdogPolicyTest` (18, inclui geração +
+estabilidade + estagnação + boot-retry), `core/ConfigStoreBackgroundServiceTest` (Robolectric, 7),
+`HarnessServiceStalledDiagnosisTest` (Robolectric, 5 — serviço real + controller dublado),
+`HarnessServiceBootResumeTest` (Robolectric, 7 — worker espera restore e inicia sem Activity;
+opt-out/stop/budget/concorrência preservados; keepalive re-dirige com backoff e aposenta
+quando nada pende) e `core/WebLifecycleToolsStageFailureTest` (Robolectric, 2 — start
+admitido morre no estágio runtime-tools sem lançar node, com gate de recovery fechando
+retries; vale p/ admissão automática do BOOT e p/ manual). Total: 52/52 (Gradle) + 31
+puros (javac/JUnit), BUILD SUCCESSFUL, slot Gradle próprio autorizado; sem validação em
+aparelho (PJA110 intocado).
 Compilação pura: `javac` das 2 policies + 2 testes com `junit-4.13.2` + `hamcrest-core-1.3`
-do cache Gradle; execução via `JUnitCore` (26 tests). Saída em
+do cache Gradle; execução via `JUnitCore` (31 tests). Saída em
 `E:/SIG-DSHA/integracao-01/servico/`.
 
 ## 8. Riscos / lacunas declaradas
@@ -220,7 +223,7 @@ atestada — auth vazia nunca é prova, guarda nunca é contornada):
   restart; preparação, nova geração, auth viva, sessão viva, restore ambíguo e stop
   confirmado não geram marca. RED comprovado contra semântica 1292caeb (mutação
   temporária sem dedupe: `expected:<1> but was:<5>`); GREEN 5/5 no código final.
-  Suite completa: 13+13+7+5+2 = 40/40, BUILD SUCCESSFUL, slot Gradle próprio autorizado.
+  Suite completa: 13+18+7+5+7+2 = 52/52 (Gradle) + 31 puros, BUILD SUCCESSFUL.
 - Marcador `SERVICE_RETIRE_IDLE` em `retireIdlePreparation` (só registra aposentadoria
   real, já deduplicado): morte do processo não passa pelo `onDestroy` e não deixa
   marcador — próximo incidente decide-se pelo tail do diagnóstico.
@@ -238,3 +241,27 @@ Diagnóstico específico proposto (sem credenciais, sem loop, uma leitura):
      ligada — UMA captura, sem loops.
 2. Confirmar `web_consecutive_failures`/`requestStartupRecovery` no estado pós-falha
    (explica por que o watchdog não retentou: UNCONFIGURED + recovery).
+## 10. Incidente d4b2ee6d: ARM KEEP sem wake (worker single-shot + retire)
+
+Sintoma (líder): FGS permitido pós-BOOT_COMPLETED (CE desbloqueado);
+\SERVICE_RETIRE_IDLE generation=0\, nenhum \BACKGROUND_BOOT_START\, porta fechada 6min,
+sem saída de processo. Causa: worker correu 1x durante gate transitória (restore)
+→ KEEP → keepalive aposentou o serviço (sem proteção, gen 0); ARM ficou, mas ninguém
+reavalia sem Activity — estacionado para sempre, sem wake quando a gate abre.
+
+Fix (sem Controle/device; TDD; sem retry irrestrito, sem diagnóstico conclusivo):
+- Worker espera a gate transitória (só restore se resolve sozinho; 60s, poll 1s, fora
+  da main) e reavalia; env-não-pronto continua exigindo usuário (sem espera inútil).
+- \BackgroundWatchdogPolicy.bootRetry\ (puro + 5 testes): orçamento COMPARTILHADO
+  (teto 5/ep + backoff 30s→8min); primeira tentativa do episódio é imediata
+  (uptime pós-reboot é pequeno); nova geração zera.
+- Keepalive idle: ARM + gate verde + budget → UMA tentativa inline
+  (\ttemptBootStartOnce\: registra admitida E rejeitada no ledger p/ espaçar/capar);
+  sem ARM → aposenta; ARM morto (CLEAR/budget esgotado) → limpa + aposenta; ARM vivo
+  mas gate fechada → aposenta sem limpar (manual retoma). Stop explícito/opt-out
+  nunca ressuscita (CLEAR em todos os ramos); manual ignora o budget (intenção do
+  usuário sempre vale).
+- \HarnessServiceBootResumeTest\ (7, TDD RED→GREEN): transitória→pronto sem Activity;
+  opt-out/stop; budget esgotado; concorrência; re-drive com backoff; retire idle;
+  env-não-pronto mantém ARM. RED inicial: API inexistente (compile fail) + gate
+  fechada até episódio-imediato virar teste puro.

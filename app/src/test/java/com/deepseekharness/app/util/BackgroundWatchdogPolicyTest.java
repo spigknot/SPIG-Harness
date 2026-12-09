@@ -30,6 +30,51 @@ public class BackgroundWatchdogPolicyTest {
   }
 
   @Test
+  public void bootRetryIsReadyOnFreshEpisode() {
+    assertEquals(
+        BackgroundWatchdogPolicy.BootRetry.READY,
+        BackgroundWatchdogPolicy.bootRetry(0, -1, 0, 60_000L, 0L));
+    // Primeira tentativa não espera backoff: uptime pós-reboot é pequeno.
+    assertEquals(
+        BackgroundWatchdogPolicy.BootRetry.READY,
+        BackgroundWatchdogPolicy.bootRetry(0, -1, 0, 5_000L, 0L));
+  }
+
+  @Test
+  public void bootRetryWaitsForBackoffWindow() {
+    assertEquals(
+        BackgroundWatchdogPolicy.BootRetry.WAIT,
+        BackgroundWatchdogPolicy.bootRetry(1, 0, 0, 100_000L + 59_999L, 100_000L));
+    assertEquals(
+        BackgroundWatchdogPolicy.BootRetry.READY,
+        BackgroundWatchdogPolicy.bootRetry(1, 0, 0, 100_000L + 60_000L, 100_000L));
+  }
+
+  @Test
+  public void bootRetryExhaustsAfterFiveAttempts() {
+    assertEquals(
+        BackgroundWatchdogPolicy.BootRetry.EXHAUSTED,
+        BackgroundWatchdogPolicy.bootRetry(5, 0, 0, 10_000_000L, 9_000_000L));
+    assertEquals(
+        BackgroundWatchdogPolicy.BootRetry.EXHAUSTED,
+        BackgroundWatchdogPolicy.bootRetry(9, 0, 0, 10_000_000L, 9_000_000L));
+  }
+
+  @Test
+  public void bootRetryResetsOnNewGeneration() {
+    assertEquals(
+        BackgroundWatchdogPolicy.BootRetry.READY,
+        BackgroundWatchdogPolicy.bootRetry(5, 7, 8, 60_000L, 999_999L));
+  }
+
+  @Test
+  public void bootRetryWaitsOnClockSkew() {
+    assertEquals(
+        BackgroundWatchdogPolicy.BootRetry.WAIT,
+        BackgroundWatchdogPolicy.bootRetry(1, 0, 0, 50_000L, 100_000L));
+  }
+
+  @Test
   public void disabledNeverRestarts() {
     assertFalse(
         BackgroundWatchdogPolicy.shouldRestart(
