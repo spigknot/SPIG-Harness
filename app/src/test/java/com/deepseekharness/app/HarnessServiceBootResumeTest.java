@@ -2,9 +2,11 @@ package com.deepseekharness.app;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
+import android.content.Intent;
 import com.deepseekharness.app.core.ConfigStore;
 import com.deepseekharness.app.core.DiagnosticLog;
 import com.deepseekharness.app.core.HarnessController;
@@ -178,8 +180,17 @@ public final class HarnessServiceBootResumeTest {
       return "";
     }
 
+    static boolean captureRestore;
+    static Runnable restoreCallback;
+
     @Implementation
     protected void restoreRunningWebSession(Runnable completed) {
+      restoring = true;
+      if (captureRestore && completed != null) {
+        restoreCallback = completed;
+        return;
+      }
+      restoring = false;
       if (completed != null) completed.run();
     }
 
@@ -224,6 +235,8 @@ public final class HarnessServiceBootResumeTest {
     Controller.environmentReady = true;
     Controller.authUrl = "";
     Controller.restarts = 0;
+    Controller.captureRestore = false;
+    Controller.restoreCallback = null;
     ConfigStore store = config();
     store.setBackgroundStartOnBoot(false);
     store.setBackgroundBootArmed(false);
@@ -423,5 +436,56 @@ public final class HarnessServiceBootResumeTest {
     assertEquals(2, bootArmLines().size());
     assertTrue(bootArmLines().get(0).startsWith("BOOT_ARM KEEP restore generation=0"));
     assertTrue(bootArmLines().get(1).startsWith("BOOT_ARM START ready generation=0"));
+  }
+
+  /**
+   * f31005ed: restore conclui sem nada enquanto o worker espera → callback aposenta o
+   * serviço direto (sem tick, sem proteção) → worker órfão sai sem tentar → ARM parado
+   * para sempre, sem node, sem wake. O teste trava a assinatura e exige: nunca
+   * serviço-morto-com-ARM-pendente.
+   */
+  @Test
+  public void restoreCompletionMustNotParkArmedBootWithoutWake() throws Exception {
+    Controller.captureRestore = true;
+    service.destroy();
+    service = Robolectric.buildService(HarnessService.class).create();
+    armBoot();
+    service.get().onStartCommand(
+        new Intent(app, HarnessService.class).setAction(HarnessService.ACTION_BOOT), 0, 1);
+    long deadline = android.os.SystemClock.elapsedRealtime() + 5000;
+    while (android.os.SystemClock.elapsedRealtime() < deadline
+        && bootArmLines().stream().noneMatch(l -> l.startsWith("BOOT_ARM KEEP restore"))) {
+      Thread.sleep(100);
+    }
+    assertTrue(
+        "worker deve ver o restore em voo",
+        bootArmLines().stream().anyMatch(l -> l.startsWith("BOOT_ARM KEEP restore")));
+    // io conclui (nada vivo) e o callback aposenta na hora, como em produção; o destroy
+    // explícito replica a ordem do main looper (onDestroy antes do próximo poll de 1s).
+    Controller.restoring = false;
+    assertNotNull(Controller.restoreCallback);
+    Controller.restoreCallback.run();
+    service.destroy();
+    long joinDeadline = android.os.SystemClock.elapsedRealtime() + 15_000;
+    while (android.os.SystemClock.elapsedRealtime() < joinDeadline
+        && !Thread.getAllStackTraces().keySet().stream()
+            .filter(t -> t.getName().equals("dsha-boot-start"))
+            .allMatch(t -> t.getState() == Thread.State.TERMINATED)) {
+      Thread.sleep(100);
+    }
+    assertEquals(0, Controller.restarts);
+    assertTrue(config().isBackgroundBootArmed());
+    assertEquals(0, countBootStarts());
+    assertTrue(serviceStopped());
+    assertEquals(
+        1,
+        Log.entries.stream()
+            .filter(l -> l.startsWith("SERVICE_RETIRE_IDLE generation=0"))
+            .count());
+    // Assinatura f31005ed reproduzida acima; o invariante abaixo é o defeito:
+    assertFalse(
+        "serviço morto com ARM pendente e sem wake",
+        serviceStopped() && config().isBackgroundBootArmed());
+    service = null;
   }
 }

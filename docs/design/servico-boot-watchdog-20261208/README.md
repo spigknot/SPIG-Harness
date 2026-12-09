@@ -286,3 +286,39 @@ Lacuna confirmada → rastreio mínimo, sem tocar tentativas:
   sem `ready`, o backoff está longo demais; se `exhausted` aparecer sem falha
   visível, o ledger mistura boot+watchdog e merece orçamento separado; se `restore`
   nunca virar `ready`, a espera de 60s é curta. Sem esse tail, nenhum ajuste.
+## 12. f31005ed: retire na conclusão do restore estaciona ARM sem wake (diagnóstico)
+
+Evidência (read-only, sem aparelho): FGS permitido pós-BOOT_COMPLETED; no mesmo segundo
+\SERVICE_RETIRE_IDLE gen=0\ + \BOOT_ARM KEEP restore gen=0\; boot_armed true ao fim de
+6min; sem node, sem saída de processo, sem watchdog.
+
+Inventário completo (código; sem inferir ordem de timestamps):
+- Chamadores de retireIdlePreparation: finishVisibleStart (ticket cancelado; N/A no boot),
+  callback de conclusão do restore no onCreate (DIRETO; o único alcançável no mesmo segundo
+  do BOOT), onStartCommand tail (BOOT retorna antes; N/A), runBootAttempt CLEAR
+  (f31005ed registrou KEEP; N/A), keepaliveIdle (1º tick em 15s; N/A), finishPreparationAttempt
+  (PREPARE/STOP; N/A). stopSelf diretos: falha de foreground (excluída), retireStoppedRuntime
+  (requer stop manual concluído; N/A).
+- Escritas do ARM: set true SÓ em BootReceiver (TRY_FOREGROUND); limpa em runBootAttempt
+  (sucesso), keepaliveIdle (CLEAR) e MainActivity.consume. Retire nunca limpa ARM.
+- Flag de restore: setada de forma SÍNCRONA em restoreRunningWebSession (antes do io),
+  logo onCreate já sai com proteção; worker posterior sempre a vê ligada primeiro.
+
+Cadeia (ordem parcial, sem timestamps): ARM=true → onCreate (restoring=true, promoted) →
+onStartCommand BOOT (keepalive dorme 15s; worker spawnado lê restoring=true, traça
+KEEP/restore, espera até 60s) → io conclui restore (nada vivo; restoring=false) →
+callback do onCreate: current==this, promoted, sem proteção → retireIdlePreparation
+DIRETO → keepalive morto + stopSelf (SERVICE_RETIRE_IDLE gen=0) → onDestroy limpa
+current → worker acorda (<=1s), vê current!=this, sai sem tentar. ARM fica, nada mais
+roda: estacionado, sem node, sem wake, sem saída de processo (stop gracioso).
+
+Reproduzido no host: HarnessServiceBootResumeTest.restoreCompletionMustNotParkArmedBootWithoutWake
+(serviço real + callback de restore capturado + worker real + retire real): assinatura
+idêntica (KEEP/restore + RETIRE_IDLE gen0 + stopped + ARM + sem BOOT_START).
+Invariante RED: nunca serviço-morto-com-ARM-pendente (falha no código atual).
+
+Proposta (NÃO implementada aqui, por decisão do lead): ao aposentar com ARM pendente e
+worker em espera, adiar o retire até o worker decidir (guarda de proteção estendida),
+ou fazer o worker, ao sair por current!=this com ARM seu, postar reavaliação única.
+NÃO apenas aumentar BOOT_RESTORE_WAIT_MS (não cobre a condição de corrida) e NÃO
+mudar orçamento/CLEAR. Teste RED acima vira GREEN com o fix.
