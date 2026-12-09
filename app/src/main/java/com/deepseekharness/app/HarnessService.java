@@ -301,15 +301,75 @@ public class HarnessService extends Service {
     }
   }
 
-  private void runBootAttempt() {
+  /** Espera máxima pela gate transitória (restore em voo) antes da tentativa de boot. */
+  static final long BOOT_RESTORE_WAIT_MS = 60_000L;
+
+  /** Poll da espera de restore (thread do worker; sem tocar a main thread). */
+  static final long BOOT_RESTORE_POLL_MS = 1_000L;
+
+  /** Destino do ARM de boot avaliado agora: tenta, mantém ou limpa. */
+  enum BootArmAction {
+    START_NOW,
+    KEEP_ARMED,
+    CLEAR_ARMED
+  }
+
+  void runBootAttempt() {
     try {
       if (DshaApp.from(this).harnessService().current() != this) return;
-      com.deepseekharness.app.core.ConfigStore config = c.config();
-      com.deepseekharness.app.util.ServiceBootPolicy.ConsumeDecision decision =
+      // Gate transitória (restore em voo) se resolve sozinha: espera limitada em vez de
+      // desistir no primeiro tick e estacionar sem wake quando ninguém abre o app (d4b2ee6d).
+      long waitStart = android.os.SystemClock.elapsedRealtime();
+      while (DshaApp.from(this).harnessService().current() == this
+          && c.isRestoringWebSession()
+          && android.os.SystemClock.elapsedRealtime() - waitStart < BOOT_RESTORE_WAIT_MS) {
+        try {
+          Thread.sleep(BOOT_RESTORE_POLL_MS);
+        } catch (InterruptedException interrupted) {
+          Thread.currentThread().interrupt();
+          return;
+        }
+      }
+      if (DshaApp.from(this).harnessService().current() != this) return;
+      switch (classifyBootArm()) {
+        case START_NOW:
+          attemptBootStartOnce();
+          return;
+        case CLEAR_ARMED:
+          try {
+            c.config().setBackgroundBootArmed(false);
+          } catch (RuntimeException ignored) {
+          }
+          // Nada a fazer e sem DSH: aposenta o serviço em vez de deixá-lo ativo à toa.
+          new android.os.Handler(android.os.Looper.getMainLooper())
+              .post(this::retireIdlePreparation);
+          return;
+        case KEEP_ARMED:
+        default:
+          // ARM persiste; o keepalive reavalia (restore) ou a abertura manual consome.
+          return;
+      }
+    } catch (Throwable ignored) {
+    }
+  }
+
+  private BootArmAction classifyBootArm() {
+    final boolean enabled, welcomed, armed;
+    try {
+      enabled = c.config().isBackgroundStartOnBoot();
+      welcomed = c.config().isWelcomed();
+      armed = c.config().isBackgroundBootArmed();
+    } catch (RuntimeException unavailable) {
+      return BootArmAction.KEEP_ARMED;
+    }
+    if (!armed) return BootArmAction.KEEP_ARMED;
+    com.deepseekharness.app.util.ServiceBootPolicy.ConsumeDecision decision;
+    try {
+      decision =
           com.deepseekharness.app.util.ServiceBootPolicy.consumeDecision(
-              config.isBackgroundStartOnBoot(),
-              config.isWelcomed(),
-              config.isBackgroundBootArmed(),
+              enabled,
+              welcomed,
+              true,
               c.isUserStopped(),
               c.isStopping(),
               c.isRestartBlocked(),
@@ -318,38 +378,109 @@ public class HarnessService extends Service {
               c.isEnvironmentReady(),
               bootAlreadyActive(),
               c.canAutoRestart());
-      if (decision
-          == com.deepseekharness.app.util.ServiceBootPolicy.ConsumeDecision.KEEP_ARMED) return;
-      if (decision
-          != com.deepseekharness.app.util.ServiceBootPolicy.ConsumeDecision.CONSUME_AND_START) {
+    } catch (RuntimeException unavailable) {
+      return BootArmAction.KEEP_ARMED;
+    }
+    if (decision
+        == com.deepseekharness.app.util.ServiceBootPolicy.ConsumeDecision.CLEAR_WITHOUT_START)
+      return BootArmAction.CLEAR_ARMED;
+    if (decision
+        != com.deepseekharness.app.util.ServiceBootPolicy.ConsumeDecision.CONSUME_AND_START)
+      return BootArmAction.KEEP_ARMED;
+    long current = c.getWebGeneration();
+    long now = android.os.SystemClock.elapsedRealtime();
+    int stored;
+    long attemptsGeneration, last;
+    try {
+      stored = c.config().getBackgroundWatchdogAttempts();
+      attemptsGeneration = c.config().getBackgroundWatchdogGeneration();
+      last = c.config().getBackgroundWatchdogLastRestart();
+    } catch (RuntimeException unavailable) {
+      return BootArmAction.KEEP_ARMED;
+    }
+    switch (com.deepseekharness.app.util.BackgroundWatchdogPolicy.bootRetry(
+        stored, attemptsGeneration, current, now, last)) {
+      case READY:
+        return BootArmAction.START_NOW;
+      case WAIT:
+        return BootArmAction.KEEP_ARMED;
+      default:
+        return BootArmAction.CLEAR_ARMED;
+    }
+  }
+
+  /**
+   * UMA tentativa de boot limitada (worker do boot ou tick do keepalive). Registra a tentativa
+   * no orçamento compartilhado — admitida ou não — para espaçar com backoff e capar retries;
+   * limpa o ARM só quando o start é admitido de verdade. Nunca bypassa gate nem stop manual.
+   */
+  private boolean attemptBootStartOnce() {
+    long generation = c.getWebGeneration();
+    long now = android.os.SystemClock.elapsedRealtime();
+    // Única admissão automática (honra sentinel/stop); corrida com visível perde na geração.
+    if (c.restartWebAutomatically(generation, msg -> {})) {
+      // Geração efetivamente instalada (lida após admissão; beginStart é síncrono).
+      long installed = c.getWebGeneration();
+      try {
+        c.config().recordBackgroundWatchdogRestart(now, installed);
+        c.config().setBackgroundBootArmed(false);
+      } catch (RuntimeException ignored) {
+      }
+      lastRestartAt.set(now);
+      com.deepseekharness.app.core.DiagnosticLog.record(
+          this, "BACKGROUND_BOOT_START", "generation=" + installed);
+      return true;
+    }
+    try {
+      c.config().recordBackgroundWatchdogRestart(now, generation);
+    } catch (RuntimeException ignored) {
+    }
+    return false;
+  }
+
+  /**
+   * Ramo idle do keepalive com possível ARM pendente (extraído para teste host com serviço
+   * real). Gate verde + orçamento → UMA tentativa limitada; sem ARM ou ARM morto → aposenta;
+   * ARM vivo mas gate fechada → aposenta sem limpar (abertura manual retoma), sem retry
+   * irrestrito, sem alegar falha.
+   */
+  void keepaliveIdle() {
+    boolean armed;
+    try {
+      armed = c.config().isBackgroundStartOnBoot() && c.config().isBackgroundBootArmed();
+    } catch (RuntimeException unavailable) {
+      armed = false;
+    }
+    if (!armed) {
+      new android.os.Handler(android.os.Looper.getMainLooper())
+          .post(this::retireIdlePreparation);
+      return;
+    }
+    switch (classifyBootArm()) {
+      case START_NOW:
+        attemptBootStartOnce();
+        return;
+      case CLEAR_ARMED:
         try {
-          config.setBackgroundBootArmed(false);
+          c.config().setBackgroundBootArmed(false);
         } catch (RuntimeException ignored) {
         }
-        // Nada a fazer e sem DSH: aposenta o serviço em vez de deixá-lo ativo à toa
-        // (o tick do keepalive faria o mesmo em ~15s; aqui é imediato e explícito).
         new android.os.Handler(android.os.Looper.getMainLooper())
             .post(this::retireIdlePreparation);
         return;
-      }
-      long generation = c.getWebGeneration();
-      long now = android.os.SystemClock.elapsedRealtime();
-      // Única admissão automática (honra sentinel/stop); corrida com visível perde na geração.
-      if (c.restartWebAutomatically(generation, msg -> {})) {
-        // Geração efetivamente instalada (lida após admissão; beginStart é síncrono).
-        long installed = c.getWebGeneration();
+      case KEEP_ARMED:
+      default:
+        boolean environmentReady;
         try {
-          c.config().recordBackgroundWatchdogRestart(now, installed);
-          config.setBackgroundBootArmed(false);
-        } catch (RuntimeException ignored) {
+          environmentReady = c.isEnvironmentReady();
+        } catch (RuntimeException unavailable) {
+          environmentReady = false;
         }
-        lastRestartAt.set(now);
-        com.deepseekharness.app.core.DiagnosticLog.record(
-            this, "BACKGROUND_BOOT_START", "generation=" + installed);
-      }
-      // Rejeitado (transitório ou corrida perdida): ARM persiste para a abertura visível;
-      // o tick do keepalive aposenta o serviço ocioso se nada estiver ativo.
-    } catch (Throwable ignored) {
+        // Backoff (gate verde, tentativa futura): fica para o próximo tick, sem aposentar.
+        if (environmentReady) return;
+        // Ambiente ainda não pronto: precisa do usuário; aposenta e ARM fica p/ abertura manual.
+        new android.os.Handler(android.os.Looper.getMainLooper())
+            .post(this::retireIdlePreparation);
     }
   }
 
@@ -646,8 +777,8 @@ public class HarnessService extends Service {
                 }
                 refreshLocks();
                 if (!c.webStartProtection().hasPreparing() && !c.requiresRuntimeProtection()) {
-                  new android.os.Handler(android.os.Looper.getMainLooper())
-                      .post(this::retireIdlePreparation);
+                  // Boot pendente re-dirige aqui (wake sem Activity); sem ARM aposenta.
+                  keepaliveIdle();
                   continue;
                 }
                 ensureLanListening();
