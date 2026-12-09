@@ -132,11 +132,12 @@ Corrompido → fallback OFF/0 via `PreferenceValue` (leitura nunca reescreve).
 `util/ServiceBootPolicyTest` (13), `util/BackgroundWatchdogPolicyTest` (18, inclui geração +
 estabilidade + estagnação + boot-retry), `core/ConfigStoreBackgroundServiceTest` (Robolectric, 7),
 `HarnessServiceStalledDiagnosisTest` (Robolectric, 5 — serviço real + controller dublado),
-`HarnessServiceBootResumeTest` (Robolectric, 13 — worker espera restore e inicia sem Activity;
+`HarnessServiceBootResumeTest` (Robolectric, 18 — worker espera restore e inicia sem Activity;
 opt-out/stop/budget/concorrência preservados; keepalive re-dirige com backoff e aposenta
-quando nada pende) e `core/WebLifecycleToolsStageFailureTest` (Robolectric, 2 — start
+quando nada pende; rastreio por gate + dedupe; interleaving f31005ed) e
+`core/WebLifecycleToolsStageFailureTest` (Robolectric, 2 — start
 admitido morre no estágio runtime-tools sem lançar node, com gate de recovery fechando
-retries; vale p/ admissão automática do BOOT e p/ manual). Total: 58/58 (Gradle) + 31
+retries; vale p/ admissão automática do BOOT e p/ manual). Total: 63/63 (Gradle) + 31
 puros (javac/JUnit), BUILD SUCCESSFUL, slot Gradle próprio autorizado; sem validação em
 aparelho (PJA110 intocado).
 Compilação pura: `javac` das 2 policies + 2 testes com `junit-4.13.2` + `hamcrest-core-1.3`
@@ -223,7 +224,7 @@ atestada — auth vazia nunca é prova, guarda nunca é contornada):
   restart; preparação, nova geração, auth viva, sessão viva, restore ambíguo e stop
   confirmado não geram marca. RED comprovado contra semântica 1292caeb (mutação
   temporária sem dedupe: `expected:<1> but was:<5>`); GREEN 5/5 no código final.
-  Suite completa: 13+18+7+5+13+2 = 58/58 (Gradle) + 31 puros, BUILD SUCCESSFUL.
+  Suite completa: 13+18+7+5+18+2 = 63/63 (Gradle) + 31 puros, BUILD SUCCESSFUL.
 - Marcador `SERVICE_RETIRE_IDLE` em `retireIdlePreparation` (só registra aposentadoria
   real, já deduplicado): morte do processo não passa pelo `onDestroy` e não deixa
   marcador — próximo incidente decide-se pelo tail do diagnóstico.
@@ -261,10 +262,11 @@ Fix (sem Controle/device; TDD; sem retry irrestrito, sem diagnóstico conclusivo
   mas gate fechada → aposenta sem limpar (manual retoma). Stop explícito/opt-out
   nunca ressuscita (CLEAR em todos os ramos); manual ignora o budget (intenção do
   usuário sempre vale).
-- `HarnessServiceBootResumeTest` (7 + 6 de rastreio, TDD RED→GREEN): transitória→pronto sem Activity;
+- `HarnessServiceBootResumeTest` (18, TDD RED→GREEN): transitória→pronto sem Activity;
   opt-out/stop; budget esgotado; concorrência; re-drive com backoff; retire idle;
-  env-não-pronto mantém ARM. RED inicial: API inexistente (compile fail) + gate
-  fechada até episódio-imediato virar teste puro.
+  env-não-pronto mantém ARM; rastreio por gate + dedupe; interleaving f31005ed.
+  RED inicial: API inexistente (compile fail) + gate fechada até episódio-imediato
+  virar teste puro + parked-sem-wake.
 
 ## 11. Rastreio boot-arm (só diagnóstico, sem mudar lógica — critério reprovou na 53d55aed)
 
@@ -289,7 +291,7 @@ Lacuna confirmada → rastreio mínimo, sem tocar tentativas:
 ## 12. f31005ed: retire na conclusão do restore estaciona ARM sem wake (diagnóstico)
 
 Evidência (read-only, sem aparelho): FGS permitido pós-BOOT_COMPLETED; no mesmo segundo
-\SERVICE_RETIRE_IDLE gen=0\ + \BOOT_ARM KEEP restore gen=0\; boot_armed true ao fim de
+`SERVICE_RETIRE_IDLE gen=0` + `BOOT_ARM KEEP restore gen=0`; boot_armed true ao fim de
 6min; sem node, sem saída de processo, sem watchdog.
 
 Inventário completo (código; sem inferir ordem de timestamps):
@@ -322,3 +324,20 @@ worker em espera, adiar o retire até o worker decidir (guarda de proteção est
 ou fazer o worker, ao sair por current!=this com ARM seu, postar reavaliação única.
 NÃO apenas aumentar BOOT_RESTORE_WAIT_MS (não cobre a condição de corrida) e NÃO
 mudar orçamento/CLEAR. Teste RED acima vira GREEN com o fix.
+
+## 13. Fix f31005ed: callback de restore adia retire com ARM pendente (GREEN)
+
+Implementado (mínimo; sem mexer em retry, gates, orçamento ou stop/opt-out):
+- Callback de conclusão do restore no `onCreate`: antes de aposentar, se ARM
+  pendente (`isBootArmed`), mantém o serviço vivo (garante keepalive + refresh)
+  para o worker decidir; sem ARM, aposenta como antes. Sem vida indefinida: o
+  worker resolve em tempo limitado e o keepalive reavalia/aposenta em seguida.
+- `keepaliveIdle` reutiliza o mesmo `isBootArmed()` (refactor semântico idêntico).
+- Ordem inversa coberta: restore concluído antes do worker nascer → deferral
+  mantém o vivo → worker inicia normalmente.
+- Opt-out/stop: callback com ARM morto aposenta normal; user-stop adiado no
+  callback é limpo pelo keepalive (CLEAR) no tick seguinte — sem ressurreição.
+- Env-não-pronto: callback adia; keepalive aposenta; ARM fica p/ abertura manual.
+- `HarnessServiceBootResumeTest`: 13→18 (RED virou GREEN sem afrouxar assertions;
+  +4 novos: ordem inversa, opt-out no callback, user-stop até keepalive, env no
+  callback). Suite: 63/63 GREEN. Descriptor: fadaa009→829ba0e5.

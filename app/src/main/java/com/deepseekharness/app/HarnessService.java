@@ -166,12 +166,22 @@ public class HarnessService extends Service {
     com.deepseekharness.app.device.DeviceChannelDiagnostics.recordFirstStartAfterUpgrade(this);
     c.restoreRunningWebSession(
         () -> {
-          if (DshaApp.from(this).harnessService().current() == this && foregroundPromoted) {
-            if (c.webStartProtection().hasPreparing() || c.requiresRuntimeProtection()) {
-              if (!keepAliveHealthy()) startKeepAlive();
-              else refreshLocks();
-            } else retireIdlePreparation();
+          if (DshaApp.from(this).harnessService().current() != this || !foregroundPromoted) return;
+          if (c.webStartProtection().hasPreparing() || c.requiresRuntimeProtection()) {
+            if (!keepAliveHealthy()) startKeepAlive();
+            else refreshLocks();
+            return;
           }
+          // ARM pendente com tentativa de boot em voo: o worker decide (START/limpa) ou o
+          // keepalive reavalia; aposentar aqui estacionaria o ARM sem wake (d4b2ee6d/f31005ed).
+          // Sem ARM, aposenta como antes. Sem manter serviço indefinidamente: o worker
+          // resolve em tempo limitado e o keepalive reavalia a cada tick.
+          if (isBootArmed()) {
+            if (!keepAliveHealthy()) startKeepAlive();
+            else refreshLocks();
+            return;
+          }
+          retireIdlePreparation();
         });
     android.content.IntentFilter screen = new android.content.IntentFilter(Intent.ACTION_SCREEN_ON);
     screen.addAction(Intent.ACTION_SCREEN_OFF);
@@ -290,6 +300,15 @@ public class HarnessService extends Service {
     bootAttempt.setDaemon(true);
     bootAttempt.start();
     return START_STICKY;
+  }
+
+  /** ARM de boot pendente: intenção explícita do usuário ainda não consumida nem limpa. */
+  private boolean isBootArmed() {
+    try {
+      return c.config().isBackgroundStartOnBoot() && c.config().isBackgroundBootArmed();
+    } catch (RuntimeException unavailable) {
+      return false;
+    }
   }
 
   /** Runtime já ativo/iniciando/preparando: visível venceu a corrida, sem segundo start. */
@@ -519,12 +538,7 @@ public class HarnessService extends Service {
    * irrestrito, sem alegar falha.
    */
   void keepaliveIdle() {
-    boolean armed;
-    try {
-      armed = c.config().isBackgroundStartOnBoot() && c.config().isBackgroundBootArmed();
-    } catch (RuntimeException unavailable) {
-      armed = false;
-    }
+    boolean armed = isBootArmed();
     if (!armed) {
       new android.os.Handler(android.os.Looper.getMainLooper())
           .post(this::retireIdlePreparation);

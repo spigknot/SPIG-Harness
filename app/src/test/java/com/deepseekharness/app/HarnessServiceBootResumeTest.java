@@ -439,21 +439,21 @@ public final class HarnessServiceBootResumeTest {
   }
 
   /**
-   * f31005ed: restore conclui sem nada enquanto o worker espera → callback aposenta o
-   * serviço direto (sem tick, sem proteção) → worker órfão sai sem tentar → ARM parado
-   * para sempre, sem node, sem wake. O teste trava a assinatura e exige: nunca
-   * serviço-morto-com-ARM-pendente.
+   * f31005ed: restore conclui sem nada enquanto o worker espera. Antes do fix, o callback
+   * de conclusão aposentava o serviço (sem tick, sem proteção) e o worker órfão saía sem
+   * tentar: ARM parado para sempre, sem node, sem wake. Com o fix, o callback com ARM
+   * pendente adia o retire para o worker decidir — que inicia de verdade, sem Activity.
    */
   @Test
-  public void restoreCompletionMustNotParkArmedBootWithoutWake() throws Exception {
+  public void restoreCompletionDefersRetireWhileBootAttemptOutstanding() throws Exception {
     Controller.captureRestore = true;
     service.destroy();
     service = Robolectric.buildService(HarnessService.class).create();
     armBoot();
     service.get().onStartCommand(
         new Intent(app, HarnessService.class).setAction(HarnessService.ACTION_BOOT), 0, 1);
-    // Sincroniza pela thread do worker (dentro do wait => viu restoring=true), não pelo
-    // trace (só sai após o loop): replica o restore rápido do f31005ed, sem timeout de 60s.
+    // Sincroniza pela thread do worker (dentro do wait => viu restoring=true): replica o
+    // restore rápido do f31005ed, sem timeout de 60s.
     long deadline = android.os.SystemClock.elapsedRealtime() + 5000;
     Thread bootWorker = null;
     while (android.os.SystemClock.elapsedRealtime() < deadline && bootWorker == null) {
@@ -465,12 +465,11 @@ public final class HarnessServiceBootResumeTest {
       }
     }
     assertNotNull("worker deve estar esperando o restore", bootWorker);
-    // io conclui (nada vivo) e o callback aposenta na hora, como em produção; o destroy
-    // explícito replica a ordem do main looper (onDestroy antes do próximo poll de 1s).
+    // io conclui sem nada vivo: o callback adia o retire (ARM pendente + worker em voo);
+    // o worker acorda, vê gate verde e inicia — uma única partida real, sem Activity.
     Controller.restoring = false;
     assertNotNull(Controller.restoreCallback);
     Controller.restoreCallback.run();
-    service.destroy();
     long joinDeadline = android.os.SystemClock.elapsedRealtime() + 15_000;
     while (android.os.SystemClock.elapsedRealtime() < joinDeadline
         && !Thread.getAllStackTraces().keySet().stream()
@@ -478,22 +477,97 @@ public final class HarnessServiceBootResumeTest {
             .allMatch(t -> t.getState() == Thread.State.TERMINATED)) {
       Thread.sleep(100);
     }
-    assertEquals(0, Controller.restarts);
-    assertTrue(config().isBackgroundBootArmed());
-    assertEquals(0, countBootStarts());
-    assertTrue(serviceStopped());
+    assertEquals(1, Controller.restarts);
+    assertFalse(config().isBackgroundBootArmed());
+    assertEquals(1, countBootStarts());
+    assertFalse(serviceStopped());
     assertEquals(
         1,
         bootArmLines().stream().filter(l -> l.startsWith("BOOT_ARM KEEP restore")).count());
     assertEquals(
-        1,
-        Log.entries.stream()
-            .filter(l -> l.startsWith("SERVICE_RETIRE_IDLE generation=0"))
-            .count());
-    // Assinatura f31005ed reproduzida acima; o invariante abaixo é o defeito:
-    assertFalse(
-        "serviço morto com ARM pendente e sem wake",
-        serviceStopped() && config().isBackgroundBootArmed());
-    service = null;
+        0,
+        Log.entries.stream().filter(l -> l.startsWith("SERVICE_RETIRE_IDLE")).count());
+  }
+
+  @Test
+  public void restoreCompletionBeforeWorkerStartStillBoots() throws Exception {
+    Controller.captureRestore = true;
+    service.destroy();
+    service = Robolectric.buildService(HarnessService.class).create();
+    armBoot();
+    // Ordem inversa: restore conclui antes do worker nascer (sem espera, sem ARM morto).
+    Controller.restoring = false;
+    assertNotNull(Controller.restoreCallback);
+    Controller.restoreCallback.run();
+    service.get().onStartCommand(
+        new Intent(app, HarnessService.class).setAction(HarnessService.ACTION_BOOT), 0, 1);
+    long joinDeadline = android.os.SystemClock.elapsedRealtime() + 15_000;
+    while (android.os.SystemClock.elapsedRealtime() < joinDeadline
+        && Controller.restarts == 0) {
+      Thread.sleep(100);
+    }
+    assertEquals(1, Controller.restarts);
+    assertFalse(config().isBackgroundBootArmed());
+    assertEquals(1, countBootStarts());
+    assertFalse(serviceStopped());
+  }
+
+  @Test
+  public void restoreCompletionRetiresNormallyOnOptOut() throws Exception {
+    Controller.captureRestore = true;
+    service.destroy();
+    service = Robolectric.buildService(HarnessService.class).create();
+    armBoot();
+    config().setBackgroundStartOnBoot(false);
+    Controller.restoring = false;
+    assertNotNull(Controller.restoreCallback);
+    Controller.restoreCallback.run();
+    ShadowLooper.idleMainLooper();
+    assertEquals(0, Controller.restarts);
+    assertTrue(config().isBackgroundBootArmed());
+    assertTrue(serviceStopped());
+  }
+
+  @Test
+  public void restoreCompletionDefersRetireOnUserStopUntilKeepalive() throws Exception {
+    Controller.captureRestore = true;
+    service.destroy();
+    service = Robolectric.buildService(HarnessService.class).create();
+    armBoot();
+    long stopped = Controller.lifecycle.beginStop();
+    Controller.lifecycle.finishStop(stopped);
+    Controller.restoring = false;
+    assertNotNull(Controller.restoreCallback);
+    Controller.restoreCallback.run();
+    ShadowLooper.idleMainLooper();
+    // Stop manual não ressuscita, mas o retire vem pelo keepalive (CLEAR), não aqui:
+    // serviço segue vivo até o próximo tick, sem nenhum start.
+    assertEquals(0, Controller.restarts);
+    assertFalse(serviceStopped());
+    service.get().keepaliveIdle();
+    ShadowLooper.idleMainLooper();
+    assertTrue(serviceStopped());
+    assertFalse(config().isBackgroundBootArmed());
+    assertEquals(0, countBootStarts());
+  }
+
+  @Test
+  public void restoreCompletionDefersRetireWhenEnvNotReady() throws Exception {
+    Controller.captureRestore = true;
+    service.destroy();
+    service = Robolectric.buildService(HarnessService.class).create();
+    armBoot();
+    Controller.environmentReady = false;
+    Controller.restoring = false;
+    assertNotNull(Controller.restoreCallback);
+    Controller.restoreCallback.run();
+    ShadowLooper.idleMainLooper();
+    // Ambiente não pronto precisa do usuário: callback adia, keepalive aposenta, ARM fica.
+    assertFalse(serviceStopped());
+    service.get().keepaliveIdle();
+    ShadowLooper.idleMainLooper();
+    assertTrue(serviceStopped());
+    assertTrue(config().isBackgroundBootArmed());
+    assertEquals(0, Controller.restarts);
   }
 }
