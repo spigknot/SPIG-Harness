@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runtimeId": "2b38adddc983b8b2404ecb40f365aa140720340e5f2fef0a643591eb55ef02ec",
+  "runtimeId": "dc412e062c25af759bb644f4cdf4569860e0a78ae5c1b98c877d1fea3e89e617",
   "baseVersion": "10",
   "dshVersion": "0.2.2-rc.1",
   "launcherContract": "DSHA_ARM64_V2",
@@ -13,7 +13,7 @@
     "HarnessService.java": "90df2f3624e79b13850261aac4071e641817ae66b3792cc51fe45d664ebd7f65",
     "HttpShellService.java": "3dc69dc072c60e85b23dffb1fa7aaf24378b797b6bdda70e3e73618cc3a85ae8",
     "LanAuth.java": "60157c636b792595bbb63574a959a82d459d5e82ccc4eb3c336ac03c75e49c9c",
-    "LanProxyService.java": "5af05cff0ec34464fd832ac6f24619f762941bc00f70e288518ba4ba552458b3",
+    "LanProxyService.java": "fd84300d990314d2230720819b3d48af847e0c35294c12b049d7ae0c5916026c",
     "PtySession.java": "7663d7a1e00867412dee07d4e96b7b3db2c4dcaeb700b31700c0392f60e8ef9a",
     "RootShell.java": "88fb814afd86236fbdbbf61f60fd6770fba48e788accd26575d66c1bf352c3d6",
     "RootShellMain.java": "0c20f093de7a88f7972133eb9217961671baf3633112d835b1b6d7df3b866efc",

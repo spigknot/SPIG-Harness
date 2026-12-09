@@ -1315,53 +1315,41 @@ public class LaunchFragment extends Fragment {
             discovery, config.lanPolicy(), config.lanIfaceModes(), held);
     switch (snapshot.state()) {
       case ENUM_UNAVAILABLE:
-        return com.deepseekharness.app.util.UiText.choose(
-            "诊断：接口读取暂时不可用；仍在监听 "
-                + snapshot.held()
-                + " 个地址（以实际链接为准）。",
-            "Diagnosis: interface reading temporarily unavailable; still holding "
-                + snapshot.held()
-                + " address(es) — bound links above are authoritative.");
+        return com.deepseekharness.app.util.UiText.format(
+            com.deepseekharness.app.util.UiText.choose(
+                "诊断：接口读取暂时不可用；仍在监听 %1$s 个地址（以实际链接为准）。",
+                "Diagnosis: interface reading temporarily unavailable; still holding %1$s address(es) — bound links above are authoritative."),
+            snapshot.held());
       case NO_CANDIDATES:
         return snapshot.held() > 0
-            ? com.deepseekharness.app.util.UiText.choose(
-                "诊断：当前无可用接口/地址；仍在监听 "
-                    + snapshot.held()
-                    + " 个地址（以实际链接为准）。",
-                "Diagnosis: no usable interface/address right now; still holding "
-                    + snapshot.held()
-                    + " address(es) — bound links above are authoritative.")
+            ? com.deepseekharness.app.util.UiText.format(
+                com.deepseekharness.app.util.UiText.choose(
+                    "诊断：当前无可用接口/地址；仍在监听 %1$s 个地址（以实际链接为准）。",
+                    "Diagnosis: no usable interface/address right now; still holding %1$s address(es) — bound links above are authoritative."),
+                snapshot.held())
             : com.deepseekharness.app.util.UiText.choose(
                 "诊断：当前无可用接口/地址，故无监听。",
                 "Diagnosis: no usable interface/address right now, so nothing is listening.");
       case ALL_OFF:
-        return com.deepseekharness.app.util.UiText.choose(
-            "诊断：以下接口被例外关闭："
-                + android.text.TextUtils.join(", ", snapshot.offNames())
-                + "；其余沿用全局策略。",
-            "Diagnosis: switched off by exception: "
-                + android.text.TextUtils.join(", ", snapshot.offNames())
-                + "; the rest follow the global policy.");
+        return com.deepseekharness.app.util.UiText.format(
+            com.deepseekharness.app.util.UiText.choose(
+                "诊断：以下接口被例外关闭：%1$s；其余沿用全局策略。",
+                "Diagnosis: switched off by exception: %1$s; the rest follow the global policy."),
+            android.text.TextUtils.join(", ", snapshot.offNames()));
       case PARTIAL:
-        return com.deepseekharness.app.util.UiText.choose(
-            "诊断：期望 "
-                + snapshot.wanted()
-                + " 个地址，实际 "
-                + snapshot.held()
-                + " 个；未绑定："
-                + android.text.TextUtils.join(", ", snapshot.refusedNames())
-                + "（可能被占用或拒绝，可重试）",
-            "Diagnosis: wanted "
-                + snapshot.wanted()
-                + " address(es), holding "
-                + snapshot.held()
-                + "; not bound: "
-                + android.text.TextUtils.join(", ", snapshot.refusedNames())
-                + " (possibly busy or refused; retry)");
+        return com.deepseekharness.app.util.UiText.format(
+            com.deepseekharness.app.util.UiText.choose(
+                "诊断：期望 %1$s 个地址，实际 %2$s 个；未绑定：%3$s（可能被占用或拒绝，可重试）",
+                "Diagnosis: wanted %1$s address(es), holding %2$s; not bound: %3$s (possibly busy or refused; retry)"),
+            snapshot.wanted(),
+            snapshot.held(),
+            android.text.TextUtils.join(", ", snapshot.refusedNames()));
       case OK:
-        return com.deepseekharness.app.util.UiText.choose(
-            "诊断：全部 " + snapshot.wanted() + " 个地址已监听确认。",
-            "Diagnosis: all " + snapshot.wanted() + " address(es) confirmed listening.");
+        return com.deepseekharness.app.util.UiText.format(
+            com.deepseekharness.app.util.UiText.choose(
+                "诊断：全部 %1$s 个地址已监听确认。",
+                "Diagnosis: all %1$s address(es) confirmed listening."),
+            snapshot.wanted());
       default:
         return "";
     }
