@@ -1139,6 +1139,7 @@
     "app/src/test/java/com/deepseekharness/app/core/WebForceStopTextTest.java",
     "app/src/test/java/com/deepseekharness/app/core/WebLifecycleResponsivenessTest.java",
     "app/src/test/java/com/deepseekharness/app/core/WebLifecycleStartProtectionTest.java",
+    "app/src/test/java/com/deepseekharness/app/core/WebLifecycleToolsStageFailureTest.java",
     "app/src/test/java/com/deepseekharness/app/core/WebOutputSessionTest.java",
     "app/src/test/java/com/deepseekharness/app/core/WebPageIdentityTest.java",
     "app/src/test/java/com/deepseekharness/app/core/WebProcessSessionTest.java",

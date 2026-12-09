@@ -127,14 +127,18 @@ Corrompido → fallback OFF/0 via `PreferenceValue` (leitura nunca reescreve).
 - `SettingsFragment` + `fragment_settings.xml`: seção "Serviço em segundo plano" (2 toggles +
   estado/lacuna real com `UiText.format(choose(...%d...))`, sem concatenação p/ porta i18n).
 
-## 7. Testes (javac/JUnit puro em E; sem Gradle nesta sessão)
+## 7. Testes (javac/JUnit puro + Robolectric em slot Gradle próprio autorizado)
 
 `util/ServiceBootPolicyTest` (13), `util/BackgroundWatchdogPolicyTest` (13, inclui geração +
-estabilidade + estagnação), `core/ConfigStoreBackgroundServiceTest` (Robolectric, 7) e
-`HarnessServiceStalledDiagnosisTest` (Robolectric, 5 — serviço real + controller dublado).
-Total javac/JUnit em E: OK (26 tests); Robolectric via `dsha-gradle`/slot próprio.
-Compilação: `javac` das 2 policies + 2 testes com `junit-4.13.2` + `hamcrest-core-1.3` do cache
-Gradle; execução via `JUnitCore`. Saída em `E:/SIG-DSHA/integracao-01/servico/`.
+estabilidade + estagnação), `core/ConfigStoreBackgroundServiceTest` (Robolectric, 7),
+`HarnessServiceStalledDiagnosisTest` (Robolectric, 5 — serviço real + controller dublado) e
+`core/WebLifecycleToolsStageFailureTest` (Robolectric, 2 — start admitido morre no estágio
+runtime-tools sem lançar node, com gate de recovery fechando retries; vale p/ admissão
+automática do BOOT e p/ manual). Total: 40/40, BUILD SUCCESSFUL; sem validação em aparelho
+(a VM do incidente é o PJA110, intocado).
+Compilação pura: `javac` das 2 policies + 2 testes com `junit-4.13.2` + `hamcrest-core-1.3`
+do cache Gradle; execução via `JUnitCore` (26 tests). Saída em
+`E:/SIG-DSHA/integracao-01/servico/`.
 
 ## 8. Riscos / lacunas declaradas
 
@@ -175,6 +179,33 @@ Evidências verificadas no checkout (causa com prova, sem adivinhação):
   A causa da morte não é determinável pelo checkout.
 - Hipótese descartada com evidência: corrida com restore (`restoreChecking` → admissão
   automática REJEITADA, sem `BOOT_START`). O log prova admissão; sem wait adicionado.
+- V6 (novas evidências, sem tocar o telefone). (a) ApplicationExitInfo não registra saída
+  do processo principal na janela BOOT→abertura manual (só eventos anteriores de install):
+  não prova que nunca morreu, mas enfraquece morte como explicação única. (b) Falha
+  terminal SEM morte existe em código: guest emite issue estruturada pré-auth (drainer →
+  `hasExplicitStartupFailure` → `failedWebPage` → `stopWeb` → stop completo → retire):
+  sem node E sem serviço, com início manual posterior funcionando — o único caminho em
+  código que aposenta o serviço sem ação do usuário nem morte. Não foi observado issue
+  guest no tail disponível; permanece hipótese a confirmar, não fato.
+- V7. Comparação manual × BOOT em cold process (mecanismos, não sintomas): locks
+  (`PREPARE_LOCK`, `RuntimeTools.LOCK`, `RuntimeHostPorts.Scope` = ThreadLocal
+  reentrante, sem bloqueio cross-thread), executor (`io` single-thread FIFO; restore
+  sem registro conclui em ms; sem espera ilimitada), Looper/init
+  (`DshaApp.onCreate` idêntico nos dois caminhos; sem Activity nada no start depende de
+  `ForegroundActivity`), sem dependência de activity no caminho BOOT (sem
+  `prepareVisibleStart`/`ensureRuntimeForeground`/ticket). Conclusão: passado o gate, o
+  pipeline é o MESMO; a divergência boot×manual está no ambiente/processo (guest,
+  storage, DNS no cold boot), não no código de admissão.
+- V8. Teste de integração reproduzindo a parada no stage (host, sem aparelho):
+  `WebLifecycleToolsStageFailureTest` (2 testes): start admitido (automático do BOOT e
+  manual) morre no estágio runtime-tools sem lançar node (fake proíbe `execRootfs` e
+  conta chamadas), falha registrada com o stage exato, gate de recovery fecha retries
+  (`canAutoRestart()==false`, `isStartupRecoveryRequested()==true`), geração estável.
+  Trial: RED inicial por gates do harness (Os.lstat real no host → shadow
+  `HostMetadata` copiado do padrão do repo; maintenance/repair exigem descritores
+  coincidentes + `RuntimeHostPorts` provider instalado como o app real faz), GREEN após.
+  O teste trava que QUALQUER throw pré-launch (incl. tools) vira remanescente
+  diagnosticável — exatamente o estado que o PJA110 exibiu antes de o serviço sumir.
 
 Mudanças desta rodada (sem Controle/device; QA vetou aposentar sem falha terminal
 atestada — auth vazia nunca é prova, guarda nunca é contornada):
@@ -189,7 +220,7 @@ atestada — auth vazia nunca é prova, guarda nunca é contornada):
   restart; preparação, nova geração, auth viva, sessão viva, restore ambíguo e stop
   confirmado não geram marca. RED comprovado contra semântica 1292caeb (mutação
   temporária sem dedupe: `expected:<1> but was:<5>`); GREEN 5/5 no código final.
-  Suite completa: 13+13+7+5 = 38/38, BUILD SUCCESSFUL, slot Gradle próprio autorizado.
+  Suite completa: 13+13+7+5+2 = 40/40, BUILD SUCCESSFUL, slot Gradle próprio autorizado.
 - Marcador `SERVICE_RETIRE_IDLE` em `retireIdlePreparation` (só registra aposentadoria
   real, já deduplicado): morte do processo não passa pelo `onDestroy` e não deixa
   marcador — próximo incidente decide-se pelo tail do diagnóstico.
