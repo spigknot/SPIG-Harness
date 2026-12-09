@@ -14,6 +14,11 @@ public final class SocketDispatch implements AutoCloseable {
   private boolean closed;
   private int peak;
   private final AtomicLong accepted = new AtomicLong(), rejected = new AtomicLong();
+  private final AtomicLong rejectedAccept = new AtomicLong(),
+      rejectedRead = new AtomicLong(),
+      rejectedRequest = new AtomicLong(),
+      rejectedStream = new AtomicLong(),
+      rejectedPump = new AtomicLong();
 
   public SocketDispatch(String name, int maximum, int workers, int queued, int streams) {
     if (maximum < 1 || workers < 1 || queued < 1 || streams < 1)
@@ -46,6 +51,7 @@ public final class SocketDispatch implements AutoCloseable {
 
   public synchronized Ticket accept(Socket socket) {
     if (closed || tickets.size() >= maximum) {
+      rejectedAccept.incrementAndGet();
       rejected.incrementAndGet();
       closeQuietly(socket);
       return null;
@@ -104,18 +110,19 @@ public final class SocketDispatch implements AutoCloseable {
   }
 
   public boolean request(Ticket owner, Runnable work) {
-    return execute(shortPool, owner, work);
+    return execute(shortPool, owner, work, rejectedRequest);
   }
 
   public boolean read(Ticket owner, Runnable work) {
-    return execute(readPool, owner, work);
+    return execute(readPool, owner, work, rejectedRead);
   }
 
   public boolean stream(Ticket owner, Runnable work) {
-    return execute(streamPool, owner, work);
+    return execute(streamPool, owner, work, rejectedStream);
   }
 
-  private boolean execute(ThreadPoolExecutor pool, Ticket owner, Runnable work) {
+  private boolean execute(
+      ThreadPoolExecutor pool, Ticket owner, Runnable work, AtomicLong cause) {
     if (owner.ended()) return false;
     try {
       pool.execute(
@@ -129,6 +136,7 @@ public final class SocketDispatch implements AutoCloseable {
           });
       return true;
     } catch (RejectedExecutionException full) {
+      cause.incrementAndGet();
       rejected.incrementAndGet();
       return false;
     }
@@ -147,31 +155,29 @@ public final class SocketDispatch implements AutoCloseable {
             }
           });
     } catch (RejectedExecutionException full) {
+      rejectedPump.incrementAndGet();
       rejected.incrementAndGet();
       throw new IOException("SOCKET_STREAM_CAPACITY", full);
     }
   }
 
   public synchronized Map<String, Long> metrics() {
-    return Map.of(
-        "connections",
-        (long) tickets.size(),
-        "peakConnections",
-        (long) peak,
-        "accepted",
-        accepted.get(),
-        "rejected",
-        rejected.get(),
-        "queued",
-        (long) shortPool.getQueue().size(),
-        "headerThreads",
-        (long) readPool.getPoolSize(),
-        "requestThreads",
-        (long) shortPool.getPoolSize(),
-        "streamThreads",
-        (long) streamPool.getPoolSize(),
-        "pumpThreads",
-        (long) pumpPool.getPoolSize());
+    java.util.Map<String, Long> out = new java.util.LinkedHashMap<>();
+    out.put("connections", (long) tickets.size());
+    out.put("peakConnections", (long) peak);
+    out.put("accepted", accepted.get());
+    out.put("rejected", rejected.get());
+    out.put("rejectedAccept", rejectedAccept.get());
+    out.put("rejectedRead", rejectedRead.get());
+    out.put("rejectedRequest", rejectedRequest.get());
+    out.put("rejectedStream", rejectedStream.get());
+    out.put("rejectedPump", rejectedPump.get());
+    out.put("queued", (long) shortPool.getQueue().size());
+    out.put("headerThreads", (long) readPool.getPoolSize());
+    out.put("requestThreads", (long) shortPool.getPoolSize());
+    out.put("streamThreads", (long) streamPool.getPoolSize());
+    out.put("pumpThreads", (long) pumpPool.getPoolSize());
+    return java.util.Collections.unmodifiableMap(out);
   }
 
   @Override
