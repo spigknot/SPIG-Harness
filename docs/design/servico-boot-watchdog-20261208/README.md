@@ -2,7 +2,8 @@
 
 - Data: 2026-12-08 (UTC-3) · REV.2 (revisão P0 do líder)
 - Branch: `sig/servico` (worktree `.agents/worktrees/servico`), base `cf2a6a9`
-- Escopo: opções persistentes independentes, desligadas por padrão; boot com FGS real sem
+- Escopo: opções persistentes independentes (boot ON por padrão em instalação nova,
+  modelo opt-out; watchdog continua OFF); boot com FGS real sem
   abrir UI (fallback explícito só quando negado); watchdog limitado com backoff sem competir
   com upstream; OFF = sem recovery; stop manual respeitado inclusive em corridas; falha
   repetida visível; reset do orçamento só após 120s estáveis; restrições Android; central
@@ -11,9 +12,10 @@
 
 ## 1. Requisitos (REV.2)
 
-1. Duas opções persistentes, independentes, default OFF:
+1. Duas opções persistentes, independentes (boot default ON em instalação nova,
+   modelo opt-out; watchdog default OFF):
    - `background_start_on_boot_v1` — boot tenta subir o FGS e iniciar o DSH sem abrir UI.
-   - `background_watchdog_v1` — watchdog limitado com backoff.
+   - `background_watchdog_v1` — watchdog limitado com backoff (inalterado, default OFF).
 2. Boot explícito funciona mesmo com aba remota selecionada; **não** condicionar a
    `isLanMode`/`entryTarget`. Central remota = Activity launcher separada que nunca solicita
    start local (cliente confirma).
@@ -69,7 +71,7 @@ real + fallback explícito, nunca presunção. Sem validação em aparelho nesta
 
 | Chave | Default | Backup? |
 |---|---|---|
-| `background_start_on_boot_v1` | false | NÃO |
+| `background_start_on_boot_v1` | **true se ausente** (instalação nova); valor gravado senão | NÃO |
 | `background_watchdog_v1` | false | NÃO |
 | `background_boot_armed_v1` | false | NÃO |
 | `background_watchdog_attempts_v1` | 0 | NÃO |
@@ -77,6 +79,11 @@ real + fallback explícito, nunca presunção. Sem validação em aparelho nesta
 | `background_watchdog_generation_v1` | -1 | NÃO |
 
 Corrompido → fallback OFF/0 via `PreferenceValue` (leitura nunca reescreve).
+Modelo opt-out do boot (decisão do líder, 2026-12-09): chave ausente = ON (instalação
+nova e upgrade sem toque herdam o novo default); chave presente vale o gravado —
+opt-out explícito (`false`) sobrevive a upgrades; presente-mas-ilegível = OFF
+(fail-closed, nunca default-ON). `welcomed==false` continua vetando qualquer
+tentativa (onboarding primeiro). Watchdog inalterado (default OFF).
 
 ## 4. `util/ServiceBootPolicy` (puro)
 
@@ -129,15 +136,15 @@ Corrompido → fallback OFF/0 via `PreferenceValue` (leitura nunca reescreve).
 
 ## 7. Testes (javac/JUnit puro + Robolectric em slot Gradle próprio autorizado)
 
-`util/ServiceBootPolicyTest` (13), `util/BackgroundWatchdogPolicyTest` (18, inclui geração +
-estabilidade + estagnação + boot-retry), `core/ConfigStoreBackgroundServiceTest` (Robolectric, 7),
+`util/ServiceBootPolicyTest` (14, inclui fresh-default exige onboarding), `util/BackgroundWatchdogPolicyTest` (18, inclui geração +
+estabilidade + estagnação + boot-retry), `core/ConfigStoreBackgroundServiceTest` (Robolectric, 11 — fresh ON, opt-out/in no upgrade, fail-closed),
 `HarnessServiceStalledDiagnosisTest` (Robolectric, 5 — serviço real + controller dublado),
 `HarnessServiceBootResumeTest` (Robolectric, 18 — worker espera restore e inicia sem Activity;
 opt-out/stop/budget/concorrência preservados; keepalive re-dirige com backoff e aposenta
 quando nada pende; rastreio por gate + dedupe; interleaving f31005ed) e
 `core/WebLifecycleToolsStageFailureTest` (Robolectric, 2 — start
 admitido morre no estágio runtime-tools sem lançar node, com gate de recovery fechando
-retries; vale p/ admissão automática do BOOT e p/ manual). Total: 63/63 (Gradle) + 31
+retries; vale p/ admissão automática do BOOT e p/ manual). Total: 68/68 (Gradle) + 32
 puros (javac/JUnit), BUILD SUCCESSFUL, slot Gradle próprio autorizado; sem validação em
 aparelho (PJA110 intocado).
 Compilação pura: `javac` das 2 policies + 2 testes com `junit-4.13.2` + `hamcrest-core-1.3`
@@ -224,7 +231,7 @@ atestada — auth vazia nunca é prova, guarda nunca é contornada):
   restart; preparação, nova geração, auth viva, sessão viva, restore ambíguo e stop
   confirmado não geram marca. RED comprovado contra semântica 1292caeb (mutação
   temporária sem dedupe: `expected:<1> but was:<5>`); GREEN 5/5 no código final.
-  Suite completa: 13+18+7+5+18+2 = 63/63 (Gradle) + 31 puros, BUILD SUCCESSFUL.
+  Suite completa: 14+18+11+5+18+2 = 68/68 (Gradle) + 32 puros, BUILD SUCCESSFUL.
 - Marcador `SERVICE_RETIRE_IDLE` em `retireIdlePreparation` (só registra aposentadoria
   real, já deduplicado): morte do processo não passa pelo `onDestroy` e não deixa
   marcador — próximo incidente decide-se pelo tail do diagnóstico.
@@ -341,3 +348,16 @@ Implementado (mínimo; sem mexer em retry, gates, orçamento ou stop/opt-out):
 - `HarnessServiceBootResumeTest`: 13→18 (RED virou GREEN sem afrouxar assertions;
   +4 novos: ordem inversa, opt-out no callback, user-stop até keepalive, env no
   callback). Suite: 63/63 GREEN. Descriptor: fadaa009→829ba0e5.
+
+## 14. Boot ON por padrão em instalação nova (exigência do líder, 2026-12-09)
+
+`isBackgroundStartOnBoot()`: chave ausente → true (instalação nova e upgrade sem
+toque herdam o novo default — modelo opt-out); chave presente vale o gravado
+(opt-out explícito `false` sobrevive a upgrades); presente-mas-ilegível → false
+(fail-closed, nunca default-ON). `welcomed==false` continua vetando qualquer
+tentativa (onboarding primeiro). Watchdog inalterado (default OFF); LAN intocada;
+seção background do ConfigStore apenas (sem edição fora dela).
+UI: hint do toggle atualizado (default-ON, pode desligar); switch reflete o getter.
+TDD: `ConfigStoreBackgroundServiceTest` +4 (fresh ON, opt-out/in no upgrade,
+corrupt fail-closed) + `ServiceBootPolicyTest` +1 (fresh-default exige onboarding).
+Suite: 14+18+11+5+18+2 = 68/68 + 32 puros. Descriptor: b235e974.

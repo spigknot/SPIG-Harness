@@ -656,10 +656,14 @@ public class ConfigStore {
     prefs.edit().putBoolean("runtime_eco_mode", value).apply();
   }
 
-  // ================= 后台服务（本机偏好，默认关闭，不进入备份） =================
+  // ================= 后台服务（本机偏好，不进入备份；看门狗默认关闭） =================
 
-  /** 开机自启：BOOT_COMPLETED 只 ARMA；Node 仍走可见 gate。默认关闭。 */
+  /**
+   * 开机自启：BOOT_COMPLETED 只 ARMA；Node 仍走可见 gate。新安装默认开启（opt-out
+   * explícito persiste, inclusive após upgrade）；corrompido = desligado (fail-closed)。
+   */
   public boolean isBackgroundStartOnBoot() {
+    if (!prefs.contains(Constants.KEY_BACKGROUND_START_ON_BOOT)) return true;
     return flag(Constants.KEY_BACKGROUND_START_ON_BOOT, false);
   }
 

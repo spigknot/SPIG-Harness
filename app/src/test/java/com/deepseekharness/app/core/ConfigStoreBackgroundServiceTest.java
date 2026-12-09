@@ -53,14 +53,44 @@ public final class ConfigStoreBackgroundServiceTest {
   }
 
   @Test
-  public void missingPreferencesDefaultToOff() {
+  public void freshInstallBootsOnByDefaultWhileWatchdogStaysOff() {
+    // Instalação nova (chave ausente): boot ON por padrão; watchdog continua OFF.
     ConfigStore config = new ConfigStore(RuntimeEnvironment.getApplication());
-    assertFalse(config.isBackgroundStartOnBoot());
+    assertTrue(config.isBackgroundStartOnBoot());
     assertFalse(config.isBackgroundWatchdogEnabled());
     assertFalse(config.isBackgroundBootArmed());
     assertEquals(0, config.getBackgroundWatchdogAttempts());
     assertEquals(0L, config.getBackgroundWatchdogLastRestart());
     assertEquals(-1L, config.getBackgroundWatchdogGeneration());
+  }
+
+  @Test
+  public void missingPreferencesDefaultToOff() {
+    ConfigStore config = new ConfigStore(RuntimeEnvironment.getApplication());
+    assertFalse(config.isBackgroundWatchdogEnabled());
+    assertFalse(config.isBackgroundBootArmed());
+    assertEquals(0, config.getBackgroundWatchdogAttempts());
+    assertEquals(0L, config.getBackgroundWatchdogLastRestart());
+    assertEquals(-1L, config.getBackgroundWatchdogGeneration());
+  }
+
+  @Test
+  public void explicitOptOutSurvivesUpgrade() {
+    // Upgrade com opt-out explícito (chave presente = false): continua desligado.
+    preferences.edit().putBoolean(Constants.KEY_BACKGROUND_START_ON_BOOT, false).commit();
+    assertTrue(
+        preferences.contains(Constants.KEY_BACKGROUND_START_ON_BOOT));
+    ConfigStore upgraded = new ConfigStore(RuntimeEnvironment.getApplication());
+    assertFalse(upgraded.isBackgroundStartOnBoot());
+    // Watchdog não mudou: continua OFF por padrão.
+    assertFalse(upgraded.isBackgroundWatchdogEnabled());
+  }
+
+  @Test
+  public void explicitOptInSurvivesUpgrade() {
+    preferences.edit().putBoolean(Constants.KEY_BACKGROUND_START_ON_BOOT, true).commit();
+    ConfigStore upgraded = new ConfigStore(RuntimeEnvironment.getApplication());
+    assertTrue(upgraded.isBackgroundStartOnBoot());
   }
 
   @Test
@@ -82,8 +112,18 @@ public final class ConfigStoreBackgroundServiceTest {
     preferences.edit().putString(Constants.KEY_BACKGROUND_START_ON_BOOT, "lixo").commit();
     preferences.edit().putString(Constants.KEY_BACKGROUND_WATCHDOG, "lixo").commit();
     ConfigStore config = new ConfigStore(RuntimeEnvironment.getApplication());
+    // Corrompido: fail-closed (OFF), nunca default-ON.
     assertFalse(config.isBackgroundStartOnBoot());
     assertFalse(config.isBackgroundWatchdogEnabled());
+  }
+
+  @Test
+  public void corruptedBootFallsBackToOffNeverToDefaultOn() {
+    // Presente mas ilegível (tipo errado): fail-closed, ignorando o default-ON de ausente.
+    preferences.edit().putInt(Constants.KEY_BACKGROUND_START_ON_BOOT, 7).commit();
+    assertTrue(preferences.contains(Constants.KEY_BACKGROUND_START_ON_BOOT));
+    ConfigStore config = new ConfigStore(RuntimeEnvironment.getApplication());
+    assertFalse(config.isBackgroundStartOnBoot());
   }
 
   @Test
