@@ -66,6 +66,33 @@ public final class BackgroundWatchdogPolicy {
   }
 
   /**
+   * Remanescente de start falho (puro, sem Android).
+   *
+   * <p>Qualquer falha entre `runtime-tools` e a autenticação (throw no prepare, saída do node
+   * pré-auth) deixa `currentRun` setado com `authUrl` vazio: o probe retorna UNCONFIGURED para
+   * sempre, nenhum watchdog restarta (só UNCONFIGURED nunca é candidato) e o recovery exige
+   * ação do usuário. Detectado aqui, o keepalive aposenta o serviço (`retireIdlePreparation`,
+   * que recheca a gate) em vez de idlar com notificação enganosa — a próxima abertura parte de
+   * um estado limpo e o usuário recupera pela UI. Nunca atinge start saudável, start em
+   * andamento, stop manual, restore ou sessão não resolvida.
+   */
+  public static boolean shouldRetireFailedStart(
+      boolean authUrlEmpty,
+      long generation,
+      boolean starting,
+      boolean stopping,
+      boolean userStopped,
+      boolean hasPreparing,
+      boolean requiresProtection,
+      boolean restoreChecking,
+      boolean hasUnresolved) {
+    if (!authUrlEmpty || generation <= 0) return false;
+    if (starting || stopping || userStopped) return false;
+    if (hasPreparing || restoreChecking || hasUnresolved) return false;
+    return requiresProtection;
+  }
+
+  /**
    * Pode tentar um restart automático agora?
    *
    * @param enabled opção persistente (default OFF; OFF nunca restarta)

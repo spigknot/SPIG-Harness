@@ -117,6 +117,56 @@ public class BackgroundWatchdogPolicyTest {
   }
 
   @Test
+  public void failedStartRemnantRetiresInsteadOfIdling() {
+    // currentRun setado, auth vazio, nada em andamento: aposenta.
+    assertTrue(
+        BackgroundWatchdogPolicy.shouldRetireFailedStart(
+            true, 1, false, false, false, false, true, false, false));
+  }
+
+  @Test
+  public void healthyOrActiveFlowsNeverRetire() {
+    // Com auth URL não há remanescente.
+    assertFalse(
+        BackgroundWatchdogPolicy.shouldRetireFailedStart(
+            false, 1, false, false, false, false, true, false, false));
+    // Geração zero (nada iniciado): o retire ocioso existente já cobre.
+    assertFalse(
+        BackgroundWatchdogPolicy.shouldRetireFailedStart(
+            true, 0, false, false, false, false, false, false, false));
+    // Sem proteção não há o que aposentar por este caminho.
+    assertFalse(
+        BackgroundWatchdogPolicy.shouldRetireFailedStart(
+            true, 1, false, false, false, false, false, false, false));
+  }
+
+  @Test
+  public void startingStoppingAndManualStopNeverRetire() {
+    assertFalse(
+        BackgroundWatchdogPolicy.shouldRetireFailedStart(
+            true, 1, true, false, false, false, true, false, false));
+    assertFalse(
+        BackgroundWatchdogPolicy.shouldRetireFailedStart(
+            true, 1, false, true, false, false, true, false, false));
+    assertFalse(
+        BackgroundWatchdogPolicy.shouldRetireFailedStart(
+            true, 1, false, false, true, false, true, false, false));
+    assertFalse(
+        BackgroundWatchdogPolicy.shouldRetireFailedStart(
+            true, 1, false, false, false, true, true, false, false));
+  }
+
+  @Test
+  public void restoreAndUnresolvedSessionsNeverRetire() {
+    assertFalse(
+        BackgroundWatchdogPolicy.shouldRetireFailedStart(
+            true, 1, false, false, false, false, true, true, false));
+    assertFalse(
+        BackgroundWatchdogPolicy.shouldRetireFailedStart(
+            true, 1, false, false, false, false, true, false, true));
+  }
+
+  @Test
   public void singleHealthyPingDoesNotResetBudget() {
     // Sem sequência saudável: nunca zera.
     assertFalse(BackgroundWatchdogPolicy.shouldResetBudget(0, 100_000L));

@@ -129,9 +129,9 @@ Corrompido → fallback OFF/0 via `PreferenceValue` (leitura nunca reescreve).
 
 ## 7. Testes (javac/JUnit puro em E; sem Gradle nesta sessão)
 
-`util/ServiceBootPolicyTest` (13), `util/BackgroundWatchdogPolicyTest` (9, inclui geração +
-estabilidade), `core/ConfigStoreBackgroundServiceTest` (Robolectric, 7 — líder executa).
-Total javac/JUnit em E: OK (22 tests); sem validação em aparelho nesta rodada.
+`util/ServiceBootPolicyTest` (13), `util/BackgroundWatchdogPolicyTest` (13, inclui geração +
+estabilidade + retire de remanescente), `core/ConfigStoreBackgroundServiceTest` (Robolectric,
+7 — líder executa). Total javac/JUnit em E: OK (26 tests); sem validação em aparelho.
 Compilação: `javac` das 2 policies + 2 testes com `junit-4.13.2` + `hamcrest-core-1.3` do cache
 Gradle; execução via `JUnitCore`. Saída em `E:/SIG-DSHA/integracao-01/servico/`.
 
@@ -147,3 +147,55 @@ Gradle; execução via `JUnitCore`. Saída em `E:/SIG-DSHA/integracao-01/servico
   comportamento AOSP conhecido + catches existentes no repo + `targetSdk 37`; sem root/isenção
   presumida.
 - Sem validação em device nesta rodada; merge/integração pendentes de build+testes do líder.
+
+## 9. Incidente PJA110 pós-reboot (análise por código, sem tocar o telefone)
+
+Sintoma (líder): FGS `BOOT_START` permitido; `BACKGROUND_BOOT_START gen=1`; último estágio
+`Check bundled runtime tools` (= `检查随包运行工具`, `StartupPipeline` pré-`runtime.ready()`);
+5 min porta recusada sem node e sem serviço; início posterior com Activity funcionou.
+
+Evidências verificadas no checkout (causa com prova, sem adivinhação):
+- V1. O log `BACKGROUND_BOOT_START gen=1` só existe no ramo `restartWebAutomatically()==true`
+  (`HarnessService.runBootAttempt`): admissão automática OK, fence de geração passou.
+- V2. O `recordWebFailure` interno da admissão é no-op em estado fresh (`RestartBudget.fail`
+  retorna false com geração não rastreada) — sem poluição de orçamento.
+- V3. Último estágio `tools` = `timing.run("runtime-tools", boot.ensureRuntimeFiles())`
+  (`nativeFiles.prepare` + `ensurePatches`/`RuntimeTools.prepare`: IO limitado, `deviceDns`
+  é snapshot em cache, `GuestScriptBudget.checkpoint` é no-op sem budget ativo).
+- V4. QUALQUER throw de `tools()` até saída pré-auth do node (`startWeb` catch,
+  `exited()` sem auth): `finishStart` + `recordWebFailure`, `currentRun` NUNCA é limpo
+  (sem `currentRun = null` no código), probe vira UNCONFIGURED para sempre, nenhum watchdog
+  restarta (só UNAVAILABLE é candidato), `requestStartupRecovery(true)` provável
+  (`!safe`) → serviço fica ativo com notificação enganosa. Defeito determinístico.
+- V5. Com `currentRun` setado, `requiresRuntimeProtection()` é true e NENHUM caminho em
+  código aposenta o serviço (só morte do processo + auto-retire do STICKY, `stopSelf` por
+  falha de foreground — excluída pelo log — ou stop do usuário). Logo "sem serviço"
+  ⟹ processo morreu após o `BOOT_START` (LMK/OOM/crash; STICKY reiniciou e auto-aposentou).
+  A causa da morte não é determinável pelo checkout.
+- Hipótese descartada com evidência: corrida com restore (`restoreChecking` → admissão
+  automática REJEITADA, sem `BOOT_START`). O log prova admissão; sem wait adicionado.
+
+Mudanças desta rodada (sem Controle/device):
+- `BackgroundWatchdogPolicy.shouldRetireFailedStart(...)` (puro + 4 testes): remanescente
+  (`authUrl` vazio, gen>0, sem starting/stopping/stop/preparing/restore/unresolved, com
+  proteção) → keepalive aposenta via `retireIdlePreparation` (recheca a gate) +
+  `DiagnosticLog BACKGROUND_FAILED_START_RETIRED`, em vez de idlar para sempre. Fluxos
+  saudável/iniciando/stop/restore nunca atingidos (testes travam).
+- Marcador `SERVICE_RETIRE_IDLE` em `retireIdlePreparation`: aposentadoria graciosa deixa
+  rastro; morte do processo não passa pelo `onDestroy` e não deixa marcador — próximo
+  incidente decide-se pelo tail do diagnóstico.
+- Teste de regressão: `BackgroundWatchdogPolicyTest` (remanescente aposenta; demais fluxos
+  não), executado via javac/JUnit em E (26 tests OK).
+
+Diagnóstico específico proposto (sem credenciais, sem loop, uma leitura):
+1. No aparelho, página de diagnóstico/log do app, trecho do reboot: procurar nesta ordem
+   `BACKGROUND_BOOT_START gen=N` → `WEB_FAILURE`/`启动失败`/`CRASH` → `SERVICE_RETIRE_IDLE`
+   (ou `BACKGROUND_FAILED_START_RETIRED`).
+   - `WEB_FAILURE` + sem `SERVICE_RETIRE_IDLE` + serviço presente = remanescente pré-fix.
+   - `CRASH` (+`OutOfMemoryError` ou thread) = morte por exceção não tratada/OOM.
+   - Só `BOOT_START` e gap, sem `CRASH`, sem `SERVICE_RETIRE_IDLE`, serviço ausente =
+     morte externa (LMK). Próximo passo então: `dumpsys activity services` + `logcat -b
+     events` (`am_kill`/`am_proc_died`, `lowmemorykiller`) no próximo boot com a opção
+     ligada — UMA captura, sem loops.
+2. Confirmar `web_consecutive_failures`/`requestStartupRecovery` no estado pós-falha
+   (explica por que o watchdog não retentou: UNCONFIGURED + recovery).

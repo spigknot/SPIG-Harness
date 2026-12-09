@@ -436,6 +436,13 @@ public class HarnessService extends Service {
       if (keepAliveRunning) refreshLocks();
       return;
     }
+    // Marcador de aposentadoria graciosa: diferencia "serviço retirou-se" de "processo morto"
+    // no diagnóstico post-mortem (morte não passa pelo onDestroy e não deixa marcador).
+    try {
+      com.deepseekharness.app.core.DiagnosticLog.record(
+          this, "SERVICE_RETIRE_IDLE", "generation=" + c.getWebGeneration());
+    } catch (RuntimeException ignored) {
+    }
     stopKeepAlive();
     if (shellHttp != null) {
       shellHttp.close();
@@ -667,6 +674,28 @@ public class HarnessService extends Service {
                   continue;
                 }
                 watchdogHealthySinceMs = 0;
+                // Remanescente de start falho (PJA110): auth vazio com run setado nunca
+                // restarta sozinho (UNCONFIGURED não é candidato). Aposenta o serviço em vez
+                // de idlar com notificação enganosa; retireIdlePreparation recheca a gate.
+                if (health.state == com.deepseekharness.app.util.WebHealthProbe.State.UNCONFIGURED
+                    && com.deepseekharness.app.util.BackgroundWatchdogPolicy
+                        .shouldRetireFailedStart(
+                            c.getWebAuthUrl().isEmpty(),
+                            c.getWebGeneration(),
+                            c.isStarting(),
+                            c.isStopping(),
+                            c.isUserStopped(),
+                            c.webStartProtection().hasPreparing(),
+                            c.requiresRuntimeProtection(),
+                            c.isRestoringWebSession(),
+                            c.hasUnresolvedWebSession())) {
+                  com.deepseekharness.app.core.DiagnosticLog.record(
+                      this, "BACKGROUND_FAILED_START_RETIRED", "generation=" + generation);
+                  new android.os.Handler(android.os.Looper.getMainLooper())
+                      .post(this::retireIdlePreparation);
+                  fail = 0;
+                  continue;
+                }
                 c.reportWebHealth(generation, false);
                 // 探测期间可能发生手动启停，不能沿用旧探测结果。
                 if (!keepAliveRunning
