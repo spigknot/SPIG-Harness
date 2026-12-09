@@ -1033,14 +1033,29 @@ public final class LanProxyService {
     }
 
     void fail(int status) {
-      fail(status, com.deepseekharness.app.util.LanFailureResponse.forStatus(status));
+      fail(
+          status, com.deepseekharness.app.util.LanFailureResponse.forStatus(status), "refusal");
     }
 
     void fail(int status, com.deepseekharness.app.util.LanFailureResponse.Reason reason) {
-      // Refusals are counted by reason for diagnosis; the response itself is
-      // unchanged (safe status, reason header, no request details).
-      com.deepseekharness.app.util.LanRefusalCounters.count(
-          reason == null ? null : reason.name());
+      fail(status, reason, "refusal");
+    }
+
+    /**
+     * @param branch the serving lane that refused, when known ({@code request}
+     *     for the short lane, {@code stream} for the request-side long lane,
+     *     {@code handoff} for the response-side stream handoff); {@code
+     *     refusal} otherwise. The branch is diagnostic only and never changes
+     *     the fixed failure response.
+     */
+    void fail(
+        int status, com.deepseekharness.app.util.LanFailureResponse.Reason reason, String branch) {
+      // Counters and the debug-only logcat line carry status, reason and
+      // branch; the client-visible response is unchanged (safe status, fixed
+      // reason header, no request details).
+      String name = reason == null ? null : reason.name();
+      com.deepseekharness.app.util.LanRefusalCounters.count(status, name, branch);
+      LanRefusalLog.record(status, name, branch);
       try {
         com.deepseekharness.app.util.LanFailureResponse.write(out, status, reason, headOnly);
       } catch (IOException ignored) {
@@ -1163,8 +1178,16 @@ public final class LanProxyService {
                 || websocket
                 || request.value("Accept").toLowerCase(Locale.ROOT).contains("text/event-stream");
         if (stream) {
-          if (!run.dispatch.stream(owner, () -> exchange.serve(true))) fail(503);
-        } else if (!run.dispatch.request(owner, () -> exchange.serve(false))) fail(503);
+          if (!run.dispatch.stream(owner, () -> exchange.serve(true)))
+            fail(
+                503,
+                com.deepseekharness.app.util.LanFailureResponse.Reason.PROXY_BUSY,
+                "stream");
+        } else if (!run.dispatch.request(owner, () -> exchange.serve(false)))
+          fail(
+              503,
+              com.deepseekharness.app.util.LanFailureResponse.Reason.PROXY_BUSY,
+              "request");
       } catch (java.net.SocketTimeoutException timeout) {
         // A keep-alive idle timeout is not a request and must not leave an
         // unsolicited 408 for a browser racing to reuse this connection.
@@ -1252,7 +1275,11 @@ public final class LanProxyService {
             response.value("Content-Type").toLowerCase(Locale.ROOT).startsWith("text/event-stream");
         if (!longLane && (body.streaming() || eventStream)) {
           if (!client.run.dispatch.stream(
-              client.owner, () -> transfer(body, head, persistent, eventStream))) client.fail(503);
+              client.owner, () -> transfer(body, head, persistent, eventStream)))
+            client.fail(
+                503,
+                com.deepseekharness.app.util.LanFailureResponse.Reason.PROXY_BUSY,
+                "handoff");
           return;
         }
         transfer(body, head, persistent, eventStream);
@@ -1334,6 +1361,8 @@ public final class LanProxyService {
     for (java.util.Map.Entry<String, Long> entry :
         com.deepseekharness.app.util.LanRefusalCounters.snapshot().entrySet())
       out.put("refused_" + entry.getKey(), entry.getValue());
+    // Snapshot keys carry no prefix; the "refused_" prefix here keeps every
+    // refusal counter namespaced inside the shared metrics map.
     return java.util.Collections.unmodifiableMap(out);
   }
 
