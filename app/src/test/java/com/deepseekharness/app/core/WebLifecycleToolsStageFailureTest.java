@@ -43,8 +43,19 @@ import org.robolectric.annotation.Implements;
 @Config(
     sdk = 34,
     application = WebLifecycleToolsStageFailureTest.App.class,
-    shadows = {WebLifecycleToolsStageFailureTest.HostMetadata.class})
+    shadows = {
+      WebLifecycleToolsStageFailureTest.HostMetadata.class,
+      WebLifecycleToolsStageFailureTest.GrantedStorage.class
+    })
 public final class WebLifecycleToolsStageFailureTest {
+  @Implements(android.os.Environment.class)
+  public static final class GrantedStorage extends org.robolectric.shadows.ShadowEnvironment {
+    @Implementation
+    protected static boolean isExternalStorageManager() {
+      return true;
+    }
+  }
+
   /** Apenas lstat de metadados para diretórios host vazios; sem I/O guest/transação. */
   @Implements(Os.class)
   public static final class HostMetadata {
