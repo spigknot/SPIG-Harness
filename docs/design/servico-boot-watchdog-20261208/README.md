@@ -187,7 +187,9 @@ atestada — auth vazia nunca é prova, guarda nunca é contornada):
 - `HarnessServiceStalledDiagnosisTest` (Robolectric, 5 — serviço real + controller
   dublado): remanescente marca exatamente 1× em N ticks sem parar o serviço e sem
   restart; preparação, nova geração, auth viva, sessão viva, restore ambíguo e stop
-  confirmado não geram marca. Falha no 1292caeb (marcava e tentava aposentar a cada tick).
+  confirmado não geram marca. RED comprovado contra semântica 1292caeb (mutação
+  temporária sem dedupe: `expected:<1> but was:<5>`); GREEN 5/5 no código final.
+  Suite completa: 13+13+7+5 = 38/38, BUILD SUCCESSFUL, slot Gradle próprio autorizado.
 - Marcador `SERVICE_RETIRE_IDLE` em `retireIdlePreparation` (só registra aposentadoria
   real, já deduplicado): morte do processo não passa pelo `onDestroy` e não deixa
   marcador — próximo incidente decide-se pelo tail do diagnóstico.
