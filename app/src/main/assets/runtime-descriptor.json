@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "runtimeId": "89c750bd31172dd27bce3e1814a939f9ab1b8c91bc15c996371ec85796b81332",
+  "runtimeId": "4a8253d88b29c62f45caeffc0f94f6379da0a408ae5268bf2140d97e8986eb3b",
   "baseVersion": "10",
   "dshVersion": "0.2.2-rc.1",
   "launcherContract": "DSHA_ARM64_V2",
@@ -128,7 +128,7 @@
     "capabilities/WindowTargetEvidence.java": "b2785023fe3c6c41113e139c69d3f18d5013ae070e4bd2d65f0ab7177700265b",
     "core/BackupTask.java": "28990f231ad261b1e444a3640e47e83fdfdb6777cffff2e84492e97e7552a291",
     "core/ColdSetupTiming.java": "97a4cfca074bcc24552ee56343b562a7335099032e2f0eaf1099f2c7cd6026f1",
-    "core/ConfigStore.java": "a3095f0537926b2817f06d11a8267eb4985acfc2911038a635b6d8a91c272d87",
+    "core/ConfigStore.java": "0cce22b887f69b9dda9b298aa363707f5973745b850e659ecde5e5ad172960ed",
     "core/DeviceGrants.java": "04a697edf2be3fa939fc45cf4c629a3a01cdbd9f1e596e0938a4f8de169efc4b",
     "core/DiagnosticHistory.java": "fe88fcc19be89c55ad47389f00e3848f18662eaff437e8141d9df7135e0877ee",
     "core/DiagnosticLog.java": "5cf3f9e261ca1d07658981b7e51e34ba00fbad1d06da97dc270cf3e1cbff620b",

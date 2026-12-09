@@ -203,7 +203,7 @@ public class SettingsFragment extends Fragment {
         });
     v.findViewById(R.id.settings_hidden_recents).setOnClickListener(x -> hiddenSwitch.toggle());
 
-    // 后台服务：两个独立本机开关，默认关闭；状态显示看门狗真实缺口。
+    // 后台服务：两个独立本机开关（开机自启默认开启、可关闭，看门狗默认关闭）；状态显示看门狗真实缺口。
     TextView backgroundSection = v.findViewById(R.id.settings_section_background);
     backgroundSection.setText(
         com.deepseekharness.app.util.UiText.choose("后台服务", "Background service"));
@@ -212,8 +212,8 @@ public class SettingsFragment extends Fragment {
     TextView bootHint = v.findViewById(R.id.settings_background_boot_hint);
     bootHint.setText(
         com.deepseekharness.app.util.UiText.choose(
-            "重启后尝试以后台服务直接启动（免开界面）；被系统拒绝时下次打开接续；默认关闭",
-            "Tries a background-service start after reboot (no UI); falls back to next visible launch if denied; off by default"));
+            "重启后尝试以后台服务直接启动（免开界面）；被系统拒绝时下次打开接续；默认开启，可关闭",
+            "Tries a background-service start after reboot (no UI); falls back to next visible launch if denied; on by default, can be turned off"));
     com.google.android.material.materialswitch.MaterialSwitch bootSwitch =
         v.findViewById(R.id.settings_background_boot_switch);
     bootSwitch.setContentDescription(com.deepseekharness.app.util.UiText.text("开机自启"));

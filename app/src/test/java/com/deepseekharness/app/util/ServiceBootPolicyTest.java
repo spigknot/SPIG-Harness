@@ -33,6 +33,14 @@ public class ServiceBootPolicyTest {
   }
 
   @Test
+  public void freshInstallDefaultOnStillRequiresOnboarding() {
+    // Default-ON do fresh install não bypassa o gate: sem welcomed, nunca tenta.
+    assertEquals(
+        ServiceBootPolicy.BootDecision.IGNORE,
+        ServiceBootPolicy.decide("android.intent.action.BOOT_COMPLETED", true, false));
+  }
+
+  @Test
   public void bootWithoutWelcomeNeverTriesForeground() {
     assertEquals(
         ServiceBootPolicy.BootDecision.IGNORE,

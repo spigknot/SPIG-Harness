@@ -109,7 +109,7 @@ public final class Constants {
   /** 备份是否包含 API key。 */
   public static final String KEY_BACKUP_KEY = "backup_key";
 
-  /** 后台服务：开机自启（本机偏好，默认关闭，不进入备份）。 */
+  /** 后台服务：开机自启（本机偏好，新安装默认开启、可关闭，不进入备份）。 */
   public static final String KEY_BACKGROUND_START_ON_BOOT = "background_start_on_boot_v1";
 
   /** 后台服务：看门狗 limitado com backoff（本机偏好，默认关闭，不进入备份）。 */
