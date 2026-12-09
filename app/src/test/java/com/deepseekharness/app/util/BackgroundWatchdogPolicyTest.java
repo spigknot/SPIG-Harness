@@ -117,52 +117,52 @@ public class BackgroundWatchdogPolicyTest {
   }
 
   @Test
-  public void failedStartRemnantRetiresInsteadOfIdling() {
+  public void failedStartRemnantReportsOnceInsteadOfIdling() {
     // currentRun setado, auth vazio, nada em andamento: aposenta.
     assertTrue(
-        BackgroundWatchdogPolicy.shouldRetireFailedStart(
+        BackgroundWatchdogPolicy.shouldReportStalledStart(
             true, 1, false, false, false, false, true, false, false));
   }
 
   @Test
-  public void healthyOrActiveFlowsNeverRetire() {
+  public void healthyOrActiveFlowsNeverReport() {
     // Com auth URL não há remanescente.
     assertFalse(
-        BackgroundWatchdogPolicy.shouldRetireFailedStart(
+        BackgroundWatchdogPolicy.shouldReportStalledStart(
             false, 1, false, false, false, false, true, false, false));
     // Geração zero (nada iniciado): o retire ocioso existente já cobre.
     assertFalse(
-        BackgroundWatchdogPolicy.shouldRetireFailedStart(
+        BackgroundWatchdogPolicy.shouldReportStalledStart(
             true, 0, false, false, false, false, false, false, false));
     // Sem proteção não há o que aposentar por este caminho.
     assertFalse(
-        BackgroundWatchdogPolicy.shouldRetireFailedStart(
+        BackgroundWatchdogPolicy.shouldReportStalledStart(
             true, 1, false, false, false, false, false, false, false));
   }
 
   @Test
-  public void startingStoppingAndManualStopNeverRetire() {
+  public void startingStoppingAndManualStopNeverReport() {
     assertFalse(
-        BackgroundWatchdogPolicy.shouldRetireFailedStart(
+        BackgroundWatchdogPolicy.shouldReportStalledStart(
             true, 1, true, false, false, false, true, false, false));
     assertFalse(
-        BackgroundWatchdogPolicy.shouldRetireFailedStart(
+        BackgroundWatchdogPolicy.shouldReportStalledStart(
             true, 1, false, true, false, false, true, false, false));
     assertFalse(
-        BackgroundWatchdogPolicy.shouldRetireFailedStart(
+        BackgroundWatchdogPolicy.shouldReportStalledStart(
             true, 1, false, false, true, false, true, false, false));
     assertFalse(
-        BackgroundWatchdogPolicy.shouldRetireFailedStart(
+        BackgroundWatchdogPolicy.shouldReportStalledStart(
             true, 1, false, false, false, true, true, false, false));
   }
 
   @Test
-  public void restoreAndUnresolvedSessionsNeverRetire() {
+  public void restoreAndUnresolvedSessionsNeverReport() {
     assertFalse(
-        BackgroundWatchdogPolicy.shouldRetireFailedStart(
+        BackgroundWatchdogPolicy.shouldReportStalledStart(
             true, 1, false, false, false, false, true, true, false));
     assertFalse(
-        BackgroundWatchdogPolicy.shouldRetireFailedStart(
+        BackgroundWatchdogPolicy.shouldReportStalledStart(
             true, 1, false, false, false, false, true, false, true));
   }
 

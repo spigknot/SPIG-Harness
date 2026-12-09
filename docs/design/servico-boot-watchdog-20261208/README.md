@@ -130,8 +130,9 @@ Corrompido → fallback OFF/0 via `PreferenceValue` (leitura nunca reescreve).
 ## 7. Testes (javac/JUnit puro em E; sem Gradle nesta sessão)
 
 `util/ServiceBootPolicyTest` (13), `util/BackgroundWatchdogPolicyTest` (13, inclui geração +
-estabilidade + retire de remanescente), `core/ConfigStoreBackgroundServiceTest` (Robolectric,
-7 — líder executa). Total javac/JUnit em E: OK (26 tests); sem validação em aparelho.
+estabilidade + estagnação), `core/ConfigStoreBackgroundServiceTest` (Robolectric, 7) e
+`HarnessServiceStalledDiagnosisTest` (Robolectric, 5 — serviço real + controller dublado).
+Total javac/JUnit em E: OK (26 tests); Robolectric via `dsha-gradle`/slot próprio.
 Compilação: `javac` das 2 policies + 2 testes com `junit-4.13.2` + `hamcrest-core-1.3` do cache
 Gradle; execução via `JUnitCore`. Saída em `E:/SIG-DSHA/integracao-01/servico/`.
 
@@ -175,23 +176,28 @@ Evidências verificadas no checkout (causa com prova, sem adivinhação):
 - Hipótese descartada com evidência: corrida com restore (`restoreChecking` → admissão
   automática REJEITADA, sem `BOOT_START`). O log prova admissão; sem wait adicionado.
 
-Mudanças desta rodada (sem Controle/device):
-- `BackgroundWatchdogPolicy.shouldRetireFailedStart(...)` (puro + 4 testes): remanescente
-  (`authUrl` vazio, gen>0, sem starting/stopping/stop/preparing/restore/unresolved, com
-  proteção) → keepalive aposenta via `retireIdlePreparation` (recheca a gate) +
-  `DiagnosticLog BACKGROUND_FAILED_START_RETIRED`, em vez de idlar para sempre. Fluxos
-  saudável/iniciando/stop/restore nunca atingidos (testes travam).
-- Marcador `SERVICE_RETIRE_IDLE` em `retireIdlePreparation`: aposentadoria graciosa deixa
-  rastro; morte do processo não passa pelo `onDestroy` e não deixa marcador — próximo
-  incidente decide-se pelo tail do diagnóstico.
-- Teste de regressão: `BackgroundWatchdogPolicyTest` (remanescente aposenta; demais fluxos
-  não), executado via javac/JUnit em E (26 tests OK).
+Mudanças desta rodada (sem Controle/device; QA vetou aposentar sem falha terminal
+atestada — auth vazia nunca é prova, guarda nunca é contornada):
+- `BackgroundWatchdogPolicy.shouldReportStalledStart(...)` (puro + 4 testes): mesma
+  condição do remanescente, mas alimenta SÓ diagnóstico deduplicado
+  (`BACKGROUND_START_STALLED`, uma linha por geração) — sem retire, sem alegar terminal.
+- `HarnessService.noteStalledStartIfRemnant()` (seam p/ teste host): avalia a condição no
+  controller real e marca uma vez por geração. Fluxos saudável/iniciando/stop/preparing/
+  restore/não-resolvido nunca marcados (testes travam).
+- `HarnessServiceStalledDiagnosisTest` (Robolectric, 5 — serviço real + controller
+  dublado): remanescente marca exatamente 1× em N ticks sem parar o serviço e sem
+  restart; preparação, nova geração, auth viva, sessão viva, restore ambíguo e stop
+  confirmado não geram marca. Falha no 1292caeb (marcava e tentava aposentar a cada tick).
+- Marcador `SERVICE_RETIRE_IDLE` em `retireIdlePreparation` (só registra aposentadoria
+  real, já deduplicado): morte do processo não passa pelo `onDestroy` e não deixa
+  marcador — próximo incidente decide-se pelo tail do diagnóstico.
 
 Diagnóstico específico proposto (sem credenciais, sem loop, uma leitura):
 1. No aparelho, página de diagnóstico/log do app, trecho do reboot: procurar nesta ordem
-   `BACKGROUND_BOOT_START gen=N` → `WEB_FAILURE`/`启动失败`/`CRASH` → `SERVICE_RETIRE_IDLE`
-   (ou `BACKGROUND_FAILED_START_RETIRED`).
-   - `WEB_FAILURE` + sem `SERVICE_RETIRE_IDLE` + serviço presente = remanescente pré-fix.
+   `BACKGROUND_BOOT_START gen=N` → `WEB_FAILURE`/`启动失败`/`CRASH` →
+   `BACKGROUND_START_STALLED` / `SERVICE_RETIRE_IDLE`.
+   - `WEB_FAILURE` + `BACKGROUND_START_STALLED` + serviço presente = remanescente
+     (pós-fix: visível, sem loop, aguardando ação do usuário).
    - `CRASH` (+`OutOfMemoryError` ou thread) = morte por exceção não tratada/OOM.
    - Só `BOOT_START` e gap, sem `CRASH`, sem `SERVICE_RETIRE_IDLE`, serviço ausente =
      morte externa (LMK). Próximo passo então: `dumpsys activity services` + `logcat -b

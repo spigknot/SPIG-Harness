@@ -49,6 +49,8 @@ public class HarnessService extends Service {
   private static final int KEEPALIVE_MAX_FAIL = 3;
   /** Início da sequência saudável atual (elapsedRealtime; 0 = sem sequência). */
   private volatile long watchdogHealthySinceMs;
+  /** Geração já marcada com BACKGROUND_START_STALLED (diagnóstico deduplicado). */
+  private volatile long lastStalledDiagnosisGeneration = -1;
 
   /** 息屏保活用的两把锁。 */
   private android.os.PowerManager.WakeLock wakeLock;
@@ -367,6 +369,32 @@ public class HarnessService extends Service {
     }
   }
 
+  /**
+   * Diagnóstico deduplicado do remanescente (extraído para teste host com serviço real).
+   * Avalia a condição no controller, registra no máximo uma linha por geração; nunca
+   * aposenta, nunca alega falha terminal: auth vazia não é prova. Retorna se o estado é
+   * remanescente (marcado agora ou antes).
+   */
+  boolean noteStalledStartIfRemnant() {
+    long generation = c.getWebGeneration();
+    if (!com.deepseekharness.app.util.BackgroundWatchdogPolicy.shouldReportStalledStart(
+        c.getWebAuthUrl().isEmpty(),
+        generation,
+        c.isStarting(),
+        c.isStopping(),
+        c.isUserStopped(),
+        c.webStartProtection().hasPreparing(),
+        c.requiresRuntimeProtection(),
+        c.isRestoringWebSession(),
+        c.hasUnresolvedWebSession())) return false;
+    if (generation > 0 && lastStalledDiagnosisGeneration != generation) {
+      lastStalledDiagnosisGeneration = generation;
+      com.deepseekharness.app.core.DiagnosticLog.record(
+          this, "BACKGROUND_START_STALLED", "generation=" + generation);
+    }
+    return true;
+  }
+
   /** Local limited-watchdog budget exhausted (visible; requires manual recovery). */
   private boolean isBackgroundWatchdogBlockedLocally() {
     try {
@@ -595,6 +623,7 @@ public class HarnessService extends Service {
     stopKeepAlive();
     keepAliveRunning = true;
     watchdogHealthySinceMs = 0;
+    lastStalledDiagnosisGeneration = -1;
     refreshLocks();
     ensureBridge();
     keepAliveThread =
@@ -675,24 +704,11 @@ public class HarnessService extends Service {
                 }
                 watchdogHealthySinceMs = 0;
                 // Remanescente de start falho (PJA110): auth vazio com run setado nunca
-                // restarta sozinho (UNCONFIGURED não é candidato). Aposenta o serviço em vez
-                // de idlar com notificação enganosa; retireIdlePreparation recheca a gate.
+                // restarta sozinho (UNCONFIGURED não é candidato). Diagnóstico deduplicado por
+                // geração, sem aposentar (a guarda não é contornada) e sem alegar falha
+                // terminal: auth vazia não é prova. Retorna se é remanescente.
                 if (health.state == com.deepseekharness.app.util.WebHealthProbe.State.UNCONFIGURED
-                    && com.deepseekharness.app.util.BackgroundWatchdogPolicy
-                        .shouldRetireFailedStart(
-                            c.getWebAuthUrl().isEmpty(),
-                            c.getWebGeneration(),
-                            c.isStarting(),
-                            c.isStopping(),
-                            c.isUserStopped(),
-                            c.webStartProtection().hasPreparing(),
-                            c.requiresRuntimeProtection(),
-                            c.isRestoringWebSession(),
-                            c.hasUnresolvedWebSession())) {
-                  com.deepseekharness.app.core.DiagnosticLog.record(
-                      this, "BACKGROUND_FAILED_START_RETIRED", "generation=" + generation);
-                  new android.os.Handler(android.os.Looper.getMainLooper())
-                      .post(this::retireIdlePreparation);
+                    && noteStalledStartIfRemnant()) {
                   fail = 0;
                   continue;
                 }
