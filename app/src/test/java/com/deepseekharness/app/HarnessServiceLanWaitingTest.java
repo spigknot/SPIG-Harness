@@ -16,7 +16,6 @@ import com.deepseekharness.app.util.Constants;
 import com.deepseekharness.app.util.LanAccessPresentation;
 import com.deepseekharness.app.util.LanAddressPolicy;
 import com.deepseekharness.app.util.LanPassword;
-import com.deepseekharness.app.util.LanPortPolicy;
 import com.deepseekharness.app.util.WebLifecycle;
 import com.deepseekharness.app.util.WebStartProtection;
 import java.net.InetAddress;
@@ -54,8 +53,7 @@ import org.robolectric.shadows.ShadowLooper;
     shadows = {
       HarnessServiceLanWaitingTest.Controller.class,
       HarnessServiceLanWaitingTest.Bridge.class,
-      HarnessServiceLanWaitingTest.Log.class,
-      HarnessServiceLanWaitingTest.Port.class
+      HarnessServiceLanWaitingTest.Log.class
     })
 @LooperMode(LooperMode.Mode.PAUSED)
 public final class HarnessServiceLanWaitingTest {
@@ -92,14 +90,6 @@ public final class HarnessServiceLanWaitingTest {
     @Implementation
     protected static void record(Context context, String stage, String message) {
       entries.add(stage + " " + message);
-    }
-  }
-
-  @Implements(value = LanPortPolicy.class, isInAndroidSdk = false)
-  public static final class Port {
-    @Implementation
-    protected static ServerSocket bind(int port) throws java.io.IOException {
-      return new ServerSocket(0, 1, InetAddress.getLoopbackAddress());
     }
   }
 
@@ -321,14 +311,17 @@ public final class HarnessServiceLanWaitingTest {
     int port = LanProxyService.port(generation);
     LanAddressPolicy.Discovery discovery =
         new LanAddressPolicy.Discovery(
-            List.of("192.168.7.7"), false, LanAddressPolicy.Failure.NONE);
+            List.of("192.168.7.7"),
+            java.util.List.of(),
+            LanAddressPolicy.Failure.NONE);
     return LanAccessPresentation.capture(
         new ConfigStore(application).isLanMode(),
         permission,
         generation,
         authenticated,
         port,
-        discovery);
+        discovery,
+        List.of("192.168.7.7"));
   }
 
   @Before
