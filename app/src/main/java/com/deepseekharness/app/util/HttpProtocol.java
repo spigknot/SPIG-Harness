@@ -157,6 +157,18 @@ public final class HttpProtocol {
           || kind == Kind.UPGRADE
           || length > STREAM_THRESHOLD;
     }
+
+    /**
+     * Whether this response must leave a short lane for the stream pool: true
+     * server-sent events (unbounded by contract), upgrade tunnels, and huge
+     * fixed bodies. Plain chunked/close-delimited documents are finite and
+     * stay where they started, so a saturated stream pool cannot 503 them.
+     */
+    public boolean needsStreamHandoff(boolean eventStream) {
+      if (eventStream) return true;
+      if (kind == Kind.UPGRADE) return true;
+      return kind == Kind.FIXED && length > STREAM_THRESHOLD;
+    }
   }
 
   public static final class Head {

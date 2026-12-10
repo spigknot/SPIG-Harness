@@ -24,6 +24,7 @@ public class LanProxyHostTest {
     final BlockingQueue<HttpProtocol.Head> requests = new LinkedBlockingQueue<>();
     final java.util.concurrent.CountDownLatch stallOpen = new java.util.concurrent.CountDownLatch(1);
     final java.util.concurrent.atomic.AtomicInteger stallArrivals = new java.util.concurrent.atomic.AtomicInteger();
+    final java.util.concurrent.atomic.AtomicInteger slowArrivals = new java.util.concurrent.atomic.AtomicInteger();
     volatile long stallHoldMs = 10_000;
     final ExecutorService workers = Executors.newCachedThreadPool(r -> {
       Thread thread = new Thread(r, "lan-fixture-backend");
@@ -82,6 +83,29 @@ public class LanProxyHostTest {
         }
         if (request.target.equals("/invalid-upgrade")) {
           socket.getOutputStream().write("HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Accept: invalid\r\n\r\n".getBytes(StandardCharsets.US_ASCII));
+          return;
+        }
+        if (request.target.startsWith("/slow")) {
+          // Fixed small response after a latch: holds a SHORT worker without
+          // touching the stream pool.
+          slowArrivals.incrementAndGet();
+          try {
+            stallOpen.await(stallHoldMs, TimeUnit.MILLISECONDS);
+          } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return;
+          }
+          try {
+            socket.getOutputStream().write(("HTTP/1.1 200 OK\r\nContent-Length: 4\r\nConnection: close\r\n\r\nslow").getBytes(StandardCharsets.US_ASCII));
+            socket.getOutputStream().flush();
+          } catch (IOException clientGone) {
+          }
+          return;
+        }
+        if (request.target.equals("/api/directoryPicker/list")) {
+          // Listing shape: small fixed JSON request and response, always the
+          // short lane. Synthetic constant body; never real paths or content.
+          socket.getOutputStream().write(("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 12\r\nConnection: close\r\n\r\n{\"items\":[]}").getBytes(StandardCharsets.US_ASCII));
           return;
         }
         if (request.target.equals("/chunked")) {
@@ -184,6 +208,18 @@ public class LanProxyHostTest {
 
   static String login(String password) throws Exception {
     return raw("GET", "/", "Authorization: " + basic(password) + "\r\n");
+  }
+
+  static String rawPost(String target, String body) throws Exception {
+    // Small fixed bodies only: the listing shape never streams its request.
+    try (Socket socket = new Socket(CONNECT_HOST, LanProxyService.port())) {
+      socket.setSoTimeout(5000);
+      socket.getOutputStream().write(("POST " + target + " HTTP/1.1\r\nHost: " + CONNECT_HOST + ":"
+          + LanProxyService.port() + "\r\nContent-Type: application/json\r\nContent-Length: "
+          + body.length() + "\r\nConnection: close\r\n\r\n" + body)
+          .getBytes(StandardCharsets.US_ASCII));
+      return new String(socket.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+    }
   }
 
   static String cookieFrom(String reply) {
@@ -1319,6 +1355,164 @@ public class LanProxyHostTest {
         retry = new String(socket.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
       }
       assertTrue(retry.startsWith("HTTP/1.1 200"));
+    }
+  }
+
+  @Test public void chunkedRootDocumentSurvivesSaturatedStreams() throws Exception {
+    // Field boot 5cd30e51: a common chunked GET / must not 503 while
+    // persistent streams hold the pool. Finite documents stay on the short
+    // lane; only true SSE, upgrade tunnels and huge fixed bodies require
+    // the stream pool. Counts and statuses only; no names or contents.
+    android.content.Context ctx = openPolicyContext();
+    try (Backend backend = new Backend("chunked-doc")) {
+      assertTrue(LanProxyService.setDshAuthCookie(COOKIE, 100));
+      LanProxyService.start(null, ctx, backend.server.getLocalPort(), 100);
+      resolveConnectHost(100);
+      int port = LanProxyService.port();
+      long handoffBefore = refusedCount(503, "PROXY_BUSY", "handoff");
+      long streamBefore = refusedCount(503, "PROXY_BUSY", "stream");
+      java.util.concurrent.ExecutorService holders =
+          java.util.concurrent.Executors.newFixedThreadPool(8, r -> {
+            Thread thread = new Thread(r, "lan-fixture-holder");
+            thread.setDaemon(true);
+            return thread;
+          });
+      java.util.List<java.util.concurrent.Future<Void>> held =
+          new java.util.ArrayList<>();
+      try {
+        for (int i = 0; i < 8; i++) {
+          final int n = i;
+          held.add(holders.submit(() -> {
+            try (Socket socket = new Socket(CONNECT_HOST, port)) {
+              socket.setSoTimeout(15000);
+              socket.getOutputStream().write(("GET /stall-" + n + " HTTP/1.1\r\nHost: "
+                  + CONNECT_HOST + ":" + port + "\r\nAccept: text/event-stream\r\n"
+                  + "Connection: keep-alive\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+              socket.getInputStream().readAllBytes();
+              return null;
+            }
+          }));
+        }
+        long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (backend.stallArrivals.get() < 8 && System.nanoTime() < until) Thread.sleep(20);
+        assertEquals("all eight stream slots must be held", 8, backend.stallArrivals.get());
+        String reply = raw("GET", "/chunked", "");
+        assertTrue("a finite chunked document must serve under stream saturation, got: "
+            + reply.substring(0, Math.min(60, reply.length())), reply.startsWith("HTTP/1.1 200"));
+        assertTrue("the document body must arrive intact", reply.contains("abc"));
+        assertFalse("no proxy refusal may mark the document",
+            reply.contains("X-Dsha-Lan-Reason"));
+        assertEquals("no handoff refusal may fire", handoffBefore,
+            refusedCount(503, "PROXY_BUSY", "handoff"));
+        assertEquals("no stream refusal may fire", streamBefore,
+            refusedCount(503, "PROXY_BUSY", "stream"));
+      } finally {
+        stallRelease(backend);
+        holders.shutdownNow();
+      }
+      for (java.util.concurrent.Future<Void> h : held) h.get(15, TimeUnit.SECONDS);
+    }
+  }
+
+  @Test public void directoryPickerListShapeUnaffectedByStreamSaturation() throws Exception {
+    // Listing shape (small fixed POST + small fixed JSON): must stay 200
+    // while streams are saturated, proving lane separation without naming
+    // lanes from the header alone. Synthetic constant body; no real paths.
+    android.content.Context ctx = openPolicyContext();
+    try (Backend backend = new Backend("list-shape")) {
+      assertTrue(LanProxyService.setDshAuthCookie(COOKIE, 101));
+      LanProxyService.start(null, ctx, backend.server.getLocalPort(), 101);
+      resolveConnectHost(101);
+      int port = LanProxyService.port();
+      java.util.concurrent.ExecutorService holders =
+          java.util.concurrent.Executors.newFixedThreadPool(8, r -> {
+            Thread thread = new Thread(r, "lan-fixture-holder");
+            thread.setDaemon(true);
+            return thread;
+          });
+      java.util.List<java.util.concurrent.Future<Void>> held =
+          new java.util.ArrayList<>();
+      try {
+        for (int i = 0; i < 8; i++) {
+          final int n = i;
+          held.add(holders.submit(() -> {
+            try (Socket socket = new Socket(CONNECT_HOST, port)) {
+              socket.setSoTimeout(15000);
+              socket.getOutputStream().write(("GET /stall-" + n + " HTTP/1.1\r\nHost: "
+                  + CONNECT_HOST + ":" + port + "\r\nAccept: text/event-stream\r\n"
+                  + "Connection: keep-alive\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+              socket.getInputStream().readAllBytes();
+              return null;
+            }
+          }));
+        }
+        long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (backend.stallArrivals.get() < 8 && System.nanoTime() < until) Thread.sleep(20);
+        assertEquals("all eight stream slots must be held", 8, backend.stallArrivals.get());
+        String reply = rawPost("/api/directoryPicker/list", "{}");
+        assertTrue("the listing shape must serve under stream saturation, got: "
+            + reply.substring(0, Math.min(60, reply.length())), reply.startsWith("HTTP/1.1 200"));
+        assertTrue("the fixed JSON body must arrive intact", reply.endsWith("{\"items\":[]}"));
+        assertFalse("no proxy refusal may mark the listing",
+            reply.contains("X-Dsha-Lan-Reason"));
+      } finally {
+        stallRelease(backend);
+        holders.shutdownNow();
+      }
+      for (java.util.concurrent.Future<Void> h : held) h.get(15, TimeUnit.SECONDS);
+    }
+  }
+
+  @Test public void shortSaturationRefusesListShapeWithProxyBusy() throws Exception {
+    // Fill 8 short workers + 16 queue with slow fixed responses; the 25th
+    // concurrent short request must 503 proxy-busy on the request branch.
+    // The header alone cannot name the lane; the branch counter pins it here.
+    android.content.Context ctx = openPolicyContext();
+    try (Backend backend = new Backend("short-fill")) {
+      assertTrue(LanProxyService.setDshAuthCookie(COOKIE, 102));
+      LanProxyService.start(null, ctx, backend.server.getLocalPort(), 102);
+      resolveConnectHost(102);
+      int port = LanProxyService.port();
+      long requestBefore = refusedCount(503, "PROXY_BUSY", "request");
+      java.util.concurrent.ExecutorService fill =
+          java.util.concurrent.Executors.newFixedThreadPool(24, r -> {
+            Thread thread = new Thread(r, "lan-fixture-fill");
+            thread.setDaemon(true);
+            return thread;
+          });
+      java.util.List<java.util.concurrent.Future<Void>> held =
+          new java.util.ArrayList<>();
+      try {
+        for (int i = 0; i < 24; i++) {
+          final int n = i;
+          held.add(fill.submit(() -> {
+            try (Socket socket = new Socket(CONNECT_HOST, port)) {
+              socket.setSoTimeout(15000);
+              socket.getOutputStream().write(("GET /slow-" + n + " HTTP/1.1\r\nHost: "
+                  + CONNECT_HOST + ":" + port + "\r\nConnection: close\r\n\r\n")
+                  .getBytes(StandardCharsets.US_ASCII));
+              socket.getInputStream().readAllBytes();
+              return null;
+            }
+          }));
+        }
+        long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while ((backend.slowArrivals.get() < 8 || dispatchCount("queued") < 16)
+            && System.nanoTime() < until) Thread.sleep(20);
+        assertEquals("short workers must be held", 8, backend.slowArrivals.get());
+        assertEquals("short queue must be full", 16L, dispatchCount("queued"));
+        String reply = rawPost("/api/directoryPicker/list", "{}");
+        assertTrue("the 25th short request must be refused, got: "
+            + reply.substring(0, Math.min(60, reply.length())), reply.startsWith("HTTP/1.1 503"));
+        assertTrue("the refusal must carry proxy-busy",
+            reply.contains("X-Dsha-Lan-Reason: proxy-busy"));
+        assertEquals("the refusal belongs to the request branch", requestBefore + 1,
+            refusedCount(503, "PROXY_BUSY", "request"));
+      } finally {
+        stallRelease(backend);
+        fill.shutdownNow();
+      }
+      for (java.util.concurrent.Future<Void> h : held) h.get(15, TimeUnit.SECONDS);
     }
   }
 

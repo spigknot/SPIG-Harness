@@ -1273,7 +1273,9 @@ public final class LanProxyService {
                 client.run.backendPort);
         boolean eventStream =
             response.value("Content-Type").toLowerCase(Locale.ROOT).startsWith("text/event-stream");
-        if (!longLane && (body.streaming() || eventStream)) {
+        // Only genuinely unbounded shapes leave the short lane: a saturated
+        // stream pool must not 503 a finite chunked/close-delimited document.
+        if (!longLane && body.needsStreamHandoff(eventStream)) {
           if (!client.run.dispatch.stream(
               client.owner, () -> transfer(body, head, persistent, eventStream)))
             client.fail(

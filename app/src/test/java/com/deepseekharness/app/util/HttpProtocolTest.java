@@ -247,4 +247,27 @@ public class HttpProtocolTest {
         HttpProtocol.readHead(input, null, HttpProtocol.LAN, HttpProtocol.deadline(1000), false)
             .status);
   }
+
+  @Test
+  public void onlyUnboundedResponsesLeaveTheShortLane() throws Exception {
+    // A plain chunked or close-delimited document is finite: it must stay on
+    // its lane even under stream pressure. Only true SSE, upgrade tunnels and
+    // huge fixed bodies require the stream pool.
+    HttpProtocol.Body chunked =
+        response("200 OK", "Transfer-Encoding: chunked\r\n").responseBody(request(""));
+    assertEquals(HttpProtocol.Kind.CHUNKED, chunked.kind);
+    assertFalse(chunked.needsStreamHandoff(false));
+    assertTrue(chunked.needsStreamHandoff(true));
+    HttpProtocol.Body closed =
+        response("200 OK", "Connection: close\r\n").responseBody(request(""));
+    assertEquals(HttpProtocol.Kind.CLOSE, closed.kind);
+    assertFalse(closed.needsStreamHandoff(false));
+    HttpProtocol.Body fixedSmall =
+        response("200 OK", "Content-Length: 11\r\n").responseBody(request(""));
+    assertFalse(fixedSmall.needsStreamHandoff(false));
+    assertTrue(fixedSmall.needsStreamHandoff(true));
+    HttpProtocol.Body fixedHuge =
+        response("200 OK", "Content-Length: 1000000\r\n").responseBody(request(""));
+    assertTrue(fixedHuge.needsStreamHandoff(false));
+  }
 }
