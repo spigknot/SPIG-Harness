@@ -24,6 +24,7 @@ public class LanProxyHostTest {
     final BlockingQueue<HttpProtocol.Head> requests = new LinkedBlockingQueue<>();
     final java.util.concurrent.CountDownLatch stallOpen = new java.util.concurrent.CountDownLatch(1);
     final java.util.concurrent.atomic.AtomicInteger stallArrivals = new java.util.concurrent.atomic.AtomicInteger();
+    volatile long stallHoldMs = 10_000;
     final ExecutorService workers = Executors.newCachedThreadPool(r -> {
       Thread thread = new Thread(r, "lan-fixture-backend");
       thread.setDaemon(true);
@@ -56,12 +57,16 @@ public class LanProxyHostTest {
           socket.getOutputStream().write(("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\nConnection: keep-alive\r\n\r\n: open\n\n").getBytes(StandardCharsets.US_ASCII));
           socket.getOutputStream().flush();
           try {
-            stallOpen.await(10, TimeUnit.SECONDS);
+            stallOpen.await(stallHoldMs, TimeUnit.MILLISECONDS);
           } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
           }
-          socket.getOutputStream().write((": done:" + label).getBytes(StandardCharsets.US_ASCII));
-          socket.getOutputStream().flush();
+          try {
+            socket.getOutputStream().write((": done:" + label).getBytes(StandardCharsets.US_ASCII));
+            socket.getOutputStream().flush();
+          } catch (IOException clientGone) {
+            // A client that closed mid-silence is routine, not an error.
+          }
           return;
         }
         if (request.target.equals("/upgrade")) {
@@ -849,6 +854,73 @@ public class LanProxyHostTest {
 
   static void stallRelease(Backend backend) {
     backend.stallOpen.countDown();
+  }
+
+  static void awaitConnections(long expected) throws Exception {
+    long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+    while (dispatchCount("connections") != expected && System.nanoTime() < until) Thread.sleep(25);
+    assertEquals("client connections must drain", expected, dispatchCount("connections"));
+  }
+
+  @Test public void syntheticTabClosesSseDuringSilenceAndReopensWithoutLeak() throws Exception {
+    // One synthetic tab: open an SSE, close it mid-silence, reopen. Bounded
+    // and well-formed: no floods, no malformed traffic. The old client's
+    // ticket and stream slot must drain once the server side completes;
+    // reopening must work, with no accumulated refusals or log spam.
+    android.content.Context ctx = openPolicyContext();
+    try (Backend backend = new Backend("sse-cycle")) {
+      backend.stallHoldMs = 800;
+      assertTrue(LanProxyService.setDshAuthCookie(COOKIE, 91));
+      LanProxyService.start(null, ctx, backend.server.getLocalPort(), 91);
+      resolveConnectHost(91);
+      int port = LanProxyService.port();
+      long streamBefore = dispatchCount("rejectedStream");
+      long busyStreamBefore = refusedCount(503, "PROXY_BUSY", "stream");
+      long bad400Before = refusedCount(400, "BAD_REQUEST", "refusal");
+      int refusalLinesBefore = refusalLines().size();
+      int backendBefore = backend.requests.size();
+      for (int cycle = 0; cycle < 3; cycle++) {
+        long arrivalsBefore = backend.stallArrivals.get();
+        String head;
+        try (Socket socket = new Socket(CONNECT_HOST, port)) {
+          socket.setSoTimeout(5000);
+          socket.getOutputStream().write(("GET /stall-cycle-" + cycle + " HTTP/1.1\r\nHost: "
+              + CONNECT_HOST + ":" + port + "\r\nAccept: text/event-stream\r\n"
+              + "Connection: keep-alive\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+          HttpProtocol.Head response = HttpProtocol.readHead(socket.getInputStream(), socket,
+              HttpProtocol.LAN, HttpProtocol.deadline(5000), false);
+          assertEquals(200, response.status);
+          head = "HTTP/1.1 200";
+          assertEquals("backend must have taken the stream slot",
+              arrivalsBefore + 1, backend.stallArrivals.get());
+          // Close mid-silence: the server side is still holding quietly.
+        }
+        assertTrue(head.startsWith("HTTP/1.1 200"));
+        awaitConnections(0);
+      }
+      // Reopen on the freed lane: proves slots were really released.
+      try (Socket socket = new Socket(CONNECT_HOST, port)) {
+        socket.setSoTimeout(5000);
+        socket.getOutputStream().write(("GET /stall-cycle-again HTTP/1.1\r\nHost: " + CONNECT_HOST + ":"
+            + port + "\r\nAccept: text/event-stream\r\nConnection: keep-alive\r\n\r\n")
+            .getBytes(StandardCharsets.US_ASCII));
+        HttpProtocol.Head response = HttpProtocol.readHead(socket.getInputStream(), socket,
+            HttpProtocol.LAN, HttpProtocol.deadline(5000), false);
+        assertEquals(200, response.status);
+      }
+      awaitConnections(0);
+      stallRelease(backend);
+      assertEquals("no stream refusal may fire on clean open/close cycles",
+          streamBefore, dispatchCount("rejectedStream"));
+      assertEquals("no proxy-busy may fire on clean open/close cycles",
+          busyStreamBefore, refusedCount(503, "PROXY_BUSY", "stream"));
+      assertEquals("no bad-request may fire on clean open/close cycles",
+          bad400Before, refusedCount(400, "BAD_REQUEST", "refusal"));
+      assertEquals("clean cycles must not spam the refusal log",
+          refusalLinesBefore, refusalLines().size());
+      assertEquals("every opened SSE must have reached the backend",
+          backendBefore + 4, backend.requests.size());
+    }
   }
 
   @Test public void ordinaryBrowserTrafficNeverTripsRefusalCounters() throws Exception {
