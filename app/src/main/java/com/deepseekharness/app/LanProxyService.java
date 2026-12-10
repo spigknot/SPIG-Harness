@@ -106,6 +106,15 @@ public final class LanProxyService {
         java.util.Collections.emptyMap();
 
     final SocketDispatch dispatch = new SocketDispatch("dsha-lan", 32, 8, 16, 8);
+    /**
+     * Permits for unknown-duration bodies served inline on short workers.
+     * Framing never proves an end and an idle timeout cannot stop a
+     * continuous flow, so at most half the short pool may be pinned this way;
+     * overflow fails closed via the stream pool. Bounded API traffic always
+     * retains the other half plus the full dispatch queue.
+     */
+    final java.util.concurrent.Semaphore streamingShorts =
+        new java.util.concurrent.Semaphore(4);
     final LanNetworkState network = new LanNetworkState();
     final LanLoginThrottle loginThrottle = new LanLoginThrottle();
     volatile boolean active = true;
@@ -1273,13 +1282,24 @@ public final class LanProxyService {
                 client.run.backendPort);
         boolean eventStream =
             response.value("Content-Type").toLowerCase(Locale.ROOT).startsWith("text/event-stream");
-        // Only genuinely unbounded shapes leave the short lane: a saturated
-        // stream pool must not 503 a finite chunked/close-delimited document.
+        // Only provably unbounded shapes must leave the short lane.
+        // Unknown-duration bodies stay inline within a bounded concurrency
+        // cap: framing never proves an end, and overflow fails closed via the
+        // stream pool instead of pinning every short worker.
         if (!longLane && body.needsStreamHandoff(eventStream)) {
-          if (!client.run.dispatch.stream(
-              client.owner, () -> transfer(body, head, persistent, eventStream)))
-            client.fail(
-                503, com.deepseekharness.app.util.LanFailureResponse.Reason.PROXY_BUSY, "handoff");
+          handoffOrFail(body, head, persistent, eventStream);
+          return;
+        }
+        if (!longLane && body.unknownDuration()) {
+          if (client.run.streamingShorts.tryAcquire()) {
+            try {
+              transfer(body, head, persistent, eventStream);
+            } finally {
+              client.run.streamingShorts.release();
+            }
+          } else {
+            handoffOrFail(body, head, persistent, eventStream);
+          }
           return;
         }
         transfer(body, head, persistent, eventStream);
@@ -1290,6 +1310,14 @@ public final class LanProxyService {
         if (!responseStarted) client.fail(502);
         else client.owner.close();
       }
+    }
+
+    /** Hand an unbounded-or-overflow response to the stream pool; 503 if it is full. */
+    void handoffOrFail(HttpProtocol.Body body, String head, boolean persistent, boolean eventStream) {
+      if (!client.run.dispatch.stream(
+          client.owner, () -> transfer(body, head, persistent, eventStream)))
+        client.fail(
+            503, com.deepseekharness.app.util.LanFailureResponse.Reason.PROXY_BUSY, "handoff");
     }
 
     void transfer(HttpProtocol.Body body, String head, boolean persistent, boolean eventStream) {

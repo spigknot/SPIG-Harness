@@ -25,6 +25,7 @@ public class LanProxyHostTest {
     final java.util.concurrent.CountDownLatch stallOpen = new java.util.concurrent.CountDownLatch(1);
     final java.util.concurrent.atomic.AtomicInteger stallArrivals = new java.util.concurrent.atomic.AtomicInteger();
     final java.util.concurrent.atomic.AtomicInteger slowArrivals = new java.util.concurrent.atomic.AtomicInteger();
+    final java.util.concurrent.atomic.AtomicInteger endlessArrivals = new java.util.concurrent.atomic.AtomicInteger();
     volatile long stallHoldMs = 10_000;
     final ExecutorService workers = Executors.newCachedThreadPool(r -> {
       Thread thread = new Thread(r, "lan-fixture-backend");
@@ -83,6 +84,26 @@ public class LanProxyHostTest {
         }
         if (request.target.equals("/invalid-upgrade")) {
           socket.getOutputStream().write("HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Accept: invalid\r\n\r\n".getBytes(StandardCharsets.US_ASCII));
+          return;
+        }
+        if (request.target.startsWith("/endless")) {
+          endlessArrivals.incrementAndGet();
+          try {
+            socket.getOutputStream().write(("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nConnection: keep-alive\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+            socket.getOutputStream().flush();
+            byte[] chunk = "1\r\nx\r\n".getBytes(StandardCharsets.US_ASCII);
+            while (true) {
+              try {
+                Thread.sleep(50);
+              } catch (InterruptedException stopped) {
+                Thread.currentThread().interrupt();
+                return;
+              }
+              socket.getOutputStream().write(chunk);
+              socket.getOutputStream().flush();
+            }
+          } catch (IOException done) {
+          }
           return;
         }
         if (request.target.startsWith("/slow")) {
@@ -1359,10 +1380,11 @@ public class LanProxyHostTest {
   }
 
   @Test public void chunkedRootDocumentSurvivesSaturatedStreams() throws Exception {
-    // Field boot 5cd30e51: a common chunked GET / must not 503 while
-    // persistent streams hold the pool. Finite documents stay on the short
-    // lane; only true SSE, upgrade tunnels and huge fixed bodies require
-    // the stream pool. Counts and statuses only; no names or contents.
+    // Field boot 5cd30e51: a common chunked GET / must be served while
+    // persistent streams hold the pool. Bounded chunked responses stay inline
+    // within the concurrency cap; only true SSE, upgrade tunnels and huge
+    // fixed responses must leave for the stream pool. Framing alone proves
+    // nothing about duration. Counts and statuses only; no names or contents.
     android.content.Context ctx = openPolicyContext();
     try (Backend backend = new Backend("chunked-doc")) {
       assertTrue(LanProxyService.setDshAuthCookie(COOKIE, 100));
@@ -1397,7 +1419,7 @@ public class LanProxyHostTest {
         while (backend.stallArrivals.get() < 8 && System.nanoTime() < until) Thread.sleep(20);
         assertEquals("all eight stream slots must be held", 8, backend.stallArrivals.get());
         String reply = raw("GET", "/chunked", "");
-        assertTrue("a finite chunked document must serve under stream saturation, got: "
+        assertTrue("a bounded chunked document must serve under stream saturation, got: "
             + reply.substring(0, Math.min(60, reply.length())), reply.startsWith("HTTP/1.1 200"));
         assertTrue("the document body must arrive intact", reply.contains("abc"));
         assertFalse("no proxy refusal may mark the document",
@@ -1458,6 +1480,86 @@ public class LanProxyHostTest {
       } finally {
         stallRelease(backend);
         holders.shutdownNow();
+      }
+      for (java.util.concurrent.Future<Void> h : held) h.get(15, TimeUnit.SECONDS);
+    }
+  }
+
+  @Test public void continuousChunkedFeedsCannotPinEveryShortWorker() throws Exception {
+    // Reviewer caveat: framing proves nothing and idle timeout cannot stop a
+    // continuous flow. 25 endless chunked feeds must not pin the whole short
+    // pool: bounded API traffic keeps room while overflow fails closed fast.
+    // Counts and statuses only; no names or contents.
+    android.content.Context ctx = openPolicyContext();
+    try (Backend backend = new Backend("endless-pin")) {
+      assertTrue(LanProxyService.setDshAuthCookie(COOKIE, 103));
+      LanProxyService.start(null, ctx, backend.server.getLocalPort(), 103);
+      resolveConnectHost(103);
+      int port = LanProxyService.port();
+      java.util.List<Socket> feeds = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+      java.util.concurrent.ExecutorService fill =
+          java.util.concurrent.Executors.newFixedThreadPool(25, r -> {
+            Thread thread = new Thread(r, "lan-fixture-endless");
+            thread.setDaemon(true);
+            return thread;
+          });
+      long handoffBefore = refusedCount(503, "PROXY_BUSY", "handoff");
+      long requestBefore = refusedCount(503, "PROXY_BUSY", "request");
+      // The exact handoff/request split under a submit burst is racy; their
+      // sum is forced: every non-inline feed is refused exactly once.
+      java.util.List<java.util.concurrent.Future<Void>> held =
+          new java.util.ArrayList<>();
+      try {
+        for (int n = 0; n < 25; n++) {
+          held.add(fill.submit(() -> {
+            Socket socket = new Socket(CONNECT_HOST, port);
+            feeds.add(socket);
+            try {
+              socket.setSoTimeout(15000);
+              socket.getOutputStream().write(("GET /endless HTTP/1.1\r\nHost: "
+                  + CONNECT_HOST + ":" + port + "\r\nConnection: keep-alive\r\n\r\n")
+                  .getBytes(StandardCharsets.US_ASCII));
+              socket.getInputStream().readAllBytes();
+              return null;
+            } catch (IOException done) {
+              return null;
+            }
+          }));
+        }
+        // Steady state, whichever regime: every feed either holds a bounded
+        // inline slot or was refused fast by the stream pool. Nothing drains:
+        // the feeds are endless and the backend stays up.
+        long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (System.nanoTime() < until) {
+          long arrived = backend.endlessArrivals.get();
+          long refusedDelta = refusedCount(503, "PROXY_BUSY", "handoff")
+              + refusedCount(503, "PROXY_BUSY", "request")
+              - handoffBefore
+              - requestBefore;
+          long queued = dispatchCount("queued");
+          boolean saturatedShorts = arrived == 8 && queued == 16 && refusedDelta == 1;
+          boolean cappedInline = arrived == 12 && refusedDelta == 13;
+          if (saturatedShorts || cappedInline) break;
+          Thread.sleep(50);
+        }
+        // A bounded API request must still be served: short workers reserved.
+        String api = raw("GET", "/ordinary-0", "");
+        assertTrue("bounded traffic must survive endless feeds, got: "
+            + api.substring(0, Math.min(60, api.length())), api.startsWith("HTTP/1.1 200"));
+        // Every non-inline feed is refused exactly once, by whichever lane is
+        // full first; the inline cap keeps serving bounded traffic regardless.
+        assertEquals("every overflow feed must fail closed exactly once",
+            handoffBefore + requestBefore + 13,
+            refusedCount(503, "PROXY_BUSY", "handoff")
+                + refusedCount(503, "PROXY_BUSY", "request"));
+      } finally {
+        for (Socket socket : new java.util.ArrayList<>(feeds)) {
+          try {
+            socket.close();
+          } catch (IOException ignored) {
+          }
+        }
+        fill.shutdownNow();
       }
       for (java.util.concurrent.Future<Void> h : held) h.get(15, TimeUnit.SECONDS);
     }

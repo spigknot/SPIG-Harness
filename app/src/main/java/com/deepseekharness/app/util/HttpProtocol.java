@@ -161,13 +161,23 @@ public final class HttpProtocol {
     /**
      * Whether this response must leave a short lane for the stream pool: true
      * server-sent events (unbounded by contract), upgrade tunnels, and huge
-     * fixed bodies. Plain chunked/close-delimited documents are finite and
-     * stay where they started, so a saturated stream pool cannot 503 them.
+     * fixed bodies. Plain chunked/close-delimited responses stay inline only
+     * under a separate bounded concurrency cap: framing alone never proves an
+     * end, and an idle timeout cannot stop a continuous flow.
      */
     public boolean needsStreamHandoff(boolean eventStream) {
       if (eventStream) return true;
       if (kind == Kind.UPGRADE) return true;
       return kind == Kind.FIXED && length > STREAM_THRESHOLD;
+    }
+
+    /**
+     * Whether this body has unknown duration (chunked or close-delimited
+     * framing): it may still end, or stream forever. Callers must bound how
+     * many of these run inline at once; framing is not a finiteness proof.
+     */
+    public boolean unknownDuration() {
+      return kind == Kind.CHUNKED || kind == Kind.CLOSE;
     }
   }
 

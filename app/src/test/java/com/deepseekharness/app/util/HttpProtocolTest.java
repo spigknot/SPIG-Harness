@@ -270,4 +270,23 @@ public class HttpProtocolTest {
         response("200 OK", "Content-Length: 1000000\r\n").responseBody(request(""));
     assertTrue(fixedHuge.needsStreamHandoff(false));
   }
+
+  @Test
+  public void unknownDurationCoversChunkedAndCloseOnly() throws Exception {
+    // Framing alone never proves finiteness: chunked/close bodies have unknown
+    // duration with or without an SSE content type. SSE, upgrades and huge
+    // fixed bodies are classified separately by needsStreamHandoff.
+    HttpProtocol.Body chunked =
+        response("200 OK", "Transfer-Encoding: chunked\r\n").responseBody(request(""));
+    assertTrue(chunked.unknownDuration());
+    HttpProtocol.Body closed =
+        response("200 OK", "Connection: close\r\n").responseBody(request(""));
+    assertTrue(closed.unknownDuration());
+    HttpProtocol.Body fixedSmall =
+        response("200 OK", "Content-Length: 11\r\n").responseBody(request(""));
+    assertFalse(fixedSmall.unknownDuration());
+    HttpProtocol.Body fixedHuge =
+        response("200 OK", "Content-Length: 1000000\r\n").responseBody(request(""));
+    assertFalse(fixedHuge.unknownDuration());
+  }
 }
