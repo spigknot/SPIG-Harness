@@ -1111,6 +1111,62 @@ public class LanProxyHostTest {
     }
   }
 
+  @Test public void clientCloseDuringBackendSilenceHoldsTicketUntilServerCompletes() throws Exception {
+    // Single synthetic tab, no saturation, no extra connections: the SSE gets
+    // headers plus the initial event, the backend stays open and silent under
+    // the latch, the client closes mid-silence. The old client's ticket must
+    // still count while the server side holds it — release is observed only
+    // after the latch is released. No fix proposed; behavior pinned as found.
+    android.content.Context ctx = openPolicyContext();
+    try (Backend backend = new Backend("sse-solo")) {
+      assertTrue(LanProxyService.setDshAuthCookie(COOKIE, 92));
+      LanProxyService.start(null, ctx, backend.server.getLocalPort(), 92);
+      resolveConnectHost(92);
+      int port = LanProxyService.port();
+      long streamBefore = dispatchCount("rejectedStream");
+      long busyBefore = refusedCount(503, "PROXY_BUSY", "stream");
+      long connsBefore = dispatchCount("connections");
+      int refusalLinesBefore = refusalLines().size();
+      int backendBefore = backend.requests.size();
+      try {
+        try (Socket socket = new Socket(CONNECT_HOST, port)) {
+          socket.setSoTimeout(5000);
+          socket.getOutputStream().write(("GET /stall-solo HTTP/1.1\r\nHost: " + CONNECT_HOST + ":"
+              + port + "\r\nAccept: text/event-stream\r\nConnection: keep-alive\r\n\r\n")
+              .getBytes(StandardCharsets.US_ASCII));
+          HttpProtocol.Head response = HttpProtocol.readHead(socket.getInputStream(), socket,
+              HttpProtocol.LAN, HttpProtocol.deadline(5000), false);
+          assertEquals(200, response.status);
+          assertEquals(1, backend.stallArrivals.get());
+          // Initial event proves the stream is live; silence follows.
+          byte[] firstEvent = socket.getInputStream().readNBytes(8);
+          assertEquals(": open\n\n", new String(firstEvent, StandardCharsets.US_ASCII));
+          // Close mid-silence while the backend still holds the latch.
+        }
+        // Limited window: every sample must still count the old ticket.
+        for (int i = 0; i < 10; i++) {
+          assertEquals("ticket must still count while the server side holds it",
+              connsBefore + 1, dispatchCount("connections"));
+          Thread.sleep(100);
+        }
+      } finally {
+        stallRelease(backend);
+      }
+      // Server side completed: the old client's resources must drain.
+      long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+      while (dispatchCount("connections") != connsBefore && System.nanoTime() < until)
+        Thread.sleep(25);
+      assertEquals("client connections must drain", connsBefore, dispatchCount("connections"));
+      // The listener itself survives the episode and keeps serving.
+      assertTrue(raw("GET", "/", "").startsWith("HTTP/1.1 200"));
+      assertEquals("no stream refusal may fire", streamBefore, dispatchCount("rejectedStream"));
+      assertEquals("no proxy-busy may fire", busyBefore, refusedCount(503, "PROXY_BUSY", "stream"));
+      assertEquals("no refusal log may fire", refusalLinesBefore, refusalLines().size());
+      assertEquals("only the SSE open plus the probe reached the backend",
+          backendBefore + 2, backend.requests.size());
+    }
+  }
+
   @Test public void malformedAbsoluteFormFailsBadRequestNotProxyBusy() throws Exception {
     // The 4xx family is separate from saturation: an invalid request line is
     // a 400 bad-request, never a 503, and consumes no dispatch slot.
