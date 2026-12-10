@@ -16058,5 +16058,110 @@
     "files": [
       "app/src/main/java/com/deepseekharness/app/ui/DeviceGrantsFragment.java"
     ]
+  },
+  {
+    "id": "termhome0159",
+    "zh": "%1$s：%2$s（例外）",
+    "en": "%1$s: %2$s (exception)",
+    "files": [
+      "app/src/main/java/com/deepseekharness/app/ui/LaunchFragment.java"
+    ],
+    "androidFormat": true
+  },
+  {
+    "id": "termhome0160",
+    "zh": "免密码",
+    "en": "open",
+    "files": [
+      "app/src/main/java/com/deepseekharness/app/ui/LaunchFragment.java",
+      "app/src/main/java/com/deepseekharness/app/ui/ConfigFragment.java"
+    ]
+  },
+  {
+    "id": "termhome0161",
+    "zh": "全局：免密码（任何能连上本端口者皆可直接访问）",
+    "en": "Global: open (anyone able to reach this port can access it directly)",
+    "files": [
+      "app/src/main/java/com/deepseekharness/app/ui/LaunchFragment.java"
+    ]
+  },
+  {
+    "id": "termhome0162",
+    "zh": "全局：需密码",
+    "en": "Global: password required",
+    "files": [
+      "app/src/main/java/com/deepseekharness/app/ui/LaunchFragment.java",
+      "app/src/main/java/com/deepseekharness/app/ui/ConfigFragment.java"
+    ]
+  },
+  {
+    "id": "termhome0163",
+    "zh": "局域网代理已监听，但当前没有任何可用的网络地址。请连接 Wi-Fi、移动数据、热点或 VPN 组网后刷新；新出现的接口会自动沿用全局策略（包括已明确选择的免密码）并在按接口设置中可见。",
+    "en": "The LAN listener is ready, but no usable network address exists right now. Connect to Wi-Fi, cellular, hotspot or a VPN mesh and refresh. New interfaces inherit the global policy automatically (including an expressly chosen passwordless one) and appear under per-interface settings.",
+    "files": [
+      "app/src/main/java/com/deepseekharness/app/ui/LaunchFragment.java"
+    ]
+  },
+  {
+    "id": "termhome0164",
+    "zh": "诊断：以下接口被例外关闭：%1$s；其余沿用全局策略。",
+    "en": "Diagnosis: switched off by exception: %1$s; the rest follow the global policy.",
+    "files": [
+      "app/src/main/java/com/deepseekharness/app/ui/LaunchFragment.java"
+    ],
+    "androidFormat": true
+  },
+  {
+    "id": "termhome0165",
+    "zh": "诊断：全部 %1$s 个地址已监听确认。",
+    "en": "Diagnosis: all %1$s address(es) confirmed listening.",
+    "files": [
+      "app/src/main/java/com/deepseekharness/app/ui/LaunchFragment.java"
+    ],
+    "androidFormat": true
+  },
+  {
+    "id": "termhome0166",
+    "zh": "诊断：当前无可用接口/地址，故无监听。",
+    "en": "Diagnosis: no usable interface/address right now, so nothing is listening.",
+    "files": [
+      "app/src/main/java/com/deepseekharness/app/ui/LaunchFragment.java"
+    ]
+  },
+  {
+    "id": "termhome0167",
+    "zh": "诊断：当前无可用接口/地址；仍在监听 %1$s 个地址（以实际链接为准）。",
+    "en": "Diagnosis: no usable interface/address right now; still holding %1$s address(es) — bound links above are authoritative.",
+    "files": [
+      "app/src/main/java/com/deepseekharness/app/ui/LaunchFragment.java"
+    ],
+    "androidFormat": true
+  },
+  {
+    "id": "termhome0168",
+    "zh": "诊断：接口读取暂时不可用；仍在监听 %1$s 个地址（以实际链接为准）。",
+    "en": "Diagnosis: interface reading temporarily unavailable; still holding %1$s address(es) — bound links above are authoritative.",
+    "files": [
+      "app/src/main/java/com/deepseekharness/app/ui/LaunchFragment.java"
+    ],
+    "androidFormat": true
+  },
+  {
+    "id": "termhome0169",
+    "zh": "诊断：期望 %1$s 个地址，实际 %2$s 个；未绑定：%3$s（可能被占用或拒绝，可重试）",
+    "en": "Diagnosis: wanted %1$s address(es), holding %2$s; not bound: %3$s (possibly busy or refused; retry)",
+    "files": [
+      "app/src/main/java/com/deepseekharness/app/ui/LaunchFragment.java"
+    ],
+    "androidFormat": true
+  },
+  {
+    "id": "termhome0170",
+    "zh": "需密码",
+    "en": "password",
+    "files": [
+      "app/src/main/java/com/deepseekharness/app/ui/LaunchFragment.java",
+      "app/src/main/java/com/deepseekharness/app/ui/ConfigFragment.java"
+    ]
   }
 ]

@@ -1978,5 +1978,17 @@
   "x2100201": "Autoriser l'entrée ?",
   "x2100202": "Autoriser l'entrée",
   "x2100203": "L'assistant d'écran physique peut contourner l'accessibilité, capturer l'écran et injecter des appuis, balayages et touches pendant la tâche de téléphone en cours — pour les jeux et autres interfaces dessinées par l'application.\n\nDésactivé par défaut et révocable à tout moment. Les actions exigent aussi l'autorisation de contrôle d'écran pour l'application cible ; les écrans de mot de passe, de paiement et de sécurité système sont toujours refusés. La phase expérimentale ne garantit que le canal root.",
-  "x2100204": "Échec de l'enregistrement"
+  "x2100204": "Échec de l'enregistrement",
+  "termhome0159": "%1$s : %2$s (exception)",
+  "termhome0160": "sans mot de passe",
+  "termhome0161": "Global : sans mot de passe (toute personne pouvant joindre ce port y accède directement)",
+  "termhome0162": "Global : mot de passe requis",
+  "termhome0163": "L’écouteur LAN est prêt, mais aucune adresse réseau utilisable pour le moment. Connectez-vous au Wi-Fi, aux données mobiles, au hotspot ou à un maillage VPN, puis actualisez. Les nouvelles interfaces héritent automatiquement de la politique globale (y compris l’accès sans mot de passe expressément choisi) et apparaissent dans les réglages par interface.",
+  "termhome0164": "Diagnostic : les interfaces suivantes sont coupées par exception : %1$s ; les autres suivent la politique globale.",
+  "termhome0165": "Diagnostic : les %1$s adresses sont toutes confirmées à l’écoute.",
+  "termhome0166": "Diagnostic : aucune interface/adresse utilisable pour le moment, donc rien n’écoute.",
+  "termhome0167": "Diagnostic : aucune interface/adresse utilisable pour le moment ; %1$s adresses conservées (les liens liés ci-dessus font foi).",
+  "termhome0168": "Diagnostic : lecture des interfaces temporairement indisponible ; %1$s adresses conservées (les liens liés ci-dessus font foi).",
+  "termhome0169": "Diagnostic : %1$s adresses attendues, %2$s conservées ; non liées : %3$s (peut-être occupées ou refusées ; réessayez)",
+  "termhome0170": "avec mot de passe"
 }

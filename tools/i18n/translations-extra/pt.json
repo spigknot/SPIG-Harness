@@ -1978,5 +1978,17 @@
   "x2100201": "Permitir entrada?",
   "x2100202": "Permitir entrada",
   "x2100203": "O assistente de tela física pode ignorar a acessibilidade, capturar a tela e injetar toques, gestos e teclas durante a tarefa de telefone atual — para jogos e outras interfaces desenhadas pelo app.\n\nDesativado por padrão e revogável a qualquer momento. As ações ainda exigem permissão de controle de tela para o app alvo; telas de senha, pagamento e segurança do sistema são sempre recusadas. A fase experimental garante apenas o canal root.",
-  "x2100204": "Falha ao salvar a configuração"
+  "x2100204": "Falha ao salvar a configuração",
+  "termhome0159": "%1$s: %2$s (exceção)",
+  "termhome0160": "sem senha",
+  "termhome0161": "Global: sem senha (qualquer pessoa que alcance esta porta pode acessar diretamente)",
+  "termhome0162": "Global: senha necessária",
+  "termhome0163": "O ouvinte LAN está pronto, mas não há nenhum endereço de rede utilizável no momento. Conecte-se ao Wi-Fi, dados móveis, hotspot ou malha VPN e atualize. Novas interfaces herdam automaticamente a política global (incluindo o acesso sem senha escolhido expressamente) e aparecem nas configurações por interface.",
+  "termhome0164": "Diagnóstico: as seguintes interfaces foram desligadas por exceção: %1$s; as demais seguem a política global.",
+  "termhome0165": "Diagnóstico: todos os %1$s endereços com escuta confirmada.",
+  "termhome0166": "Diagnóstico: sem interface/endereço utilizável no momento, portanto nada está escutando.",
+  "termhome0167": "Diagnóstico: sem interface/endereço utilizável no momento; mantendo %1$s endereços (valem as ligações vinculadas acima).",
+  "termhome0168": "Diagnóstico: leitura das interfaces temporariamente indisponível; mantendo %1$s endereços (valem as ligações vinculadas acima).",
+  "termhome0169": "Diagnóstico: %1$s endereços esperados, %2$s mantidos; não vinculados: %3$s (possivelmente ocupados ou recusados; tente de novo)",
+  "termhome0170": "com senha"
 }

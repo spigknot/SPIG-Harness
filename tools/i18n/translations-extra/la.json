@@ -1978,5 +1978,17 @@
   "x2100201": "Permittere inscriptionem?",
   "x2100202": "Inscriptionem permittere",
   "x2100203": "Adiutor screenis physici potest accessibilitatem praeterire, screensum capere et tactus, lapsus clavesque in praesenti munere telephoni inicere — pro ludis et aliis interfaciebus ab applicatione pictis.\n\nEx defectione clausum et quovis tempore revocabile. Actiones etiam licentiam regiminis screenis pro applicatione destinata requirunt; screensus tesserae, solutionis et securitatis systematis semper recusantur. Tempus experimentale solum canalem root praestat.",
-  "x2100204": "Configuratio servari non potuit"
+  "x2100204": "Configuratio servari non potuit",
+  "termhome0159": "%1$s: %2$s (exceptio)",
+  "termhome0160": "sine tessera",
+  "termhome0161": "Globale: sine tessera (quisquis ad hunc portum pervenire potest, directe accedere potest)",
+  "termhome0162": "Globale: tessera requiritur",
+  "termhome0163": "Auditor LAN paratus est, sed nulla adest nunc utilis retis inscriptio. Conecte te ad Wi-Fi, data mobilia, focum caloris aut VPN-rete et renova. Novae interfacies politicam globalem sponte heredant accipiunt (comprehenso accessu sine tessera expresse electo) et in interfaciarum optionibus apparent.",
+  "termhome0164": "Diagnosis: sequentes interfacies per exceptionem clausae sunt: %1$s; ceterae politicam globalem sequuntur.",
+  "termhome0165": "Diagnosis: omnes %1$s inscriptiones auscultare confirmatae sunt.",
+  "termhome0166": "Diagnosis: nulla utilis interfaciens/inscriptio nunc adest, ergo nihil auscultatur.",
+  "termhome0167": "Diagnosis: nulla utilis interfaciens/inscriptio nunc adest; %1$s inscriptiones adhuc tenentur (vincula supra iuncta auctoritatem habent).",
+  "termhome0168": "Diagnosis: interfacierum lectio ad tempus non praesto est; %1$s inscriptiones adhuc tenentur (vincula supra iuncta auctoritatem habent).",
+  "termhome0169": "Diagnosis: %1$s inscriptiones exspectatae, %2$s tentae; non iunctae: %3$s (fortasse occupatae aut recusatae; retempta)",
+  "termhome0170": "cum tessera"
 }
