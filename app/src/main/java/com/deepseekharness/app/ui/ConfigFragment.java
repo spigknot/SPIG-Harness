@@ -1114,7 +1114,7 @@ public class ConfigFragment extends Fragment {
                     UiText.choose("建议已过期，请重新选择", "Suggestion expired, pick again"),
                     android.widget.Toast.LENGTH_SHORT)
                 .show();
-            probeTailscaleSuggestions(context, config, ifName, shownRef[0], adopt);
+            probeTailscaleSuggestions(context, config, ifName, shownRef[0]);
             return;
           }
           java.util.List<String> parts = new java.util.ArrayList<>();
@@ -1173,20 +1173,78 @@ public class ConfigFragment extends Fragment {
               config.setLanHostnames(next);
               renderLanAccess(config);
             },
-            adopt);
+            adopt,
+            ifName,
+            () -> liveIfaceModes(context),
+            pair -> {
+              if (!isAdded() || shownRef[0] == null || pair == null || pair.size() < 2) return;
+              String fqdn = pair.get(0);
+              com.deepseekharness.app.LanVpnNetworks.VpnInfo pairVpn = null;
+              try {
+                pairVpn = com.deepseekharness.app.LanVpnNetworks.current(context);
+              } catch (RuntimeException unavailable) {
+                pairVpn = null;
+              }
+              java.util.List<String> pairLive = java.util.Collections.emptyList();
+              if (pairVpn != null
+                  && pairVpn.network != null
+                  && pairVpn.ifName != null
+                  && pairVpn.ifName.equals(ifName)) {
+                try {
+                  pairLive =
+                      com.deepseekharness.app.util.LanTailscaleNames.candidates(
+                          com.deepseekharness.app.util.LanAddressPolicy.currentDiscovery()
+                              .entries(),
+                          pairVpn.ifName);
+                } catch (RuntimeException unavailable) {
+                  pairLive = java.util.Collections.emptyList();
+                }
+              }
+              java.util.List<String> pairFresh =
+                  (pairVpn == null || pairVpn.network == null || pairLive.isEmpty())
+                      ? java.util.Collections.emptyList()
+                      : com.deepseekharness.app.util.LanTailnetSuggester.peek(
+                          ifName, pairLive.get(0), pairVpn.network, System.currentTimeMillis());
+              if (fqdn == null || !pairFresh.contains(fqdn)) {
+                android.widget.Toast.makeText(
+                        context,
+                        UiText.choose("建议已过期，请重新选择", "Suggestion expired, pick again"),
+                        android.widget.Toast.LENGTH_SHORT)
+                    .show();
+                probeTailscaleSuggestions(context, config, ifName, shownRef[0]);
+                return;
+              }
+              java.util.List<String> pairParts = new java.util.ArrayList<>();
+              for (String part : shownRef[0].input.getText().toString().split(",", -1)) {
+                String trimmed = part.trim();
+                if (!trimmed.isEmpty()) pairParts.add(trimmed);
+              }
+              shownRef[0].input.setText(
+                  android.text.TextUtils.join(
+                      ", ",
+                      com.deepseekharness.app.util.LanTailscaleNames.union(pairParts, pair)));
+            });
     shownRef[0] = shown;
-    probeTailscaleSuggestions(context, config, ifName, shown, adopt);
+    probeTailscaleSuggestions(context, config, ifName, shown);
   }
 
-  /** Raw current field parts (trimmed, possibly unvalidated): Save validates. */
-  private static java.util.List<String> fieldNameParts(android.widget.EditText input) {
-    java.util.List<String> parts = new java.util.ArrayList<>();
-    if (input == null || input.getText() == null) return parts;
-    for (String part : input.getText().toString().split(",", -1)) {
-      String trimmed = part.trim();
-      if (!trimmed.isEmpty()) parts.add(trimmed);
+  /** Live effective serving mode per interface, from the bound run; empty when unbound. */
+  private static java.util.Map<String, String> liveIfaceModes(Context context) {
+    java.util.Map<String, String> out = new java.util.LinkedHashMap<>();
+    try {
+      if (!com.deepseekharness.app.LanProxyService.isBound()) return out;
+      long gen = HarnessController.get(context).getWebGeneration();
+      java.util.Map<String, String> ifaces =
+          com.deepseekharness.app.LanProxyService.boundInterfaces(gen);
+      java.util.Map<String, String> modes =
+          com.deepseekharness.app.LanProxyService.boundModes(gen);
+      for (java.util.Map.Entry<String, String> entry : ifaces.entrySet()) {
+        String mode = modes.get(entry.getKey());
+        if (entry.getValue() != null && mode != null) out.put(entry.getValue(), mode);
+      }
+    } catch (RuntimeException unavailable) {
     }
-    return parts;
+    return out;
   }
 
   /** Persisted manual hostnames for one interface (the allowlist source of truth). */
@@ -1216,8 +1274,7 @@ public class ConfigFragment extends Fragment {
       Context context,
       ConfigStore config,
       String ifName,
-      LanAccessDialogs.SuggestShown shown,
-      LanAccessDialogs.NameTap adopt) {
+      LanAccessDialogs.SuggestShown shown) {
     com.deepseekharness.app.LanVpnNetworks.VpnInfo vpn = null;
     try {
       vpn = com.deepseekharness.app.LanVpnNetworks.current(context);
@@ -1246,18 +1303,10 @@ public class ConfigFragment extends Fragment {
     java.util.List<String> cached =
         com.deepseekharness.app.util.LanTailnetSuggester.peek(ifName, selfIp, selfNet, nowMs);
     if (!cached.isEmpty()) {
-      LanAccessDialogs.fillSuggestions(
-          shown.suggestions,
-          cached,
-          fieldNameParts(shown.input),
-          persistedNames(config, ifName),
-          servingAllowed(config, ifName),
-          adopt);
+      shown.showNames(cached);
       return;
     }
-    LanAccessDialogs.fillSuggestions(
-        shown.suggestions, null, fieldNameParts(shown.input), persistedNames(config, ifName),
-        servingAllowed(config, ifName), adopt);
+    shown.showNames(null);
     new Thread(
             () -> {
               java.util.List<String> found;
@@ -1306,14 +1355,9 @@ public class ConfigFragment extends Fragment {
                             System.currentTimeMillis(),
                             live,
                             selfNet);
-                        LanAccessDialogs.fillSuggestions(
-                            shown.suggestions,
+                        shown.showNames(
                             com.deepseekharness.app.util.LanTailnetSuggester.peek(
-                                ifName, selfIp, selfNet, System.currentTimeMillis()),
-                            fieldNameParts(shown.input),
-                            persistedNames(config, ifName),
-                            servingAllowed(config, ifName),
-                            adopt);
+                                ifName, selfIp, selfNet, System.currentTimeMillis()));
                       });
             },
             "dsha-lan-suggest")

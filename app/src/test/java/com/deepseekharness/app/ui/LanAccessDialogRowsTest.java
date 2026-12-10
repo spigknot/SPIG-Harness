@@ -199,6 +199,8 @@ public final class LanAccessDialogRowsTest {
     // without saving, and the manual Save path is unchanged.
     java.util.concurrent.atomic.AtomicReference<String> tapped =
         new java.util.concurrent.atomic.AtomicReference<>();
+    java.util.Map<String, String> liveOpen = new java.util.HashMap<>();
+    liveOpen.put("tun0", "OPEN");
     LanAccessDialogs.SuggestShown shown =
         LanAccessDialogs.showInputWithSuggestions(
             themed,
@@ -210,13 +212,16 @@ public final class LanAccessDialogRowsTest {
             java.util.Collections.emptyList(),
             true,
             (dialog, text) -> {},
-            tapped::set);
+            tapped::set,
+            "tun0",
+            () -> liveOpen,
+            pair -> {});
     AlertDialog dialog = latest();
     assertSame(shown.dialog, dialog);
     // Searching state while the background probe runs.
     LanAccessDialogs.fillSuggestions(
         shown.suggestions, null, java.util.Collections.singletonList("office"),
-        java.util.Collections.emptyList(), true, tapped::set);
+        java.util.Collections.emptyList(), true, "OPEN", tapped::set);
     assertTrue(shown.suggestions.getChildCount() > 0);
     assertTrue(shown.suggestions.getChildAt(0) instanceof TextView);
     assertTrue(
@@ -230,6 +235,7 @@ public final class LanAccessDialogRowsTest {
         java.util.Collections.singletonList("office"),
         java.util.Collections.emptyList(),
         true,
+        "OPEN",
         tapped::set);
     assertEquals(2, shown.suggestions.getChildCount());
     android.widget.Button first = (android.widget.Button) shown.suggestions.getChildAt(0);
@@ -244,6 +250,7 @@ public final class LanAccessDialogRowsTest {
         java.util.Collections.singletonList("office"),
         java.util.Collections.emptyList(),
         true,
+        "OPEN",
         tapped::set);
     assertTrue(shown.suggestions.getChildAt(0) instanceof TextView);
     dialog.dismiss();
@@ -252,10 +259,11 @@ public final class LanAccessDialogRowsTest {
   @Test
   public void suggestionBoxHidesAdoptedNamesAndShowsAuthorized() {
     // PJA110: a suggested short name already in the field must not be offered
-    // again; persisted names render as already-authorized only while serving.
-    // Manual edits re-render without any tap.
+    // again; manual edits re-render without any tap.
     java.util.concurrent.atomic.AtomicReference<String> tapped =
         new java.util.concurrent.atomic.AtomicReference<>();
+    java.util.Map<String, String> liveOpen = new java.util.HashMap<>();
+    liveOpen.put("tun0", "OPEN");
     final LanAccessDialogs.SuggestShown[] box = new LanAccessDialogs.SuggestShown[1];
     LanAccessDialogs.SuggestShown shown =
         LanAccessDialogs.showInputWithSuggestions(
@@ -271,14 +279,19 @@ public final class LanAccessDialogRowsTest {
             name -> {
               tapped.set(name);
               shownRefAppend(box[0], name);
-            });
+            },
+            "tun0",
+            () -> liveOpen,
+            pair -> {});
     box[0] = shown;
     AlertDialog dialog = latest();
+    // Unrelated suggestions form no pair: live OPEN shows active/no-password.
     shown.showNames(Arrays.asList("oneplus15", "phone.tailnet.ts.net"));
     assertEquals(2, shown.suggestions.getChildCount());
     assertTrue(shown.suggestions.getChildAt(0) instanceof TextView);
     assertTrue(
-        ((TextView) shown.suggestions.getChildAt(0)).getText().toString().contains("already authorized"));
+        ((TextView) shown.suggestions.getChildAt(0))
+            .getText().toString().contains("no password"));
     assertTrue(
         ((TextView) shown.suggestions.getChildAt(0)).getText().toString().contains("oneplus15"));
     // A fresh name stays tappable; tapping appends and flips it to pending.
@@ -308,13 +321,123 @@ public final class LanAccessDialogRowsTest {
             java.util.Collections.singletonList("oneplus15"),
             false,
             (dialog2, text) -> {},
-            tapped::set);
+            tapped::set,
+            "tun0",
+            () -> java.util.Collections.emptyMap(),
+            pair -> {});
     AlertDialog dialog2 = latest();
     idle.showNames(Arrays.asList("oneplus15"));
     assertTrue(
-        ((TextView) idle.suggestions.getChildAt(0)).getText().toString().contains("not serving"));
+        ((TextView) idle.suggestions.getChildAt(1)).getText().toString().contains("not serving"));
     dialog2.dismiss();
     dialog.dismiss();
+  }
+
+  @Test
+  public void authorizedRowDistinguishesOpenPasswordAndUnbound() {
+    // Faithful effective state: "released" is never shown for saved-only,
+    // unbound, or password-gated names.
+    java.util.Map<String, String> livePassword = new java.util.HashMap<>();
+    livePassword.put("tun0", "PASSWORD");
+    LanAccessDialogs.SuggestShown gated =
+        LanAccessDialogs.showInputWithSuggestions(
+            themed,
+            "Interface tun0 hostnames",
+            "Only these hostnames work on this interface.",
+            "e.g. oneplus15",
+            "oneplus15",
+            "Save",
+            java.util.Collections.singletonList("oneplus15"),
+            true,
+            (dialog, text) -> {},
+            name -> {},
+            "tun0",
+            () -> livePassword,
+            pair -> {});
+    AlertDialog gatedDialog = latest();
+    gated.showNames(Arrays.asList("oneplus15"));
+    assertTrue(
+        ((TextView) gated.suggestions.getChildAt(0))
+            .getText().toString().contains("password required"));
+    gatedDialog.dismiss();
+    // Serving-configured but listener not bound yet: waiting, not released.
+    LanAccessDialogs.SuggestShown waiting =
+        LanAccessDialogs.showInputWithSuggestions(
+            themed,
+            "Interface tun0 hostnames",
+            "Only these hostnames work on this interface.",
+            "e.g. oneplus15",
+            "oneplus15",
+            "Save",
+            java.util.Collections.singletonList("oneplus15"),
+            true,
+            (dialog, text) -> {},
+            name -> {},
+            "tun0",
+            () -> java.util.Collections.emptyMap(),
+            pair -> {});
+    AlertDialog waitingDialog = latest();
+    waiting.showNames(Arrays.asList("oneplus15"));
+    assertTrue(
+        ((TextView) waiting.suggestions.getChildAt(0))
+            .getText().toString().contains("waiting for service"));
+    waitingDialog.dismiss();
+  }
+
+  @Test
+  public void approvePairButtonRegistersExactPair() {
+    // One tap approves the exact discovered pair; unknown names never appear.
+    java.util.concurrent.atomic.AtomicReference<java.util.List<String>> approved =
+        new java.util.concurrent.atomic.AtomicReference<>();
+    java.util.Map<String, String> liveOpen = new java.util.HashMap<>();
+    liveOpen.put("tun0", "OPEN");
+    final LanAccessDialogs.SuggestShown[] box = new LanAccessDialogs.SuggestShown[1];
+    LanAccessDialogs.SuggestShown shown =
+        LanAccessDialogs.showInputWithSuggestions(
+            themed,
+            "Interface tun0 hostnames",
+            "Only these hostnames work on this interface.",
+            "e.g. oneplus15",
+            "",
+            "Save",
+            java.util.Collections.emptyList(),
+            true,
+            (dialog, text) -> {},
+            name -> {},
+            "tun0",
+            () -> liveOpen,
+            pair -> {
+              approved.set(pair);
+              shownRefAppendPair(box[0], pair);
+            });
+    box[0] = shown;
+    AlertDialog dialog = latest();
+    shown.showNames(Arrays.asList("oneplus15.tailnet.ts.net", "oneplus15"));
+    assertEquals(3, shown.suggestions.getChildCount());
+    android.widget.Button approve =
+        (android.widget.Button) shown.suggestions.getChildAt(0);
+    assertTrue(approve.getText().toString().contains("oneplus15"));
+    assertTrue(approve.performClick());
+    assertEquals(
+        Arrays.asList("oneplus15.tailnet.ts.net", "oneplus15"), approved.get());
+    assertTrue(shown.input.getText().toString().contains("oneplus15.tailnet.ts.net"));
+    // Both names are now covered: the approve row disappears.
+    assertEquals(2, shown.suggestions.getChildCount());
+    assertTrue(shown.suggestions.getChildAt(0) instanceof TextView);
+    dialog.dismiss();
+  }
+
+  private static void shownRefAppendPair(
+      LanAccessDialogs.SuggestShown shown, java.util.List<String> pair) {
+    java.util.List<String> parts = new java.util.ArrayList<>();
+    for (String part : shown.input.getText().toString().split(",", -1)) {
+      String trimmed = part.trim();
+      if (!trimmed.isEmpty()) parts.add(trimmed);
+    }
+    shown.input.setText(
+        android.text.TextUtils.join(
+            ", ",
+            com.deepseekharness.app.util.LanTailscaleNames.union(parts, pair)));
   }
 
   private static void shownRefAppend(LanAccessDialogs.SuggestShown shown, String name) {

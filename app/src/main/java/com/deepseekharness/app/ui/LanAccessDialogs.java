@@ -142,6 +142,16 @@ final class LanAccessDialogs {
     void onAdopt(String name);
   }
 
+  /** Current effective serving mode per interface name (e.g. OPEN), from the live run. */
+  interface LiveModes {
+    java.util.Map<String, String> currentIfaceModes();
+  }
+
+  /** One-tap approval of the exact discovered pair: fills the field, never saves. */
+  interface PairTap {
+    void onApprove(java.util.List<String> pair);
+  }
+
   /** Holder for the hostname dialog: rows track the field as it is edited. */
   static final class SuggestShown {
     final AlertDialog dialog;
@@ -150,6 +160,9 @@ final class LanAccessDialogs {
     final List<String> persisted;
     final boolean serving;
     final NameTap adopt;
+    final String ifName;
+    final LiveModes live;
+    final PairTap onPair;
     List<String> lastNames;
 
     SuggestShown(
@@ -158,13 +171,19 @@ final class LanAccessDialogs {
         LinearLayout suggestions,
         List<String> persisted,
         boolean serving,
-        NameTap adopt) {
+        NameTap adopt,
+        String ifName,
+        LiveModes live,
+        PairTap onPair) {
       this.dialog = dialog;
       this.input = input;
       this.suggestions = suggestions;
       this.persisted = persisted;
       this.serving = serving;
       this.adopt = adopt;
+      this.ifName = ifName;
+      this.live = live;
+      this.onPair = onPair;
       this.lastNames = new java.util.ArrayList<>();
     }
 
@@ -187,11 +206,68 @@ final class LanAccessDialogs {
           if (!trimmed.isEmpty()) field.add(trimmed);
         }
       }
-      fillSuggestions(suggestions, lastNames, field, persisted, serving, this::onTap);
+      String liveMode = null;
+      try {
+        if (live != null) liveMode = live.currentIfaceModes().get(ifName);
+      } catch (RuntimeException unavailable) {
+        liveMode = null;
+      }
+      fillSuggestions(
+          suggestions, lastNames, field, persisted, serving, liveMode, this::onTap);
+      renderPairButton(field);
+    }
+
+    /** One-tap registration of the exact discovered pair (fills the field only). */
+    private void renderPairButton(java.util.List<String> field) {
+      if (lastNames == null || lastNames.size() < 2 || onPair == null) return;
+      String fqdn = null;
+      String shortName = null;
+      for (String name : lastNames) {
+        if (name == null) continue;
+        String trimmed = name.trim();
+        if (trimmed.isEmpty()) continue;
+        if (trimmed.indexOf('.') >= 0 && fqdn == null) fqdn = trimmed;
+        else if (trimmed.indexOf('.') < 0 && shortName == null) shortName = trimmed;
+      }
+      if (fqdn == null || shortName == null) return;
+      com.deepseekharness.app.util.LanAutoIdentity.Approval pair =
+          com.deepseekharness.app.util.LanAutoIdentity.approve(ifName, fqdn, shortName, null);
+      if (pair == null) return;
+      if (covered(pair.fqdn(), field) && covered(pair.shortName(), field)) return;
+      Button row = new Button(suggestions.getContext());
+      row.setText(
+          com.deepseekharness.app.util.UiText.choose("+ 批准本机名对：", "+ Approve local pair: ")
+              + pair.shortName()
+              + ", "
+              + pair.fqdn());
+      row.setAllCaps(false);
+      final java.util.List<String> approved =
+          java.util.Arrays.asList(pair.fqdn(), pair.shortName());
+      row.setOnClickListener(ignored -> onApprove(approved));
+      suggestions.addView(row, 0);
+    }
+
+    private boolean covered(String normalized, java.util.List<String> field) {
+      for (String raw : field) {
+        if (raw == null) continue;
+        if (normalized.equals(
+            com.deepseekharness.app.LanRequestOrigin.normalizeHostname(raw.trim()))) return true;
+      }
+      for (String raw : persisted) {
+        if (raw == null) continue;
+        if (normalized.equals(
+            com.deepseekharness.app.LanRequestOrigin.normalizeHostname(raw.trim()))) return true;
+      }
+      return false;
     }
 
     private void onTap(String name) {
       adopt.onAdopt(name);
+      refresh();
+    }
+
+    private void onApprove(java.util.List<String> pair) {
+      onPair.onApprove(pair);
       refresh();
     }
   }
@@ -212,7 +288,10 @@ final class LanAccessDialogs {
       List<String> persistedNames,
       boolean serving,
       InputSave onSave,
-      NameTap onAdopt) {
+      NameTap onAdopt,
+      String ifName,
+      LiveModes live,
+      PairTap onPair) {
     EditText input = new EditText(context);
     input.setHint(hint);
     input.setText(initial == null ? "" : initial);
@@ -243,7 +322,10 @@ final class LanAccessDialogs {
                 : java.util.Collections.unmodifiableList(
                     new java.util.ArrayList<>(persistedNames)),
             serving,
-            onAdopt);
+            onAdopt,
+            ifName,
+            live,
+            onPair);
     input.addTextChangedListener(
         new android.text.TextWatcher() {
           @Override
@@ -273,6 +355,7 @@ final class LanAccessDialogs {
       List<String> fieldNames,
       List<String> persistedNames,
       boolean serving,
+      String liveMode,
       NameTap onTap) {
     box.removeAllViews();
     Context context = box.getContext();
@@ -299,11 +382,25 @@ final class LanAccessDialogs {
               name, persistedNames, fieldNames, serving);
       if (state
           == com.deepseekharness.app.util.LanTailscaleNames.NameState.AUTHORIZED) {
+        // Faithful effective state, never a bare "released": live open names
+        // serve directly, live password-gated names still require auth, and
+        // anything not currently bound is merely saved.
+        String suffix;
+        if ("OPEN".equals(liveMode)) {
+          suffix =
+              com.deepseekharness.app.util.UiText.choose(
+                  "（生效中，无密码）", " (active — no password)");
+        } else if ("PASSWORD".equals(liveMode)) {
+          suffix =
+              com.deepseekharness.app.util.UiText.choose(
+                  "（已保存，需要密码）", " (saved — password required)");
+        } else {
+          suffix =
+              com.deepseekharness.app.util.UiText.choose(
+                  "（已保存，等待服务启动）", " (saved — waiting for service)");
+        }
         TextView done = new TextView(context);
-        done.setText(
-            "✓ "
-                + name
-                + com.deepseekharness.app.util.UiText.choose("（已采用）", " (already authorized)"));
+        done.setText("✓ " + name + suffix);
         box.addView(done);
         continue;
       }
