@@ -137,6 +137,26 @@ public final class Build {
 public class UserManager {
  public boolean isUserUnlocked() { return true; }
 }''',
+        'android/net/Network.java': '''package android.net;
+public class Network {
+}''',
+        'android/net/NetworkCapabilities.java': '''package android.net;
+public class NetworkCapabilities {
+ public static final int TRANSPORT_VPN = 4;
+ public boolean hasTransport(int transport) { return false; }
+}''',
+        'android/net/LinkProperties.java': '''package android.net;
+public class LinkProperties {
+ public String getInterfaceName() { return null; }
+ public java.util.List<java.net.InetAddress> getDnsServers() { return java.util.Collections.emptyList(); }
+ public String getDomains() { return ""; }
+}''',
+        'android/net/ConnectivityManager.java': '''package android.net;
+public class ConnectivityManager {
+ public Network[] getAllNetworks() { return new Network[0]; }
+ public NetworkCapabilities getNetworkCapabilities(Network network) { return null; }
+ public LinkProperties getLinkProperties(Network network) { return null; }
+}''',
         'android/security/KeyStoreException.java': '''package android.security;
 public class KeyStoreException extends Exception {
  public KeyStoreException(String message) { super(message); }

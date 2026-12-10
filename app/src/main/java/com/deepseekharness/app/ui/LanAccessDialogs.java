@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.view.View;
 import android.widget.ArrayAdapter;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ListView;
@@ -133,6 +134,91 @@ final class LanAccessDialogs {
     InputShown(AlertDialog dialog, EditText input) {
       this.dialog = dialog;
       this.input = input;
+    }
+  }
+
+  /** One-tap adoption of a suggested name: appends to the field, never saves. */
+  interface NameTap {
+    void onAdopt(String name);
+  }
+
+  /** Holder for the hostname dialog: caller refills suggestions as probes land. */
+  static final class SuggestShown {
+    final AlertDialog dialog;
+    final EditText input;
+    final LinearLayout suggestions;
+
+    SuggestShown(AlertDialog dialog, EditText input, LinearLayout suggestions) {
+      this.dialog = dialog;
+      this.input = input;
+      this.suggestions = suggestions;
+    }
+  }
+
+  /**
+   * Visible header plus a suggestion box plus an {@link EditText}. Suggestion
+   * rows are read-only buttons that adopt one name into the field; saving and
+   * validation stay exactly the {@code showInput} path.
+   */
+  static SuggestShown showInputWithSuggestions(
+      Context context,
+      CharSequence title,
+      CharSequence header,
+      CharSequence hint,
+      String initial,
+      CharSequence positive,
+      InputSave onSave) {
+    EditText input = new EditText(context);
+    input.setHint(hint);
+    input.setText(initial == null ? "" : initial);
+    input.setMinLines(2);
+    LinearLayout suggestions = new LinearLayout(context);
+    suggestions.setOrientation(LinearLayout.VERTICAL);
+    LinearLayout fields = new LinearLayout(context);
+    fields.setOrientation(LinearLayout.VERTICAL);
+    fields.addView(suggestions);
+    fields.addView(input);
+    DshaDialogBuilder builder = new DshaDialogBuilder(context);
+    builder.setTitle(title);
+    builder.setView(headerBody(context, header, fields));
+    builder.setNegativeButton(android.R.string.cancel, null);
+    builder.setPositiveButton(positive, null);
+    AlertDialog shown = builder.create();
+    shown.show();
+    shown
+        .getButton(DialogInterface.BUTTON_POSITIVE)
+        .setOnClickListener(ignored -> onSave.onSave(shown, input.getText().toString()));
+    return new SuggestShown(shown, input, suggestions);
+  }
+
+  /** Render one-tap suggestion rows, a searching line, or a none-found line. */
+  static void fillSuggestions(LinearLayout box, List<String> names, NameTap onTap) {
+    box.removeAllViews();
+    Context context = box.getContext();
+    if (names == null) {
+      TextView searching = new TextView(context);
+      searching.setText(
+          com.deepseekharness.app.util.UiText.choose(
+              "正在查找 VPN 检测到的本机名…", "Looking up VPN-detected local names…"));
+      box.addView(searching);
+      return;
+    }
+    if (names.isEmpty()) {
+      TextView none = new TextView(context);
+      none.setText(
+          com.deepseekharness.app.util.UiText.choose(
+              "未检测到 VPN 本机名，可手动填写。", "No VPN-detected local names; manual entry still works."));
+      box.addView(none);
+      return;
+    }
+    for (String name : names) {
+      if (name == null) continue;
+      Button row = new Button(context);
+      row.setText("+ " + name);
+      row.setAllCaps(false);
+      final String tapped = name;
+      row.setOnClickListener(ignored -> onTap.onAdopt(tapped));
+      box.addView(row);
     }
   }
 

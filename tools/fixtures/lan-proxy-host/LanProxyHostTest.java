@@ -24,6 +24,7 @@ public class LanProxyHostTest {
     final BlockingQueue<HttpProtocol.Head> requests = new LinkedBlockingQueue<>();
     final java.util.concurrent.CountDownLatch stallOpen = new java.util.concurrent.CountDownLatch(1);
     final java.util.concurrent.atomic.AtomicInteger stallArrivals = new java.util.concurrent.atomic.AtomicInteger();
+    volatile long stallHoldMs = 10_000;
     final ExecutorService workers = Executors.newCachedThreadPool(r -> {
       Thread thread = new Thread(r, "lan-fixture-backend");
       thread.setDaemon(true);
@@ -56,12 +57,16 @@ public class LanProxyHostTest {
           socket.getOutputStream().write(("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\nConnection: keep-alive\r\n\r\n: open\n\n").getBytes(StandardCharsets.US_ASCII));
           socket.getOutputStream().flush();
           try {
-            stallOpen.await(10, TimeUnit.SECONDS);
+            stallOpen.await(stallHoldMs, TimeUnit.MILLISECONDS);
           } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
           }
-          socket.getOutputStream().write((": done:" + label).getBytes(StandardCharsets.US_ASCII));
-          socket.getOutputStream().flush();
+          try {
+            socket.getOutputStream().write((": done:" + label).getBytes(StandardCharsets.US_ASCII));
+            socket.getOutputStream().flush();
+          } catch (IOException clientGone) {
+            // A client that closed mid-silence is routine, not an error.
+          }
           return;
         }
         if (request.target.equals("/upgrade")) {
@@ -672,6 +677,202 @@ public class LanProxyHostTest {
     return new android.content.Context();
   }
 
+  /** Minimal fake VPN DNS: PTR 100.114.88.45 and its forward A, nothing else. */
+  static final class FakeVpnDns implements AutoCloseable {
+    final java.net.DatagramSocket socket;
+    final Thread worker;
+    final java.util.concurrent.atomic.AtomicBoolean running =
+        new java.util.concurrent.atomic.AtomicBoolean(true);
+
+    FakeVpnDns() throws Exception {
+      socket = new java.net.DatagramSocket(0, java.net.InetAddress.getByName("127.0.0.1"));
+      worker =
+          new Thread(
+              () -> {
+                byte[] buffer = new byte[512];
+                while (running.get()) {
+                  try {
+                    java.net.DatagramPacket query =
+                        new java.net.DatagramPacket(buffer, buffer.length);
+                    socket.receive(query);
+                    byte[] request =
+                        java.util.Arrays.copyOf(query.getData(), query.getLength());
+                    byte[] reply = answer(request);
+                    if (reply == null) continue;
+                    socket.send(
+                        new java.net.DatagramPacket(
+                            reply, reply.length, query.getAddress(), query.getPort()));
+                  } catch (Exception closed) {
+                    return;
+                  }
+                }
+              },
+              "lan-fixture-fakedns");
+      worker.setDaemon(true);
+      worker.start();
+    }
+
+    int port() {
+      return socket.getLocalPort();
+    }
+
+    static byte[] answer(byte[] request) throws Exception {
+      if (request.length < 14) return null;
+      int id = ((request[0] & 0xff) << 8) | (request[1] & 0xff);
+      StringBuilder name = new StringBuilder();
+      int pos = 12;
+      while (pos < request.length && request[pos] != 0) {
+        int length = request[pos] & 0xff;
+        if (length > 63 || pos + 1 + length >= request.length) return null;
+        if (name.length() > 0) name.append('.');
+        name.append(new String(request, pos + 1, length, StandardCharsets.US_ASCII));
+        pos += 1 + length;
+      }
+      if (pos + 5 > request.length) return null;
+      int qtype = ((request[request.length - 4] & 0xff) << 8) | (request[request.length - 3] & 0xff);
+      String qname = name.toString();
+      byte[] rdata;
+      if (qtype == 12 && qname.equals("45.88.114.100.in-addr.arpa")) {
+        rdata = encode("oneplus15.tailnet.ts.net");
+      } else if (qtype == 1 && qname.equals("oneplus15.tailnet.ts.net")) {
+        rdata = new byte[] {(byte) 100, (byte) 114, 88, 45};
+      } else {
+        return nxdomain(id, request);
+      }
+      java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+      out.write((id >> 8) & 0xff);
+      out.write(id & 0xff);
+      out.write(0x81);
+      out.write(0x80);
+      out.write(0);
+      out.write(1);
+      out.write(0);
+      out.write(1);
+      out.write(0);
+      out.write(0);
+      out.write(0);
+      out.write(0);
+      out.write(request, 12, request.length - 12);
+      out.write(0xC0);
+      out.write(0x0C);
+      out.write((qtype >> 8) & 0xff);
+      out.write(qtype & 0xff);
+      out.write(0);
+      out.write(1);
+      out.write(0);
+      out.write(0);
+      out.write(0);
+      out.write(60);
+      out.write((rdata.length >> 8) & 0xff);
+      out.write(rdata.length & 0xff);
+      out.write(rdata, 0, rdata.length);
+      return out.toByteArray();
+    }
+
+    static byte[] encode(String name) throws Exception {
+      java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+      for (String label : name.split("\\.", -1)) {
+        out.write(label.length());
+        out.write(label.getBytes(StandardCharsets.US_ASCII));
+      }
+      out.write(0);
+      return out.toByteArray();
+    }
+
+    static byte[] nxdomain(int id, byte[] request) throws Exception {
+      java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+      out.write((id >> 8) & 0xff);
+      out.write(id & 0xff);
+      out.write(0x81);
+      out.write(0x83);
+      // QDCOUNT=1, ANCOUNT=NSCOUNT=ARCOUNT=0, then the echoed question.
+      out.write(new byte[] {0, 1, 0, 0, 0, 0, 0, 0}, 0, 8);
+      out.write(request, 12, request.length - 12);
+      return out.toByteArray();
+    }
+
+    public void close() throws Exception {
+      running.set(false);
+      socket.close();
+      worker.join(2000);
+    }
+  }
+
+  @Test public void discoveryAloneNeverTouchesAllowlistNorPrefs() throws Exception {
+    // Full suggestion flow against a fake VPN DNS: even a successful
+    // confirmation must not alter the Host allowlist, prefs, serving or logs.
+    // A merely suggested name stays 403 until the operator adopts it.
+    android.content.Context ctx = openPolicyContext();
+    try (Backend backend = new Backend("suggest-inert");
+        FakeVpnDns dns = new FakeVpnDns()) {
+      assertTrue(LanProxyService.setDshAuthCookie(COOKIE, 95));
+      LanProxyService.start(null, ctx, backend.server.getLocalPort(), 95);
+      resolveConnectHost(95);
+      int port = LanProxyService.port();
+      java.util.Map<String, ?> prefsBefore =
+          new java.util.LinkedHashMap<>(
+              ctx.getSharedPreferences("deepseekharness", android.content.Context.MODE_PRIVATE)
+                  .getAll());
+      long busyBefore = refusedCount(503, "PROXY_BUSY", "stream");
+      long bad403Before = refusedCount(403, "BAD_REQUEST", "refusal");
+      int refusalLinesBefore = refusalLines().size();
+      int backendBefore = backend.requests.size();
+      java.net.InetSocketAddress server =
+          new java.net.InetSocketAddress(
+              java.net.InetAddress.getByName("127.0.0.1"), dns.port());
+      java.util.List<String> probed =
+          com.deepseekharness.app.util.LanTailnetSuggester.probe(
+              "100.114.88.45",
+              java.util.Collections.singletonList(server),
+              java.util.Collections.singletonList("tailnet.ts.net"),
+              1500,
+              null);
+      assertEquals(
+          java.util.Arrays.asList("oneplus15.tailnet.ts.net", "oneplus15"), probed);
+      assertTrue(
+          com.deepseekharness.app.util.LanTailnetSuggester.adopt(
+              "tun0", "100.114.88.45", probed, 1_000_000L, Set.of("100.114.88.45")));
+      assertEquals(
+          probed,
+          com.deepseekharness.app.util.LanTailnetSuggester.peek("tun0", "100.114.88.45", 1_000_000L));
+      // Discovery alone wrote nothing: prefs identical, no counters, no log.
+      assertEquals(
+          prefsBefore,
+          ctx.getSharedPreferences("deepseekharness", android.content.Context.MODE_PRIVATE)
+              .getAll());
+      assertEquals("no stream refusal", busyBefore, refusedCount(503, "PROXY_BUSY", "stream"));
+      assertEquals("no 403 refusal yet", bad403Before, refusedCount(403, "BAD_REQUEST", "refusal"));
+      assertEquals("discovery itself is silent", refusalLinesBefore, refusalLines().size());
+      // Numeric serving works; the merely suggested names stay closed, each
+      // logging exactly its own expected 403 line and nothing else.
+      assertTrue(raw("GET", "/", "").startsWith("HTTP/1.1 200"));
+      assertTrue(
+          rawNamedHost("oneplus15.tailnet.ts.net:" + port, "").startsWith("HTTP/1.1 403"));
+      assertTrue(rawNamedHost("oneplus15:" + port, "").startsWith("HTTP/1.1 403"));
+      assertEquals(
+          "suggestions are not authorizations",
+          bad403Before + 2,
+          refusedCount(403, "BAD_REQUEST", "refusal"));
+      java.util.List<String> newLines =
+          refusalLines().subList(refusalLinesBefore, refusalLines().size());
+      // The 5s throttle emits the first 403 immediately (total=1) and
+      // accumulates the second silently; the counter delta (+2) proves the
+      // accumulation and the window-expiry summary is pinned by unit tests.
+      assertEquals(1, newLines.size());
+      assertTrue("only the deliberate 403s may log: " + newLines.get(0),
+          newLines.get(0).contains("status=403 reason=BAD_REQUEST branch=refusal"));
+      assertTrue("first-emit semantics: " + newLines.get(0),
+          newLines.get(0).contains("total=1 suppressed=0"));
+      assertEquals("only the numeric probe reached the backend",
+          backendBefore + 1, backend.requests.size());
+      // A swap drops the stale suggestion instead of reapplying it.
+      com.deepseekharness.app.util.LanTailnetSuggester.prune(Set.of("wlan0"));
+      assertTrue(
+          com.deepseekharness.app.util.LanTailnetSuggester.peek("tun0", "100.114.88.45", 1_000_000L)
+              .isEmpty());
+    }
+  }
+
   static com.deepseekharness.app.core.ConfigStore storeOf(android.content.Context ctx) {
     return new com.deepseekharness.app.core.ConfigStore(ctx);
   }
@@ -849,6 +1050,73 @@ public class LanProxyHostTest {
 
   static void stallRelease(Backend backend) {
     backend.stallOpen.countDown();
+  }
+
+  static void awaitConnections(long expected) throws Exception {
+    long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+    while (dispatchCount("connections") != expected && System.nanoTime() < until) Thread.sleep(25);
+    assertEquals("client connections must drain", expected, dispatchCount("connections"));
+  }
+
+  @Test public void syntheticTabClosesSseDuringSilenceAndReopensWithoutLeak() throws Exception {
+    // One synthetic tab: open an SSE, close it mid-silence, reopen. Bounded
+    // and well-formed: no floods, no malformed traffic. The old client's
+    // ticket and stream slot must drain once the server side completes;
+    // reopening must work, with no accumulated refusals or log spam.
+    android.content.Context ctx = openPolicyContext();
+    try (Backend backend = new Backend("sse-cycle")) {
+      backend.stallHoldMs = 800;
+      assertTrue(LanProxyService.setDshAuthCookie(COOKIE, 91));
+      LanProxyService.start(null, ctx, backend.server.getLocalPort(), 91);
+      resolveConnectHost(91);
+      int port = LanProxyService.port();
+      long streamBefore = dispatchCount("rejectedStream");
+      long busyStreamBefore = refusedCount(503, "PROXY_BUSY", "stream");
+      long bad400Before = refusedCount(400, "BAD_REQUEST", "refusal");
+      int refusalLinesBefore = refusalLines().size();
+      int backendBefore = backend.requests.size();
+      for (int cycle = 0; cycle < 3; cycle++) {
+        long arrivalsBefore = backend.stallArrivals.get();
+        String head;
+        try (Socket socket = new Socket(CONNECT_HOST, port)) {
+          socket.setSoTimeout(5000);
+          socket.getOutputStream().write(("GET /stall-cycle-" + cycle + " HTTP/1.1\r\nHost: "
+              + CONNECT_HOST + ":" + port + "\r\nAccept: text/event-stream\r\n"
+              + "Connection: keep-alive\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+          HttpProtocol.Head response = HttpProtocol.readHead(socket.getInputStream(), socket,
+              HttpProtocol.LAN, HttpProtocol.deadline(5000), false);
+          assertEquals(200, response.status);
+          head = "HTTP/1.1 200";
+          assertEquals("backend must have taken the stream slot",
+              arrivalsBefore + 1, backend.stallArrivals.get());
+          // Close mid-silence: the server side is still holding quietly.
+        }
+        assertTrue(head.startsWith("HTTP/1.1 200"));
+        awaitConnections(0);
+      }
+      // Reopen on the freed lane: proves slots were really released.
+      try (Socket socket = new Socket(CONNECT_HOST, port)) {
+        socket.setSoTimeout(5000);
+        socket.getOutputStream().write(("GET /stall-cycle-again HTTP/1.1\r\nHost: " + CONNECT_HOST + ":"
+            + port + "\r\nAccept: text/event-stream\r\nConnection: keep-alive\r\n\r\n")
+            .getBytes(StandardCharsets.US_ASCII));
+        HttpProtocol.Head response = HttpProtocol.readHead(socket.getInputStream(), socket,
+            HttpProtocol.LAN, HttpProtocol.deadline(5000), false);
+        assertEquals(200, response.status);
+      }
+      awaitConnections(0);
+      stallRelease(backend);
+      assertEquals("no stream refusal may fire on clean open/close cycles",
+          streamBefore, dispatchCount("rejectedStream"));
+      assertEquals("no proxy-busy may fire on clean open/close cycles",
+          busyStreamBefore, refusedCount(503, "PROXY_BUSY", "stream"));
+      assertEquals("no bad-request may fire on clean open/close cycles",
+          bad400Before, refusedCount(400, "BAD_REQUEST", "refusal"));
+      assertEquals("clean cycles must not spam the refusal log",
+          refusalLinesBefore, refusalLines().size());
+      assertEquals("every opened SSE must have reached the backend",
+          backendBefore + 4, backend.requests.size());
+    }
   }
 
   @Test public void ordinaryBrowserTrafficNeverTripsRefusalCounters() throws Exception {
@@ -1036,6 +1304,62 @@ public class LanProxyHostTest {
         retry = new String(socket.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
       }
       assertTrue(retry.startsWith("HTTP/1.1 200"));
+    }
+  }
+
+  @Test public void clientCloseDuringBackendSilenceHoldsTicketUntilServerCompletes() throws Exception {
+    // Single synthetic tab, no saturation, no extra connections: the SSE gets
+    // headers plus the initial event, the backend stays open and silent under
+    // the latch, the client closes mid-silence. The old client's ticket must
+    // still count while the server side holds it — release is observed only
+    // after the latch is released. No fix proposed; behavior pinned as found.
+    android.content.Context ctx = openPolicyContext();
+    try (Backend backend = new Backend("sse-solo")) {
+      assertTrue(LanProxyService.setDshAuthCookie(COOKIE, 92));
+      LanProxyService.start(null, ctx, backend.server.getLocalPort(), 92);
+      resolveConnectHost(92);
+      int port = LanProxyService.port();
+      long streamBefore = dispatchCount("rejectedStream");
+      long busyBefore = refusedCount(503, "PROXY_BUSY", "stream");
+      long connsBefore = dispatchCount("connections");
+      int refusalLinesBefore = refusalLines().size();
+      int backendBefore = backend.requests.size();
+      try {
+        try (Socket socket = new Socket(CONNECT_HOST, port)) {
+          socket.setSoTimeout(5000);
+          socket.getOutputStream().write(("GET /stall-solo HTTP/1.1\r\nHost: " + CONNECT_HOST + ":"
+              + port + "\r\nAccept: text/event-stream\r\nConnection: keep-alive\r\n\r\n")
+              .getBytes(StandardCharsets.US_ASCII));
+          HttpProtocol.Head response = HttpProtocol.readHead(socket.getInputStream(), socket,
+              HttpProtocol.LAN, HttpProtocol.deadline(5000), false);
+          assertEquals(200, response.status);
+          assertEquals(1, backend.stallArrivals.get());
+          // Initial event proves the stream is live; silence follows.
+          byte[] firstEvent = socket.getInputStream().readNBytes(8);
+          assertEquals(": open\n\n", new String(firstEvent, StandardCharsets.US_ASCII));
+          // Close mid-silence while the backend still holds the latch.
+        }
+        // Limited window: every sample must still count the old ticket.
+        for (int i = 0; i < 10; i++) {
+          assertEquals("ticket must still count while the server side holds it",
+              connsBefore + 1, dispatchCount("connections"));
+          Thread.sleep(100);
+        }
+      } finally {
+        stallRelease(backend);
+      }
+      // Server side completed: the old client's resources must drain.
+      long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+      while (dispatchCount("connections") != connsBefore && System.nanoTime() < until)
+        Thread.sleep(25);
+      assertEquals("client connections must drain", connsBefore, dispatchCount("connections"));
+      // The listener itself survives the episode and keeps serving.
+      assertTrue(raw("GET", "/", "").startsWith("HTTP/1.1 200"));
+      assertEquals("no stream refusal may fire", streamBefore, dispatchCount("rejectedStream"));
+      assertEquals("no proxy-busy may fire", busyBefore, refusedCount(503, "PROXY_BUSY", "stream"));
+      assertEquals("no refusal log may fire", refusalLinesBefore, refusalLines().size());
+      assertEquals("only the SSE open plus the probe reached the backend",
+          backendBefore + 2, backend.requests.size());
     }
   }
 

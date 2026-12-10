@@ -99,6 +99,7 @@ public final class LanProxyService {
     /**
      * Operator-allowlisted hostnames per bound local address, replaced atomically
      * with bindings. Empty means numeric-IP-only checking (the default).
+     * Discovery suggestions never enter this table without an explicit save.
      */
     volatile java.util.Map<String, java.util.List<String>> hostnames =
         java.util.Collections.emptyMap();

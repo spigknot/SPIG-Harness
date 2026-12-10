@@ -192,6 +192,47 @@ public final class LanAccessDialogRowsTest {
   }
 
   @Test
+  public void suggestionBoxShowsSearchingNoneAndOneTapAdopt() {
+    // Suggestion rows are read-only adoption into the field: tapping appends
+    // without saving, and the manual Save path is unchanged.
+    java.util.concurrent.atomic.AtomicReference<String> tapped =
+        new java.util.concurrent.atomic.AtomicReference<>();
+    LanAccessDialogs.SuggestShown shown =
+        LanAccessDialogs.showInputWithSuggestions(
+            themed,
+            "Interface tun0 hostnames",
+            "Only these hostnames work on this interface.",
+            "e.g. oneplus15",
+            "office",
+            "Save",
+            (dialog, text) -> {});
+    AlertDialog dialog = latest();
+    assertSame(shown.dialog, dialog);
+    // Searching state while the background probe runs.
+    LanAccessDialogs.fillSuggestions(shown.suggestions, null, tapped::set);
+    assertTrue(shown.suggestions.getChildCount() > 0);
+    assertTrue(shown.suggestions.getChildAt(0) instanceof TextView);
+    assertTrue(
+        ((TextView) shown.suggestions.getChildAt(0))
+            .getText().toString().contains("Looking up"));
+    // One tap per name, no typing: each row appends to the field.
+    LanAccessDialogs.fillSuggestions(
+        shown.suggestions, Arrays.asList("oneplus15", "oneplus15.tailnet.ts.net"), tapped::set);
+    assertEquals(2, shown.suggestions.getChildCount());
+    android.widget.Button first =
+        (android.widget.Button) shown.suggestions.getChildAt(0);
+    assertTrue(first.getText().toString().contains("oneplus15"));
+    assertTrue(first.performClick());
+    assertEquals("oneplus15", tapped.get());
+    assertTrue(shown.input.getText().toString().contains("office"));
+    // An empty probe result explains itself and changes nothing.
+    LanAccessDialogs.fillSuggestions(
+        shown.suggestions, java.util.Collections.emptyList(), tapped::set);
+    assertTrue(shown.suggestions.getChildAt(0) instanceof TextView);
+    dialog.dismiss();
+  }
+
+  @Test
   public void emptyInterfaceListStillShowsTheGlobalRow() {
     // This is the reported "empty Manage" shape: with no interfaces and no
     // exceptions the dialog must still offer its single global row.
