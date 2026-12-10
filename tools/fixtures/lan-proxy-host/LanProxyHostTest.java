@@ -829,12 +829,26 @@ public class LanProxyHostTest {
               null);
       assertEquals(
           java.util.Arrays.asList("oneplus15.tailnet.ts.net", "oneplus15"), probed);
+      // Synthetic network identity tokens: same object = same VPN, distinct
+      // objects = different VPNs (mirrors android.net.Network equality).
+      Object vpnA = new Object();
+      Object vpnB = new Object();
       assertTrue(
           com.deepseekharness.app.util.LanTailnetSuggester.adopt(
-              "tun0", "100.114.88.45", probed, 1_000_000L, Set.of("100.114.88.45")));
+              "tun0", "100.114.88.45", probed, 1_000_000L, Set.of("100.114.88.45"), vpnA));
       assertEquals(
           probed,
-          com.deepseekharness.app.util.LanTailnetSuggester.peek("tun0", "100.114.88.45", 1_000_000L));
+          com.deepseekharness.app.util.LanTailnetSuggester.peek(
+              "tun0", "100.114.88.45", vpnA, 1_000_000L));
+      // Same ifName+IP on another VPN never hits: the suggestion is bound to
+      // the network that produced it.
+      assertTrue(
+          com.deepseekharness.app.util.LanTailnetSuggester.peek(
+                  "tun0", "100.114.88.45", vpnB, 1_000_000L)
+              .isEmpty());
+      assertFalse(
+          com.deepseekharness.app.util.LanTailnetSuggester.adopt(
+              "tun0", "100.114.88.45", probed, 1_000_000L, Set.of("100.114.88.45"), null));
       // Discovery alone wrote nothing: prefs identical, no counters, no log.
       assertEquals(
           prefsBefore,
@@ -868,7 +882,8 @@ public class LanProxyHostTest {
       // A swap drops the stale suggestion instead of reapplying it.
       com.deepseekharness.app.util.LanTailnetSuggester.prune(Set.of("wlan0"));
       assertTrue(
-          com.deepseekharness.app.util.LanTailnetSuggester.peek("tun0", "100.114.88.45", 1_000_000L)
+          com.deepseekharness.app.util.LanTailnetSuggester.peek(
+                  "tun0", "100.114.88.45", vpnA, 1_000_000L)
               .isEmpty());
     }
   }

@@ -21,6 +21,7 @@ public final class LanTailnetSuggesterTest {
   private DatagramSocket server;
   private Thread serverThread;
   private final AtomicBoolean running = new AtomicBoolean();
+  private final Object net = new Object();
 
   @After
   public void stopServerAndReset() throws Exception {
@@ -91,13 +92,13 @@ public final class LanTailnetSuggesterTest {
         LanTailnetSuggester.probe(
             "100.114.88.45", List.of(dns(port)), List.of("tailnet.ts.net"), 1500, null);
     assertEquals(List.of("oneplus15.tailnet.ts.net", "oneplus15"), probed);
-    assertTrue(LanTailnetSuggester.peek("tun0", "100.114.88.45", 1_000_000L).isEmpty());
+    assertTrue(LanTailnetSuggester.peek("tun0", "100.114.88.45", net, 1_000_000L).isEmpty());
     assertTrue(
         LanTailnetSuggester.adopt(
-            "tun0", "100.114.88.45", probed, 1_000_000L, Set.of("100.114.88.45")));
+            "tun0", "100.114.88.45", probed, 1_000_000L, Set.of("100.114.88.45"), net));
     assertEquals(
         List.of("oneplus15.tailnet.ts.net", "oneplus15"),
-        LanTailnetSuggester.peek("tun0", "100.114.88.45", 1_000_000L));
+        LanTailnetSuggester.peek("tun0", "100.114.88.45", net, 1_000_000L));
   }
 
   @Test
@@ -109,9 +110,9 @@ public final class LanTailnetSuggesterTest {
     // The pair moved on before the delayed result arrived: never reapplied.
     assertFalse(
         LanTailnetSuggester.adopt(
-            "tun0", "100.114.88.45", probed, 1_000_000L, Set.of("100.114.88.99")));
-    assertTrue(LanTailnetSuggester.peek("tun0", "100.114.88.99", 1_000_000L).isEmpty());
-    assertTrue(LanTailnetSuggester.peek("tun0", "100.114.88.45", 1_000_000L).isEmpty());
+            "tun0", "100.114.88.45", probed, 1_000_000L, Set.of("100.114.88.99"), net));
+    assertTrue(LanTailnetSuggester.peek("tun0", "100.114.88.99", net, 1_000_000L).isEmpty());
+    assertTrue(LanTailnetSuggester.peek("tun0", "100.114.88.45", net, 1_000_000L).isEmpty());
   }
 
   @Test
@@ -122,16 +123,16 @@ public final class LanTailnetSuggesterTest {
             "100.114.88.45", List.of(dns(port)), List.of("tailnet.ts.net"), 1500, null);
     assertTrue(
         LanTailnetSuggester.adopt(
-            "tun0", "100.114.88.45", probed, 1_000_000L, Set.of("100.114.88.45")));
+            "tun0", "100.114.88.45", probed, 1_000_000L, Set.of("100.114.88.45"), net));
     // Past the limited TTL the entry is gone and the address is re-probed.
     assertTrue(
         LanTailnetSuggester.peek(
-                "tun0", "100.114.88.45", 1_000_000L + LanTailnetSuggester.TTL_MS + 1)
+                "tun0", "100.114.88.45", net, 1_000_000L + LanTailnetSuggester.TTL_MS + 1)
             .isEmpty());
     assertTrue(
         LanTailnetSuggester.adopt(
-            "tun0", "100.114.88.45", probed, 2_000_000L, Set.of("100.114.88.45")));
+            "tun0", "100.114.88.45", probed, 2_000_000L, Set.of("100.114.88.45"), net));
     LanTailnetSuggester.prune(Set.of("wlan0"));
-    assertTrue(LanTailnetSuggester.peek("tun0", "100.114.88.45", 2_000_000L).isEmpty());
+    assertTrue(LanTailnetSuggester.peek("tun0", "100.114.88.45", net, 2_000_000L).isEmpty());
   }
 }

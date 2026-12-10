@@ -1122,9 +1122,47 @@ public class ConfigFragment extends Fragment {
               renderLanAccess(config);
             });
     // Suggested self-names never enter the allowlist by themselves: one tap
-    // appends to the field, only Save (with validation above) writes prefs.
-    LanAccessDialogs.NameTap adopt =
+    // revalidates the current network and appends to the field; only Save
+    // (with validation above) writes prefs.
+    final LanAccessDialogs.NameTap[] adoptRef = new LanAccessDialogs.NameTap[1];
+    adoptRef[0] =
         name -> {
+          if (!isAdded()) return;
+          com.deepseekharness.app.LanVpnNetworks.VpnInfo now = null;
+          try {
+            now = com.deepseekharness.app.LanVpnNetworks.current(context);
+          } catch (RuntimeException unavailable) {
+            now = null;
+          }
+          java.util.List<String> live = java.util.Collections.emptyList();
+          if (now != null
+              && now.network != null
+              && now.ifName != null
+              && now.ifName.equals(ifName)) {
+            try {
+              live =
+                  com.deepseekharness.app.util.LanTailscaleNames.candidates(
+                      com.deepseekharness.app.util.LanAddressPolicy.currentDiscovery().entries(),
+                      now.ifName);
+            } catch (RuntimeException unavailable) {
+              live = java.util.Collections.emptyList();
+            }
+          }
+          java.util.List<String> fresh =
+              (now == null || now.network == null || live.isEmpty())
+                  ? java.util.Collections.emptyList()
+                  : com.deepseekharness.app.util.LanTailnetSuggester.peek(
+                      ifName, live.get(0), now.network, System.currentTimeMillis());
+          if (!fresh.contains(name)) {
+            // Stale suggestion (swap/rename/TTL): never adopt it.
+            android.widget.Toast.makeText(
+                    context,
+                    UiText.choose("建议已过期，请重新选择", "Suggestion expired, pick again"),
+                    android.widget.Toast.LENGTH_SHORT)
+                .show();
+            probeTailscaleSuggestions(context, ifName, shown, adoptRef[0]);
+            return;
+          }
           java.util.List<String> parts = new java.util.ArrayList<>();
           for (String part : shown.input.getText().toString().split(",", -1)) {
             String trimmed = part.trim();
@@ -1136,14 +1174,15 @@ public class ConfigFragment extends Fragment {
                   com.deepseekharness.app.util.LanTailscaleNames.union(
                       parts, java.util.Collections.singletonList(name))));
         };
-    probeTailscaleSuggestions(context, ifName, shown, adopt);
+    probeTailscaleSuggestions(context, ifName, shown, adoptRef[0]);
   }
 
   /**
    * One-shot, UI-thread-initiated Tailscale self-name probe: cached entries
    * render immediately; otherwise a single background lookup runs (2s budget)
-   * and refills only if the dialog is still open for the same interface and
-   * the address is still current — a late answer after a swap is dropped.
+   * and refills only if the dialog is still open for the same interface on
+   * the same VPN network with the address still current — a late answer
+   * after a swap is dropped.
    */
   private void probeTailscaleSuggestions(
       Context context,
@@ -1173,9 +1212,10 @@ public class ConfigFragment extends Fragment {
     }
     if (ips.isEmpty()) return;
     final String selfIp = ips.get(0);
+    final Object selfNet = active.network;
     final long nowMs = System.currentTimeMillis();
     java.util.List<String> cached =
-        com.deepseekharness.app.util.LanTailnetSuggester.peek(ifName, selfIp, nowMs);
+        com.deepseekharness.app.util.LanTailnetSuggester.peek(ifName, selfIp, selfNet, nowMs);
     if (!cached.isEmpty()) {
       LanAccessDialogs.fillSuggestions(shown.suggestions, cached, adopt);
       return;
@@ -1195,13 +1235,22 @@ public class ConfigFragment extends Fragment {
               } catch (RuntimeException dropped) {
                 found = java.util.Collections.emptyList();
               }
-              // Adopt only while the probed pair is still live; otherwise the
-              // late answer is discarded and nothing is re-shown.
+              // Adopt only while the probed network+address is still live;
+              // otherwise the late answer is discarded and nothing is re-shown.
               final java.util.List<String> landed = found;
               new android.os.Handler(android.os.Looper.getMainLooper())
                   .post(
                       () -> {
                         if (!isAdded() || !shown.dialog.isShowing()) return;
+                        com.deepseekharness.app.LanVpnNetworks.VpnInfo now = null;
+                        try {
+                          now = com.deepseekharness.app.LanVpnNetworks.current(context);
+                        } catch (RuntimeException unavailable) {
+                          now = null;
+                        }
+                        if (now == null
+                            || now.network == null
+                            || !now.network.equals(selfNet)) return;
                         java.util.List<String> live;
                         try {
                           live =
@@ -1214,11 +1263,16 @@ public class ConfigFragment extends Fragment {
                         }
                         if (!live.contains(selfIp)) return;
                         com.deepseekharness.app.util.LanTailnetSuggester.adopt(
-                            ifName, selfIp, landed, System.currentTimeMillis(), live);
+                            ifName,
+                            selfIp,
+                            landed,
+                            System.currentTimeMillis(),
+                            live,
+                            selfNet);
                         LanAccessDialogs.fillSuggestions(
                             shown.suggestions,
                             com.deepseekharness.app.util.LanTailnetSuggester.peek(
-                                ifName, selfIp, System.currentTimeMillis()),
+                                ifName, selfIp, selfNet, System.currentTimeMillis()),
                             adopt);
                       });
             },

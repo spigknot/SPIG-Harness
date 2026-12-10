@@ -9,23 +9,28 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Suggestion-only Tailscale self-names: probing never touches the Host
- * allowlist, prefs or serving runs. Results are cached per interface+IP with a
- * limited TTL; a swap or rename invalidates (a late result for a stale pair is
- * dropped, never reapplied). Adoption stays an explicit operator tap in the
- * manual hostname editor.
+ * allowlist, prefs or serving runs. Results are cached per network,
+ * interface and IP with a limited TTL; a swap or rename invalidates (a late
+ * result for a stale network is dropped, never reapplied). The network token
+ * is the {@code android.net.Network} from the VPN lookup, compared with
+ * {@code equals} — a different VPN reusing the same interface name and even
+ * the same IP never hits another network's entries. Adoption stays an
+ * explicit operator tap in the manual hostname editor.
  */
 public final class LanTailnetSuggester {
   private LanTailnetSuggester() {}
 
   /** Limited lifetime of a cached suggestion; swaps re-probe through misses. */
-  static final long TTL_MS = 5 * 60 * 1000L;
+  static final long TTL_MS = 15 * 60 * 1000L;
 
   static final class Entry {
+    final Object network;
     final String ip;
     final List<String> names;
     final long expiresAt;
 
-    Entry(String ip, List<String> names, long expiresAt) {
+    Entry(Object network, String ip, List<String> names, long expiresAt) {
+      this.network = network;
       this.ip = ip;
       this.names = names;
       this.expiresAt = expiresAt;
@@ -55,17 +60,22 @@ public final class LanTailnetSuggester {
     return names == null ? List.of() : names;
   }
 
-  /** Cached fresh names for an interface+IP pair, or empty when absent/stale/moved. */
-  public static List<String> peek(String ifName, String ip, long nowMs) {
-    if (ifName == null || ip == null) return List.of();
+  /** Cached fresh names for a network+interface+IP triple, or empty when absent/stale/moved. */
+  public static List<String> peek(String ifName, String ip, Object network, long nowMs) {
+    if (ifName == null || ip == null || network == null) return List.of();
     Entry entry = CACHE.get(ifName);
-    if (entry == null || !ip.equals(entry.ip) || nowMs >= entry.expiresAt) return List.of();
+    if (entry == null
+        || entry.network == null
+        || !network.equals(entry.network)
+        || !ip.equals(entry.ip)
+        || nowMs >= entry.expiresAt) return List.of();
     return entry.names;
   }
 
   /**
-   * Record a probed result only if the pair is still current: a delayed
-   * answer for a swapped-away address is dropped, never reapplied. Returns
+   * Record a probed result only if the pair is still current on the same
+   * network: a delayed answer for a swapped-away address — or a different
+   * VPN reusing the interface and IP — is dropped, never reapplied. Returns
    * true when stored.
    */
   public static boolean adopt(
@@ -73,13 +83,21 @@ public final class LanTailnetSuggester {
       String ip,
       List<String> names,
       long nowMs,
-      java.util.Collection<String> currentIps) {
-    if (ifName == null || ip == null || names == null || currentIps == null) return false;
+      java.util.Collection<String> currentIps,
+      Object network) {
+    if (ifName == null
+        || ip == null
+        || names == null
+        || currentIps == null
+        || network == null) return false;
     if (!currentIps.contains(ip)) return false;
     CACHE.put(
         ifName,
         new Entry(
-            ip, Collections.unmodifiableList(new java.util.ArrayList<>(names)), nowMs + TTL_MS));
+            network,
+            ip,
+            Collections.unmodifiableList(new java.util.ArrayList<>(names)),
+            nowMs + TTL_MS));
     return true;
   }
 
