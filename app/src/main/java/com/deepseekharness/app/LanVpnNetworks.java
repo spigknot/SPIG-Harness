@@ -16,15 +16,18 @@ import java.util.List;
  * interface name plus the DNS resolvers and search domains the VPN itself
  * assigns. Pure lookup, no side effects, never on the request path.
  */
-final class LanVpnNetworks {
+public final class LanVpnNetworks {
   private LanVpnNetworks() {}
 
-  static final class VpnInfo {
-    final String ifName;
-    final List<InetSocketAddress> dnsServers;
-    final List<String> domains;
+  public static final class VpnInfo {
+    public final Network network;
+    public final String ifName;
+    public final List<InetSocketAddress> dnsServers;
+    public final List<String> domains;
 
-    VpnInfo(String ifName, List<InetSocketAddress> dnsServers, List<String> domains) {
+    VpnInfo(
+        Network network, String ifName, List<InetSocketAddress> dnsServers, List<String> domains) {
+      this.network = network;
       this.ifName = ifName;
       this.dnsServers = dnsServers;
       this.domains = domains;
@@ -32,7 +35,7 @@ final class LanVpnNetworks {
   }
 
   /** The first active VPN network, or null when absent/unreadable. */
-  static VpnInfo current(Context context) {
+  public static VpnInfo current(Context context) {
     try {
       if (context == null) return null;
       ConnectivityManager connectivity =
@@ -78,6 +81,7 @@ final class LanVpnNetworks {
           // Search domains are a hint only; the DNS servers decide.
         }
         return new VpnInfo(
+            network,
             link.getInterfaceName(),
             Collections.unmodifiableList(dns),
             Collections.unmodifiableList(domains));

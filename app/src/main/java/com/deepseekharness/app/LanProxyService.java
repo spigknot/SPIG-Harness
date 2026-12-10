@@ -96,15 +96,9 @@ public final class LanProxyService {
     /**
      * Operator-allowlisted hostnames per bound local address, replaced atomically
      * with bindings. Empty means numeric-IP-only checking (the default).
+     * Discovery suggestions never enter this table without an explicit save.
      */
     volatile java.util.Map<String, java.util.List<String>> hostnames =
-        java.util.Collections.emptyMap();
-    /**
-     * Automatically confirmed Tailscale self-names per bound local address,
-     * rebuilt by the background refresh and never persisted. Manual rules win:
-     * the effective allowlist is the union with {@link #hostnames}.
-     */
-    volatile java.util.Map<String, java.util.List<String>> autoHostnames =
         java.util.Collections.emptyMap();
     final SocketDispatch dispatch = new SocketDispatch("dsha-lan", 32, 8, 16, 8);
     final LanNetworkState network = new LanNetworkState();
@@ -139,18 +133,6 @@ public final class LanProxyService {
 
   private static volatile ProxyRun activeRun;
   private static long nextRunEpoch;
-  /**
-   * Single background thread for Tailscale self-name confirmation. Never on
-   * the request path and never blocking bind/start: lookups carry their own
-   * timeouts and any outcome (including failure) leaves serving unchanged.
-   */
-  private static final java.util.concurrent.ExecutorService autoNames =
-      java.util.concurrent.Executors.newSingleThreadExecutor(
-          r -> {
-            Thread thread = new Thread(r, "dsha-lan-autonames");
-            thread.setDaemon(true);
-            return thread;
-          });
   /* Retained for the package-private rewriteResponse(String) test helper. */
   private static volatile int backendPort = DEFAULT_BACKEND_PORT;
   private static volatile String logPath = "";
@@ -215,87 +197,6 @@ public final class LanProxyService {
     }
     java.util.List<String> names = policy.hostnames.get(binding.ifName());
     return names == null ? java.util.Collections.emptyList() : names;
-  }
-
-  /** Fire-and-forget self-name refresh; never blocks bind, start or serving. */
-  static void refreshAutoHostnames(ProxyRun run) {
-    if (run == null) return;
-    autoNames.execute(
-        () -> {
-          try {
-            refreshAutoHostnamesOnce(run);
-          } catch (RuntimeException dropped) {
-            // A failed confirmation changes nothing: IP and manual names keep serving.
-          }
-        });
-  }
-
-  private static void refreshAutoHostnamesOnce(ProxyRun run) {
-    if (run == null || run.appContext == null || !isActiveRun(run)) return;
-    LanVpnNetworks.VpnInfo vpn = LanVpnNetworks.current(run.appContext);
-    java.util.Map<String, java.util.List<String>> fresh =
-        new java.util.LinkedHashMap<>();
-    if (vpn != null && vpn.ifName != null && !vpn.dnsServers.isEmpty()) {
-      java.util.List<String> ips =
-          new java.util.ArrayList<>(
-              com.deepseekharness.app.util.LanTailscaleNames.candidates(
-                  com.deepseekharness.app.util.LanAddressPolicy.currentDiscovery().entries(),
-                  vpn.ifName));
-      if (run.bindings != null) ips.retainAll(run.bindings.keySet());
-      if (!ips.isEmpty()) {
-        java.util.Map<String, java.util.List<String>> resolved =
-            com.deepseekharness.app.util.LanDns.resolveAll(
-                ips, vpn.dnsServers, vpn.domains, 2000);
-        for (java.util.Map.Entry<String, java.util.List<String>> entry :
-            resolved.entrySet()) {
-          if (entry.getKey() != null
-              && entry.getValue() != null
-              && !entry.getValue().isEmpty()) fresh.put(entry.getKey(), entry.getValue());
-        }
-      }
-    }
-    synchronized (LanProxyService.class) {
-      if (!isActiveRunLocked(run)) return;
-      run.autoHostnames = java.util.Collections.unmodifiableMap(fresh);
-    }
-    if (!fresh.isEmpty()) {
-      java.util.Set<String> ifaces = new java.util.TreeSet<>();
-      if (run.bindings != null) {
-        for (String ip : fresh.keySet()) {
-          com.deepseekharness.app.util.LanInterfacePolicy.Binding binding =
-              run.bindings.get(ip);
-          if (binding != null && binding.ifName() != null) ifaces.add(binding.ifName());
-        }
-      }
-      if (com.deepseekharness.app.util.LanLogDedupe.shouldLog(
-          "autohost-" + run.epoch + "-" + String.join(",", ifaces),
-          System.currentTimeMillis(),
-          300_000L))
-        log(
-            com.deepseekharness.app.util.UiText.format(
-                "LAN 自动主机名：%s 共 %s 个（手动规则不变）",
-                String.join(", ", ifaces), fresh.size()));
-    }
-  }
-
-  /** Automatically confirmed self-names grouped by interface; read-only, no credentials. */
-  public static synchronized java.util.Map<String, java.util.List<String>> autoHostnamesByInterface() {
-    java.util.Map<String, java.util.List<String>> out = new java.util.LinkedHashMap<>();
-    ProxyRun run = activeRun;
-    if (run == null || !run.active || run.bindings == null) return out;
-    java.util.Map<String, java.util.List<String>> auto = run.autoHostnames;
-    if (auto == null) return out;
-    for (java.util.Map.Entry<String, com.deepseekharness.app.util.LanInterfacePolicy.Binding> entry :
-        run.bindings.entrySet()) {
-      java.util.List<String> names = auto.get(entry.getKey());
-      if (entry.getValue() != null
-          && entry.getValue().ifName() != null
-          && names != null
-          && !names.isEmpty())
-        out.put(
-            entry.getValue().ifName(), java.util.Collections.unmodifiableList(names));
-    }
-    return out;
   }
 
   /**
@@ -567,8 +468,6 @@ public final class LanProxyService {
       for (ServerSocket ss : bound) {
         logBoundSocket(run, ss);
       }
-      // Self-name confirmation runs in the background and never delays serving.
-      refreshAutoHostnames(run);
       run.network.poll();
       for (int i = 0; i < bound.size(); i++) {
         final ServerSocket ss = bound.get(i);
@@ -882,9 +781,6 @@ public final class LanProxyService {
       }
       run.bindings = java.util.Collections.unmodifiableMap(merged);
       run.hostnames = java.util.Collections.unmodifiableMap(names);
-      // A changed set may have added or removed the VPN interface; recompute
-      // automatic names so swaps never linger.
-      refreshAutoHostnames(run);
       if (run.servers.isEmpty()) {
         run.bound = false;
         deactivateRunLocked(run);
@@ -1185,17 +1081,10 @@ public final class LanProxyService {
         java.util.Map<String, com.deepseekharness.app.util.LanInterfacePolicy.Binding> bindings =
             run.bindings;
         java.util.Map<String, java.util.List<String>> hostnames = run.hostnames;
-        java.util.List<String> manual =
+        java.util.List<String> allowedNames =
             bindings != null && hostnames != null && hostnames.containsKey(localIp)
                 ? hostnames.get(localIp)
                 : java.util.Collections.emptyList();
-        // Automatic Tailscale self-names union under the manual rules; modes
-        // and revocation semantics are untouched by the merge.
-        java.util.Map<String, java.util.List<String>> automatic = run.autoHostnames;
-        java.util.List<String> allowedNames =
-            com.deepseekharness.app.util.LanTailscaleNames.union(
-                manual,
-                automatic == null ? null : automatic.get(localIp));
         if (!LanRequestOrigin.allowed(
             request.values("Host"),
             request.values("Origin"),

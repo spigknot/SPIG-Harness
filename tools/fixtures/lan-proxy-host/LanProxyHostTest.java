@@ -677,6 +677,202 @@ public class LanProxyHostTest {
     return new android.content.Context();
   }
 
+  /** Minimal fake VPN DNS: PTR 100.114.88.45 and its forward A, nothing else. */
+  static final class FakeVpnDns implements AutoCloseable {
+    final java.net.DatagramSocket socket;
+    final Thread worker;
+    final java.util.concurrent.atomic.AtomicBoolean running =
+        new java.util.concurrent.atomic.AtomicBoolean(true);
+
+    FakeVpnDns() throws Exception {
+      socket = new java.net.DatagramSocket(0, java.net.InetAddress.getByName("127.0.0.1"));
+      worker =
+          new Thread(
+              () -> {
+                byte[] buffer = new byte[512];
+                while (running.get()) {
+                  try {
+                    java.net.DatagramPacket query =
+                        new java.net.DatagramPacket(buffer, buffer.length);
+                    socket.receive(query);
+                    byte[] request =
+                        java.util.Arrays.copyOf(query.getData(), query.getLength());
+                    byte[] reply = answer(request);
+                    if (reply == null) continue;
+                    socket.send(
+                        new java.net.DatagramPacket(
+                            reply, reply.length, query.getAddress(), query.getPort()));
+                  } catch (Exception closed) {
+                    return;
+                  }
+                }
+              },
+              "lan-fixture-fakedns");
+      worker.setDaemon(true);
+      worker.start();
+    }
+
+    int port() {
+      return socket.getLocalPort();
+    }
+
+    static byte[] answer(byte[] request) throws Exception {
+      if (request.length < 14) return null;
+      int id = ((request[0] & 0xff) << 8) | (request[1] & 0xff);
+      StringBuilder name = new StringBuilder();
+      int pos = 12;
+      while (pos < request.length && request[pos] != 0) {
+        int length = request[pos] & 0xff;
+        if (length > 63 || pos + 1 + length >= request.length) return null;
+        if (name.length() > 0) name.append('.');
+        name.append(new String(request, pos + 1, length, StandardCharsets.US_ASCII));
+        pos += 1 + length;
+      }
+      if (pos + 5 > request.length) return null;
+      int qtype = ((request[request.length - 4] & 0xff) << 8) | (request[request.length - 3] & 0xff);
+      String qname = name.toString();
+      byte[] rdata;
+      if (qtype == 12 && qname.equals("45.88.114.100.in-addr.arpa")) {
+        rdata = encode("oneplus15.tailnet.ts.net");
+      } else if (qtype == 1 && qname.equals("oneplus15.tailnet.ts.net")) {
+        rdata = new byte[] {(byte) 100, (byte) 114, 88, 45};
+      } else {
+        return nxdomain(id, request);
+      }
+      java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+      out.write((id >> 8) & 0xff);
+      out.write(id & 0xff);
+      out.write(0x81);
+      out.write(0x80);
+      out.write(0);
+      out.write(1);
+      out.write(0);
+      out.write(1);
+      out.write(0);
+      out.write(0);
+      out.write(0);
+      out.write(0);
+      out.write(request, 12, request.length - 12);
+      out.write(0xC0);
+      out.write(0x0C);
+      out.write((qtype >> 8) & 0xff);
+      out.write(qtype & 0xff);
+      out.write(0);
+      out.write(1);
+      out.write(0);
+      out.write(0);
+      out.write(0);
+      out.write(60);
+      out.write((rdata.length >> 8) & 0xff);
+      out.write(rdata.length & 0xff);
+      out.write(rdata, 0, rdata.length);
+      return out.toByteArray();
+    }
+
+    static byte[] encode(String name) throws Exception {
+      java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+      for (String label : name.split("\\.", -1)) {
+        out.write(label.length());
+        out.write(label.getBytes(StandardCharsets.US_ASCII));
+      }
+      out.write(0);
+      return out.toByteArray();
+    }
+
+    static byte[] nxdomain(int id, byte[] request) throws Exception {
+      java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+      out.write((id >> 8) & 0xff);
+      out.write(id & 0xff);
+      out.write(0x81);
+      out.write(0x83);
+      // QDCOUNT=1, ANCOUNT=NSCOUNT=ARCOUNT=0, then the echoed question.
+      out.write(new byte[] {0, 1, 0, 0, 0, 0, 0, 0}, 0, 8);
+      out.write(request, 12, request.length - 12);
+      return out.toByteArray();
+    }
+
+    public void close() throws Exception {
+      running.set(false);
+      socket.close();
+      worker.join(2000);
+    }
+  }
+
+  @Test public void discoveryAloneNeverTouchesAllowlistNorPrefs() throws Exception {
+    // Full suggestion flow against a fake VPN DNS: even a successful
+    // confirmation must not alter the Host allowlist, prefs, serving or logs.
+    // A merely suggested name stays 403 until the operator adopts it.
+    android.content.Context ctx = openPolicyContext();
+    try (Backend backend = new Backend("suggest-inert");
+        FakeVpnDns dns = new FakeVpnDns()) {
+      assertTrue(LanProxyService.setDshAuthCookie(COOKIE, 95));
+      LanProxyService.start(null, ctx, backend.server.getLocalPort(), 95);
+      resolveConnectHost(95);
+      int port = LanProxyService.port();
+      java.util.Map<String, ?> prefsBefore =
+          new java.util.LinkedHashMap<>(
+              ctx.getSharedPreferences("deepseekharness", android.content.Context.MODE_PRIVATE)
+                  .getAll());
+      long busyBefore = refusedCount(503, "PROXY_BUSY", "stream");
+      long bad403Before = refusedCount(403, "BAD_REQUEST", "refusal");
+      int refusalLinesBefore = refusalLines().size();
+      int backendBefore = backend.requests.size();
+      java.net.InetSocketAddress server =
+          new java.net.InetSocketAddress(
+              java.net.InetAddress.getByName("127.0.0.1"), dns.port());
+      java.util.List<String> probed =
+          com.deepseekharness.app.util.LanTailnetSuggester.probe(
+              "100.114.88.45",
+              java.util.Collections.singletonList(server),
+              java.util.Collections.singletonList("tailnet.ts.net"),
+              1500,
+              null);
+      assertEquals(
+          java.util.Arrays.asList("oneplus15.tailnet.ts.net", "oneplus15"), probed);
+      assertTrue(
+          com.deepseekharness.app.util.LanTailnetSuggester.adopt(
+              "tun0", "100.114.88.45", probed, 1_000_000L, Set.of("100.114.88.45")));
+      assertEquals(
+          probed,
+          com.deepseekharness.app.util.LanTailnetSuggester.peek("tun0", "100.114.88.45", 1_000_000L));
+      // Discovery alone wrote nothing: prefs identical, no counters, no log.
+      assertEquals(
+          prefsBefore,
+          ctx.getSharedPreferences("deepseekharness", android.content.Context.MODE_PRIVATE)
+              .getAll());
+      assertEquals("no stream refusal", busyBefore, refusedCount(503, "PROXY_BUSY", "stream"));
+      assertEquals("no 403 refusal yet", bad403Before, refusedCount(403, "BAD_REQUEST", "refusal"));
+      assertEquals("discovery itself is silent", refusalLinesBefore, refusalLines().size());
+      // Numeric serving works; the merely suggested names stay closed, each
+      // logging exactly its own expected 403 line and nothing else.
+      assertTrue(raw("GET", "/", "").startsWith("HTTP/1.1 200"));
+      assertTrue(
+          rawNamedHost("oneplus15.tailnet.ts.net:" + port, "").startsWith("HTTP/1.1 403"));
+      assertTrue(rawNamedHost("oneplus15:" + port, "").startsWith("HTTP/1.1 403"));
+      assertEquals(
+          "suggestions are not authorizations",
+          bad403Before + 2,
+          refusedCount(403, "BAD_REQUEST", "refusal"));
+      java.util.List<String> newLines =
+          refusalLines().subList(refusalLinesBefore, refusalLines().size());
+      // The 5s throttle emits the first 403 immediately (total=1) and
+      // accumulates the second silently; the counter delta (+2) proves the
+      // accumulation and the window-expiry summary is pinned by unit tests.
+      assertEquals(1, newLines.size());
+      assertTrue("only the deliberate 403s may log: " + newLines.get(0),
+          newLines.get(0).contains("status=403 reason=BAD_REQUEST branch=refusal"));
+      assertTrue("first-emit semantics: " + newLines.get(0),
+          newLines.get(0).contains("total=1 suppressed=0"));
+      assertEquals("only the numeric probe reached the backend",
+          backendBefore + 1, backend.requests.size());
+      // A swap drops the stale suggestion instead of reapplying it.
+      com.deepseekharness.app.util.LanTailnetSuggester.prune(Set.of("wlan0"));
+      assertTrue(
+          com.deepseekharness.app.util.LanTailnetSuggester.peek("tun0", "100.114.88.45", 1_000_000L)
+              .isEmpty());
+    }
+  }
+
   static com.deepseekharness.app.core.ConfigStore storeOf(android.content.Context ctx) {
     return new com.deepseekharness.app.core.ConfigStore(ctx);
   }

@@ -121,7 +121,7 @@ public final class LanDnsTest {
             List.of("100.114.88.45"),
             List.of(server(port)),
             List.of("tailnet.ts.net"),
-            1500);
+            1500, null);
     assertEquals(
         List.of("oneplus15.tailnet.ts.net", "oneplus15"), names.get("100.114.88.45"));
   }
@@ -131,7 +131,7 @@ public final class LanDnsTest {
     int port = serve(null);
     Map<String, List<String>> names =
         LanDns.resolveAll(
-            List.of("100.114.88.45"), List.of(server(port)), List.of("other.ts.net"), 1500);
+            List.of("100.114.88.45"), List.of(server(port)), List.of("other.ts.net"), 1500, null);
     assertEquals(List.of("oneplus15.tailnet.ts.net"), names.get("100.114.88.45"));
   }
 
@@ -141,7 +141,7 @@ public final class LanDnsTest {
     // 46.88.114.100 PTRs to *.wild.test, whose A record points elsewhere.
     Map<String, List<String>> names =
         LanDns.resolveAll(
-            List.of("100.114.88.46"), List.of(server(port)), List.of("wild.test"), 1500);
+            List.of("100.114.88.46"), List.of(server(port)), List.of("wild.test"), 1500, null);
     assertTrue(names.getOrDefault("100.114.88.46", List.of()).isEmpty());
   }
 
@@ -153,7 +153,7 @@ public final class LanDnsTest {
             List.of("100.114.88.45"),
             List.of(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), 1)),
             List.of("tailnet.ts.net"),
-            500);
+            500, null);
     long elapsed = System.currentTimeMillis() - start;
     assertTrue(names.getOrDefault("100.114.88.45", List.of()).isEmpty());
     assertTrue("bounded: " + elapsed, elapsed < 4000);

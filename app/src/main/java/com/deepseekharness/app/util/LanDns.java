@@ -28,6 +28,16 @@ public final class LanDns {
   private static final int MAX_ANSWERS = 8;
 
   /**
+   * Binds a fresh datagram socket to a specific network (e.g. the active VPN)
+   * before connecting it to the chosen DNS server. Null means unbound, which
+   * only test doubles use; production always binds so answers provably come
+   * through the VPN under test — a plain unbound socket authenticates nothing.
+   */
+  public interface DatagramBinder {
+    void bind(DatagramSocket socket) throws java.io.IOException;
+  }
+
+  /**
    * Resolve self names for numeric IPv4 literals: PTR each address, then
    * forward-A every returned name and keep it only when the A record equals
    * the queried address. Returns ip -&gt; [fqdn, short?], possibly empty.
@@ -36,18 +46,25 @@ public final class LanDns {
       List<String> ips,
       List<InetSocketAddress> servers,
       List<String> suffixes,
-      int timeoutMs) {
+      int timeoutMs,
+      DatagramBinder binder) {
     Map<String, List<String>> out = new LinkedHashMap<>();
     if (ips == null || servers == null || servers.isEmpty()) return out;
     for (String ip : ips) {
-      if (ip == null || !LanAddressPolicy.usableIpv4(ip)) continue;
-      out.put(ip, resolveOne(ip, servers, suffixes, Math.max(1, timeoutMs)));
+      if (ip == null
+          || !LanAddressPolicy.usableIpv4(ip)
+          || !LanTailscaleNames.inTailscaleRange(ip)) continue;
+      out.put(ip, resolveOne(ip, servers, suffixes, Math.max(1, timeoutMs), binder));
     }
     return out;
   }
 
   private static List<String> resolveOne(
-      String ip, List<InetSocketAddress> servers, List<String> suffixes, int timeoutMs) {
+      String ip,
+      List<InetSocketAddress> servers,
+      List<String> suffixes,
+      int timeoutMs,
+      DatagramBinder binder) {
     List<String> names = new ArrayList<>();
     String[] octets = ip.split("\\.", -1);
     if (octets.length != 4) return names;
@@ -56,7 +73,7 @@ public final class LanDns {
     for (InetSocketAddress server : servers) {
       if (server == null) continue;
       int id = (int) (Math.random() * 65536);
-      byte[] reply = query(arpa, QTYPE_PTR, server, timeoutMs, id);
+      byte[] reply = query(arpa, QTYPE_PTR, server, timeoutMs, id, binder);
       if (reply == null) continue;
       List<byte[]> ptrs = parseAnswerRdata(reply, id, arpa, QTYPE_PTR);
       if (ptrs == null) continue;
@@ -66,7 +83,7 @@ public final class LanDns {
         String normalized =
             com.deepseekharness.app.LanRequestOrigin.normalizeHostname(fqdn);
         if (normalized == null) continue;
-        if (!forwardConfirms(normalized, ip, servers, timeoutMs)) continue;
+        if (!forwardConfirms(normalized, ip, servers, timeoutMs, binder)) continue;
         if (!names.contains(normalized)) names.add(normalized);
         String shorter = LanTailscaleNames.shortFromFqdn(normalized, suffixes);
         if (shorter != null && !names.contains(shorter)) names.add(shorter);
@@ -78,11 +95,15 @@ public final class LanDns {
   }
 
   private static boolean forwardConfirms(
-      String name, String ip, List<InetSocketAddress> servers, int timeoutMs) {
+      String name,
+      String ip,
+      List<InetSocketAddress> servers,
+      int timeoutMs,
+      DatagramBinder binder) {
     for (InetSocketAddress server : servers) {
       if (server == null) continue;
       int id = (int) (Math.random() * 65536);
-      byte[] reply = query(name, QTYPE_A, server, timeoutMs, id);
+      byte[] reply = query(name, QTYPE_A, server, timeoutMs, id, binder);
       if (reply == null) continue;
       List<byte[]> records = parseAnswerRdata(reply, id, name, QTYPE_A);
       if (records == null) continue;
@@ -99,12 +120,22 @@ public final class LanDns {
   }
 
   private static byte[] query(
-      String qname, int qtype, InetSocketAddress server, int timeoutMs, int id) {
+      String qname,
+      int qtype,
+      InetSocketAddress server,
+      int timeoutMs,
+      int id,
+      DatagramBinder binder) {
     byte[] question = buildQuery(qname, qtype, id);
-    if (question == null) return null;
+    if (question == null || server == null || server.getAddress() == null) return null;
     try (DatagramSocket socket = new DatagramSocket()) {
+      // A bound socket proves the exchange went through the intended network
+      // (e.g. the VPN); an unbound socket authenticates nothing and exists
+      // only for host-side tests.
+      if (binder != null) binder.bind(socket);
+      socket.connect(server.getAddress(), server.getPort());
       socket.setSoTimeout(Math.max(1, timeoutMs));
-      socket.send(new DatagramPacket(question, question.length, server.getAddress(), server.getPort()));
+      socket.send(new DatagramPacket(question, question.length));
       byte[] buffer = new byte[512];
       DatagramPacket reply = new DatagramPacket(buffer, buffer.length);
       socket.receive(reply);

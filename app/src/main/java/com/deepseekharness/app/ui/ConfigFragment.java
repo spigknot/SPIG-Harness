@@ -1020,23 +1020,10 @@ public class ConfigFragment extends Fragment {
     int checked = current == null ? 0 : current == com.deepseekharness.app.util.LanMode.OPEN ? 2 : current == com.deepseekharness.app.util.LanMode.PASSWORD ? 1 : 3;
     java.util.List<String> ifNames =
         config.lanHostnames().getOrDefault(ifName, java.util.List.of());
-    // Automatically confirmed Tailscale self-names are read-only here: they
-    // are accepted alongside the manual list, never edited in place.
-    java.util.List<String> autoNames =
-        com.deepseekharness.app.LanProxyService.autoHostnamesByInterface()
-            .getOrDefault(ifName, java.util.List.of());
-    String autoLine =
-        autoNames.isEmpty()
-            ? ""
-            : UiText.choose("（自动：", " (auto: ")
-                + android.text.TextUtils.join(", ", autoNames)
-                + UiText.choose("）", ")");
     String namesLine =
-        (ifNames.isEmpty()
-                ? UiText.choose("主机名：仅数字 IP", "Hostnames: numeric IPs only")
-                : UiText.choose("主机名：", "Hostnames: ")
-                    + android.text.TextUtils.join(", ", ifNames))
-            + autoLine;
+        ifNames.isEmpty()
+            ? UiText.choose("主机名：仅数字 IP", "Hostnames: numeric IPs only")
+            : UiText.choose("主机名：", "Hostnames: ") + android.text.TextUtils.join(", ", ifNames);
     // The hostname line and the radio rows share one custom view: setMessage
     // would hide the setSingleChoiceItems list on the same dialog, leaving
     // only the line plus Cancel visible.
@@ -1093,9 +1080,10 @@ public class ConfigFragment extends Fragment {
         config.lanHostnames().getOrDefault(ifName, java.util.List.of());
     // The explanation and the field share one custom view: setView would
     // hide setMessage on the same dialog, losing the scope text.
-    LanAccessDialogs.showInput(
-        context,
-        UiText.choose("接口 ", "Interface ") + ifName + UiText.choose(" 的主机名", " hostnames"),
+    LanAccessDialogs.SuggestShown shown =
+        LanAccessDialogs.showInputWithSuggestions(
+            context,
+            UiText.choose("接口 ", "Interface ") + ifName + UiText.choose(" 的主机名", " hostnames"),
         UiText.choose(
             "仅这些主机名可用于此接口（需带正确端口，如 oneplus15:3080）。比较只看小写与单一点结尾，不做 DNS 解析，不从请求中学习新名。不配置则只接受数字 IP。",
             "Only these hostnames work on this interface (with the correct port, e.g. oneplus15:3080). Comparison is lowercase plus an optional single trailing dot only; no DNS resolution, nothing learned from requests. Empty means numeric IPs only."),
@@ -1134,6 +1122,111 @@ public class ConfigFragment extends Fragment {
           config.setLanHostnames(next);
           renderLanAccess(config);
         });
+    // Suggested self-names never enter the allowlist by themselves: one tap
+    // appends to the field, only Save (with validation above) writes prefs.
+    LanAccessDialogs.NameTap adopt =
+        name -> {
+          java.util.List<String> parts = new java.util.ArrayList<>();
+          for (String part :
+              shown.input.getText().toString().split(",", -1)) {
+            String trimmed = part.trim();
+            if (!trimmed.isEmpty()) parts.add(trimmed);
+          }
+          shown.input.setText(
+              android.text.TextUtils.join(
+                  ", ",
+                  com.deepseekharness.app.util.LanTailscaleNames.union(
+                      parts, java.util.Collections.singletonList(name))));
+        };
+    probeTailscaleSuggestions(context, ifName, shown, adopt);
+  }
+
+  /**
+   * One-shot, UI-thread-initiated Tailscale self-name probe: cached entries
+   * render immediately; otherwise a single background lookup runs (2s budget)
+   * and refills only if the dialog is still open for the same interface and
+   * the address is still current — a late answer after a swap is dropped.
+   */
+  private void probeTailscaleSuggestions(
+      Context context,
+      String ifName,
+      LanAccessDialogs.SuggestShown shown,
+      LanAccessDialogs.NameTap adopt) {
+    com.deepseekharness.app.LanVpnNetworks.VpnInfo vpn = null;
+    try {
+      vpn = com.deepseekharness.app.LanVpnNetworks.current(context);
+    } catch (RuntimeException unavailable) {
+      vpn = null;
+    }
+    if (vpn == null
+        || vpn.network == null
+        || vpn.ifName == null
+        || !vpn.ifName.equals(ifName)
+        || vpn.dnsServers.isEmpty()) return;
+    final com.deepseekharness.app.LanVpnNetworks.VpnInfo active = vpn;
+    java.util.List<String> ips;
+    try {
+      ips =
+          com.deepseekharness.app.util.LanTailscaleNames.candidates(
+              com.deepseekharness.app.util.LanAddressPolicy.currentDiscovery().entries(),
+              active.ifName);
+    } catch (RuntimeException unavailable) {
+      return;
+    }
+    if (ips.isEmpty()) return;
+    final String selfIp = ips.get(0);
+    final long nowMs = System.currentTimeMillis();
+    java.util.List<String> cached =
+        com.deepseekharness.app.util.LanTailnetSuggester.peek(ifName, selfIp, nowMs);
+    if (!cached.isEmpty()) {
+      LanAccessDialogs.fillSuggestions(shown.suggestions, cached, adopt);
+      return;
+    }
+    LanAccessDialogs.fillSuggestions(shown.suggestions, null, adopt);
+    new Thread(
+            () -> {
+              java.util.List<String> found;
+              try {
+                found =
+                    com.deepseekharness.app.util.LanTailnetSuggester.probe(
+                        selfIp,
+                        active.dnsServers,
+                        active.domains,
+                        2000,
+                        active.network::bindSocket);
+              } catch (RuntimeException dropped) {
+                found = java.util.Collections.emptyList();
+              }
+              // Adopt only while the probed pair is still live; otherwise the
+              // late answer is discarded and nothing is re-shown.
+              final java.util.List<String> landed = found;
+              new android.os.Handler(android.os.Looper.getMainLooper())
+                  .post(
+                      () -> {
+                        if (!isAdded() || !shown.dialog.isShowing()) return;
+                        java.util.List<String> live;
+                        try {
+                          live =
+                              com.deepseekharness.app.util.LanTailscaleNames.candidates(
+                                  com.deepseekharness.app.util.LanAddressPolicy
+                                      .currentDiscovery()
+                                      .entries(),
+                                  active.ifName);
+                        } catch (RuntimeException unavailable) {
+                          return;
+                        }
+                        if (!live.contains(selfIp)) return;
+                        com.deepseekharness.app.util.LanTailnetSuggester.adopt(
+                            ifName, selfIp, landed, System.currentTimeMillis(), live);
+                        LanAccessDialogs.fillSuggestions(
+                            shown.suggestions,
+                            com.deepseekharness.app.util.LanTailnetSuggester.peek(
+                                ifName, selfIp, System.currentTimeMillis()),
+                            adopt);
+                      });
+            },
+            "dsha-lan-suggest")
+        .start();
   }
 
   /**
