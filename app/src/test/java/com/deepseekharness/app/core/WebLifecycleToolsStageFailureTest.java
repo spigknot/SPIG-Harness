@@ -183,7 +183,10 @@ public final class WebLifecycleToolsStageFailureTest {
     boot.ready = true;
     assertTrue("admissão automática deve passar", controller.canAutoRestart());
     List<String> status = new ArrayList<>();
-    assertTrue(controller.restartWebAutomatically(0, status::add));
+    // Diagnóstico de flake (agregado): status carrega o MOTIVO da rejeição
+    // (só texto de UI, sem credencial) para a próxima falha se auto-identificar.
+    assertTrue("admissão automática deve passar; status=" + status,
+        controller.restartWebAutomatically(0, status::add));
     runQueuedWorker();
     assertEquals("nenhum node pode ser lançado", 0, boot.execLaunches.get());
     assertEquals(1, controller.getWebGeneration());
@@ -200,7 +203,11 @@ public final class WebLifecycleToolsStageFailureTest {
   public void manualStartHitsTheSameToolsGate() throws Exception {
     boot.ready = true;
     List<String> status = new ArrayList<>();
-    assertTrue(controller.startWeb(status::add));
+    // Diagnóstico de flake (agregado 25 suítes/178): status carrega o MOTIVO da
+    // rejeição (só texto de UI, sem credencial) para a próxima falha se
+    // auto-identificar (qual gate barrou a admissão).
+    assertTrue("admissão manual deve passar; status=" + status,
+        controller.startWeb(status::add));
     runQueuedWorker();
     assertEquals("nenhum node pode ser lançado", 0, boot.execLaunches.get());
     assertEquals(1, controller.getWebGeneration());
