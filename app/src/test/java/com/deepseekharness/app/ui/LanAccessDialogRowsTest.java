@@ -75,7 +75,8 @@ public final class LanAccessDialogRowsTest {
     // The helper lays out header first, list second: no R id needed.
     assertTrue("the list must live in the helper column", list.getParent() instanceof ViewGroup);
     ViewGroup column = (ViewGroup) list.getParent();
-    assertTrue("the explanation header must be the first row", column.getChildAt(0) instanceof TextView);
+    assertTrue(
+        "the explanation header must be the first row", column.getChildAt(0) instanceof TextView);
     return ((TextView) column.getChildAt(0)).getText().toString();
   }
 
@@ -95,7 +96,9 @@ public final class LanAccessDialogRowsTest {
     // No LAN state is touched anywhere here: the dialog is pure UI over data.
     AtomicInteger clicked = new AtomicInteger(-1);
     List<String> items =
-        Arrays.asList("Global policy: password required", "tun0 (100.114.88.45): inherit (currently password)");
+        Arrays.asList(
+            "Global policy: password required",
+            "tun0 (100.114.88.45): inherit (currently password)");
     LanAccessDialogs.showList(
         themed,
         "Per-interface access policy",
@@ -158,8 +161,7 @@ public final class LanAccessDialogRowsTest {
     list.performItemClick(rowView(list, 0), 0, list.getAdapter().getItemId(0));
     assertEquals(0, clicked.get());
     assertNotNull(dialog.getButton(DialogInterface.BUTTON_NEUTRAL));
-    assertEquals(
-        View.VISIBLE, dialog.getButton(DialogInterface.BUTTON_NEUTRAL).getVisibility());
+    assertEquals(View.VISIBLE, dialog.getButton(DialogInterface.BUTTON_NEUTRAL).getVisibility());
     assertTrue(dialog.getButton(DialogInterface.BUTTON_NEUTRAL).performClick());
     org.robolectric.shadows.ShadowLooper.shadowMainLooper().idle();
     assertEquals(1, neutral.get());
@@ -213,14 +215,12 @@ public final class LanAccessDialogRowsTest {
     assertTrue(shown.suggestions.getChildCount() > 0);
     assertTrue(shown.suggestions.getChildAt(0) instanceof TextView);
     assertTrue(
-        ((TextView) shown.suggestions.getChildAt(0))
-            .getText().toString().contains("Looking up"));
+        ((TextView) shown.suggestions.getChildAt(0)).getText().toString().contains("Looking up"));
     // One tap per name, no typing: each row appends to the field.
     LanAccessDialogs.fillSuggestions(
         shown.suggestions, Arrays.asList("oneplus15", "oneplus15.tailnet.ts.net"), tapped::set);
     assertEquals(2, shown.suggestions.getChildCount());
-    android.widget.Button first =
-        (android.widget.Button) shown.suggestions.getChildAt(0);
+    android.widget.Button first = (android.widget.Button) shown.suggestions.getChildAt(0);
     assertTrue(first.getText().toString().contains("oneplus15"));
     assertTrue(first.performClick());
     assertEquals("oneplus15", tapped.get());

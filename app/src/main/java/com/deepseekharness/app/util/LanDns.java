@@ -51,9 +51,8 @@ public final class LanDns {
     Map<String, List<String>> out = new LinkedHashMap<>();
     if (ips == null || servers == null || servers.isEmpty()) return out;
     for (String ip : ips) {
-      if (ip == null
-          || !LanAddressPolicy.usableIpv4(ip)
-          || !LanTailscaleNames.inTailscaleRange(ip)) continue;
+      if (ip == null || !LanAddressPolicy.usableIpv4(ip) || !LanTailscaleNames.inTailscaleRange(ip))
+        continue;
       out.put(ip, resolveOne(ip, servers, suffixes, Math.max(1, timeoutMs), binder));
     }
     return out;
@@ -68,8 +67,7 @@ public final class LanDns {
     List<String> names = new ArrayList<>();
     String[] octets = ip.split("\\.", -1);
     if (octets.length != 4) return names;
-    String arpa =
-        octets[3] + "." + octets[2] + "." + octets[1] + "." + octets[0] + ".in-addr.arpa";
+    String arpa = octets[3] + "." + octets[2] + "." + octets[1] + "." + octets[0] + ".in-addr.arpa";
     for (InetSocketAddress server : servers) {
       if (server == null) continue;
       int id = (int) (Math.random() * 65536);
@@ -80,8 +78,7 @@ public final class LanDns {
       for (byte[] rdata : ptrs) {
         String fqdn = decodeName(rdata, 0);
         if (fqdn == null) continue;
-        String normalized =
-            com.deepseekharness.app.LanRequestOrigin.normalizeHostname(fqdn);
+        String normalized = com.deepseekharness.app.LanRequestOrigin.normalizeHostname(fqdn);
         if (normalized == null) continue;
         if (!forwardConfirms(normalized, ip, servers, timeoutMs, binder)) continue;
         if (!names.contains(normalized)) names.add(normalized);

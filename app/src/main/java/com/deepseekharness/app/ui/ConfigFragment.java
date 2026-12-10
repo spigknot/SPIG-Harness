@@ -145,10 +145,8 @@ public class ConfigFragment extends Fragment {
     ((androidx.appcompat.widget.AppCompatButton) v.findViewById(R.id.config_lan_access_button))
         .setText(UiText.choose("管理", "Manage"));
     renderLanAccess(c);
-    v.findViewById(R.id.config_lan_access_row)
-        .setOnClickListener(x -> showLanAccessDialog(c));
-    v.findViewById(R.id.config_lan_access_button)
-        .setOnClickListener(x -> showLanAccessDialog(c));
+    v.findViewById(R.id.config_lan_access_row).setOnClickListener(x -> showLanAccessDialog(c));
+    v.findViewById(R.id.config_lan_access_button).setOnClickListener(x -> showLanAccessDialog(c));
     overlay.setChecked(pref(ctx, "overlay_stream", false));
     ((TextView) v.findViewById(R.id.config_overlay_style))
         .setText(UiText.choose("外观与行为", "Appearance"));
@@ -462,8 +460,7 @@ public class ConfigFragment extends Fragment {
             && requireContext()
                 .getSharedPreferences(
                     com.deepseekharness.app.util.Constants.PREFS, Context.MODE_PRIVATE)
-                .getBoolean(
-                    com.deepseekharness.app.util.Constants.KEY_LAN_REMEMBER, false);
+                .getBoolean(com.deepseekharness.app.util.Constants.KEY_LAN_REMEMBER, false);
     hint.setText(
         !hasPassword
             ? UiText.format(
@@ -907,8 +904,7 @@ public class ConfigFragment extends Fragment {
   private void renderLanAccess(ConfigStore config) {
     if (root == null) return;
     TextView summary = root.findViewById(R.id.config_lan_access_summary);
-    boolean open =
-        config.lanPolicy() == com.deepseekharness.app.util.LanMode.OPEN;
+    boolean open = config.lanPolicy() == com.deepseekharness.app.util.LanMode.OPEN;
     java.util.List<String> parts = new java.util.ArrayList<>();
     parts.add(
         open
@@ -936,8 +932,7 @@ public class ConfigFragment extends Fragment {
     java.util.List<String> names = new java.util.ArrayList<>(exceptions.keySet());
     for (String name : byName.keySet()) if (!names.contains(name)) names.add(name);
     java.util.Collections.sort(names);
-    boolean open =
-        config.lanPolicy() == com.deepseekharness.app.util.LanMode.OPEN;
+    boolean open = config.lanPolicy() == com.deepseekharness.app.util.LanMode.OPEN;
     java.util.List<String> items = new java.util.ArrayList<>();
     items.add(
         open
@@ -948,9 +943,7 @@ public class ConfigFragment extends Fragment {
       String addresses = String.join(", ", byName.getOrDefault(name, java.util.List.of()));
       items.add(
           name
-              + (addresses.isEmpty()
-                  ? ""
-                  : " (" + addresses + ")")
+              + (addresses.isEmpty() ? "" : " (" + addresses + ")")
               + UiText.choose("：", ": ")
               + (mode == null
                   ? UiText.format(
@@ -984,8 +977,7 @@ public class ConfigFragment extends Fragment {
   private void showGlobalPolicyDialog(ConfigStore config) {
     if (!isAdded()) return;
     Context context = requireContext();
-    boolean open =
-        config.lanPolicy() == com.deepseekharness.app.util.LanMode.OPEN;
+    boolean open = config.lanPolicy() == com.deepseekharness.app.util.LanMode.OPEN;
     new DshaDialogBuilder(context)
         .setTitle(UiText.choose("全局策略", "Global policy"))
         .setSingleChoiceItems(
@@ -1001,7 +993,8 @@ public class ConfigFragment extends Fragment {
                 confirmOpenEverywhere(config, null);
                 return;
               }
-              if (which == 0 && open) config.setLanPolicy(com.deepseekharness.app.util.LanMode.PASSWORD);
+              if (which == 0 && open)
+                config.setLanPolicy(com.deepseekharness.app.util.LanMode.PASSWORD);
               dialog.dismiss();
               renderLanAccess(config);
             })
@@ -1013,10 +1006,14 @@ public class ConfigFragment extends Fragment {
   private void showIfaceModeDialog(ConfigStore config, String ifName) {
     if (!isAdded()) return;
     Context context = requireContext();
-    boolean open =
-        config.lanPolicy() == com.deepseekharness.app.util.LanMode.OPEN;
+    boolean open = config.lanPolicy() == com.deepseekharness.app.util.LanMode.OPEN;
     com.deepseekharness.app.util.LanMode current = config.lanIfaceModes().get(ifName);
-    int checked = current == null ? 0 : current == com.deepseekharness.app.util.LanMode.OPEN ? 2 : current == com.deepseekharness.app.util.LanMode.PASSWORD ? 1 : 3;
+    int checked =
+        current == null
+            ? 0
+            : current == com.deepseekharness.app.util.LanMode.OPEN
+                ? 2
+                : current == com.deepseekharness.app.util.LanMode.PASSWORD ? 1 : 3;
     java.util.List<String> ifNames =
         config.lanHostnames().getOrDefault(ifName, java.util.List.of());
     String namesLine =
@@ -1084,56 +1081,52 @@ public class ConfigFragment extends Fragment {
     LanAccessDialogs.SuggestShown shown =
         LanAccessDialogs.showInputWithSuggestions(
             context,
-            UiText.format(
-                UiText.choose("接口 %1$s 的主机名", "Interface %1$s hostnames"),
-                ifName),
-        UiText.choose(
-            "仅这些主机名可用于此接口（需带正确端口，如 oneplus15:3080）。比较只看小写与单一点结尾，不做 DNS 解析，不从请求中学习新名。不配置则只接受数字 IP。",
-            "Only these hostnames work on this interface (with the correct port, e.g. oneplus15:3080). Comparison is lowercase plus an optional single trailing dot only; no DNS resolution, nothing learned from requests. Empty means numeric IPs only."),
-        UiText.choose(
-            "如 oneplus15, phone.tailnet.ts.net（逗号分隔，留空清除）",
-            "e.g. oneplus15, phone.tailnet.ts.net (comma-separated, empty clears)"),
-        android.text.TextUtils.join(", ", current),
-        UiText.choose("保存", "Save"),
-        (dialog, raw) -> {
-          if (!isAdded()) return;
-          java.util.List<String> names = new java.util.ArrayList<>();
-          java.util.List<String> bad = new java.util.ArrayList<>();
-          for (String part : raw.split(",")) {
-            String trimmed = part.trim();
-            if (trimmed.isEmpty()) continue;
-            String normalized =
-                com.deepseekharness.app.LanRequestOrigin.normalizeHostname(trimmed);
-            if (normalized == null) bad.add(trimmed);
-            else if (!names.contains(normalized)) names.add(normalized);
-          }
-          if (!bad.isEmpty()) {
-            Toast.makeText(
-                    context,
-                    UiText.format(
-                        UiText.choose(
-                            "主机名无效，已拒绝：%1$s", "Invalid hostnames, rejected: %1$s"),
-                        android.text.TextUtils.join(", ", bad)),
-                    Toast.LENGTH_LONG)
-                .show();
-            return;
-          }
-          java.util.Map<String, java.util.List<String>> table = config.lanHostnames();
-          java.util.Map<String, java.util.List<String>> next =
-              new java.util.LinkedHashMap<>(table);
-          if (names.isEmpty()) next.remove(ifName);
-          else next.put(ifName, names);
-          dialog.dismiss();
-          config.setLanHostnames(next);
-          renderLanAccess(config);
-        });
+            UiText.format(UiText.choose("接口 %1$s 的主机名", "Interface %1$s hostnames"), ifName),
+            UiText.choose(
+                "仅这些主机名可用于此接口（需带正确端口，如 oneplus15:3080）。比较只看小写与单一点结尾，不做 DNS 解析，不从请求中学习新名。不配置则只接受数字 IP。",
+                "Only these hostnames work on this interface (with the correct port, e.g. oneplus15:3080). Comparison is lowercase plus an optional single trailing dot only; no DNS resolution, nothing learned from requests. Empty means numeric IPs only."),
+            UiText.choose(
+                "如 oneplus15, phone.tailnet.ts.net（逗号分隔，留空清除）",
+                "e.g. oneplus15, phone.tailnet.ts.net (comma-separated, empty clears)"),
+            android.text.TextUtils.join(", ", current),
+            UiText.choose("保存", "Save"),
+            (dialog, raw) -> {
+              if (!isAdded()) return;
+              java.util.List<String> names = new java.util.ArrayList<>();
+              java.util.List<String> bad = new java.util.ArrayList<>();
+              for (String part : raw.split(",")) {
+                String trimmed = part.trim();
+                if (trimmed.isEmpty()) continue;
+                String normalized =
+                    com.deepseekharness.app.LanRequestOrigin.normalizeHostname(trimmed);
+                if (normalized == null) bad.add(trimmed);
+                else if (!names.contains(normalized)) names.add(normalized);
+              }
+              if (!bad.isEmpty()) {
+                Toast.makeText(
+                        context,
+                        UiText.format(
+                            UiText.choose("主机名无效，已拒绝：%1$s", "Invalid hostnames, rejected: %1$s"),
+                            android.text.TextUtils.join(", ", bad)),
+                        Toast.LENGTH_LONG)
+                    .show();
+                return;
+              }
+              java.util.Map<String, java.util.List<String>> table = config.lanHostnames();
+              java.util.Map<String, java.util.List<String>> next =
+                  new java.util.LinkedHashMap<>(table);
+              if (names.isEmpty()) next.remove(ifName);
+              else next.put(ifName, names);
+              dialog.dismiss();
+              config.setLanHostnames(next);
+              renderLanAccess(config);
+            });
     // Suggested self-names never enter the allowlist by themselves: one tap
     // appends to the field, only Save (with validation above) writes prefs.
     LanAccessDialogs.NameTap adopt =
         name -> {
           java.util.List<String> parts = new java.util.ArrayList<>();
-          for (String part :
-              shown.input.getText().toString().split(",", -1)) {
+          for (String part : shown.input.getText().toString().split(",", -1)) {
             String trimmed = part.trim();
             if (!trimmed.isEmpty()) parts.add(trimmed);
           }
@@ -1213,8 +1206,7 @@ public class ConfigFragment extends Fragment {
                         try {
                           live =
                               com.deepseekharness.app.util.LanTailscaleNames.candidates(
-                                  com.deepseekharness.app.util.LanAddressPolicy
-                                      .currentDiscovery()
+                                  com.deepseekharness.app.util.LanAddressPolicy.currentDiscovery()
                                       .entries(),
                                   active.ifName);
                         } catch (RuntimeException unavailable) {
@@ -1263,10 +1255,8 @@ public class ConfigFragment extends Fragment {
             UiText.choose("确认开放", "Confirm exposure"),
             (dialog, which) -> {
               if (!isAdded()) return;
-              if (onlyIface == null)
-                config.setLanPolicy(com.deepseekharness.app.util.LanMode.OPEN);
-              else
-                config.setLanIfaceMode(onlyIface, com.deepseekharness.app.util.LanMode.OPEN);
+              if (onlyIface == null) config.setLanPolicy(com.deepseekharness.app.util.LanMode.OPEN);
+              else config.setLanIfaceMode(onlyIface, com.deepseekharness.app.util.LanMode.OPEN);
               renderLanAccess(config);
             })
         .setNegativeButton(android.R.string.cancel, null)

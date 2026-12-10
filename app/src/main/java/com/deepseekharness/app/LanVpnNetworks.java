@@ -51,8 +51,8 @@ public final class LanVpnNetworks {
         } catch (RuntimeException unknown) {
           continue;
         }
-        if (capabilities == null
-            || !capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) continue;
+        if (capabilities == null || !capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN))
+          continue;
         LinkProperties link;
         try {
           link = connectivity.getLinkProperties(network);

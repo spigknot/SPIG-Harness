@@ -42,8 +42,7 @@ public final class LanTailnetSuggesterTest {
                 try {
                   DatagramPacket query = new DatagramPacket(buffer, buffer.length);
                   server.receive(query);
-                  byte[] request =
-                      java.util.Arrays.copyOf(query.getData(), query.getLength());
+                  byte[] request = java.util.Arrays.copyOf(query.getData(), query.getLength());
                   int id = ((request[0] & 0xff) << 8) | (request[1] & 0xff);
                   String qname = LanDns.readQnameForTests(request);
                   int qtype =

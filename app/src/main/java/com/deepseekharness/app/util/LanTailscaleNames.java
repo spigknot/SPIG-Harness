@@ -60,8 +60,7 @@ public final class LanTailscaleNames {
    * suffix, wildcards, garbage — yields no short form.
    */
   public static String shortFromFqdn(String fqdn, java.util.List<String> suffixes) {
-    String normalized =
-        com.deepseekharness.app.LanRequestOrigin.normalizeHostname(fqdn);
+    String normalized = com.deepseekharness.app.LanRequestOrigin.normalizeHostname(fqdn);
     if (normalized == null || suffixes == null) return null;
     for (String suffix : suffixes) {
       String clean =
@@ -96,8 +95,7 @@ public final class LanTailscaleNames {
     for (java.util.List<String> table : both) {
       for (String name : table) {
         if (name == null) continue;
-        String normalized =
-            com.deepseekharness.app.LanRequestOrigin.normalizeHostname(name.trim());
+        String normalized = com.deepseekharness.app.LanRequestOrigin.normalizeHostname(name.trim());
         if (normalized == null || seen.contains(normalized)) continue;
         seen.add(normalized);
         out.add(name);

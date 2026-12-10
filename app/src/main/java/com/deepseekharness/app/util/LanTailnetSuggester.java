@@ -79,9 +79,7 @@ public final class LanTailnetSuggester {
     CACHE.put(
         ifName,
         new Entry(
-            ip,
-            Collections.unmodifiableList(new java.util.ArrayList<>(names)),
-            nowMs + TTL_MS));
+            ip, Collections.unmodifiableList(new java.util.ArrayList<>(names)), nowMs + TTL_MS));
     return true;
   }
 

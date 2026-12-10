@@ -27,8 +27,7 @@ public final class LanTailscaleNamesTest {
             candidate("tun0", "fe80::1", true, false, true),
             candidate("tun0", "100.114.88.46", false, false, true),
             candidate("lo", "127.0.0.1", true, true, false));
-    assertEquals(
-        List.of("100.114.88.45"), LanTailscaleNames.candidates(entries, "tun0"));
+    assertEquals(List.of("100.114.88.45"), LanTailscaleNames.candidates(entries, "tun0"));
     // A swapped or absent VPN yields nothing: no cross-interface leakage.
     assertTrue(LanTailscaleNames.candidates(entries, "tun9").isEmpty());
     assertTrue(LanTailscaleNames.candidates(entries, null).isEmpty());
@@ -49,7 +48,8 @@ public final class LanTailscaleNamesTest {
     assertNull(LanTailscaleNames.shortFromFqdn("oneplus15.tailnet.ts.net", null));
     // Wildcards and garbage never become short names.
     assertNull(LanTailscaleNames.shortFromFqdn("*.tailnet.ts.net", List.of("tailnet.ts.net")));
-    assertNull(LanTailscaleNames.shortFromFqdn("bad_name.tailnet.ts.net", List.of("tailnet.ts.net")));
+    assertNull(
+        LanTailscaleNames.shortFromFqdn("bad_name.tailnet.ts.net", List.of("tailnet.ts.net")));
     assertNull(LanTailscaleNames.shortFromFqdn("", List.of("tailnet.ts.net")));
     assertNull(LanTailscaleNames.shortFromFqdn(null, List.of("tailnet.ts.net")));
   }

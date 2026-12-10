@@ -40,13 +40,11 @@ public final class LanDnsTest {
                 try {
                   DatagramPacket query = new DatagramPacket(buffer, buffer.length);
                   server.receive(query);
-                  byte[] request =
-                      java.util.Arrays.copyOf(query.getData(), query.getLength());
+                  byte[] request = java.util.Arrays.copyOf(query.getData(), query.getLength());
                   byte[] reply = answerFor(request);
                   if (reply == null) continue;
                   server.send(
-                      new DatagramPacket(
-                          reply, reply.length, query.getAddress(), query.getPort()));
+                      new DatagramPacket(reply, reply.length, query.getAddress(), query.getPort()));
                 } catch (Exception closed) {
                   return;
                 }
@@ -71,21 +69,13 @@ public final class LanDnsTest {
             id, qname, 12, new String[] {"oneplus15.tailnet.ts.net"}, new byte[][] {});
       case "oneplus15.tailnet.ts.net:1":
         return LanDns.buildResponseForTests(
-            id,
-            qname,
-            1,
-            new String[] {},
-            new byte[][] {{(byte) 100, (byte) 114, (byte) 88, 45}});
+            id, qname, 1, new String[] {}, new byte[][] {{(byte) 100, (byte) 114, (byte) 88, 45}});
       case "mismatch.test:1":
         return LanDns.buildResponseForTests(
             id, qname, 1, new String[] {}, new byte[][] {{1, 2, 3, 4}});
       case "wild.test:1":
         return LanDns.buildResponseForTests(
-            id,
-            qname,
-            1,
-            new String[] {},
-            new byte[][] {{(byte) 100, (byte) 114, (byte) 88, 46}});
+            id, qname, 1, new String[] {}, new byte[][] {{(byte) 100, (byte) 114, (byte) 88, 46}});
       case "46.88.114.100.in-addr.arpa:12":
         return LanDns.buildResponseForTests(
             id, qname, 12, new String[] {"*.wild.test"}, new byte[][] {});
@@ -118,12 +108,8 @@ public final class LanDnsTest {
     int port = serve(null);
     Map<String, List<String>> names =
         LanDns.resolveAll(
-            List.of("100.114.88.45"),
-            List.of(server(port)),
-            List.of("tailnet.ts.net"),
-            1500, null);
-    assertEquals(
-        List.of("oneplus15.tailnet.ts.net", "oneplus15"), names.get("100.114.88.45"));
+            List.of("100.114.88.45"), List.of(server(port)), List.of("tailnet.ts.net"), 1500, null);
+    assertEquals(List.of("oneplus15.tailnet.ts.net", "oneplus15"), names.get("100.114.88.45"));
   }
 
   @Test
@@ -153,7 +139,8 @@ public final class LanDnsTest {
             List.of("100.114.88.45"),
             List.of(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), 1)),
             List.of("tailnet.ts.net"),
-            500, null);
+            500,
+            null);
     long elapsed = System.currentTimeMillis() - start;
     assertTrue(names.getOrDefault("100.114.88.45", List.of()).isEmpty());
     assertTrue("bounded: " + elapsed, elapsed < 4000);
@@ -163,29 +150,136 @@ public final class LanDnsTest {
   public void adversarialMessagesAreRejected() {
     // Pointer loop: answer NAME (at offset 19) points at itself.
     byte[] loop = {
-      0x12, 0x34, (byte) 0x81, (byte) 0x80, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00,
-      0x01, 0x61, 0x00, 0x00, 0x01, 0x00, 0x01,
-      (byte) 0xC0, 0x13, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x3C, 0x00, 0x04,
-      0x01, 0x02, 0x03, 0x04
+      0x12,
+      0x34,
+      (byte) 0x81,
+      (byte) 0x80,
+      0x00,
+      0x01,
+      0x00,
+      0x01,
+      0x00,
+      0x00,
+      0x00,
+      0x00,
+      0x01,
+      0x61,
+      0x00,
+      0x00,
+      0x01,
+      0x00,
+      0x01,
+      (byte) 0xC0,
+      0x13,
+      0x00,
+      0x01,
+      0x00,
+      0x01,
+      0x00,
+      0x00,
+      0x00,
+      0x3C,
+      0x00,
+      0x04,
+      0x01,
+      0x02,
+      0x03,
+      0x04
     };
     assertTrue(LanDns.parseRecordsForTests(loop, 0x1234, "a", 1).isEmpty());
     // Truncated answer.
-    byte[] cut = {0x12, 0x34, (byte) 0x81, (byte) 0x80, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x01, 0x61, 0x00};
+    byte[] cut = {
+      0x12,
+      0x34,
+      (byte) 0x81,
+      (byte) 0x80,
+      0x00,
+      0x01,
+      0x00,
+      0x01,
+      0x00,
+      0x00,
+      0x00,
+      0x00,
+      0x01,
+      0x61,
+      0x00
+    };
     assertTrue(LanDns.parseRecordsForTests(cut, 0x1234, "a", 1).isEmpty());
     // TC set: no TCP fallback, fail closed.
     byte[] tc = {
-      0x12, 0x34, (byte) 0x83, (byte) 0x80, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00,
-      0x01, 0x61, 0x00, 0x00, 0x01, 0x00, 0x01,
-      (byte) 0xC0, 0x0C, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x3C, 0x00, 0x04,
-      0x01, 0x02, 0x03, 0x04
+      0x12,
+      0x34,
+      (byte) 0x83,
+      (byte) 0x80,
+      0x00,
+      0x01,
+      0x00,
+      0x01,
+      0x00,
+      0x00,
+      0x00,
+      0x00,
+      0x01,
+      0x61,
+      0x00,
+      0x00,
+      0x01,
+      0x00,
+      0x01,
+      (byte) 0xC0,
+      0x0C,
+      0x00,
+      0x01,
+      0x00,
+      0x01,
+      0x00,
+      0x00,
+      0x00,
+      0x3C,
+      0x00,
+      0x04,
+      0x01,
+      0x02,
+      0x03,
+      0x04
     };
     assertTrue(LanDns.parseRecordsForTests(tc, 0x1234, "a", 1).isEmpty());
     // Wrong ID, wrong question, CNAME instead of A: all rejected.
     byte[] good = {
-      0x12, 0x34, (byte) 0x81, (byte) 0x80, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00,
-      0x01, 0x61, 0x00, 0x00, 0x01, 0x00, 0x01,
-      (byte) 0xC0, 0x0C, 0x00, 0x05, 0x00, 0x01, 0x00, 0x00, 0x00, 0x3C, 0x00, 0x02,
-      0x01, 0x62
+      0x12,
+      0x34,
+      (byte) 0x81,
+      (byte) 0x80,
+      0x00,
+      0x01,
+      0x00,
+      0x01,
+      0x00,
+      0x00,
+      0x00,
+      0x00,
+      0x01,
+      0x61,
+      0x00,
+      0x00,
+      0x01,
+      0x00,
+      0x01,
+      (byte) 0xC0,
+      0x0C,
+      0x00,
+      0x05,
+      0x00,
+      0x01,
+      0x00,
+      0x00,
+      0x00,
+      0x3C,
+      0x00,
+      0x02,
+      0x01,
+      0x62
     };
     assertTrue(LanDns.parseRecordsForTests(good, 0x9999, "a", 1).isEmpty());
     assertTrue(LanDns.parseRecordsForTests(good, 0x1234, "b", 1).isEmpty());
