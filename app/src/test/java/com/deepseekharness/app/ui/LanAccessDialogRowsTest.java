@@ -207,18 +207,30 @@ public final class LanAccessDialogRowsTest {
             "e.g. oneplus15",
             "office",
             "Save",
-            (dialog, text) -> {});
+            java.util.Collections.emptyList(),
+            true,
+            (dialog, text) -> {},
+            tapped::set);
     AlertDialog dialog = latest();
     assertSame(shown.dialog, dialog);
     // Searching state while the background probe runs.
-    LanAccessDialogs.fillSuggestions(shown.suggestions, null, tapped::set);
+    LanAccessDialogs.fillSuggestions(
+        shown.suggestions, null, java.util.Collections.singletonList("office"),
+        java.util.Collections.emptyList(), true, tapped::set);
     assertTrue(shown.suggestions.getChildCount() > 0);
     assertTrue(shown.suggestions.getChildAt(0) instanceof TextView);
     assertTrue(
         ((TextView) shown.suggestions.getChildAt(0)).getText().toString().contains("Looking up"));
     // One tap per name, no typing: each row appends to the field.
+    // "office" is already in the field but is not a suggestion, so both rows
+    // stay tappable.
     LanAccessDialogs.fillSuggestions(
-        shown.suggestions, Arrays.asList("oneplus15", "oneplus15.tailnet.ts.net"), tapped::set);
+        shown.suggestions,
+        Arrays.asList("oneplus15", "oneplus15.tailnet.ts.net"),
+        java.util.Collections.singletonList("office"),
+        java.util.Collections.emptyList(),
+        true,
+        tapped::set);
     assertEquals(2, shown.suggestions.getChildCount());
     android.widget.Button first = (android.widget.Button) shown.suggestions.getChildAt(0);
     assertTrue(first.getText().toString().contains("oneplus15"));
@@ -227,9 +239,95 @@ public final class LanAccessDialogRowsTest {
     assertTrue(shown.input.getText().toString().contains("office"));
     // An empty probe result explains itself and changes nothing.
     LanAccessDialogs.fillSuggestions(
-        shown.suggestions, java.util.Collections.emptyList(), tapped::set);
+        shown.suggestions,
+        java.util.Collections.emptyList(),
+        java.util.Collections.singletonList("office"),
+        java.util.Collections.emptyList(),
+        true,
+        tapped::set);
     assertTrue(shown.suggestions.getChildAt(0) instanceof TextView);
     dialog.dismiss();
+  }
+
+  @Test
+  public void suggestionBoxHidesAdoptedNamesAndShowsAuthorized() {
+    // PJA110: a suggested short name already in the field must not be offered
+    // again; persisted names render as already-authorized only while serving.
+    // Manual edits re-render without any tap.
+    java.util.concurrent.atomic.AtomicReference<String> tapped =
+        new java.util.concurrent.atomic.AtomicReference<>();
+    final LanAccessDialogs.SuggestShown[] box = new LanAccessDialogs.SuggestShown[1];
+    LanAccessDialogs.SuggestShown shown =
+        LanAccessDialogs.showInputWithSuggestions(
+            themed,
+            "Interface tun0 hostnames",
+            "Only these hostnames work on this interface.",
+            "e.g. oneplus15",
+            "Oneplus15. ",
+            "Save",
+            java.util.Collections.singletonList("oneplus15"),
+            true,
+            (dialog, text) -> {},
+            name -> {
+              tapped.set(name);
+              shownRefAppend(box[0], name);
+            });
+    box[0] = shown;
+    AlertDialog dialog = latest();
+    shown.showNames(Arrays.asList("oneplus15", "phone.tailnet.ts.net"));
+    assertEquals(2, shown.suggestions.getChildCount());
+    assertTrue(shown.suggestions.getChildAt(0) instanceof TextView);
+    assertTrue(
+        ((TextView) shown.suggestions.getChildAt(0)).getText().toString().contains("already authorized"));
+    assertTrue(
+        ((TextView) shown.suggestions.getChildAt(0)).getText().toString().contains("oneplus15"));
+    // A fresh name stays tappable; tapping appends and flips it to pending.
+    android.widget.Button fresh =
+        (android.widget.Button) shown.suggestions.getChildAt(1);
+    assertTrue(fresh.getText().toString().contains("phone.tailnet.ts.net"));
+    assertTrue(fresh.performClick());
+    assertEquals("phone.tailnet.ts.net", tapped.get());
+    assertTrue(
+        ((TextView) shown.suggestions.getChildAt(1)).getText().toString().contains("save to apply"));
+    // Manual edit to a pending name re-renders without any tap; clearing
+    // offers the fresh button again.
+    shown.input.setText("phone.tailnet.ts.net");
+    assertTrue(
+        ((TextView) shown.suggestions.getChildAt(1)).getText().toString().contains("save to apply"));
+    shown.input.setText("");
+    assertTrue(shown.suggestions.getChildAt(1) instanceof android.widget.Button);
+    // A persisted name on a non-serving interface is saved, not authorized.
+    LanAccessDialogs.SuggestShown idle =
+        LanAccessDialogs.showInputWithSuggestions(
+            themed,
+            "Interface tun0 hostnames",
+            "Only these hostnames work on this interface.",
+            "e.g. oneplus15",
+            "",
+            "Save",
+            java.util.Collections.singletonList("oneplus15"),
+            false,
+            (dialog2, text) -> {},
+            tapped::set);
+    AlertDialog dialog2 = latest();
+    idle.showNames(Arrays.asList("oneplus15"));
+    assertTrue(
+        ((TextView) idle.suggestions.getChildAt(0)).getText().toString().contains("not serving"));
+    dialog2.dismiss();
+    dialog.dismiss();
+  }
+
+  private static void shownRefAppend(LanAccessDialogs.SuggestShown shown, String name) {
+    java.util.List<String> parts = new java.util.ArrayList<>();
+    for (String part : shown.input.getText().toString().split(",", -1)) {
+      String trimmed = part.trim();
+      if (!trimmed.isEmpty()) parts.add(trimmed);
+    }
+    shown.input.setText(
+        android.text.TextUtils.join(
+            ", ",
+            com.deepseekharness.app.util.LanTailscaleNames.union(
+                parts, java.util.Collections.singletonList(name))));
   }
 
   @Test

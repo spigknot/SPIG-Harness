@@ -10,6 +10,46 @@ package com.deepseekharness.app.util;
 public final class LanTailscaleNames {
   private LanTailscaleNames() {}
 
+  /** Display state of one suggested name: authorized only when persisted and serving. */
+  public enum NameState {
+    AUTHORIZED,
+    PENDING,
+    SAVED_IDLE,
+    FRESH
+  }
+
+  /**
+   * Classify a suggested name against the persisted manual table, the current
+   * field text and whether the interface actually serves. A name merely typed
+   * or tapped into the field is pending, never authorized; a persisted name on
+   * a non-serving interface is saved but idle.
+   */
+  public static NameState classify(
+      String candidate,
+      java.util.Collection<String> persisted,
+      java.util.Collection<String> field,
+      boolean serving) {
+    String normalized =
+        com.deepseekharness.app.LanRequestOrigin.normalizeHostname(
+            candidate == null ? null : candidate.trim());
+    if (normalized == null) return NameState.FRESH;
+    if (containsNormalized(persisted, normalized))
+      return serving ? NameState.AUTHORIZED : NameState.SAVED_IDLE;
+    if (containsNormalized(field, normalized)) return NameState.PENDING;
+    return NameState.FRESH;
+  }
+
+  private static boolean containsNormalized(
+      java.util.Collection<String> names, String normalized) {
+    if (names == null) return false;
+    for (String name : names) {
+      if (name == null) continue;
+      if (normalized.equals(
+          com.deepseekharness.app.LanRequestOrigin.normalizeHostname(name.trim()))) return true;
+    }
+    return false;
+  }
+
   /**
    * Local addresses eligible for self-name resolution: usable unicast IPv4 in
    * 100.64/10 on the verified VPN interface only. Carrier CGNAT, Wi-Fi, IPv6,

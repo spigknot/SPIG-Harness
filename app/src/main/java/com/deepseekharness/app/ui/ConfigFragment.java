@@ -1078,56 +1078,10 @@ public class ConfigFragment extends Fragment {
         config.lanHostnames().getOrDefault(ifName, java.util.List.of());
     // The explanation and the field share one custom view: setView would
     // hide setMessage on the same dialog, losing the scope text.
-    LanAccessDialogs.SuggestShown shown =
-        LanAccessDialogs.showInputWithSuggestions(
-            context,
-            UiText.format(UiText.choose("接口 %1$s 的主机名", "Interface %1$s hostnames"), ifName),
-            UiText.choose(
-                "仅这些主机名可用于此接口（需带正确端口，如 oneplus15:3080）。比较只看小写与单一点结尾，不做 DNS 解析，不从请求中学习新名。不配置则只接受数字 IP。",
-                "Only these hostnames work on this interface (with the correct port, e.g. oneplus15:3080). Comparison is lowercase plus an optional single trailing dot only; no DNS resolution, nothing learned from requests. Empty means numeric IPs only."),
-            UiText.choose(
-                "如 oneplus15, phone.tailnet.ts.net（逗号分隔，留空清除）",
-                "e.g. oneplus15, phone.tailnet.ts.net (comma-separated, empty clears)"),
-            android.text.TextUtils.join(", ", current),
-            UiText.choose("保存", "Save"),
-            (dialog, raw) -> {
-              if (!isAdded()) return;
-              java.util.List<String> names = new java.util.ArrayList<>();
-              java.util.List<String> bad = new java.util.ArrayList<>();
-              for (String part : raw.split(",")) {
-                String trimmed = part.trim();
-                if (trimmed.isEmpty()) continue;
-                String normalized =
-                    com.deepseekharness.app.LanRequestOrigin.normalizeHostname(trimmed);
-                if (normalized == null) bad.add(trimmed);
-                else if (!names.contains(normalized)) names.add(normalized);
-              }
-              if (!bad.isEmpty()) {
-                Toast.makeText(
-                        context,
-                        UiText.format(
-                            UiText.choose("主机名无效，已拒绝：%1$s", "Invalid hostnames, rejected: %1$s"),
-                            android.text.TextUtils.join(", ", bad)),
-                        Toast.LENGTH_LONG)
-                    .show();
-                return;
-              }
-              java.util.Map<String, java.util.List<String>> table = config.lanHostnames();
-              java.util.Map<String, java.util.List<String>> next =
-                  new java.util.LinkedHashMap<>(table);
-              if (names.isEmpty()) next.remove(ifName);
-              else next.put(ifName, names);
-              dialog.dismiss();
-              config.setLanHostnames(next);
-              renderLanAccess(config);
-            });
-    // Suggested self-names never enter the allowlist by themselves: one tap
-    // revalidates the current network and appends to the field; only Save
-    // (with validation above) writes prefs.
-    final LanAccessDialogs.NameTap[] adoptRef = new LanAccessDialogs.NameTap[1];
-    adoptRef[0] =
+    final LanAccessDialogs.SuggestShown[] shownRef = new LanAccessDialogs.SuggestShown[1];
+    LanAccessDialogs.NameTap adopt =
         name -> {
-          if (!isAdded()) return;
+          if (!isAdded() || shownRef[0] == null) return;
           com.deepseekharness.app.LanVpnNetworks.VpnInfo now = null;
           try {
             now = com.deepseekharness.app.LanVpnNetworks.current(context);
@@ -1160,21 +1114,95 @@ public class ConfigFragment extends Fragment {
                     UiText.choose("建议已过期，请重新选择", "Suggestion expired, pick again"),
                     android.widget.Toast.LENGTH_SHORT)
                 .show();
-            probeTailscaleSuggestions(context, ifName, shown, adoptRef[0]);
+            probeTailscaleSuggestions(context, config, ifName, shownRef[0], adopt);
             return;
           }
           java.util.List<String> parts = new java.util.ArrayList<>();
-          for (String part : shown.input.getText().toString().split(",", -1)) {
+          for (String part : shownRef[0].input.getText().toString().split(",", -1)) {
             String trimmed = part.trim();
             if (!trimmed.isEmpty()) parts.add(trimmed);
           }
-          shown.input.setText(
+          shownRef[0].input.setText(
               android.text.TextUtils.join(
                   ", ",
                   com.deepseekharness.app.util.LanTailscaleNames.union(
                       parts, java.util.Collections.singletonList(name))));
         };
-    probeTailscaleSuggestions(context, ifName, shown, adoptRef[0]);
+    LanAccessDialogs.SuggestShown shown =
+        LanAccessDialogs.showInputWithSuggestions(
+            context,
+            UiText.format(UiText.choose("接口 %1$s 的主机名", "Interface %1$s hostnames"), ifName),
+            UiText.choose(
+                "仅这些主机名可用于此接口（需带正确端口，如 oneplus15:3080）。比较只看小写与单一点结尾，不做 DNS 解析，不从请求中学习新名。不配置则只接受数字 IP。",
+                "Only these hostnames work on this interface (with the correct port, e.g. oneplus15:3080). Comparison is lowercase plus an optional single trailing dot only; no DNS resolution, nothing learned from requests. Empty means numeric IPs only."),
+            UiText.choose(
+                "如 oneplus15, phone.tailnet.ts.net（逗号分隔，留空清除）",
+                "e.g. oneplus15, phone.tailnet.ts.net (comma-separated, empty clears)"),
+            android.text.TextUtils.join(", ", current),
+            UiText.choose("保存", "Save"),
+            persistedNames(config, ifName),
+            servingAllowed(config, ifName),
+            (dialog, raw) -> {
+              if (!isAdded()) return;
+              java.util.List<String> names = new java.util.ArrayList<>();
+              java.util.List<String> bad = new java.util.ArrayList<>();
+              for (String part : raw.split(",")) {
+                String trimmed = part.trim();
+                if (trimmed.isEmpty()) continue;
+                String normalized =
+                    com.deepseekharness.app.LanRequestOrigin.normalizeHostname(trimmed);
+                if (normalized == null) bad.add(trimmed);
+                else if (!names.contains(normalized)) names.add(normalized);
+              }
+              if (!bad.isEmpty()) {
+                Toast.makeText(
+                        context,
+                        UiText.format(
+                            UiText.choose("主机名无效，已拒绝：%1$s", "Invalid hostnames, rejected: %1$s"),
+                            android.text.TextUtils.join(", ", bad)),
+                        Toast.LENGTH_LONG)
+                    .show();
+                return;
+              }
+              java.util.Map<String, java.util.List<String>> table = config.lanHostnames();
+              java.util.Map<String, java.util.List<String>> next =
+                  new java.util.LinkedHashMap<>(table);
+              if (names.isEmpty()) next.remove(ifName);
+              else next.put(ifName, names);
+              dialog.dismiss();
+              config.setLanHostnames(next);
+              renderLanAccess(config);
+            },
+            adopt);
+    shownRef[0] = shown;
+    probeTailscaleSuggestions(context, config, ifName, shown, adopt);
+  }
+
+  /** Raw current field parts (trimmed, possibly unvalidated): Save validates. */
+  private static java.util.List<String> fieldNameParts(android.widget.EditText input) {
+    java.util.List<String> parts = new java.util.ArrayList<>();
+    if (input == null || input.getText() == null) return parts;
+    for (String part : input.getText().toString().split(",", -1)) {
+      String trimmed = part.trim();
+      if (!trimmed.isEmpty()) parts.add(trimmed);
+    }
+    return parts;
+  }
+
+  /** Persisted manual hostnames for one interface (the allowlist source of truth). */
+  private static java.util.List<String> persistedNames(ConfigStore config, String ifName) {
+    if (config == null || ifName == null) return java.util.Collections.emptyList();
+    java.util.List<String> names = config.lanHostnames().get(ifName);
+    return names == null ? java.util.Collections.emptyList() : names;
+  }
+
+  /** Whether the interface actually serves right now (master on, mode not OFF). */
+  private static boolean servingAllowed(ConfigStore config, String ifName) {
+    if (config == null || !config.isLanMode()) return false;
+    com.deepseekharness.app.util.LanMode mode =
+        config.lanIfaceModes().getOrDefault(ifName, com.deepseekharness.app.util.LanMode.INHERIT);
+    if (mode == null) mode = com.deepseekharness.app.util.LanMode.INHERIT;
+    return mode.resolve(config.lanPolicy()).serves();
   }
 
   /**
@@ -1186,6 +1214,7 @@ public class ConfigFragment extends Fragment {
    */
   private void probeTailscaleSuggestions(
       Context context,
+      ConfigStore config,
       String ifName,
       LanAccessDialogs.SuggestShown shown,
       LanAccessDialogs.NameTap adopt) {
@@ -1217,10 +1246,18 @@ public class ConfigFragment extends Fragment {
     java.util.List<String> cached =
         com.deepseekharness.app.util.LanTailnetSuggester.peek(ifName, selfIp, selfNet, nowMs);
     if (!cached.isEmpty()) {
-      LanAccessDialogs.fillSuggestions(shown.suggestions, cached, adopt);
+      LanAccessDialogs.fillSuggestions(
+          shown.suggestions,
+          cached,
+          fieldNameParts(shown.input),
+          persistedNames(config, ifName),
+          servingAllowed(config, ifName),
+          adopt);
       return;
     }
-    LanAccessDialogs.fillSuggestions(shown.suggestions, null, adopt);
+    LanAccessDialogs.fillSuggestions(
+        shown.suggestions, null, fieldNameParts(shown.input), persistedNames(config, ifName),
+        servingAllowed(config, ifName), adopt);
     new Thread(
             () -> {
               java.util.List<String> found;
@@ -1273,6 +1310,9 @@ public class ConfigFragment extends Fragment {
                             shown.suggestions,
                             com.deepseekharness.app.util.LanTailnetSuggester.peek(
                                 ifName, selfIp, selfNet, System.currentTimeMillis()),
+                            fieldNameParts(shown.input),
+                            persistedNames(config, ifName),
+                            servingAllowed(config, ifName),
                             adopt);
                       });
             },

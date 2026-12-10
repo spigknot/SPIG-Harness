@@ -142,23 +142,65 @@ final class LanAccessDialogs {
     void onAdopt(String name);
   }
 
-  /** Holder for the hostname dialog: caller refills suggestions as probes land. */
+  /** Holder for the hostname dialog: rows track the field as it is edited. */
   static final class SuggestShown {
     final AlertDialog dialog;
     final EditText input;
     final LinearLayout suggestions;
+    final List<String> persisted;
+    final boolean serving;
+    final NameTap adopt;
+    List<String> lastNames;
 
-    SuggestShown(AlertDialog dialog, EditText input, LinearLayout suggestions) {
+    SuggestShown(
+        AlertDialog dialog,
+        EditText input,
+        LinearLayout suggestions,
+        List<String> persisted,
+        boolean serving,
+        NameTap adopt) {
       this.dialog = dialog;
       this.input = input;
       this.suggestions = suggestions;
+      this.persisted = persisted;
+      this.serving = serving;
+      this.adopt = adopt;
+      this.lastNames = new java.util.ArrayList<>();
+    }
+
+    /** Show probed names; later edits and taps re-render from this set. */
+    void showNames(List<String> names) {
+      lastNames =
+          names == null
+              ? null
+              : java.util.Collections.unmodifiableList(
+                  new java.util.ArrayList<>(names));
+      refresh();
+    }
+
+    /** Re-render the box against the current field text. */
+    void refresh() {
+      java.util.List<String> field = new java.util.ArrayList<>();
+      if (input.getText() != null) {
+        for (String part : input.getText().toString().split(",", -1)) {
+          String trimmed = part.trim();
+          if (!trimmed.isEmpty()) field.add(trimmed);
+        }
+      }
+      fillSuggestions(suggestions, lastNames, field, persisted, serving, this::onTap);
+    }
+
+    private void onTap(String name) {
+      adopt.onAdopt(name);
+      refresh();
     }
   }
 
   /**
    * Visible header plus a suggestion box plus an {@link EditText}. Suggestion
-   * rows are read-only buttons that adopt one name into the field; saving and
-   * validation stay exactly the {@code showInput} path.
+   * rows are read-only: tapping adopts one name into the field (never saves),
+   * manual edits re-render the rows, and saving and validation stay exactly
+   * the {@code showInput} path.
    */
   static SuggestShown showInputWithSuggestions(
       Context context,
@@ -167,7 +209,10 @@ final class LanAccessDialogs {
       CharSequence hint,
       String initial,
       CharSequence positive,
-      InputSave onSave) {
+      List<String> persistedNames,
+      boolean serving,
+      InputSave onSave,
+      NameTap onAdopt) {
     EditText input = new EditText(context);
     input.setHint(hint);
     input.setText(initial == null ? "" : initial);
@@ -188,11 +233,47 @@ final class LanAccessDialogs {
     shown
         .getButton(DialogInterface.BUTTON_POSITIVE)
         .setOnClickListener(ignored -> onSave.onSave(shown, input.getText().toString()));
-    return new SuggestShown(shown, input, suggestions);
+    SuggestShown holder =
+        new SuggestShown(
+            shown,
+            input,
+            suggestions,
+            persistedNames == null
+                ? java.util.Collections.emptyList()
+                : java.util.Collections.unmodifiableList(
+                    new java.util.ArrayList<>(persistedNames)),
+            serving,
+            onAdopt);
+    input.addTextChangedListener(
+        new android.text.TextWatcher() {
+          @Override
+          public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+          @Override
+          public void onTextChanged(CharSequence s, int start, int before, int count) {}
+
+          @Override
+          public void afterTextChanged(android.text.Editable s) {
+            if (holder.dialog.isShowing()) holder.refresh();
+          }
+        });
+    return holder;
   }
 
-  /** Render one-tap suggestion rows, a searching line, or a none-found line. */
-  static void fillSuggestions(LinearLayout box, List<String> names, NameTap onTap) {
+  /**
+   * Render one-tap suggestion rows, a searching line, or a none-found line.
+   * Already-field names are never offered again: persisted ones render as
+   * already-authorized (only when the interface actually serves), field-only
+   * ones as added-pending-save, and saved-but-idle ones as such. Only fresh
+   * names stay tappable.
+   */
+  static void fillSuggestions(
+      LinearLayout box,
+      List<String> names,
+      List<String> fieldNames,
+      List<String> persistedNames,
+      boolean serving,
+      NameTap onTap) {
     box.removeAllViews();
     Context context = box.getContext();
     if (names == null) {
@@ -213,6 +294,39 @@ final class LanAccessDialogs {
     }
     for (String name : names) {
       if (name == null) continue;
+      com.deepseekharness.app.util.LanTailscaleNames.NameState state =
+          com.deepseekharness.app.util.LanTailscaleNames.classify(
+              name, persistedNames, fieldNames, serving);
+      if (state
+          == com.deepseekharness.app.util.LanTailscaleNames.NameState.AUTHORIZED) {
+        TextView done = new TextView(context);
+        done.setText(
+            "✓ "
+                + name
+                + com.deepseekharness.app.util.UiText.choose("（已采用）", " (already authorized)"));
+        box.addView(done);
+        continue;
+      }
+      if (state == com.deepseekharness.app.util.LanTailscaleNames.NameState.PENDING) {
+        TextView added = new TextView(context);
+        added.setText(
+            "• "
+                + name
+                + com.deepseekharness.app.util.UiText.choose(
+                    "（已添加，保存后生效）", " (Added — save to apply)"));
+        box.addView(added);
+        continue;
+      }
+      if (state == com.deepseekharness.app.util.LanTailscaleNames.NameState.SAVED_IDLE) {
+        TextView idle = new TextView(context);
+        idle.setText(
+            "✓ "
+                + name
+                + com.deepseekharness.app.util.UiText.choose(
+                    "（已保存，暂不提供服务）", " (saved — not serving now)"));
+        box.addView(idle);
+        continue;
+      }
       Button row = new Button(context);
       row.setText("+ " + name);
       row.setAllCaps(false);
