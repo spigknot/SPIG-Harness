@@ -204,13 +204,11 @@ public final class EnvironmentMaintenance {
             com.deepseekharness.app.backup.BackupLimits.ENTRIES);
     if (toolUsage.overflowed)
       throw new IOException(
-          com.deepseekharness.app.util.UiText.format(
-              "用户工具目录 %s 的条目超过环境重建快照上限（%s 条）；请清理或移出大 SDK/缓存后再重建，原环境保持原位",
+          com.deepseekharness.app.util.UiText.format(com.deepseekharness.app.util.UiText.choose("用户工具目录 %s 的条目超过环境重建快照上限（%s 条）；请清理或移出大 SDK/缓存后再重建，原环境保持原位", "User tool directory %s exceeds the environment-rebuild snapshot limit (%s entries); clean up or move large SDKs/caches out before rebuilding. The current environment stays in place"),
               "/opt", com.deepseekharness.app.backup.BackupLimits.ENTRIES));
     if (toolUsage.bytes > 1024L * 1024 * 1024)
       progress.accept(
-          com.deepseekharness.app.util.UiText.format(
-              "提示：用户工具目录 %s 有 %s 个条目、%s 字节，会随环境重建复制；大目录建议先移出",
+          com.deepseekharness.app.util.UiText.format(com.deepseekharness.app.util.UiText.choose("提示：用户工具目录 %s 有 %s 个条目、%s 字节，会随环境重建复制；大目录建议先移出", "Note: user tool directory %s has %s entries and %s bytes and is copied during environment rebuild; move large directories out first"),
               "/opt", toolUsage.entries, toolUsage.bytes));
     var layout = new com.deepseekharness.app.backup.UserDataLayout(fs, files);
     if (layout.selected() == com.deepseekharness.app.backup.UserDataLayout.Home.STABLE)
@@ -411,17 +409,17 @@ public final class EnvironmentMaintenance {
         break;
       }
     String root =
-        target.isEmpty() ? "" : com.deepseekharness.app.util.UiText.format("（目录：%s）", target);
+        target.isEmpty() ? "" : com.deepseekharness.app.util.UiText.format(com.deepseekharness.app.util.UiText.choose("（目录：%s）", "(Directory: %s)"), target);
     return switch (kind) {
-      case NO_SPACE -> com.deepseekharness.app.util.UiText.text("可用空间不足：请释放空间后重试，原环境与已保护副本保持原位。");
+      case NO_SPACE -> com.deepseekharness.app.util.UiText.choose("可用空间不足：请释放空间后重试，原环境与已保护副本保持原位。", "Not enough free space: free up space and retry. The current environment and protected copies stay in place.");
       case ROOT_UNREADABLE ->
-          com.deepseekharness.app.util.UiText.format("无法读取需要保护的数据%s：请检查存储状态或先停止占用后重试。", root);
+          com.deepseekharness.app.util.UiText.format(com.deepseekharness.app.util.UiText.choose("无法读取需要保护的数据%s：请检查存储状态或先停止占用后重试。", "Protected data%s cannot be read: check storage status or stop whatever is using it and retry."), root);
       case SOURCE_CHANGED ->
-          com.deepseekharness.app.util.UiText.text("数据在保护过程中发生变化：已停止并保留原件，请停止写入后重试。");
+          com.deepseekharness.app.util.UiText.choose("数据在保护过程中发生变化：已停止并保留原件，请停止写入后重试。", "Data changed during protection: stopped with originals kept. Stop writing and retry.");
       case SERVICE_UNAVAILABLE ->
-          com.deepseekharness.app.util.UiText.text("系统前台服务不可用：请保持应用在前台后重试，原环境保持原位。");
+          com.deepseekharness.app.util.UiText.choose("系统前台服务不可用：请保持应用在前台后重试，原环境保持原位。", "System foreground service unavailable: keep the app in the foreground and retry. The current environment stays in place.");
       case ENTRY_LIMIT ->
-          com.deepseekharness.app.util.UiText.text("数据条目超过维护快照上限：请清理大目录后重试，原环境保持原位。");
+          com.deepseekharness.app.util.UiText.choose("数据条目超过维护快照上限：请清理大目录后重试，原环境保持原位。", "Data entries exceed the maintenance snapshot limit: clean up large directories and retry. The current environment stays in place.");
       default -> "";
     };
   }
@@ -460,7 +458,7 @@ public final class EnvironmentMaintenance {
               title
                   + (bytes > 0 ? " " + Fmt.bytes(bytes) : "")
                   + (entries > 0
-                      ? com.deepseekharness.app.util.UiText.format("（%s 项）", entries)
+                      ? com.deepseekharness.app.util.UiText.format(com.deepseekharness.app.util.UiText.choose("（%s 项）", "(%s items)"), entries)
                       : ""));
         });
   }
@@ -478,8 +476,7 @@ public final class EnvironmentMaintenance {
               long idle = now - lastProgressAt[0];
               if (!com.deepseekharness.app.util.MaintenanceDiagnostics.stalled(idle)) return;
               progress.accept(
-                  com.deepseekharness.app.util.UiText.format(
-                      "正在保护应用数据与个人目录：%s 项 / %s，已用时 %s 秒；已 %s 分钟没有新的字节进度。可继续等待，或取消后复制诊断再重试。",
+                  com.deepseekharness.app.util.UiText.format(com.deepseekharness.app.util.UiText.choose("正在保护应用数据与个人目录：%s 项 / %s，已用时 %s 秒；已 %s 分钟没有新的字节进度。可继续等待，或取消后复制诊断再重试。", "Protecting app data and personal directories: %s items / %s, %s seconds elapsed; no new byte progress for %s minutes. You can keep waiting, or cancel, copy the diagnostics, and retry."),
                       counters[0],
                       Fmt.bytes(counters[1]),
                       Math.max(0, now - startedAt) / 1000,

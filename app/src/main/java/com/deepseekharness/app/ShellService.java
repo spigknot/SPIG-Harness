@@ -67,7 +67,7 @@ extends IShellService.Stub {
     /** Native-only argv execution for the separately authorized USB target channel. */
     String execExternal(java.util.List<String> argv, java.util.Map<String, String> environment, long timeoutMillis) {
         if (android.os.Process.myUid() != 0)
-            return com.deepseekharness.app.util.UiText.text("[POLICY_BLOCKED] 外接设备执行器仅允许 uid 0\n[EXIT=126]");
+            return com.deepseekharness.app.util.UiText.choose("[POLICY_BLOCKED] 外接设备执行器仅允许 uid 0\n[EXIT=126]", "[POLICY_BLOCKED] The external device executor only allows uid 0\n[EXIT=126]");
         if (argv == null || argv.isEmpty() || argv.size() > 32 || timeoutMillis <= 0 || timeoutMillis > 900_000)
             return "[POLICY_BLOCKED] EXTERNAL_ARGUMENTS_INVALID\n[EXIT=126]";
         for (String value : argv)
@@ -116,7 +116,7 @@ extends IShellService.Stub {
     String execExternalAdbSession(java.util.List<String> serverArgv, java.util.List<String> clientArgv,
             java.util.Map<String, String> environment, long timeoutMillis) {
         if (android.os.Process.myUid() != 0)
-            return com.deepseekharness.app.util.UiText.text("[POLICY_BLOCKED] 外接设备执行器仅允许 uid 0\n[EXIT=126]");
+            return com.deepseekharness.app.util.UiText.choose("[POLICY_BLOCKED] 外接设备执行器仅允许 uid 0\n[EXIT=126]", "[POLICY_BLOCKED] The external device executor only allows uid 0\n[EXIT=126]");
         int port = com.deepseekharness.app.util.ExternalToolPolicy.adbSessionPort(serverArgv, clientArgv);
         if (port < 0) return "[POLICY_BLOCKED] EXTERNAL_ADB_SESSION_PORT\n[EXIT=126]";
         if (timeoutMillis <= 0 || timeoutMillis > 900_000)
@@ -152,7 +152,7 @@ extends IShellService.Stub {
     String execExternalAdbSteps(java.util.List<String> serverArgv, java.util.List<java.util.List<String>> steps,
             java.util.Map<String, String> environment, long timeoutMillis, String nonce, boolean continueOnFailure) {
         if (android.os.Process.myUid() != 0)
-            return com.deepseekharness.app.util.UiText.text("[POLICY_BLOCKED] 外接设备执行器仅允许 uid 0\n[EXIT=126]");
+            return com.deepseekharness.app.util.UiText.choose("[POLICY_BLOCKED] 外接设备执行器仅允许 uid 0\n[EXIT=126]", "[POLICY_BLOCKED] The external device executor only allows uid 0\n[EXIT=126]");
         if (steps == null || steps.isEmpty() || steps.size() > 64
                 || !com.deepseekharness.app.util.ExternalStepOutput.validNonce(nonce))
             return "[POLICY_BLOCKED] EXTERNAL_ADB_STEPS_INVALID\n[EXIT=126]";
@@ -248,7 +248,7 @@ extends IShellService.Stub {
      */
     String execUnrestricted(String command) {
         if (android.os.Process.myUid() != 0)
-            return com.deepseekharness.app.util.UiText.text("[POLICY_BLOCKED] 原始 root shell 仅允许 uid 0 执行\n[EXIT=126]");
+            return com.deepseekharness.app.util.UiText.choose("[POLICY_BLOCKED] 原始 root shell 仅允许 uid 0 执行\n[EXIT=126]", "[POLICY_BLOCKED] Raw root shell execution only allows uid 0\n[EXIT=126]");
         if (command == null || command.isEmpty()
                 || command.length() > com.deepseekharness.app.util.DeviceShellPolicy.MAX_SHELL_COMMAND
                 || command.indexOf('\0') >= 0)
@@ -279,7 +279,7 @@ extends IShellService.Stub {
         String output = result.output + (result.truncated ? com.deepseekharness.app.util.UiText.text("\n[OUTPUT_TRUNCATED] 输出超过 256 KiB，已截断") : "");
         String duration = timeoutMillis % 1000 == 0 ? timeoutMillis / 1000 + "s" : timeoutMillis + "ms";
         return output + (result.timedOut
-                ? com.deepseekharness.app.util.UiText.format("\n命令执行超时(%s)，已终止本次进程\n[EXIT=timeout]", duration)
+                ? com.deepseekharness.app.util.UiText.format(com.deepseekharness.app.util.UiText.choose("\n命令执行超时(%s)，已终止本次进程\n[EXIT=timeout]", "\nCommand timed out (%s); this process was terminated\n[EXIT=timeout]"), duration)
                 : "\n[EXIT=" + result.exitCode + "]");
     }
 

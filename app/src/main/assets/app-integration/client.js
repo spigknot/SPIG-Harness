@@ -17,7 +17,7 @@ window.__ModuleLoader__.load({id:'dsh-app-integration', factory: () => {
       req.onupgradeneeded = () => req.result.createObjectStore('drafts',{keyPath:'id'});
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
-      req.onblocked = () => reject(new Error('图片草稿存储正在被其他页面使用'));
+      req.onblocked = () => reject(new Error(draftText('图片草稿存储正在被其他页面使用', 'Image draft storage is being used by another page')));
     });
   }
   function attachmentIds(shell) { return Array.from(shell.state.getSnapshot().attachmentIds || []); }

@@ -37,7 +37,7 @@ public final class BackupExportGuidance {
   public static String message(String reason, boolean rescue) {
     Kind kind = classify(reason);
     return switch (kind) {
-      case NONE -> UiText.text("导出已开始。");
+      case NONE -> UiText.choose("导出已开始。", "Export started.");
       case BUSY ->
           UiText.choose(
               "已有数据任务正在运行，请等待当前任务结束后重试。",

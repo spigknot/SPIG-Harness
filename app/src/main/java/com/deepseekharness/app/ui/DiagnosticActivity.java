@@ -250,7 +250,7 @@ public final class DiagnosticActivity extends AppCompatActivity {
                 RecentsPrivacyGuard.launch(
                     feedbackExporter, TestPackageFeedbackExporter.filename());
               } catch (RuntimeException error) {
-                Toast.makeText(this, UiText.text("无法打开文件管理器，请稍后重试"), Toast.LENGTH_LONG).show();
+                Toast.makeText(this, UiText.choose("无法打开文件管理器，请稍后重试", "Could not open the file manager. Please retry later"), Toast.LENGTH_LONG).show();
               }
             });
     Button share =
@@ -277,7 +277,7 @@ public final class DiagnosticActivity extends AppCompatActivity {
   /** SAF 目标已选：后台采集、打包并回读校验；失败只更新卡片状态，不中断页面。 */
   private void exportFeedback(android.net.Uri uri) {
     if (feedbackBusy) return;
-    setFeedbackState(UiText.text("正在收集并保存反馈日志…"), true);
+    setFeedbackState(UiText.choose("正在收集并保存反馈日志…", "Collecting and saving feedback log…"), true);
     new Thread(
             () -> {
               String message;
@@ -285,7 +285,7 @@ public final class DiagnosticActivity extends AppCompatActivity {
               try {
                 staged = TestPackageFeedbackExporter.stage(this);
                 TestPackageFeedbackExporter.writeTo(this, uri, staged);
-                message = UiText.text("反馈日志已保存到所选位置");
+                message = UiText.choose("反馈日志已保存到所选位置", "Feedback log saved to the chosen location");
               } catch (Exception error) {
                 message =
                     UiText.format(
@@ -306,7 +306,7 @@ public final class DiagnosticActivity extends AppCompatActivity {
   /** 本地分享：生成缓存归档后交给系统分享目标；不经过网络、不自动上传。 */
   private void shareFeedback() {
     if (feedbackBusy) return;
-    setFeedbackState(UiText.text("正在收集反馈日志…"), true);
+    setFeedbackState(UiText.choose("正在收集反馈日志…", "Collecting feedback log…"), true);
     new Thread(
             () -> {
               String failure = "";
@@ -316,20 +316,19 @@ public final class DiagnosticActivity extends AppCompatActivity {
                 chooser = TestPackageFeedbackExporter.shareIntent(this, staged);
               } catch (Exception error) {
                 failure =
-                    UiText.format(
-                        "收集失败：%s", SensitiveData.redact(String.valueOf(error.getMessage())));
+                    UiText.format(UiText.choose("收集失败：%s", "Collection failed: %s"), SensitiveData.redact(String.valueOf(error.getMessage())));
               }
               String message = failure;
               android.content.Intent share = chooser;
               runOnUiThread(
                   () -> {
                     if (isFinishing() || isDestroyed()) return;
-                    setFeedbackState(message.isEmpty() ? UiText.text("请选择分享目标") : message, false);
+                    setFeedbackState(message.isEmpty() ? UiText.choose("请选择分享目标", "Choose a share target") : message, false);
                     if (share != null) {
                       try {
                         startActivity(share);
                       } catch (RuntimeException unavailable) {
-                        setFeedbackState(UiText.text("没有可用的分享目标"), false);
+                        setFeedbackState(UiText.choose("没有可用的分享目标", "No share targets available"), false);
                       }
                     }
                   });

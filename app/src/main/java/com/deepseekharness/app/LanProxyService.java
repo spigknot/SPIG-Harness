@@ -554,8 +554,7 @@ public final class LanProxyService {
             ? boundAddress
             : boundAddress + " [" + binding.ifName() + "/" + binding.mode().name() + "]";
     log(
-        com.deepseekharness.app.util.UiText.format(
-            "LAN 代理已启动：%s:%s -> 127.0.0.1:%s", detail, ss.getLocalPort(), run.backendPort));
+        com.deepseekharness.app.util.UiText.format(com.deepseekharness.app.util.UiText.choose("LAN 代理已启动：%s:%s -> 127.0.0.1:%s", "LAN proxy started: %s:%s -> 127.0.0.1:%s"), detail, ss.getLocalPort(), run.backendPort));
   }
 
   /**
@@ -583,8 +582,7 @@ public final class LanProxyService {
     }
     if (skipped > 0)
       log(
-          com.deepseekharness.app.util.UiText.format(
-              "LAN 跳过 %s 个已关闭接口的地址", skipped));
+          com.deepseekharness.app.util.UiText.format(com.deepseekharness.app.util.UiText.choose("LAN 跳过 %s 个已关闭接口的地址", "LAN skipped %s addresses of disabled interfaces"), skipped));
     int preferred =
         com.deepseekharness.app.util.LanPortPolicy.preferred(
             com.deepseekharness.app.util.AppIdentity.applicationId());
@@ -641,8 +639,7 @@ public final class LanProxyService {
     if (com.deepseekharness.app.util.LanLogDedupe.shouldLog(
         summaryKey, System.currentTimeMillis(), 60_000L))
       log(
-          com.deepseekharness.app.util.UiText.format(
-              "LAN 诊断：发现 %s 个可用地址（%s 个接口），已绑定 %s 个",
+          com.deepseekharness.app.util.UiText.format(com.deepseekharness.app.util.UiText.choose("LAN 诊断：发现 %s 个可用地址（%s 个接口），已绑定 %s 个", "LAN diagnostics: found %s usable addresses (%s interfaces), bound %s"),
               entries, seenNames.size(), held.size()));
     java.util.List<String> missingNames = new java.util.ArrayList<>();
     if (wanted != null) {
@@ -663,8 +660,7 @@ public final class LanProxyService {
             System.currentTimeMillis(),
             60_000L))
       log(
-          com.deepseekharness.app.util.UiText.format(
-              "LAN 诊断：%s 个地址未能绑定，接口：%s（可能被占用或拒绝）",
+          com.deepseekharness.app.util.UiText.format(com.deepseekharness.app.util.UiText.choose("LAN 诊断：%s 个地址未能绑定，接口：%s（可能被占用或拒绝）", "LAN diagnostics: %s addresses failed to bind, interfaces: %s (may be occupied or refused)"),
               missingNames.size(), String.join(", ", missingNames)));
   }
 
@@ -716,8 +712,7 @@ public final class LanProxyService {
             System.currentTimeMillis(),
             60_000L))
           log(
-              com.deepseekharness.app.util.UiText.format(
-                  "LAN 诊断：以下接口不再可用，已关闭相应监听：%s",
+              com.deepseekharness.app.util.UiText.format(com.deepseekharness.app.util.UiText.choose("LAN 诊断：以下接口不再可用，已关闭相应监听：%s", "LAN diagnostics: the following interfaces are no longer usable; their listeners were closed: %s"),
                   String.join(", ", goneNames)));
       }
       java.util.Map<String, com.deepseekharness.app.util.LanInterfacePolicy.Binding> merged =

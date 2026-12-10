@@ -190,7 +190,7 @@ public final class GitHubLoginFragment extends Fragment {
                 : UiText.text("未登录"));
     scopesValue.setText(scopesText(current, hosts));
     credentialValue.setText(
-        hosts.credentialStored ? UiText.text("已保存（内容不显示）") : UiText.text("未保存"));
+        hosts.credentialStored ? UiText.choose("已保存（内容不显示）", "Saved (contents hidden)") : UiText.choose("未保存", "Not saved"));
     protocolValue.setText(
         hosts.gitProtocol.isEmpty() ? UiText.text("未记录") : UiText.raw(hosts.gitProtocol));
     sourceValue.setText(
@@ -245,7 +245,7 @@ public final class GitHubLoginFragment extends Fragment {
           value = UiText.text("未登录");
           break;
         case TOKEN_INVALID:
-          value = UiText.text("Token 失效");
+          value = UiText.choose("Token 失效", "Token expired");
           break;
         case TLS_CA_FAILURE:
           value = UiText.text("证书校验失败");
@@ -257,13 +257,13 @@ public final class GitHubLoginFragment extends Fragment {
           value = UiText.text("校验超时");
           break;
         case BINARY_UNAVAILABLE:
-          value = UiText.text("跳过");
+          value = UiText.choose("跳过", "Skip");
           break;
         case SKIPPED_ENV:
-          value = UiText.text("跳过");
+          value = UiText.choose("跳过", "Skip");
           break;
         default:
-          value = UiText.text("无法校验");
+          value = UiText.choose("无法校验", "Cannot verify");
           break;
       }
       detail = probe.detail;
@@ -278,7 +278,7 @@ public final class GitHubLoginFragment extends Fragment {
     if (probe != null && probe.state == GhAuthProbe.State.VALID && !probe.scopes.isEmpty())
       return UiText.raw(String.join(", ", probe.scopes));
     if (!hosts.scopes.isEmpty()) return UiText.raw(String.join(", ", hosts.scopes));
-    if (probe != null && probe.state != GhAuthProbe.State.VALID) return UiText.text("未取得");
+    if (probe != null && probe.state != GhAuthProbe.State.VALID) return UiText.choose("未取得", "Not obtained");
     return UiText.text("未记录");
   }
 
@@ -303,9 +303,9 @@ public final class GitHubLoginFragment extends Fragment {
       case CREDENTIAL_MISSING:
         return UiText.text("已登录");
       case ACCOUNT_UNKNOWN:
-        return UiText.text("已保存（账号未知）");
+        return UiText.choose("已保存（账号未知）", "Saved (account unknown)");
       case OTHER_HOSTS_ONLY:
-        return UiText.text("其他主机");
+        return UiText.choose("其他主机", "Other hosts");
       case MALFORMED:
         return UiText.text("登录记录结构无法识别");
       default:

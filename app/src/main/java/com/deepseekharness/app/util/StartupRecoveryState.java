@@ -265,7 +265,7 @@ public final class StartupRecoveryState {
       case LOST_AFTER_READY:
         return UiText.format("%s 秒就绪", readySeconds);
       case READY_WAITING:
-        return UiText.format("第 %s 秒已就绪", seconds);
+        return UiText.format(UiText.choose("第 %s 秒已就绪", "Ready at second %s"), seconds);
       case RUNNING:
         return UiText.format("已用 %s 秒", seconds);
       case INTERRUPTED:

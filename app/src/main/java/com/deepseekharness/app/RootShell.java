@@ -203,7 +203,7 @@ public final class RootShell {
     if (executable() == null)
       return com.deepseekharness.app.util.UiText.text("[ROOT_UNAVAILABLE] 未找到 su\n[EXIT=124]");
     if (argv == null || argv.isEmpty() || argv.size() > 32 || timeoutMs <= 0 || timeoutMs > 900_000)
-      return com.deepseekharness.app.util.UiText.text("[POLICY_BLOCKED] 外接命令参数无效\n[EXIT=126]");
+      return com.deepseekharness.app.util.UiText.choose("[POLICY_BLOCKED] 外接命令参数无效\n[EXIT=126]", "[POLICY_BLOCKED] External command arguments are invalid\n[EXIT=126]");
     String externalPolicy =
         expectedRoot == null
             ? "EXTERNAL_ROOT_REQUIRED"
@@ -213,7 +213,7 @@ public final class RootShell {
       org.json.JSONArray values = new org.json.JSONArray();
       for (String value : argv) {
         if (value == null || value.isEmpty() || value.length() > 4096 || value.indexOf('\0') >= 0)
-          return com.deepseekharness.app.util.UiText.text("[POLICY_BLOCKED] 外接命令参数无效\n[EXIT=126]");
+          return com.deepseekharness.app.util.UiText.choose("[POLICY_BLOCKED] 外接命令参数无效\n[EXIT=126]", "[POLICY_BLOCKED] External command arguments are invalid\n[EXIT=126]");
         values.put(value);
       }
       org.json.JSONObject env = new org.json.JSONObject();
