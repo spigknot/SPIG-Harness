@@ -236,10 +236,11 @@ final class LanAccessDialogs {
       if (covered(pair.fqdn(), field) && covered(pair.shortName(), field)) return;
       Button row = new Button(suggestions.getContext());
       row.setText(
-          com.deepseekharness.app.util.UiText.choose("+ 批准本机名对：", "+ Approve local pair: ")
-              + pair.shortName()
-              + ", "
-              + pair.fqdn());
+          com.deepseekharness.app.util.UiText.format(
+              com.deepseekharness.app.util.UiText.choose(
+                  "+ 批准本机名对：%1$s, %2$s", "+ Approve local pair: %1$s, %2$s"),
+              pair.shortName(),
+              pair.fqdn()));
       row.setAllCaps(false);
       final java.util.List<String> approved =
           java.util.Arrays.asList(pair.fqdn(), pair.shortName());
@@ -407,20 +408,20 @@ final class LanAccessDialogs {
       if (state == com.deepseekharness.app.util.LanTailscaleNames.NameState.PENDING) {
         TextView added = new TextView(context);
         added.setText(
-            "• "
-                + name
-                + com.deepseekharness.app.util.UiText.choose(
-                    "（已添加，保存后生效）", " (Added — save to apply)"));
+            com.deepseekharness.app.util.UiText.format(
+                com.deepseekharness.app.util.UiText.choose(
+                    "• %1$s（已添加，保存后生效）", "• %1$s (Added — save to apply)"),
+                name));
         box.addView(added);
         continue;
       }
       if (state == com.deepseekharness.app.util.LanTailscaleNames.NameState.SAVED_IDLE) {
         TextView idle = new TextView(context);
         idle.setText(
-            "✓ "
-                + name
-                + com.deepseekharness.app.util.UiText.choose(
-                    "（已保存，暂不提供服务）", " (saved — not serving now)"));
+            com.deepseekharness.app.util.UiText.format(
+                com.deepseekharness.app.util.UiText.choose(
+                    "✓ %1$s（已保存，暂不提供服务）", "✓ %1$s (saved — not serving now)"),
+                name));
         box.addView(idle);
         continue;
       }
