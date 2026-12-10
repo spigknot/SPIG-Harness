@@ -139,7 +139,8 @@ public final class TestPackageFeedbackExporter {
     try (InputStream verify =
         DocumentStreams.input(context.getContentResolver(), destination, control)) {
       if (!written.matches(FileIntegrity.copy(verify, null, identity.size, control::check)))
-        throw new IOException(UiText.text("保存后的反馈日志校验失败"));
+        throw new IOException(
+            UiText.choose("保存后的反馈日志校验失败", "Saved feedback log failed verification"));
     }
   }
 
@@ -151,7 +152,7 @@ public final class TestPackageFeedbackExporter {
             .setType("application/gzip")
             .putExtra(Intent.EXTRA_STREAM, uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-    return Intent.createChooser(send, UiText.text("分享反馈日志"));
+    return Intent.createChooser(send, UiText.choose("分享反馈日志", "Share feedback log"));
   }
 
   // ---------- 设备 / 环境 ----------

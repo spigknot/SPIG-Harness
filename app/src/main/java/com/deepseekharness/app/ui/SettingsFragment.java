@@ -159,7 +159,10 @@ public class SettingsFragment extends Fragment {
     TextView hiddenTitle = v.findViewById(R.id.settings_hidden_recents_title);
     hiddenTitle.setText(com.deepseekharness.app.util.UiText.text("隐藏后台"));
     TextView hiddenHint = v.findViewById(R.id.settings_hidden_recents_hint);
-    hiddenHint.setText(com.deepseekharness.app.util.UiText.text("离开后从最近任务移除；系统保留当前卡片时不显示内容"));
+    hiddenHint.setText(
+        com.deepseekharness.app.util.UiText.choose(
+            "离开后从最近任务移除；系统保留当前卡片时不显示内容",
+            "Removed from recents after leaving; content is hidden while the system keeps the card"));
     com.google.android.material.materialswitch.MaterialSwitch hiddenSwitch =
         v.findViewById(R.id.settings_hidden_recents_switch);
     hiddenSwitch.setContentDescription(com.deepseekharness.app.util.UiText.text("隐藏后台"));
@@ -216,7 +219,8 @@ public class SettingsFragment extends Fragment {
             "Tries a background-service start after reboot (no UI); falls back to next visible launch if denied; on by default, can be turned off"));
     com.google.android.material.materialswitch.MaterialSwitch bootSwitch =
         v.findViewById(R.id.settings_background_boot_switch);
-    bootSwitch.setContentDescription(com.deepseekharness.app.util.UiText.text("开机自启"));
+    bootSwitch.setContentDescription(
+        com.deepseekharness.app.util.UiText.choose("开机自启", "Start on boot"));
     bootSwitch.setChecked(config.isBackgroundStartOnBoot());
     TextView watchdogTitle = v.findViewById(R.id.settings_background_watchdog_title);
     watchdogTitle.setText(com.deepseekharness.app.util.UiText.choose("有限看门狗", "Limited watchdog"));
@@ -227,7 +231,8 @@ public class SettingsFragment extends Fragment {
             "Up to 5 retries on consecutive loss, backoff 30s→8min; off by default"));
     com.google.android.material.materialswitch.MaterialSwitch watchdogSwitch =
         v.findViewById(R.id.settings_background_watchdog_switch);
-    watchdogSwitch.setContentDescription(com.deepseekharness.app.util.UiText.text("有限看门狗"));
+    watchdogSwitch.setContentDescription(
+        com.deepseekharness.app.util.UiText.choose("有限看门狗", "Limited watchdog"));
     watchdogSwitch.setChecked(config.isBackgroundWatchdogEnabled());
     TextView statusTitle = v.findViewById(R.id.settings_background_status_title);
     statusTitle.setText(com.deepseekharness.app.util.UiText.choose("看门狗状态", "Watchdog status"));

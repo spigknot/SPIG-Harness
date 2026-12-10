@@ -39,7 +39,11 @@ final class HostConfigService {
             BackupTask.currentControl(null));
     if (shared)
       return UiText.format(
-          "配置已重置，对话及原生凭据保留。工作目录共享已保留（%s，未触碰共享文件）；环境文件在私有目录重置。重置前配置原件：\n%s", workdir, saved);
+          UiText.choose(
+              "配置已重置，对话及原生凭据保留。工作目录共享已保留（%s，未触碰共享文件）；环境文件在私有目录重置。重置前配置原件：\n%s",
+              "Configuration was reset; conversations and native credentials were kept. Workdir sharing was kept (%s; shared files untouched); environment files were reset in the private directory. Pre-reset configuration original:\n%s"),
+          workdir,
+          saved);
     return UiText.format("配置已重置，对话及原生凭据保留。重置前配置原件：\n%s", saved);
   }
 

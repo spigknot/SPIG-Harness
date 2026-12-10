@@ -228,7 +228,7 @@ public final class DeviceChannelsFragment extends Fragment {
             return;
           }
           new DshaDialogBuilder(ctx)
-              .setTitle(UiText.text("开启外接设备能力？"))
+              .setTitle(UiText.choose("开启外接设备能力？", "Enable external device capabilities?"))
               .setMessage(
                   UiText.choose(
                       "实验性功能。这会允许 DSHA 通过已授权的 root 访问 USB 或无线调试目标。它不会开启本机刷机，也不会自动授权或刷写另一台手机。",
@@ -778,7 +778,7 @@ public final class DeviceChannelsFragment extends Fragment {
 
   private String computeAdbStatus(Context app) {
     try {
-      if (!pref(app, "adb_enabled", false)) return UiText.text("ADB 已关闭");
+      if (!pref(app, "adb_enabled", false)) return UiText.choose("ADB 已关闭", "ADB is off");
       String bridge = DeviceBridgeService.adbState;
       String detail = DeviceBridgeService.adbDetail == null ? "" : DeviceBridgeService.adbDetail;
       HarnessController hc = HarnessController.get(app);

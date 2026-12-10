@@ -1194,8 +1194,9 @@ final class WebLifecycleController {
                   preferred, com.deepseekharness.app.util.WebPortPolicy::available);
         } catch (IOException busy) {
           String detail =
-              com.deepseekharness.app.util.UiText.format(
-                  "Web 端口 3080 已被占用，请关闭占用该端口的程序后重试；不会自动切换端口或结束其他进程");
+              com.deepseekharness.app.util.UiText.choose(
+                  "Web 端口 3080 已被占用，请关闭占用该端口的程序后重试；不会自动切换端口或结束其他进程",
+                  "Web port 3080 is already in use. Close the program using it and retry; the port is never switched automatically and other processes are never killed");
           recordWebFailure(generation, detail);
           reportStatus(generation, onStatus, detail);
           return;

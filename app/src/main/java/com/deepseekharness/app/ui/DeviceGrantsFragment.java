@@ -382,7 +382,7 @@ public final class DeviceGrantsFragment extends Fragment {
     if (current == mode) return;
     if (mode == com.deepseekharness.app.util.ClipboardReadPolicy.Mode.ALLOW) {
       new DshaDialogBuilder(requireContext(), true)
-          .setTitle(UiText.text("持续允许读取剪贴板？"))
+          .setTitle(UiText.choose("持续允许读取剪贴板？", "Keep allowing clipboard reads?"))
           .setMessage(
               UiText.choose(
                   "助手和插件可读取当前系统剪贴板内容。DSHA 不把内容写入桥日志，但剪贴板本身可能含有密码、验证码或私人信息。之后可在此页撤销。",

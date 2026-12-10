@@ -72,7 +72,8 @@ final class MaintenancePreStop {
     String reason = "";
     while (true) {
       if (Thread.currentThread().isInterrupted())
-        throw new InterruptedException(UiText.text("等待 Web 停止被中断"));
+        throw new InterruptedException(
+            UiText.choose("等待 Web 停止被中断", "Waiting for the Web to stop was interrupted"));
       if (io.settled()) {
         try {
           if (io.confirmed()) return null;

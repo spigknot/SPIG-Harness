@@ -1118,8 +1118,9 @@ public final class HttpShellService {
           if (rawShell)
             return completedExecution(
                 "none",
-                com.deepseekharness.app.util.UiText.text(
-                    "[DEVICE_CHANNEL_UNAVAILABLE] 放宽档需要可用的 root 通道；请先在设备能力授权中启用 root shell\n[EXIT=124]"));
+                com.deepseekharness.app.util.UiText.choose(
+                    "[DEVICE_CHANNEL_UNAVAILABLE] 放宽档需要可用的 root 通道；请先在设备能力授权中启用 root shell\n[EXIT=124]",
+                    "[DEVICE_CHANNEL_UNAVAILABLE] The relaxed level needs a working root channel; enable root shell in Device permissions first\n[EXIT=124]"));
           return completedExecution(
               "none",
               com.deepseekharness.app.util.UiText.text(
@@ -1662,7 +1663,12 @@ public final class HttpShellService {
       // 敏感类别：说明这是「识别到的类别」，仍是一次性确认；密码文本硬阻断不因确认而解除。
       why =
           com.deepseekharness.app.util.UiText.format(
-              "在【%s】里：%s  # 已识别为%s；本次仍需你确认。密码文本读写始终阻断", where, action, sensitiveLabel(sensitivity));
+              com.deepseekharness.app.util.UiText.choose(
+                  "在【%s】里：%s  # 已识别为%s；本次仍需你确认。密码文本读写始终阻断",
+                  "In [%s]: %s # recognized as %s; your confirmation is still required. Password text reads and writes are always blocked"),
+              where,
+              action,
+              sensitiveLabel(sensitivity));
     } else {
       why =
           sensitive
@@ -3606,7 +3612,8 @@ public final class HttpShellService {
         ctx.startActivity(install);
       } catch (android.content.ActivityNotFoundException missing) {
         removeInstallSlot(fs, owned);
-        return com.deepseekharness.app.util.UiText.text("ERROR: 系统没有可用的安装器");
+        return com.deepseekharness.app.util.UiText.choose(
+            "ERROR: 系统没有可用的安装器", "ERROR: No installer is available on this system");
       }
       return String.format(
           java.util.Locale.ROOT,
@@ -3714,7 +3721,10 @@ public final class HttpShellService {
             capabilityRequest(
                 scope,
                 "external.open",
-                com.deepseekharness.app.util.UiText.format("打开外部链接（%s）", uri.getScheme()),
+                com.deepseekharness.app.util.UiText.format(
+                    com.deepseekharness.app.util.UiText.choose(
+                        "打开外部链接（%s）", "Open external link (%s)"),
+                    uri.getScheme()),
                 new com.deepseekharness.app.bridge.ExternalOpenTargetEvidence(
                     url, uri.getScheme().toLowerCase(java.util.Locale.ROOT)),
                 new com.deepseekharness.app.core.DeviceGrants(ctx).clipboardReadRevision());
