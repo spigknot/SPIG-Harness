@@ -1020,10 +1020,23 @@ public class ConfigFragment extends Fragment {
     int checked = current == null ? 0 : current == com.deepseekharness.app.util.LanMode.OPEN ? 2 : current == com.deepseekharness.app.util.LanMode.PASSWORD ? 1 : 3;
     java.util.List<String> ifNames =
         config.lanHostnames().getOrDefault(ifName, java.util.List.of());
+    // Automatically confirmed Tailscale self-names are read-only here: they
+    // are accepted alongside the manual list, never edited in place.
+    java.util.List<String> autoNames =
+        com.deepseekharness.app.LanProxyService.autoHostnamesByInterface()
+            .getOrDefault(ifName, java.util.List.of());
+    String autoLine =
+        autoNames.isEmpty()
+            ? ""
+            : UiText.choose("（自动：", " (auto: ")
+                + android.text.TextUtils.join(", ", autoNames)
+                + UiText.choose("）", ")");
     String namesLine =
-        ifNames.isEmpty()
-            ? UiText.choose("主机名：仅数字 IP", "Hostnames: numeric IPs only")
-            : UiText.choose("主机名：", "Hostnames: ") + android.text.TextUtils.join(", ", ifNames);
+        (ifNames.isEmpty()
+                ? UiText.choose("主机名：仅数字 IP", "Hostnames: numeric IPs only")
+                : UiText.choose("主机名：", "Hostnames: ")
+                    + android.text.TextUtils.join(", ", ifNames))
+            + autoLine;
     // The hostname line and the radio rows share one custom view: setMessage
     // would hide the setSingleChoiceItems list on the same dialog, leaving
     // only the line plus Cancel visible.
