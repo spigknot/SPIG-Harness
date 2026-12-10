@@ -479,6 +479,7 @@ public final class LanAccessDialogRowsTest {
     list.performItemClick(rowView(list, 1), 1, list.getAdapter().getItemId(1));
     assertEquals(1, navigated.get());
     assertTrue(dialog.getButton(DialogInterface.BUTTON_NEGATIVE).performClick());
+    org.robolectric.shadows.ShadowLooper.shadowMainLooper().idle();
     assertFalse(dialog.isShowing());
     assertEquals("closing must not undo the tap", 1, navigated.get());
   }
@@ -507,6 +508,7 @@ public final class LanAccessDialogRowsTest {
     list.performItemClick(rowView(list, 1), 1, list.getAdapter().getItemId(1));
     assertEquals("tapping must apply immediately", 1, applied.get());
     assertTrue(dialog.getButton(DialogInterface.BUTTON_NEGATIVE).performClick());
+    org.robolectric.shadows.ShadowLooper.shadowMainLooper().idle();
     assertFalse(dialog.isShowing());
     assertEquals("closing must not revert the tap", 1, applied.get());
   }
@@ -536,6 +538,7 @@ public final class LanAccessDialogRowsTest {
     AlertDialog dialog = latest();
     shown.input.setText("oneplus15, otherbox");
     assertTrue(dialog.getButton(DialogInterface.BUTTON_NEGATIVE).performClick());
+    org.robolectric.shadows.ShadowLooper.shadowMainLooper().idle();
     assertFalse(dialog.isShowing());
     assertNull("Cancel must not save the draft", saved.get());
   }
