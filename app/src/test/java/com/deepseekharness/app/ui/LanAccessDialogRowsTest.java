@@ -327,8 +327,9 @@ public final class LanAccessDialogRowsTest {
             pair -> {});
     AlertDialog dialog2 = latest();
     idle.showNames(Arrays.asList("oneplus15"));
+    assertEquals(1, idle.suggestions.getChildCount());
     assertTrue(
-        ((TextView) idle.suggestions.getChildAt(1)).getText().toString().contains("not serving"));
+        ((TextView) idle.suggestions.getChildAt(0)).getText().toString().contains("not serving"));
     dialog2.dismiss();
     dialog.dismiss();
   }
