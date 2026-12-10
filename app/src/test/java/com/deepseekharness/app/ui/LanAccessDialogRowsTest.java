@@ -106,7 +106,8 @@ public final class LanAccessDialogRowsTest {
         items,
         null,
         null,
-        (dialog, which) -> clicked.set(which));
+        (dialog, which) -> clicked.set(which),
+        "Close");
     AlertDialog dialog = latest();
     ListView list = requireList(dialog);
     // The explanation that used to hide the rows must be visible too.
@@ -146,7 +147,8 @@ public final class LanAccessDialogRowsTest {
         2,
         "Hostnames…",
         (dialog, which) -> neutral.incrementAndGet(),
-        (dialog, which) -> clicked.set(which));
+        (dialog, which) -> clicked.set(which),
+        "Done");
     AlertDialog dialog = latest();
     ListView list = requireList(dialog);
     assertTrue(headerText(list).contains("Hostnames: numeric IPs only"));
@@ -455,6 +457,90 @@ public final class LanAccessDialogRowsTest {
   }
 
   @Test
+  public void manageFooterSaysCloseAndClosingUndoesNothing() {
+    // Manage rows navigate immediately (no draft): the footer is Close, and
+    // closing after a tap does not undo the navigation.
+    AtomicInteger navigated = new AtomicInteger(-1);
+    LanAccessDialogs.showList(
+        themed,
+        "Per-interface access policy",
+        "The master switch off disables everything.",
+        Arrays.asList("Global policy: password required", "tun0 (100.114.88.45): open"),
+        null,
+        null,
+        (dialog, which) -> navigated.set(which),
+        "Close");
+    AlertDialog dialog = latest();
+    assertEquals(
+        "immediate navigation must not offer Cancel",
+        "Close",
+        dialog.getButton(DialogInterface.BUTTON_NEGATIVE).getText().toString());
+    ListView list = requireList(dialog);
+    list.performItemClick(rowView(list, 1), 1, list.getAdapter().getItemId(1));
+    assertEquals(1, navigated.get());
+    assertTrue(dialog.getButton(DialogInterface.BUTTON_NEGATIVE).performClick());
+    assertFalse(dialog.isShowing());
+    assertEquals("closing must not undo the tap", 1, navigated.get());
+  }
+
+  @Test
+  public void modeChoiceFooterSaysDoneAndSelectionAppliesImmediately() {
+    // Mode rows apply on tap (no draft): the footer is Done, and closing
+    // after a tap does not revert the applied mode.
+    AtomicInteger applied = new AtomicInteger(-1);
+    LanAccessDialogs.showSingleChoice(
+        themed,
+        "tun0",
+        "Hostnames: numeric IPs only",
+        Arrays.asList("Inherit global (currently password)", "Open, no password"),
+        0,
+        null,
+        null,
+        (dialog, which) -> applied.set(which),
+        "Done");
+    AlertDialog dialog = latest();
+    assertEquals(
+        "immediate selection must not offer Cancel",
+        "Done",
+        dialog.getButton(DialogInterface.BUTTON_NEGATIVE).getText().toString());
+    ListView list = requireList(dialog);
+    list.performItemClick(rowView(list, 1), 1, list.getAdapter().getItemId(1));
+    assertEquals("tapping must apply immediately", 1, applied.get());
+    assertTrue(dialog.getButton(DialogInterface.BUTTON_NEGATIVE).performClick());
+    assertFalse(dialog.isShowing());
+    assertEquals("closing must not revert the tap", 1, applied.get());
+  }
+
+  @Test
+  public void cancelOfHostnameEditingDiscardsDraftWithoutSaving() {
+    // Hostname editing keeps Cancel + Save: typing then Cancel writes nothing.
+    java.util.concurrent.atomic.AtomicReference<String> saved =
+        new java.util.concurrent.atomic.AtomicReference<>();
+    java.util.Map<String, String> liveOpen = new java.util.HashMap<>();
+    liveOpen.put("tun0", "OPEN");
+    LanAccessDialogs.SuggestShown shown =
+        LanAccessDialogs.showInputWithSuggestions(
+            themed,
+            "Interface tun0 hostnames",
+            "Only these hostnames work on this interface.",
+            "e.g. oneplus15",
+            "oneplus15",
+            "Save",
+            java.util.Collections.singletonList("oneplus15"),
+            true,
+            (dialog, text) -> saved.set(text),
+            name -> {},
+            "tun0",
+            () -> liveOpen,
+            pair -> {});
+    AlertDialog dialog = latest();
+    shown.input.setText("oneplus15, otherbox");
+    assertTrue(dialog.getButton(DialogInterface.BUTTON_NEGATIVE).performClick());
+    assertFalse(dialog.isShowing());
+    assertNull("Cancel must not save the draft", saved.get());
+  }
+
+  @Test
   public void emptyInterfaceListStillShowsTheGlobalRow() {
     // This is the reported "empty Manage" shape: with no interfaces and no
     // exceptions the dialog must still offer its single global row.
@@ -466,7 +552,8 @@ public final class LanAccessDialogRowsTest {
         java.util.Collections.singletonList("Global policy: password required"),
         null,
         null,
-        (dialog, which) -> clicked.set(which));
+        (dialog, which) -> clicked.set(which),
+        "Close");
     AlertDialog dialog = latest();
     ListView list = requireList(dialog);
     assertEquals(1, list.getAdapter().getCount());

@@ -970,7 +970,8 @@ public class ConfigFragment extends Fragment {
           if (!isAdded()) return;
           if (which == 0) showGlobalPolicyDialog(config);
           else showIfaceModeDialog(config, names.get(which - 1));
-        });
+        },
+        UiText.choose("关闭", "Close"));
   }
 
   /** Global policy choice; opening every interface requires explicit confirmation. */
@@ -998,7 +999,7 @@ public class ConfigFragment extends Fragment {
               dialog.dismiss();
               renderLanAccess(config);
             })
-        .setNegativeButton(android.R.string.cancel, null)
+        .setNegativeButton(UiText.choose("完成", "Done"), null)
         .show();
   }
 
@@ -1062,7 +1063,8 @@ public class ConfigFragment extends Fragment {
           dialog.dismiss();
           config.setLanIfaceMode(ifName, mode);
           renderLanAccess(config);
-        });
+        },
+        UiText.choose("完成", "Done"));
   }
 
   /**

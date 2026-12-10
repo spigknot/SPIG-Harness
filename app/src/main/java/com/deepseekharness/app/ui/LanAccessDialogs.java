@@ -47,7 +47,11 @@ final class LanAccessDialogs {
     return root;
   }
 
-  /** Visible header plus plain clickable rows. */
+  /**
+   * Visible header plus plain clickable rows. Rows navigate or select
+   * immediately (no draft), so the footer just closes: pass Close/Done,
+   * never Cancel. Draft editing keeps showInput with Cancel + Save.
+   */
   static AlertDialog showList(
       Context context,
       CharSequence title,
@@ -55,7 +59,8 @@ final class LanAccessDialogs {
       List<String> items,
       CharSequence neutral,
       DialogInterface.OnClickListener neutralListener,
-      ItemClick onItem) {
+      ItemClick onItem,
+      CharSequence dismiss) {
     return showListInternal(
         context,
         title,
@@ -65,10 +70,15 @@ final class LanAccessDialogs {
         neutral,
         neutralListener,
         onItem,
+        dismiss,
         android.R.layout.select_dialog_item);
   }
 
-  /** Visible header plus single-choice (radio) rows with a pre-checked one. */
+  /**
+   * Visible header plus single-choice (radio) rows with a pre-checked one.
+   * Rows apply on tap (no draft), so the footer just closes: pass Done/Close,
+   * never Cancel.
+   */
   static AlertDialog showSingleChoice(
       Context context,
       CharSequence title,
@@ -77,7 +87,8 @@ final class LanAccessDialogs {
       int checked,
       CharSequence neutral,
       DialogInterface.OnClickListener neutralListener,
-      ItemClick onItem) {
+      ItemClick onItem,
+      CharSequence dismiss) {
     return showListInternal(
         context,
         title,
@@ -87,6 +98,7 @@ final class LanAccessDialogs {
         neutral,
         neutralListener,
         onItem,
+        dismiss,
         android.R.layout.select_dialog_singlechoice);
   }
 
@@ -99,6 +111,7 @@ final class LanAccessDialogs {
       CharSequence neutral,
       DialogInterface.OnClickListener neutralListener,
       ItemClick onItem,
+      CharSequence dismiss,
       int rowLayout) {
     ListView list = new ListView(context);
     list.setId(android.R.id.list);
@@ -120,7 +133,7 @@ final class LanAccessDialogs {
     DshaDialogBuilder builder = new DshaDialogBuilder(context);
     builder.setTitle(title);
     builder.setView(headerBody(context, header, list));
-    builder.setNegativeButton(android.R.string.cancel, null);
+    builder.setNegativeButton(dismiss, null);
     if (neutral != null) builder.setNeutralButton(neutral, neutralListener);
     shown[0] = builder.show();
     return shown[0];
