@@ -127,7 +127,9 @@ public final class AppDeviceActions {
               },
               () -> {
                 if (!write && (readAllowed == null || !readAllowed.getAsBoolean()))
-                  return com.deepseekharness.app.util.UiText.choose("DEVICE_CLIPBOARD_OFF: 读取剪贴板已关闭，请在设备能力授权中开启", "DEVICE_CLIPBOARD_OFF: Clipboard reading is off; turn it on in Device permissions");
+                  return com.deepseekharness.app.util.UiText.choose(
+                      "DEVICE_CLIPBOARD_OFF: 读取剪贴板已关闭，请在设备能力授权中开启",
+                      "DEVICE_CLIPBOARD_OFF: Clipboard reading is off; turn it on in Device permissions");
                 android.content.ClipboardManager cm =
                     (android.content.ClipboardManager)
                         ctx.getSystemService(Context.CLIPBOARD_SERVICE);

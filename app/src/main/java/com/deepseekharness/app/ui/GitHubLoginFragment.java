@@ -190,7 +190,9 @@ public final class GitHubLoginFragment extends Fragment {
                 : UiText.text("未登录"));
     scopesValue.setText(scopesText(current, hosts));
     credentialValue.setText(
-        hosts.credentialStored ? UiText.choose("已保存（内容不显示）", "Saved (contents hidden)") : UiText.choose("未保存", "Not saved"));
+        hosts.credentialStored
+            ? UiText.choose("已保存（内容不显示）", "Saved (contents hidden)")
+            : UiText.choose("未保存", "Not saved"));
     protocolValue.setText(
         hosts.gitProtocol.isEmpty() ? UiText.text("未记录") : UiText.raw(hosts.gitProtocol));
     sourceValue.setText(
@@ -278,7 +280,8 @@ public final class GitHubLoginFragment extends Fragment {
     if (probe != null && probe.state == GhAuthProbe.State.VALID && !probe.scopes.isEmpty())
       return UiText.raw(String.join(", ", probe.scopes));
     if (!hosts.scopes.isEmpty()) return UiText.raw(String.join(", ", hosts.scopes));
-    if (probe != null && probe.state != GhAuthProbe.State.VALID) return UiText.choose("未取得", "Not obtained");
+    if (probe != null && probe.state != GhAuthProbe.State.VALID)
+      return UiText.choose("未取得", "Not obtained");
     return UiText.text("未记录");
   }
 

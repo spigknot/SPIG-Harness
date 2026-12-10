@@ -93,6 +93,7 @@ public final class LanProxyService {
      */
     volatile java.util.Map<String, com.deepseekharness.app.util.LanInterfacePolicy.Binding>
         bindings = java.util.Collections.emptyMap();
+
     /** Serving policy snapshot used for rebinds; settings changes restart the run. */
     volatile LanPolicy policy;
 
@@ -164,27 +165,22 @@ public final class LanProxyService {
 
   /** Read the serving policy; any failure falls back to deny (fail closed). */
   private static LanPolicy readPolicy(Context ctx) {
-    com.deepseekharness.app.util.LanMode global =
-        com.deepseekharness.app.util.LanMode.PASSWORD;
+    com.deepseekharness.app.util.LanMode global = com.deepseekharness.app.util.LanMode.PASSWORD;
     java.util.Map<String, com.deepseekharness.app.util.LanMode> exceptions =
         new java.util.LinkedHashMap<>();
     java.util.Map<String, java.util.List<String>> hostnames = new java.util.LinkedHashMap<>();
     try {
       android.content.SharedPreferences prefs =
-          ctx.getApplicationContext()
-              .getSharedPreferences(Constants.PREFS, Context.MODE_PRIVATE);
+          ctx.getApplicationContext().getSharedPreferences(Constants.PREFS, Context.MODE_PRIVATE);
       global =
           com.deepseekharness.app.util.LanMode.parseGlobal(
-              prefs.getString(
-                  com.deepseekharness.app.util.Constants.KEY_LAN_POLICY, "password"));
+              prefs.getString(com.deepseekharness.app.util.Constants.KEY_LAN_POLICY, "password"));
       exceptions =
           com.deepseekharness.app.util.LanInterfacePolicy.parseExceptions(
-              prefs.getString(
-                  com.deepseekharness.app.util.Constants.KEY_LAN_IFACE_MODES, ""));
+              prefs.getString(com.deepseekharness.app.util.Constants.KEY_LAN_IFACE_MODES, ""));
       hostnames =
           com.deepseekharness.app.util.LanInterfacePolicy.parseHostnames(
-              prefs.getString(
-                  com.deepseekharness.app.util.Constants.KEY_LAN_HOSTNAMES, ""));
+              prefs.getString(com.deepseekharness.app.util.Constants.KEY_LAN_HOSTNAMES, ""));
     } catch (Throwable ignored) {
       global = com.deepseekharness.app.util.LanMode.PASSWORD;
       exceptions = new java.util.LinkedHashMap<>();
@@ -545,8 +541,7 @@ public final class LanProxyService {
 
   /** Log one bound listener without credentials; interface and mode stay visible. */
   private static void logBoundSocket(ProxyRun run, ServerSocket ss) {
-    String boundAddress =
-        ss.getInetAddress() == null ? "" : ss.getInetAddress().getHostAddress();
+    String boundAddress = ss.getInetAddress() == null ? "" : ss.getInetAddress().getHostAddress();
     com.deepseekharness.app.util.LanInterfacePolicy.Binding binding =
         run.bindings == null ? null : run.bindings.get(boundAddress);
     String detail =
@@ -554,7 +549,12 @@ public final class LanProxyService {
             ? boundAddress
             : boundAddress + " [" + binding.ifName() + "/" + binding.mode().name() + "]";
     log(
-        com.deepseekharness.app.util.UiText.format(com.deepseekharness.app.util.UiText.choose("LAN 代理已启动：%s:%s -> 127.0.0.1:%s", "LAN proxy started: %s:%s -> 127.0.0.1:%s"), detail, ss.getLocalPort(), run.backendPort));
+        com.deepseekharness.app.util.UiText.format(
+            com.deepseekharness.app.util.UiText.choose(
+                "LAN 代理已启动：%s:%s -> 127.0.0.1:%s", "LAN proxy started: %s:%s -> 127.0.0.1:%s"),
+            detail,
+            ss.getLocalPort(),
+            run.backendPort));
   }
 
   /**
@@ -582,11 +582,15 @@ public final class LanProxyService {
     }
     if (skipped > 0)
       log(
-          com.deepseekharness.app.util.UiText.format(com.deepseekharness.app.util.UiText.choose("LAN 跳过 %s 个已关闭接口的地址", "LAN skipped %s addresses of disabled interfaces"), skipped));
+          com.deepseekharness.app.util.UiText.format(
+              com.deepseekharness.app.util.UiText.choose(
+                  "LAN 跳过 %s 个已关闭接口的地址", "LAN skipped %s addresses of disabled interfaces"),
+              skipped));
     int preferred =
         com.deepseekharness.app.util.LanPortPolicy.preferred(
             com.deepseekharness.app.util.AppIdentity.applicationId());
-    if (ips.isEmpty()) throw new java.net.BindException("LAN_SHARED_PORT_UNAVAILABLE: " + preferred);
+    if (ips.isEmpty())
+      throw new java.net.BindException("LAN_SHARED_PORT_UNAVAILABLE: " + preferred);
     java.util.List<ServerSocket> bound =
         com.deepseekharness.app.util.LanPortPolicy.bindEach(preferred, ips);
     // Only actually held addresses become servable, so a busy address that
@@ -639,8 +643,13 @@ public final class LanProxyService {
     if (com.deepseekharness.app.util.LanLogDedupe.shouldLog(
         summaryKey, System.currentTimeMillis(), 60_000L))
       log(
-          com.deepseekharness.app.util.UiText.format(com.deepseekharness.app.util.UiText.choose("LAN 诊断：发现 %s 个可用地址（%s 个接口），已绑定 %s 个", "LAN diagnostics: found %s usable addresses (%s interfaces), bound %s"),
-              entries, seenNames.size(), held.size()));
+          com.deepseekharness.app.util.UiText.format(
+              com.deepseekharness.app.util.UiText.choose(
+                  "LAN 诊断：发现 %s 个可用地址（%s 个接口），已绑定 %s 个",
+                  "LAN diagnostics: found %s usable addresses (%s interfaces), bound %s"),
+              entries,
+              seenNames.size(),
+              held.size()));
     java.util.List<String> missingNames = new java.util.ArrayList<>();
     if (wanted != null) {
       for (String ip : wanted) {
@@ -660,8 +669,12 @@ public final class LanProxyService {
             System.currentTimeMillis(),
             60_000L))
       log(
-          com.deepseekharness.app.util.UiText.format(com.deepseekharness.app.util.UiText.choose("LAN 诊断：%s 个地址未能绑定，接口：%s（可能被占用或拒绝）", "LAN diagnostics: %s addresses failed to bind, interfaces: %s (may be occupied or refused)"),
-              missingNames.size(), String.join(", ", missingNames)));
+          com.deepseekharness.app.util.UiText.format(
+              com.deepseekharness.app.util.UiText.choose(
+                  "LAN 诊断：%s 个地址未能绑定，接口：%s（可能被占用或拒绝）",
+                  "LAN diagnostics: %s addresses failed to bind, interfaces: %s (may be occupied or refused)"),
+              missingNames.size(),
+              String.join(", ", missingNames)));
   }
 
   /**
@@ -712,7 +725,10 @@ public final class LanProxyService {
             System.currentTimeMillis(),
             60_000L))
           log(
-              com.deepseekharness.app.util.UiText.format(com.deepseekharness.app.util.UiText.choose("LAN 诊断：以下接口不再可用，已关闭相应监听：%s", "LAN diagnostics: the following interfaces are no longer usable; their listeners were closed: %s"),
+              com.deepseekharness.app.util.UiText.format(
+                  com.deepseekharness.app.util.UiText.choose(
+                      "LAN 诊断：以下接口不再可用，已关闭相应监听：%s",
+                      "LAN diagnostics: the following interfaces are no longer usable; their listeners were closed: %s"),
                   String.join(", ", goneNames)));
       }
       java.util.Map<String, com.deepseekharness.app.util.LanInterfacePolicy.Binding> merged =
@@ -724,7 +740,8 @@ public final class LanProxyService {
               : new java.util.LinkedHashMap<>(run.hostnames);
       for (com.deepseekharness.app.util.LanInterfacePolicy.Binding binding : plan.keep()) {
         merged.put(binding.ip(), binding);
-        if (currentNames.containsKey(binding.ip())) names.put(binding.ip(), currentNames.get(binding.ip()));
+        if (currentNames.containsKey(binding.ip()))
+          names.put(binding.ip(), currentNames.get(binding.ip()));
       }
       java.util.List<String> fresh = new java.util.ArrayList<>();
       for (com.deepseekharness.app.util.LanInterfacePolicy.Binding binding : plan.fresh())
@@ -744,18 +761,15 @@ public final class LanProxyService {
           int index = run.workers.size();
           for (ServerSocket ss : added) {
             ss.setSoTimeout(1000);
-            String ip =
-                ss.getInetAddress() == null ? "" : ss.getInetAddress().getHostAddress();
+            String ip = ss.getInetAddress() == null ? "" : ss.getInetAddress().getHostAddress();
             if (wanted.containsKey(ip)) {
               merged.put(ip, wanted.get(ip));
-              java.util.List<String> allowed =
-                  rebindPolicy.hostnames.get(wanted.get(ip).ifName());
+              java.util.List<String> allowed = rebindPolicy.hostnames.get(wanted.get(ip).ifName());
               names.put(
                   ip,
                   allowed == null
                       ? java.util.Collections.emptyList()
-                      : java.util.Collections.unmodifiableList(
-                          new java.util.ArrayList<>(allowed)));
+                      : java.util.Collections.unmodifiableList(new java.util.ArrayList<>(allowed)));
             }
             run.servers.add(ss);
             logBoundSocket(run, ss);
@@ -941,8 +955,8 @@ public final class LanProxyService {
         || !hasDshAuth(generation)
         || !run.bound
         || run.bindings == null) return modes;
-    for (java.util.Map.Entry<String, com.deepseekharness.app.util.LanInterfacePolicy.Binding> entry :
-        run.bindings.entrySet()) {
+    for (java.util.Map.Entry<String, com.deepseekharness.app.util.LanInterfacePolicy.Binding>
+        entry : run.bindings.entrySet()) {
       if (entry.getValue() != null && entry.getValue().mode() != null)
         modes.put(entry.getKey(), entry.getValue().mode().name());
     }
@@ -961,8 +975,8 @@ public final class LanProxyService {
         || !hasDshAuth(generation)
         || !run.bound
         || run.bindings == null) return names;
-    for (java.util.Map.Entry<String, com.deepseekharness.app.util.LanInterfacePolicy.Binding> entry :
-        run.bindings.entrySet()) {
+    for (java.util.Map.Entry<String, com.deepseekharness.app.util.LanInterfacePolicy.Binding>
+        entry : run.bindings.entrySet()) {
       if (entry.getValue() != null && entry.getValue().ifName() != null)
         names.put(entry.getKey(), entry.getValue().ifName());
     }
@@ -1028,8 +1042,7 @@ public final class LanProxyService {
     }
 
     void fail(int status) {
-      fail(
-          status, com.deepseekharness.app.util.LanFailureResponse.forStatus(status), "refusal");
+      fail(status, com.deepseekharness.app.util.LanFailureResponse.forStatus(status), "refusal");
     }
 
     void fail(int status, com.deepseekharness.app.util.LanFailureResponse.Reason reason) {
@@ -1100,10 +1113,7 @@ public final class LanProxyService {
         // unknown local address fails closed instead of guessing a policy.
         com.deepseekharness.app.util.LanInterfacePolicy.Binding binding =
             run.bindings == null ? null : run.bindings.get(localIp);
-        com.deepseekharness.app.util.LanMode mode =
-            binding == null
-                ? null
-                : binding.mode();
+        com.deepseekharness.app.util.LanMode mode = binding == null ? null : binding.mode();
         if (mode == null) {
           fail(503, com.deepseekharness.app.util.LanFailureResponse.Reason.TOKEN_UNAVAILABLE);
           return;
@@ -1174,15 +1184,9 @@ public final class LanProxyService {
                 || request.value("Accept").toLowerCase(Locale.ROOT).contains("text/event-stream");
         if (stream) {
           if (!run.dispatch.stream(owner, () -> exchange.serve(true)))
-            fail(
-                503,
-                com.deepseekharness.app.util.LanFailureResponse.Reason.PROXY_BUSY,
-                "stream");
+            fail(503, com.deepseekharness.app.util.LanFailureResponse.Reason.PROXY_BUSY, "stream");
         } else if (!run.dispatch.request(owner, () -> exchange.serve(false)))
-          fail(
-              503,
-              com.deepseekharness.app.util.LanFailureResponse.Reason.PROXY_BUSY,
-              "request");
+          fail(503, com.deepseekharness.app.util.LanFailureResponse.Reason.PROXY_BUSY, "request");
       } catch (java.net.SocketTimeoutException timeout) {
         // A keep-alive idle timeout is not a request and must not leave an
         // unsolicited 408 for a browser racing to reuse this connection.
@@ -1272,9 +1276,7 @@ public final class LanProxyService {
           if (!client.run.dispatch.stream(
               client.owner, () -> transfer(body, head, persistent, eventStream)))
             client.fail(
-                503,
-                com.deepseekharness.app.util.LanFailureResponse.Reason.PROXY_BUSY,
-                "handoff");
+                503, com.deepseekharness.app.util.LanFailureResponse.Reason.PROXY_BUSY, "handoff");
           return;
         }
         transfer(body, head, persistent, eventStream);

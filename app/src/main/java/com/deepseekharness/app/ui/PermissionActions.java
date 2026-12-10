@@ -161,7 +161,10 @@ final class PermissionActions {
     try {
       activity.startActivity(launch);
     } catch (RuntimeException failure) {
-      toast(activity, UiText.format(UiText.choose("无法打开管理器：%s", "Could not open the manager: %s"), failure.getMessage()));
+      toast(
+          activity,
+          UiText.format(
+              UiText.choose("无法打开管理器：%s", "Could not open the manager: %s"), failure.getMessage()));
     }
   }
 

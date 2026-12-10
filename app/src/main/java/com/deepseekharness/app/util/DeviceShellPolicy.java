@@ -169,9 +169,17 @@ public final class DeviceShellPolicy {
     if (effective == Mode.STRICT) return strict;
     if (command == null || command.trim().isEmpty()) return deny(UiText.text("命令为空"));
     if (command.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > MAX_SHELL_COMMAND)
-      return deny(UiText.format(UiText.choose("root 命令超过 %d 字节上限", "Root command exceeds the %d-byte limit"), MAX_SHELL_COMMAND));
-    if (command.indexOf('\0') >= 0) return deny(UiText.choose("命令包含 NUL 字符", "Command contains a NUL character"));
-    if (smsSurface(command)) return deny(UiText.choose("短信读取只允许单条 content query，不能混在脚本中", "SMS reading only allows a single content query; it cannot be embedded in scripts"));
+      return deny(
+          UiText.format(
+              UiText.choose("root 命令超过 %d 字节上限", "Root command exceeds the %d-byte limit"),
+              MAX_SHELL_COMMAND));
+    if (command.indexOf('\0') >= 0)
+      return deny(UiText.choose("命令包含 NUL 字符", "Command contains a NUL character"));
+    if (smsSurface(command))
+      return deny(
+          UiText.choose(
+              "短信读取只允许单条 content query，不能混在脚本中",
+              "SMS reading only allows a single content query; it cannot be embedded in scripts"));
     if (effective == Mode.RELAXED) {
       String blocked = irreversible(command);
       if (blocked != null) return deny(blocked);
@@ -219,7 +227,10 @@ public final class DeviceShellPolicy {
     };
     for (String[] rule : words) if (wordHit(compact, rule[0])) return UiText.text(rule[1]);
     for (String target : deleteTargets(compact))
-      if (catastrophicTarget(target)) return UiText.format(UiText.choose("禁止删除不可恢复的目标：%s", "Refusing to delete an unrecoverable target: %s"), target);
+      if (catastrophicTarget(target))
+        return UiText.format(
+            UiText.choose("禁止删除不可恢复的目标：%s", "Refusing to delete an unrecoverable target: %s"),
+            target);
     return null;
   }
 
@@ -405,7 +416,10 @@ public final class DeviceShellPolicy {
     // app_process can load arbitrary DEX code. The narrowly managed virtual/physical-screen
     // launchers have separate typed entry points and are never accepted as a shell command.
     if (name.equals("app_process"))
-      return deny(com.deepseekharness.app.util.UiText.choose("app_process 仅允许原生受管虚拟屏/实体屏入口", "app_process only allows the native managed virtual-screen/physical-screen entry"));
+      return deny(
+          com.deepseekharness.app.util.UiText.choose(
+              "app_process 仅允许原生受管虚拟屏/实体屏入口",
+              "app_process only allows the native managed virtual-screen/physical-screen entry"));
     if (name.equals("am")
         && args.size() == 3
         && set("force-stop kill").contains(args.get(1))
@@ -522,10 +536,15 @@ public final class DeviceShellPolicy {
     } catch (IllegalArgumentException error) {
       return deny(error.getMessage());
     }
-    if (args.isEmpty()) return deny(com.deepseekharness.app.util.UiText.choose("实体屏特权启动命令为空", "Privileged physical-screen launch command is empty"));
+    if (args.isEmpty())
+      return deny(
+          com.deepseekharness.app.util.UiText.choose(
+              "实体屏特权启动命令为空", "Privileged physical-screen launch command is empty"));
     String name = executable(args.get(0));
     if (!"app_process".equals(name))
-      return deny(com.deepseekharness.app.util.UiText.choose("实体屏特权启动器无法核验", "Privileged physical-screen launcher cannot be verified"));
+      return deny(
+          com.deepseekharness.app.util.UiText.choose(
+              "实体屏特权启动器无法核验", "Privileged physical-screen launcher cannot be verified"));
     args.set(0, name);
     if (args.size() != 10
         || !canonicalApkPath(installedApkPath)
@@ -539,7 +558,9 @@ public final class DeviceShellPolicy {
         || !args.get(7).equals("0")
         || !args.get(8).equals("--package")
         || !args.get(9).equals(expectedPackage))
-      return deny(com.deepseekharness.app.util.UiText.choose("实体屏特权启动参数无法核验", "Privileged physical-screen launch parameters cannot be verified"));
+      return deny(
+          com.deepseekharness.app.util.UiText.choose(
+              "实体屏特权启动参数无法核验", "Privileged physical-screen launch parameters cannot be verified"));
     return plan(Kind.VIRTUAL_SCREEN, args, Collections.emptyList());
   }
 
@@ -713,7 +734,12 @@ public final class DeviceShellPolicy {
     if (name.equals("rm") && recursiveDelete(args) && !paths.isEmpty()) {
       for (String path : paths)
         if (broadDeleteTarget(path))
-          return deny(com.deepseekharness.app.util.UiText.format(com.deepseekharness.app.util.UiText.choose("拒绝递归删除存储根或一级目录：%s", "Refusing to recursively delete a storage root or top-level directory: %s"), path));
+          return deny(
+              com.deepseekharness.app.util.UiText.format(
+                  com.deepseekharness.app.util.UiText.choose(
+                      "拒绝递归删除存储根或一级目录：%s",
+                      "Refusing to recursively delete a storage root or top-level directory: %s"),
+                  path));
     }
     if (name.equals("rename")) args.set(0, "mv");
     return plan(Kind.FILE, args, paths);

@@ -16,7 +16,9 @@ public final class WebStopText {
       case OWNED_LAUNCHER_PENDING ->
           diagnostic.arguments().isEmpty()
               ? UiText.text("已知 Web 启动器未能确认退出")
-              : UiText.format(UiText.choose("已知 Web 启动器未能确认退出：%s", "Known Web launcher exit unconfirmed: %s"), facts(diagnostic));
+              : UiText.format(
+                  UiText.choose("已知 Web 启动器未能确认退出：%s", "Known Web launcher exit unconfirmed: %s"),
+                  facts(diagnostic));
       case FORCE_REQUIRES_UNCONFIRMED_STOP -> UiText.text("请先完成普通停止；只有退出尚未确认时才能准备强制停止候选");
       case FORCE_REQUEST_CHANGED -> UiText.text("Web 停止请求已变化，请重新检查当前状态");
       case ROOT_LINK -> UiText.text("Web 根目录是链接，未终止任何进程");
@@ -56,13 +58,24 @@ public final class WebStopText {
       case OWNED_WEB_REMAINS ->
           diagnostic.arguments().isEmpty()
               ? UiText.text("本应用仍有未退出的 Web，原环境保留")
-              : UiText.format(UiText.choose("本应用仍有未退出的 Web（%s），原环境保留", "This app still has a running Web (%s); the original environment is kept"), facts(diagnostic));
+              : UiText.format(
+                  UiText.choose(
+                      "本应用仍有未退出的 Web（%s），原环境保留",
+                      "This app still has a running Web (%s); the original environment is kept"),
+                  facts(diagnostic));
       case OWNED_WEB_SCAN_UNCONFIRMED -> UiText.format("本应用进程清单尚未确认，原环境保留：%s", facts(diagnostic));
       case FORCE_EVIDENCE_UNCONFIRMED ->
           UiText.format("无法核验本次 Web 停止候选，未终止任何进程：%s", facts(diagnostic));
-      case RECORDED_SESSION_UNCONFIRMED -> UiText.choose("已保存的 Web 出生身份与当前进程不符或无法读取，未发送任何信号", "Saved Web birth identity does not match the current process or cannot be read; no signal was sent");
+      case RECORDED_SESSION_UNCONFIRMED ->
+          UiText.choose(
+              "已保存的 Web 出生身份与当前进程不符或无法读取，未发送任何信号",
+              "Saved Web birth identity does not match the current process or cannot be read; no signal was sent");
       case PREVIOUS_LAUNCHER_UNCONFIRMED ->
-          UiText.format(UiText.choose("覆盖更新留下的上一版容器启动器退出尚未确认，原环境保留：%s", "Previous container launcher left by the overlay update has unconfirmed exit; original environment kept: %s"), facts(diagnostic));
+          UiText.format(
+              UiText.choose(
+                  "覆盖更新留下的上一版容器启动器退出尚未确认，原环境保留：%s",
+                  "Previous container launcher left by the overlay update has unconfirmed exit; original environment kept: %s"),
+              facts(diagnostic));
       case LEGACY_DETAIL -> facts(diagnostic);
     };
   }
