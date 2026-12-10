@@ -169,6 +169,11 @@ public class HarnessService extends Service {
         () -> {
           if (DshaApp.from(this).harnessService().current() != this || !foregroundPromoted) return;
           if (c.webStartProtection().hasPreparing() || c.requiresRuntimeProtection()) {
+            if (BuildConfig.DEBUG) {
+              android.util.Log.d(
+                  "DSHA",
+                  "COLD_RESTART_RESOLVE outcome=KEEP gen=" + c.getWebGeneration());
+            }
             if (!keepAliveHealthy()) startKeepAlive();
             else refreshLocks();
             return;
@@ -178,9 +183,18 @@ public class HarnessService extends Service {
           // Sem ARM, aposenta como antes. Sem manter serviço indefinidamente: o worker
           // resolve em tempo limitado e o keepalive reavalia a cada tick.
           if (isBootArmed()) {
+            if (BuildConfig.DEBUG) {
+              android.util.Log.d(
+                  "DSHA",
+                  "COLD_RESTART_RESOLVE outcome=ARMED gen=" + c.getWebGeneration());
+            }
             if (!keepAliveHealthy()) startKeepAlive();
             else refreshLocks();
             return;
+          }
+          if (BuildConfig.DEBUG) {
+            android.util.Log.d(
+                "DSHA", "COLD_RESTART_RESOLVE outcome=RETIRE gen=" + c.getWebGeneration());
           }
           retireIdlePreparation();
         });
@@ -213,6 +227,18 @@ public class HarnessService extends Service {
 
   @Override
   public int onStartCommand(Intent intent, int flags, int startId) {
+    // Diagnóstico debug-only do cold restart (sem efeito em release, sem mudar
+    // gates/agendamento): registra a entrega com enum + int. Ausência da linha
+    // NÃO prova ausência de entrega (buffer do logcat pode girar); presença
+    // prova entrega. Sem action arbitrária, paths ou credenciais.
+    if (BuildConfig.DEBUG) {
+      android.util.Log.d(
+          "DSHA",
+          "COLD_RESTART_DELIVERY kind="
+              + (intent == null ? "NULL" : ACTION_BOOT.equals(intent.getAction()) ? "BOOT" : "OTHER")
+              + " startId="
+              + startId);
+    }
     // Android 8+ 硬性契约：startForegroundService() 拉起的服务必须在 5 秒内 startForeground，
     // 否则被强杀。每次 onStartCommand 无条件先立通知（幂等）。
     try {
