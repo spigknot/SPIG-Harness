@@ -1017,6 +1017,7 @@
     "app/src/test/java/com/deepseekharness/app/DshaDocumentsProviderTest.java",
     "app/src/test/java/com/deepseekharness/app/ExternalDeviceImportRootTest.java",
     "app/src/test/java/com/deepseekharness/app/ExternalTargetConfirmationTest.java",
+    "app/src/test/java/com/deepseekharness/app/BootReceiverDiagnosticsTest.java",
     "app/src/test/java/com/deepseekharness/app/HarnessServiceBootResumeTest.java",
     "app/src/test/java/com/deepseekharness/app/HarnessServiceColdRestartDiagnosticsTest.java",
     "app/src/test/java/com/deepseekharness/app/HarnessServiceColdRestartTest.java",

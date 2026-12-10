@@ -21,13 +21,36 @@ public class BootReceiver extends BroadcastReceiver {
   public void onReceive(Context context, Intent intent) {
     try {
       String action = intent == null ? "" : intent.getAction();
+      // Diagnóstico debug-only (sem efeito em release, sem mudar fluxo): prova
+      // entrega e classifica a ação em enum fixo. Ausência da linha NÃO prova
+      // ausência de entrega (buffer do logcat pode girar).
+      if (BuildConfig.DEBUG) {
+        android.util.Log.d(
+            "DSHA",
+            "BOOT_RECEIVE ENTRY kind="
+                + (Intent.ACTION_BOOT_COMPLETED.equals(action)
+                    ? "BOOT"
+                    : Intent.ACTION_LOCKED_BOOT_COMPLETED.equals(action)
+                        ? "LOCKED"
+                        : Intent.ACTION_MY_PACKAGE_REPLACED.equals(action) ? "REPLACED" : "OTHER")
+                + " t="
+                + android.os.SystemClock.elapsedRealtime());
+      }
       if (!Intent.ACTION_BOOT_COMPLETED.equals(action)
           && !Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)
           && !Intent.ACTION_LOCKED_BOOT_COMPLETED.equals(action)) {
         return;
       }
-      if (!Intent.ACTION_LOCKED_BOOT_COMPLETED.equals(action))
+      if (!Intent.ACTION_LOCKED_BOOT_COMPLETED.equals(action)) {
         com.deepseekharness.app.backup.AutomaticBackups.schedule(context);
+        // Pré-seção concluída: separa "morreu/falhou antes do boot" (só ENTRY)
+        // de gates/decisão posteriores. Sem mudar ordem ou fluxo.
+        if (BuildConfig.DEBUG) {
+          android.util.Log.d(
+              "DSHA",
+              "BOOT_RECEIVE PREBOOT ok=1 t=" + android.os.SystemClock.elapsedRealtime());
+        }
+      }
       if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) {
         com.deepseekharness.app.backup.PostUpgradeCleanupService.schedule(context);
         // T38：覆盖安装后旧 root / Shizuku 服务进程是否残留，留一份快照（不论 ADB 开关）。
@@ -55,9 +78,23 @@ public class BootReceiver extends BroadcastReceiver {
         if (!Intent.ACTION_LOCKED_BOOT_COMPLETED.equals(action)) {
           com.deepseekharness.app.core.ConfigStore bootConfig =
               new com.deepseekharness.app.core.ConfigStore(context);
+          boolean bootEnabled = bootConfig.isBackgroundStartOnBoot();
+          boolean bootWelcomed = bootConfig.isWelcomed();
           com.deepseekharness.app.util.ServiceBootPolicy.BootDecision decision =
               com.deepseekharness.app.util.ServiceBootPolicy.decide(
-                  action, bootConfig.isBackgroundStartOnBoot(), bootConfig.isWelcomed());
+                  action, bootEnabled, bootWelcomed);
+          // Decisão em enum fixo (nomes do enum, conjunto fechado — nunca a
+          // action bruta). Separa opt-out/unwelcomed de falha de entrega.
+          if (BuildConfig.DEBUG) {
+            android.util.Log.d(
+                "DSHA",
+                "BOOT_RECEIVE DECISION outcome="
+                    + decision.name()
+                    + " enabled="
+                    + (bootEnabled ? 1 : 0)
+                    + " welcomed="
+                    + (bootWelcomed ? 1 : 0));
+          }
           if (decision
               == com.deepseekharness.app.util.ServiceBootPolicy.BootDecision.TRY_FOREGROUND) {
             bootConfig.setBackgroundBootArmed(true);
@@ -89,6 +126,11 @@ public class BootReceiver extends BroadcastReceiver {
           }
         }
       } catch (Throwable ignored) {
+        // Falha na seção de boot (após decisão): enum fixo, sem nome/classe
+        // da exceção e sem mensagem (podem conter paths).
+        if (BuildConfig.DEBUG) {
+          android.util.Log.d("DSHA", "BOOT_RECEIVE FAIL phase=BOOT");
+        }
       }
       // 用户没开 ADB 就不拉起（尊重开关）
       if (!DeviceBridgeService.isAdbEnabled(context)) return;
@@ -129,6 +171,12 @@ public class BootReceiver extends BroadcastReceiver {
       // 重启后系统会清掉所有闹钟，Doze 兜底得重新排一次
       AdbKeepAliveReceiver.schedule(context);
     } catch (Throwable ignored) {
+      // Falha fora da seção de boot (pré-seção, pós-boot/upgrade ou ADB):
+      // combinada com presença/ausência de ENTRY/PREBOOT/DECISION, localiza o
+      // trecho sem expor exceção, mensagem ou paths.
+      if (BuildConfig.DEBUG) {
+        android.util.Log.d("DSHA", "BOOT_RECEIVE FAIL phase=OUTER");
+      }
     }
   }
 }
