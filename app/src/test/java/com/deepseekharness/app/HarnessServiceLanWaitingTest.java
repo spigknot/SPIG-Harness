@@ -245,10 +245,21 @@ public final class HarnessServiceLanWaitingTest {
     return out.toString(StandardCharsets.UTF_8);
   }
 
-  private static String lanLogin(int port, String password) throws Exception {
-    try (Socket socket = new Socket(InetAddress.getLoopbackAddress(), port)) {
+  private static String boundHost(long generation) throws Exception {
+    // Never loopback: SHARED_PORT listeners are per-address; 127.0.0.1:port may
+    // belong to an unrelated local process (fixture must use a real bound address).
+    java.util.List<String> bound = LanProxyService.boundAddresses(generation);
+    assertFalse("listener must hold a real bound address", bound.isEmpty());
+    return bound.get(0);
+  }
+
+  private static String lanLogin(long generation, int port, String password) throws Exception {
+    String host = boundHost(generation);
+    try (Socket socket = new Socket(InetAddress.getByName(host), port)) {
       String request =
-          "GET / HTTP/1.1\r\nHost: 127.0.0.1:"
+          "GET / HTTP/1.1\r\nHost: "
+              + com.deepseekharness.app.util.LanAddressPolicy.bracket(host)
+              + ":"
               + port
               + "\r\n"
               + basic("dsha", password)
@@ -259,10 +270,13 @@ public final class HarnessServiceLanWaitingTest {
     }
   }
 
-  private static String lanGet(int port, String cookie) throws Exception {
-    try (Socket socket = new Socket(InetAddress.getLoopbackAddress(), port)) {
+  private static String lanGet(long generation, int port, String cookie) throws Exception {
+    String host = boundHost(generation);
+    try (Socket socket = new Socket(InetAddress.getByName(host), port)) {
       String request =
-          "GET / HTTP/1.1\r\nHost: 127.0.0.1:"
+          "GET / HTTP/1.1\r\nHost: "
+              + com.deepseekharness.app.util.LanAddressPolicy.bracket(host)
+              + ":"
               + port
               + "\r\nCookie: dsha_lan="
               + cookie
@@ -402,11 +416,11 @@ public final class HarnessServiceLanWaitingTest {
     assertTrue(awaitBound(generation, 5000));
     int port = LanProxyService.port(generation);
     assertTrue(port > 0);
-    String login = lanLogin(port, "secret123");
+    String login = lanLogin(generation, port, "secret123");
     assertTrue(login.startsWith("HTTP/1.1 303"));
     String token = sessionCookie(login);
     assertFalse(token.isEmpty());
-    String response = lanGet(port, token);
+    String response = lanGet(generation, port, token);
     assertTrue(response.startsWith("HTTP/1.1 502"));
     assertTrue(response.contains("X-Dsha-Lan-Reason: backend-unreachable"));
     Controller.lifecycle.finishStart(generation);
@@ -452,7 +466,7 @@ public final class HarnessServiceLanWaitingTest {
     assertTrue(awaitBound(old, 5000));
     int port = LanProxyService.port(old);
     assertTrue(port > 0);
-    String login = lanLogin(port, "secret123");
+    String login = lanLogin(old, port, "secret123");
     assertTrue(login.startsWith("HTTP/1.1 303"));
     String token = sessionCookie(login);
     assertFalse(token.isEmpty());
@@ -464,7 +478,7 @@ public final class HarnessServiceLanWaitingTest {
     assertTrue(LanProxyService.isBound());
     assertEquals(port, LanProxyService.port(old));
     assertEquals(0, LanProxyService.port(generation));
-    String response = lanGet(port, token);
+    String response = lanGet(old, port, token);
     assertTrue(response.startsWith("HTTP/1.1 502"));
     assertTrue(response.contains("X-Dsha-Lan-Reason: backend-unreachable"));
     assertEquals(
