@@ -21,7 +21,7 @@ public final class LanTailnetSuggester {
   private LanTailnetSuggester() {}
 
   /** Limited lifetime of a cached suggestion; swaps re-probe through misses. */
-  static final long TTL_MS = 15 * 60 * 1000L;
+  static final long TTL_MS = 5 * 60 * 1000L;
 
   static final class Entry {
     final Object network;
