@@ -2,7 +2,7 @@ name: SPIG-Harness (debug, sem release)
 on:
   workflow_dispatch:
   push:
-    branches: [sig/integracao]
+    branches: [main]
 permissions:
   contents: read
 concurrency:
