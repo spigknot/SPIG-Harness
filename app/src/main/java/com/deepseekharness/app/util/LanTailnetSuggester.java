@@ -85,11 +85,8 @@ public final class LanTailnetSuggester {
       long nowMs,
       java.util.Collection<String> currentIps,
       Object network) {
-    if (ifName == null
-        || ip == null
-        || names == null
-        || currentIps == null
-        || network == null) return false;
+    if (ifName == null || ip == null || names == null || currentIps == null || network == null)
+      return false;
     if (!currentIps.contains(ip)) return false;
     CACHE.put(
         ifName,

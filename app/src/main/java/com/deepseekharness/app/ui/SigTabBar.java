@@ -105,9 +105,7 @@ final class SigTabBar extends LinearLayout {
     tab.setStateDescription(
         selected ? UiText.choose("已选中", "Selected") : UiText.choose("未选中", "Not selected"));
     tab.setContentDescription(tab.getText());
-    tab.setBackground(
-        ripple(
-            selected ? selectedFill : Color.TRANSPARENT, 10f));
+    tab.setBackground(ripple(selected ? selectedFill : Color.TRANSPARENT, 10f));
     tab.setFocusable(select != null);
     if (select != null) tab.setOnClickListener(v -> select.run());
     if (longPress != null) {
@@ -171,10 +169,7 @@ final class SigTabBar extends LinearLayout {
     button.setOnClickListener(
         anchor -> {
           PopupMenu popup = new PopupMenu(context, anchor);
-          popup
-              .getMenu()
-              .add(0, 1, 0, UiText.choose("添加标签", "Add tab"))
-              .setEnabled(addTab != null);
+          popup.getMenu().add(0, 1, 0, UiText.choose("添加标签", "Add tab")).setEnabled(addTab != null);
           popup
               .getMenu()
               .add(0, 2, 1, UiText.choose("设置", "Settings"))

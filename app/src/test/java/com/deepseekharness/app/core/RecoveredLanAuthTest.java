@@ -225,8 +225,8 @@ public final class RecoveredLanAuthTest {
      * run state. Later production fields must keep working defaults so this
      * fixture does not drift with every new member.
      */
-    private static Object newProxyRun(
-        Class<?> runType, long generation, int port, String verifier) throws Exception {
+    private static Object newProxyRun(Class<?> runType, long generation, int port, String verifier)
+        throws Exception {
       java.lang.reflect.Constructor<?> best = null;
       for (var candidate : runType.getDeclaredConstructors()) {
         var params = candidate.getParameterTypes();

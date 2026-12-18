@@ -183,20 +183,30 @@ public class ClienteLauncherActivity extends AppCompatActivity {
     downloads = new RemoteClientDownloads(this);
     tabs = SigShell.load(this);
     String incoming = SigShell.centralKey(this, getIntent());
-    if (savedInstanceState != null) currentKey = savedInstanceState.getString("cliente-selected", currentKey);
+    if (savedInstanceState != null)
+      currentKey = savedInstanceState.getString("cliente-selected", currentKey);
     pages = new FrameLayout(this);
-    localPage = new SigLocalPanel(this, () -> {
-      if (RemoteClientEntry.resolve(RemoteClientEntry.Trigger.LOCAL_TAP)
-          == RemoteClientEntry.Action.OPEN_MAIN)
-        SigShell.local(this, com.deepseekharness.app.util.SigLocalFlow.Request.START);
-    });
+    localPage =
+        new SigLocalPanel(
+            this,
+            () -> {
+              if (RemoteClientEntry.resolve(RemoteClientEntry.Trigger.LOCAL_TAP)
+                  == RemoteClientEntry.Action.OPEN_MAIN)
+                SigShell.local(this, com.deepseekharness.app.util.SigLocalFlow.Request.START);
+            });
     pages.addView(localPage, new FrameLayout.LayoutParams(-1, -1));
-    shell = new SigShell(this, pages, this::switchTab, () -> {
-      if (SigShell.settings(this)) localCheck++;
-    }, () -> {
-      if (current != null) current.reload();
-      else SigShell.confirmRestart(this);
-    });
+    shell =
+        new SigShell(
+            this,
+            pages,
+            this::switchTab,
+            () -> {
+              if (SigShell.settings(this)) localCheck++;
+            },
+            () -> {
+              if (current != null) current.reload();
+              else SigShell.confirmRestart(this);
+            });
     setContentView(shell);
     select(incoming == null ? currentKey : incoming);
 
@@ -270,12 +280,17 @@ public class ClienteLauncherActivity extends AppCompatActivity {
   private void resumeLocal() {
     int check = ++localCheck;
     localPage.setVisibility(View.INVISIBLE);
-    SigLocalSession.checkExisting(this, active -> {
-      if (check != localCheck || !SigShell.LOCAL.equals(currentKey)
-          || isFinishing() || isDestroyed()) return;
-      if (!active || !SigShell.local(this, com.deepseekharness.app.util.SigLocalFlow.Request.SELECT))
-        localPage.setVisibility(View.VISIBLE);
-    });
+    SigLocalSession.checkExisting(
+        this,
+        active -> {
+          if (check != localCheck
+              || !SigShell.LOCAL.equals(currentKey)
+              || isFinishing()
+              || isDestroyed()) return;
+          if (!active
+              || !SigShell.local(this, com.deepseekharness.app.util.SigLocalFlow.Request.SELECT))
+            localPage.setVisibility(View.VISIBLE);
+        });
   }
 
   String selectedTabKey() {

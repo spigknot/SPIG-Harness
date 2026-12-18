@@ -3401,6 +3401,28 @@
       "timeoutSeconds": 30,
       "environment": {},
       "reason": "Fixed test signing: ci/test-signing.json pins the test certificate digest; the committed public certificate must match and must differ from both production certificates"
+    },
+    {
+      "path": "tools/test-sig-progress.py",
+      "stage": "fast",
+      "requires": [
+        "python39"
+      ],
+      "args": [],
+      "timeoutSeconds": 60,
+      "environment": {},
+      "reason": "Offline source contract: SigLocalPanel delegates to LaunchLogPanel and preserves stages, layout ids and the functional start button; no Gradle, device or LAN access."
+    },
+    {
+      "path": "tools/test-sig-shell.py",
+      "stage": "fast",
+      "requires": [
+        "python39"
+      ],
+      "args": [],
+      "timeoutSeconds": 60,
+      "environment": {},
+      "reason": "Offline source contract for the local shell boundary: remote ownership, persistent header, task-close without backend stop, rotation and browser handoff wiring; no Gradle, device or LAN access."
     }
   ]
 }

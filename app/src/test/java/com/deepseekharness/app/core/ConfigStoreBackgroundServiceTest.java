@@ -78,8 +78,7 @@ public final class ConfigStoreBackgroundServiceTest {
   public void explicitOptOutSurvivesUpgrade() {
     // Upgrade com opt-out explícito (chave presente = false): continua desligado.
     preferences.edit().putBoolean(Constants.KEY_BACKGROUND_START_ON_BOOT, false).commit();
-    assertTrue(
-        preferences.contains(Constants.KEY_BACKGROUND_START_ON_BOOT));
+    assertTrue(preferences.contains(Constants.KEY_BACKGROUND_START_ON_BOOT));
     ConfigStore upgraded = new ConfigStore(RuntimeEnvironment.getApplication());
     assertFalse(upgraded.isBackgroundStartOnBoot());
     // Watchdog não mudou: continua OFF por padrão.

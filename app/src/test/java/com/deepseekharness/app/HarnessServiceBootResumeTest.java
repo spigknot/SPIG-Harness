@@ -258,8 +258,7 @@ public final class HarnessServiceBootResumeTest {
 
   private int countBootStarts() {
     int count = 0;
-    for (String entry : Log.entries)
-      if (entry.contains("BACKGROUND_BOOT_START")) count++;
+    for (String entry : Log.entries) if (entry.contains("BACKGROUND_BOOT_START")) count++;
     return count;
   }
 
@@ -278,9 +277,7 @@ public final class HarnessServiceBootResumeTest {
   public void workerWaitsForRestoreThenStartsWithoutActivity() throws Exception {
     armBoot();
     Controller.restoring = true;
-    Thread worker =
-        new Thread(
-            () -> service.get().runBootAttempt(), "fixture-boot-attempt");
+    Thread worker = new Thread(() -> service.get().runBootAttempt(), "fixture-boot-attempt");
     worker.start();
     Thread.sleep(2500);
     Controller.restoring = false;
@@ -364,15 +361,13 @@ public final class HarnessServiceBootResumeTest {
 
   private java.util.List<String> bootArmLines() {
     java.util.List<String> lines = new java.util.ArrayList<>();
-    for (String entry : Log.entries)
-      if (entry.contains("BOOT_ARM")) lines.add(entry);
+    for (String entry : Log.entries) if (entry.contains("BOOT_ARM")) lines.add(entry);
     return lines;
   }
 
   private void assertTrace(String prefix) {
     assertEquals(1, bootArmLines().size());
-    assertTrue(
-        "trace inesperado: " + bootArmLines(), bootArmLines().get(0).startsWith(prefix));
+    assertTrue("trace inesperado: " + bootArmLines(), bootArmLines().get(0).startsWith(prefix));
   }
 
   @Test
@@ -429,8 +424,7 @@ public final class HarnessServiceBootResumeTest {
   public void traceNamesRestoreWaitThenReady() throws Exception {
     armBoot();
     Controller.restoring = true;
-    Thread worker =
-        new Thread(() -> service.get().runBootAttempt(), "fixture-boot-trace");
+    Thread worker = new Thread(() -> service.get().runBootAttempt(), "fixture-boot-trace");
     worker.start();
     Thread.sleep(2500);
     Controller.restoring = false;
@@ -453,8 +447,10 @@ public final class HarnessServiceBootResumeTest {
     service.destroy();
     service = Robolectric.buildService(HarnessService.class).create();
     armBoot();
-    service.get().onStartCommand(
-        new Intent(app, HarnessService.class).setAction(HarnessService.ACTION_BOOT), 0, 1);
+    service
+        .get()
+        .onStartCommand(
+            new Intent(app, HarnessService.class).setAction(HarnessService.ACTION_BOOT), 0, 1);
     // Sincroniza pela thread do worker (dentro do wait => viu restoring=true): replica o
     // restore rápido do f31005ed, sem timeout de 60s.
     long deadline = android.os.SystemClock.elapsedRealtime() + 5000;
@@ -485,11 +481,8 @@ public final class HarnessServiceBootResumeTest {
     assertEquals(1, countBootStarts());
     assertFalse(serviceStopped());
     assertEquals(
-        1,
-        bootArmLines().stream().filter(l -> l.startsWith("BOOT_ARM KEEP restore")).count());
-    assertEquals(
-        0,
-        Log.entries.stream().filter(l -> l.startsWith("SERVICE_RETIRE_IDLE")).count());
+        1, bootArmLines().stream().filter(l -> l.startsWith("BOOT_ARM KEEP restore")).count());
+    assertEquals(0, Log.entries.stream().filter(l -> l.startsWith("SERVICE_RETIRE_IDLE")).count());
   }
 
   @Test
@@ -502,9 +495,13 @@ public final class HarnessServiceBootResumeTest {
     Controller.restoring = false;
     assertNotNull(Controller.restoreCallback);
     Controller.restoreCallback.run();
-    service.get().onStartCommand(
-        new Intent(app, HarnessService.class).setAction(HarnessService.ACTION_BOOT), 0, 1);
-    assertTrue("boot marker not published", Log.bootStarted.await(15, java.util.concurrent.TimeUnit.SECONDS));
+    service
+        .get()
+        .onStartCommand(
+            new Intent(app, HarnessService.class).setAction(HarnessService.ACTION_BOOT), 0, 1);
+    assertTrue(
+        "boot marker not published",
+        Log.bootStarted.await(15, java.util.concurrent.TimeUnit.SECONDS));
     assertEquals(1, Controller.restarts);
     assertFalse(config().isBackgroundBootArmed());
     assertEquals(1, countBootStarts());

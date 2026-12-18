@@ -121,8 +121,7 @@ public final class WebLifecycleToolsStageFailureTest {
     }
 
     @Override
-    public Process execRootfs(String command, Map<String, String> environment)
-        throws IOException {
+    public Process execRootfs(String command, Map<String, String> environment) throws IOException {
       execLaunches.incrementAndGet();
       throw new IOException("MUST_NOT_LAUNCH");
     }
@@ -196,16 +195,15 @@ public final class WebLifecycleToolsStageFailureTest {
     List<String> status = new ArrayList<>();
     // Diagnóstico de flake (agregado): status carrega o MOTIVO da rejeição
     // (só texto de UI, sem credencial) para a próxima falha se auto-identificar.
-    assertTrue("admissão automática deve passar; status=" + status,
+    assertTrue(
+        "admissão automática deve passar; status=" + status,
         controller.restartWebAutomatically(0, status::add));
     runQueuedWorker();
     assertEquals("nenhum node pode ser lançado", 0, boot.execLaunches.get());
     assertEquals(1, controller.getWebGeneration());
     assertTrue(pending.queued.isEmpty());
-    assertEquals(
-        UiText.text("检查随包运行工具"), controller.startupDiagnostics().snapshot().stage);
-    assertTrue(
-        status.stream().anyMatch(s -> s.contains(UiText.text("启动失败"))));
+    assertEquals(UiText.text("检查随包运行工具"), controller.startupDiagnostics().snapshot().stage);
+    assertTrue(status.stream().anyMatch(s -> s.contains(UiText.text("启动失败"))));
     assertTrue(new ConfigStore(app).isStartupRecoveryRequested());
     assertTrue(controller.isRestartBlocked() || !controller.canAutoRestart());
   }
@@ -217,15 +215,12 @@ public final class WebLifecycleToolsStageFailureTest {
     // Diagnóstico de flake (agregado 25 suítes/178): status carrega o MOTIVO da
     // rejeição (só texto de UI, sem credencial) para a próxima falha se
     // auto-identificar (qual gate barrou a admissão).
-    assertTrue("admissão manual deve passar; status=" + status,
-        controller.startWeb(status::add));
+    assertTrue("admissão manual deve passar; status=" + status, controller.startWeb(status::add));
     runQueuedWorker();
     assertEquals("nenhum node pode ser lançado", 0, boot.execLaunches.get());
     assertEquals(1, controller.getWebGeneration());
-    assertEquals(
-        UiText.text("检查随包运行工具"), controller.startupDiagnostics().snapshot().stage);
-    assertTrue(
-        status.stream().anyMatch(s -> s.contains(UiText.text("启动失败"))));
+    assertEquals(UiText.text("检查随包运行工具"), controller.startupDiagnostics().snapshot().stage);
+    assertTrue(status.stream().anyMatch(s -> s.contains(UiText.text("启动失败"))));
     assertTrue(new ConfigStore(app).isStartupRecoveryRequested());
   }
 }

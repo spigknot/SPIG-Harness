@@ -37,10 +37,10 @@ public final class LanNameStateTest {
   public void persistedWinsOverFieldAndGarbageIsFresh() {
     assertEquals(
         LanTailscaleNames.NameState.AUTHORIZED,
-        LanTailscaleNames.classify(
-            "oneplus15", List.of("oneplus15"), List.of("oneplus15"), true));
+        LanTailscaleNames.classify("oneplus15", List.of("oneplus15"), List.of("oneplus15"), true));
     assertEquals(
-        LanTailscaleNames.NameState.FRESH, LanTailscaleNames.classify(null, List.of(), List.of(), true));
+        LanTailscaleNames.NameState.FRESH,
+        LanTailscaleNames.classify(null, List.of(), List.of(), true));
     assertEquals(
         LanTailscaleNames.NameState.FRESH,
         LanTailscaleNames.classify("bad name!", List.of(), List.of(), true));

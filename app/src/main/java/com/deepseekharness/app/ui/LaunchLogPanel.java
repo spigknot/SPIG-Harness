@@ -490,8 +490,9 @@ final class LaunchLogPanel {
     line.addView(stateIcon(stage.state), new LinearLayout.LayoutParams(dp(18), dp(18)));
     String displayName = stageName(stage);
     if (last && !finalStageLabel.isEmpty()) displayName = finalStageLabel;
-    else if (overviewOnly && ("服务已就绪，等待进入网页".equals(displayName)
-        || "Service ready; waiting to open the page".equals(displayName))) {
+    else if (overviewOnly
+        && ("服务已就绪，等待进入网页".equals(displayName)
+            || "Service ready; waiting to open the page".equals(displayName))) {
       // 已打开过的会话还有浏览器就绪阶段；保留前一阶段真实耗时，不再提示等待。
       displayName = UiText.choose("服务鉴权完成", "Backend authenticated");
     }
@@ -537,8 +538,7 @@ final class LaunchLogPanel {
     header.setContentDescription(
         dSpoken.isEmpty()
             ? UiText.format(UiText.choose("%s，%s", "%s, %s"), displayName, word)
-            : UiText.format(
-                UiText.choose("%s，%s，%s", "%s, %s, %s"), displayName, word, dSpoken));
+            : UiText.format(UiText.choose("%s，%s，%s", "%s, %s, %s"), displayName, word, dSpoken));
     block.addView(header);
 
     LinearLayout body = new LinearLayout(context);

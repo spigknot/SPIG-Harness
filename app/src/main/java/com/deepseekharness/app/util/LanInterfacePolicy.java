@@ -36,8 +36,7 @@ public final class LanInterfacePolicy {
           || name.indexOf('\n') >= 0) continue;
       java.util.List<String> hosts = new java.util.ArrayList<>();
       for (String part : line.substring(eq + 1).split(",")) {
-        String normalized =
-            com.deepseekharness.app.LanRequestOrigin.normalizeHostname(part.trim());
+        String normalized = com.deepseekharness.app.LanRequestOrigin.normalizeHostname(part.trim());
         if (normalized != null && !hosts.contains(normalized)) hosts.add(normalized);
       }
       if (!hosts.isEmpty()) out.put(name, java.util.Collections.unmodifiableList(hosts));
@@ -78,10 +77,8 @@ public final class LanInterfacePolicy {
       if (eq <= 0) continue;
       String name = line.substring(0, eq).trim();
       String value = line.substring(eq + 1).trim();
-      if (name.isEmpty()
-          || name.indexOf(' ') >= 0
-          || name.indexOf('=') >= 0
-          || value.isEmpty()) continue;
+      if (name.isEmpty() || name.indexOf(' ') >= 0 || name.indexOf('=') >= 0 || value.isEmpty())
+        continue;
       modes.put(name, LanMode.parseException(value));
     }
     return modes;
@@ -99,7 +96,9 @@ public final class LanInterfacePolicy {
           || name.indexOf('=') >= 0
           || name.indexOf('\n') >= 0) continue;
       if (out.length() > 0) out.append('\n');
-      out.append(name).append('=').append(entry.getValue().name().toLowerCase(java.util.Locale.ROOT));
+      out.append(name)
+          .append('=')
+          .append(entry.getValue().name().toLowerCase(java.util.Locale.ROOT));
     }
     return out.toString();
   }
@@ -147,8 +146,7 @@ public final class LanInterfacePolicy {
   public record Rebind(
       java.util.List<Binding> keep, java.util.List<String> gone, java.util.List<Binding> fresh) {}
 
-  public static Rebind diff(
-      java.util.List<Binding> desired, java.util.Collection<String> bound) {
+  public static Rebind diff(java.util.List<Binding> desired, java.util.Collection<String> bound) {
     return compare(desired, bound, null);
   }
 

@@ -50,6 +50,7 @@ public class HarnessService extends Service {
 
   /** Início da sequência saudável atual (elapsedRealtime; 0 = sem sequência). */
   private volatile long watchdogHealthySinceMs;
+
   /** Geração já marcada com BACKGROUND_START_STALLED (diagnóstico deduplicado). */
   private volatile long lastStalledDiagnosisGeneration = -1;
 
@@ -171,8 +172,7 @@ public class HarnessService extends Service {
           if (c.webStartProtection().hasPreparing() || c.requiresRuntimeProtection()) {
             if (BuildConfig.DEBUG) {
               android.util.Log.d(
-                  "DSHA",
-                  "COLD_RESTART_RESOLVE outcome=KEEP gen=" + c.getWebGeneration());
+                  "DSHA", "COLD_RESTART_RESOLVE outcome=KEEP gen=" + c.getWebGeneration());
             }
             if (!keepAliveHealthy()) startKeepAlive();
             else refreshLocks();
@@ -185,8 +185,7 @@ public class HarnessService extends Service {
           if (isBootArmed()) {
             if (BuildConfig.DEBUG) {
               android.util.Log.d(
-                  "DSHA",
-                  "COLD_RESTART_RESOLVE outcome=ARMED gen=" + c.getWebGeneration());
+                  "DSHA", "COLD_RESTART_RESOLVE outcome=ARMED gen=" + c.getWebGeneration());
             }
             if (!keepAliveHealthy()) startKeepAlive();
             else refreshLocks();
@@ -235,7 +234,9 @@ public class HarnessService extends Service {
       android.util.Log.d(
           "DSHA",
           "COLD_RESTART_DELIVERY kind="
-              + (intent == null ? "NULL" : ACTION_BOOT.equals(intent.getAction()) ? "BOOT" : "OTHER")
+              + (intent == null
+                  ? "NULL"
+                  : ACTION_BOOT.equals(intent.getAction()) ? "BOOT" : "OTHER")
               + " startId="
               + startId);
     }
@@ -458,8 +459,14 @@ public class HarnessService extends Service {
       return new BootArmVerdict(BootArmAction.KEEP_ARMED, "prefs");
     }
     if (!armed) return new BootArmVerdict(BootArmAction.KEEP_ARMED, "idle");
-    final boolean userStopped, stopping, restartBlocked, restoreChecking, hasUnresolved,
-        environmentReady, alreadyActive, autoRestartAllowed;
+    final boolean userStopped,
+        stopping,
+        restartBlocked,
+        restoreChecking,
+        hasUnresolved,
+        environmentReady,
+        alreadyActive,
+        autoRestartAllowed;
     try {
       userStopped = c.isUserStopped();
       stopping = c.isStopping();
@@ -568,8 +575,7 @@ public class HarnessService extends Service {
   void keepaliveIdle() {
     boolean armed = isBootArmed();
     if (!armed) {
-      new android.os.Handler(android.os.Looper.getMainLooper())
-          .post(this::retireIdlePreparation);
+      new android.os.Handler(android.os.Looper.getMainLooper()).post(this::retireIdlePreparation);
       return;
     }
     BootArmVerdict verdict = classifyBootArm();
@@ -585,8 +591,7 @@ public class HarnessService extends Service {
         }
         // Nada a fazer e sem DSH: aposenta o serviço em vez de deixá-lo ativo à toa
         // (o tick do keepalive faria o mesmo em ~15s; aqui é imediato e explícito).
-        new android.os.Handler(android.os.Looper.getMainLooper())
-            .post(this::retireIdlePreparation);
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(this::retireIdlePreparation);
         return;
       case KEEP_ARMED:
       default:
@@ -599,8 +604,7 @@ public class HarnessService extends Service {
         // Backoff (gate verde, tentativa futura): fica para o próximo tick, sem aposentar.
         if (environmentReady) return;
         // Ambiente ainda não pronto: precisa do usuário; aposenta e ARM fica p/ abertura manual.
-        new android.os.Handler(android.os.Looper.getMainLooper())
-            .post(this::retireIdlePreparation);
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(this::retireIdlePreparation);
     }
   }
 
@@ -1056,16 +1060,14 @@ public class HarnessService extends Service {
   /** 与 Web 前台服务同寿命，后台监听失败也可恢复，不依赖重新打开页面。 */
   private void ensureLanListening() {
     long generation = c.getWebGeneration();
-    if (!keepAliveRunning
-        || !c.config().isLanMode()
-        || c.isUserStopped()
-        || c.isRestartBlocked()) return;
+    if (!keepAliveRunning || !c.config().isLanMode() || c.isUserStopped() || c.isRestartBlocked())
+      return;
     // Generation 0 (pre-auth boot) may bind open-only without dsh auth; real
     // generations still require it. A bound run that does not serve this exact
     // generation is replaced below instead of stranding a pre-auth listener.
     if (generation > 0 && !LanProxyService.hasDshAuth(generation)) return;
-    if (LanProxyService.isBound()
-        && (generation == 0 || LanProxyService.port(generation) > 0)) return;
+    if (LanProxyService.isBound() && (generation == 0 || LanProxyService.port(generation) > 0))
+      return;
     try {
       LanProxyService.start(
           c.proot().getRootfsDir().getAbsolutePath(), this, c.getWebPort(), generation);

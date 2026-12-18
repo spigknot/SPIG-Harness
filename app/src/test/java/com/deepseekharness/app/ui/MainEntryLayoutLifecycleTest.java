@@ -50,16 +50,38 @@ public final class MainEntryLayoutLifecycleTest {
     static com.deepseekharness.app.util.PreviewPageSession.Identity identity;
     static boolean restoring, readyEnvironment;
 
-    @Implementation protected long getWebGeneration() {
+    @Implementation
+    protected long getWebGeneration() {
       return identity == null ? 0 : identity.generation();
     }
 
-    @Implementation protected boolean needsWebSessionRestore() { return restoring; }
-    @Implementation protected boolean isRestoringWebSession() { return restoring; }
-    @Implementation protected boolean isStopping() { return false; }
-    @Implementation protected boolean isUserStopped() { return false; }
-    @Implementation protected boolean isStarting() { return false; }
-    @Implementation protected com.deepseekharness.app.util.WebStartProtection webStartProtection() {
+    @Implementation
+    protected boolean needsWebSessionRestore() {
+      return restoring;
+    }
+
+    @Implementation
+    protected boolean isRestoringWebSession() {
+      return restoring;
+    }
+
+    @Implementation
+    protected boolean isStopping() {
+      return false;
+    }
+
+    @Implementation
+    protected boolean isUserStopped() {
+      return false;
+    }
+
+    @Implementation
+    protected boolean isStarting() {
+      return false;
+    }
+
+    @Implementation
+    protected com.deepseekharness.app.util.WebStartProtection webStartProtection() {
       return new com.deepseekharness.app.util.WebStartProtection(
           new com.deepseekharness.app.util.WebLifecycle(), android.os.SystemClock::elapsedRealtime);
     }
@@ -68,6 +90,7 @@ public final class MainEntryLayoutLifecycleTest {
     protected com.deepseekharness.app.util.PreviewPageSession.Identity getReadyWebPageIdentity() {
       return identity;
     }
+
     static int stopRequests, startRequests;
     static final List<Runnable> checks = new ArrayList<>();
 
@@ -352,8 +375,9 @@ public final class MainEntryLayoutLifecycleTest {
 
   @Test
   public void bootAndReopenSelectLiveLocalWithoutStartButtonOrServiceCommands() {
-    Controller.identity = new com.deepseekharness.app.util.PreviewPageSession.Identity(
-        7, "boot-instance", "http://127.0.0.1:33277/");
+    Controller.identity =
+        new com.deepseekharness.app.util.PreviewPageSession.Identity(
+            7, "boot-instance", "http://127.0.0.1:33277/");
     for (int i = 0; i < 2; i++) {
       var central = Robolectric.buildActivity(ClienteLauncherActivity.class).setup();
       try {
@@ -365,7 +389,8 @@ public final class MainEntryLayoutLifecycleTest {
         assertNotNull("必须自动进入现有实例", select);
         assertEquals(MainActivity.class.getName(), select.getComponent().getClassName());
         var main = Robolectric.buildActivity(MainActivity.class).get();
-        assertEquals(com.deepseekharness.app.util.SigLocalFlow.Request.SELECT,
+        assertEquals(
+            com.deepseekharness.app.util.SigLocalFlow.Request.SELECT,
             SigShell.consume(main, select).request());
         assertNull(SigShell.consume(main, select));
         assertNull(shadow.getNextStartedActivity());
@@ -387,13 +412,16 @@ public final class MainEntryLayoutLifecycleTest {
     assertFalse(central.get().findViewById(R.id.sig_local_start).isShown());
     assertEquals(1, Controller.checks.size());
     central.pause().stop();
-    Controller.identity = new com.deepseekharness.app.util.PreviewPageSession.Identity(
-        9, "restored", "http://127.0.0.1:33091/");
+    Controller.identity =
+        new com.deepseekharness.app.util.PreviewPageSession.Identity(
+            9, "restored", "http://127.0.0.1:33091/");
     Controller.restoring = false;
     Controller.checks.get(0).run();
     assertNull(shadow.getNextStartedActivity());
     central.restart().start().resume();
-    assertEquals(MainActivity.class.getName(), shadow.getNextStartedActivity().getComponent().getClassName());
+    assertEquals(
+        MainActivity.class.getName(),
+        shadow.getNextStartedActivity().getComponent().getClassName());
     central.pause().stop().destroy();
   }
 
@@ -408,11 +436,13 @@ public final class MainEntryLayoutLifecycleTest {
       SigShell.save(launcher, tabs);
       String origin = tabs.tabs().get(0).url();
       launcher.tabsChanged(origin);
-      Controller.identity = new com.deepseekharness.app.util.PreviewPageSession.Identity(
-          7, "boot", "http://127.0.0.1:33277/");
+      Controller.identity =
+          new com.deepseekharness.app.util.PreviewPageSession.Identity(
+              7, "boot", "http://127.0.0.1:33277/");
       Controller.restoring = false;
       Controller.checks.get(0).run();
-      org.robolectric.shadows.ShadowActivity shadow = org.robolectric.shadow.api.Shadow.extract(launcher);
+      org.robolectric.shadows.ShadowActivity shadow =
+          org.robolectric.shadow.api.Shadow.extract(launcher);
       assertEquals(origin, launcher.selectedTabKey());
       assertNull(shadow.getNextStartedActivity());
       assertTrue(shadow.getAllStartedServices().isEmpty());
@@ -422,7 +452,8 @@ public final class MainEntryLayoutLifecycleTest {
   }
 
   @Test
-  public void bothReopenAndSettingsBackDispatchTheSameLiveIdentityOnceWithoutFade() throws Exception {
+  public void bothReopenAndSettingsBackDispatchTheSameLiveIdentityOnceWithoutFade()
+      throws Exception {
     Controller.value = new HarnessController(RuntimeEnvironment.getApplication());
     var central = Robolectric.buildActivity(ClienteLauncherActivity.class).setup();
     var restored = restoreLaunch(false);
@@ -431,8 +462,9 @@ public final class MainEntryLayoutLifecycleTest {
       restored.host.visible().windowFocusChanged(true);
       showMain(restored);
       Controller.readyEnvironment = true;
-      Controller.identity = new com.deepseekharness.app.util.PreviewPageSession.Identity(
-          11, "manual", "http://127.0.0.1:33277/");
+      Controller.identity =
+          new com.deepseekharness.app.util.PreviewPageSession.Identity(
+              11, "manual", "http://127.0.0.1:33277/");
       var source = central.get();
       SigShell.local(source, com.deepseekharness.app.util.SigLocalFlow.Request.SELECT);
       main.onNewIntent(nextActivity(main));
@@ -460,8 +492,9 @@ public final class MainEntryLayoutLifecycleTest {
       restored.host.visible().windowFocusChanged(true);
       showMain(restored);
       Controller.readyEnvironment = true;
-      Controller.identity = new com.deepseekharness.app.util.PreviewPageSession.Identity(
-          11, "manual", "http://127.0.0.1:33277/");
+      Controller.identity =
+          new com.deepseekharness.app.util.PreviewPageSession.Identity(
+              11, "manual", "http://127.0.0.1:33277/");
       main.getOnBackPressedDispatcher().onBackPressed();
       assertTrue(nextActivity(main).hasCategory(Intent.CATEGORY_HOME));
       restored.host.pause().stop().restart().start().resume().windowFocusChanged(true);
@@ -510,16 +543,21 @@ public final class MainEntryLayoutLifecycleTest {
     var central = Robolectric.buildActivity(ClienteLauncherActivity.class).setup();
     var launcher = central.get();
     SigShell.settings(launcher);
-    org.robolectric.shadows.ShadowActivity source = org.robolectric.shadow.api.Shadow.extract(launcher);
-    var first = Robolectric.buildActivity(MainActivity.class, source.getNextStartedActivity())
-        .create().start().resume();
+    org.robolectric.shadows.ShadowActivity source =
+        org.robolectric.shadow.api.Shadow.extract(launcher);
+    var first =
+        Robolectric.buildActivity(MainActivity.class, source.getNextStartedActivity())
+            .create()
+            .start()
+            .resume();
     Bundle state = new Bundle();
     first.pause().saveInstanceState(state).stop().destroy();
     var restored = Robolectric.buildActivity(MainActivity.class).create(state).start().resume();
     try {
       var main = restored.get();
       main.getOnBackPressedDispatcher().onBackPressed();
-      org.robolectric.shadows.ShadowActivity shadow = org.robolectric.shadow.api.Shadow.extract(main);
+      org.robolectric.shadows.ShadowActivity shadow =
+          org.robolectric.shadow.api.Shadow.extract(main);
       assertFalse(shadow.isTaskMovedToBack());
       Intent back = nextActivity(main);
       assertNotNull(back);
@@ -551,16 +589,19 @@ public final class MainEntryLayoutLifecycleTest {
       assertNotNull(page);
       page.scrollTo(0, 126);
       SigShell.settings(launcher);
-      org.robolectric.shadows.ShadowActivity source = org.robolectric.shadow.api.Shadow.extract(launcher);
+      org.robolectric.shadows.ShadowActivity source =
+          org.robolectric.shadow.api.Shadow.extract(launcher);
       Intent settings = source.getNextStartedActivity();
       assertNotNull(settings);
       restored.host.newIntent(settings);
-      var nav = (com.google.android.material.bottomnavigation.BottomNavigationView)
-          main.findViewById(R.id.bottom_nav);
+      var nav =
+          (com.google.android.material.bottomnavigation.BottomNavigationView)
+              main.findViewById(R.id.bottom_nav);
       nav.setSelectedItemId(R.id.nav_settings);
       main.getSupportFragmentManager().executePendingTransactions();
       main.getOnBackPressedDispatcher().onBackPressed();
-      org.robolectric.shadows.ShadowActivity shadow = org.robolectric.shadow.api.Shadow.extract(main);
+      org.robolectric.shadows.ShadowActivity shadow =
+          org.robolectric.shadow.api.Shadow.extract(main);
       assertFalse("返回设置来源时不得退到桌面", shadow.isTaskMovedToBack());
       Intent back = nextActivity(main);
       assertNotNull(back);
@@ -588,20 +629,25 @@ public final class MainEntryLayoutLifecycleTest {
       showMain(restored);
       var main = restored.main;
       var fragments = main.getSupportFragmentManager();
-      var nav = (com.google.android.material.bottomnavigation.BottomNavigationView)
-          main.findViewById(R.id.bottom_nav);
+      var nav =
+          (com.google.android.material.bottomnavigation.BottomNavigationView)
+              main.findViewById(R.id.bottom_nav);
       var body = main.sigBody();
       var header = ((SigShell) body.getParent()).getChildAt(0);
       assertTrue(header instanceof SigTabBar);
       assertTrue(fragments.findFragmentById(R.id.fragment_container) instanceof LaunchFragment);
       nav.setSelectedItemId(R.id.nav_plugins);
       fragments.executePendingTransactions();
-      assertTrue(fragments.findFragmentById(R.id.fragment_container) instanceof EnvironmentRecoveryFragment);
+      assertTrue(
+          fragments.findFragmentById(R.id.fragment_container)
+              instanceof EnvironmentRecoveryFragment);
       nav.setSelectedItemId(R.id.nav_settings);
       fragments.executePendingTransactions();
       assertTrue(fragments.findFragmentById(R.id.fragment_container) instanceof SettingsFragment);
       nav.setSelectedItemId(R.id.nav_terminal);
-      assertEquals(StartupRecoveryActivity.class.getName(), nextActivity(main).getComponent().getClassName());
+      assertEquals(
+          StartupRecoveryActivity.class.getName(),
+          nextActivity(main).getComponent().getClassName());
       assertEquals(R.id.nav_settings, nav.getSelectedItemId());
       nav.setSelectedItemId(R.id.nav_launch);
       fragments.executePendingTransactions();

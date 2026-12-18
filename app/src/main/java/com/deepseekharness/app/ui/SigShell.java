@@ -19,10 +19,14 @@ final class SigShell extends LinearLayout {
   private static final String PREFS = "cliente_tabs", KEY = "tabs";
   private static final String NAV = "sig-tab-navigation";
   private static final String FADE = "sig-tab-fade";
-  private static final int FLAGS = Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
-      | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_NO_ANIMATION;
+  private static final int FLAGS =
+      Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+          | Intent.FLAG_ACTIVITY_SINGLE_TOP
+          | Intent.FLAG_ACTIVITY_NO_ANIMATION;
+
   // 两个入口都可由外部调用。只接受本进程刚刚发出的单次请求，不能靠 extras 伪造启动或重启。
   record Navigation(String nonce, Class<?> target, String key, Request request) {}
+
   private static Navigation pending;
   private final Activity host;
   private final SigTabBar bar;
@@ -43,18 +47,25 @@ final class SigShell extends LinearLayout {
   }
 
   static SigShell nativePage(Activity host, View page, Runnable settings) {
-    SigShell shell = new SigShell(host, page, key -> {
-      if (LOCAL.equals(key)) {
-        if (!(host instanceof PictureInPictureActivity)) local(host, Request.SELECT);
-      } else central(host, key);
-    }, settings, () -> confirmRestart(host));
+    SigShell shell =
+        new SigShell(
+            host,
+            page,
+            key -> {
+              if (LOCAL.equals(key)) {
+                if (!(host instanceof PictureInPictureActivity)) local(host, Request.SELECT);
+              } else central(host, key);
+            },
+            settings,
+            () -> confirmRestart(host));
     shell.refresh(LOCAL);
     return shell;
   }
 
   void refresh(String selected) {
     bar.clearTabs();
-    bar.addTab(UiText.choose("本机", "Local"), LOCAL.equals(selected), () -> select.accept(LOCAL), null);
+    bar.addTab(
+        UiText.choose("本机", "Local"), LOCAL.equals(selected), () -> select.accept(LOCAL), null);
     for (var tab : load(host).tabs()) {
       String key = tab.url();
       bar.addTab(tab.label(), key.equals(selected), () -> select.accept(key), () -> edit(key));
@@ -63,11 +74,14 @@ final class SigShell extends LinearLayout {
   }
 
   private void edit(String key) {
-    SigTabEditor.show(host, key, next -> {
-      if (host instanceof ClienteLauncherActivity launcher) launcher.tabsChanged(next);
-      else if (next != null) central(host, next);
-      else refresh(LOCAL);
-    });
+    SigTabEditor.show(
+        host,
+        key,
+        next -> {
+          if (host instanceof ClienteLauncherActivity launcher) launcher.tabsChanged(next);
+          else if (next != null) central(host, next);
+          else refresh(LOCAL);
+        });
   }
 
   void compact(boolean picture) {
@@ -85,7 +99,11 @@ final class SigShell extends LinearLayout {
   }
 
   static void save(Context context, RemoteClientTabs tabs) {
-    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, tabs.serialize()).apply();
+    context
+        .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        .edit()
+        .putString(KEY, tabs.serialize())
+        .apply();
   }
 
   static void confirmRestart(Activity host) {
@@ -106,15 +124,22 @@ final class SigShell extends LinearLayout {
   }
 
   static boolean settings(Activity host) {
-    String origin = host instanceof ClienteLauncherActivity launcher ? launcher.selectedTabKey() : LOCAL;
+    String origin =
+        host instanceof ClienteLauncherActivity launcher ? launcher.selectedTabKey() : LOCAL;
     return route(host, BrowserTasks.homeIntent(host), MainActivity.class, origin, null);
   }
 
   static boolean central(Activity host, String key) {
-    return route(host, new Intent(host, ClienteLauncherActivity.class), ClienteLauncherActivity.class, key, null);
+    return route(
+        host,
+        new Intent(host, ClienteLauncherActivity.class),
+        ClienteLauncherActivity.class,
+        key,
+        null);
   }
 
-  private static boolean route(Activity host, Intent intent, Class<?> target, String key, Request request) {
+  private static boolean route(
+      Activity host, Intent intent, Class<?> target, String key, Request request) {
     BrowserTasks.nativeNavigation();
     pending = new Navigation(UUID.randomUUID().toString(), target, key, request);
     intent.putExtra(NAV, pending.nonce()).addFlags(FLAGS);
@@ -125,14 +150,19 @@ final class SigShell extends LinearLayout {
       return true;
     } catch (RuntimeException unavailable) {
       pending = null;
-      android.widget.Toast.makeText(host, UiText.choose("无法切换标签", "Could not switch tabs."),
-          android.widget.Toast.LENGTH_SHORT).show();
+      android.widget.Toast.makeText(
+              host,
+              UiText.choose("无法切换标签", "Could not switch tabs."),
+              android.widget.Toast.LENGTH_SHORT)
+          .show();
       return false;
     }
   }
 
   static Navigation consume(Activity host, Intent intent) {
-    if (intent == null || pending == null || pending.target() != host.getClass()
+    if (intent == null
+        || pending == null
+        || pending.target() != host.getClass()
         || !pending.nonce().equals(intent.getStringExtra(NAV))) return null;
     Navigation navigation = pending;
     pending = null;
@@ -145,10 +175,15 @@ final class SigShell extends LinearLayout {
     return navigation == null ? null : navigation.key();
   }
 
-  static void openBrowser(Activity host, com.deepseekharness.app.util.PreviewPageSession.Identity identity, boolean fade) {
-    Intent intent = WebPreviewActivity.intent(host, identity.authUrl(), null).addFlags(FLAGS)
-        .putExtra(BrowserConversationRoute.GENERATION, identity.generation())
-        .putExtra(BrowserConversationRoute.INSTANCE, identity.instanceId());
+  static void openBrowser(
+      Activity host,
+      com.deepseekharness.app.util.PreviewPageSession.Identity identity,
+      boolean fade) {
+    Intent intent =
+        WebPreviewActivity.intent(host, identity.authUrl(), null)
+            .addFlags(FLAGS)
+            .putExtra(BrowserConversationRoute.GENERATION, identity.generation())
+            .putExtra(BrowserConversationRoute.INSTANCE, identity.instanceId());
     if (fade) intent.putExtra(FADE, true);
     host.startActivity(intent);
   }
@@ -162,6 +197,9 @@ final class SigShell extends LinearLayout {
     if (intent == null || !intent.getBooleanExtra(FADE, false)) return;
     intent.removeExtra(FADE);
     body.setAlpha(0f);
-    body.animate().alpha(1f).setDuration(com.deepseekharness.app.util.SigLocalFlow.HALF_FADE_MS).start();
+    body.animate()
+        .alpha(1f)
+        .setDuration(com.deepseekharness.app.util.SigLocalFlow.HALF_FADE_MS)
+        .start();
   }
 }

@@ -77,11 +77,7 @@ public final class SigShellNavigationTest {
     setShellStatic("pending", null);
     Context context = RuntimeEnvironment.getApplication();
     assertTrue(
-        context
-            .getSharedPreferences("cliente_tabs", Context.MODE_PRIVATE)
-            .edit()
-            .clear()
-            .commit());
+        context.getSharedPreferences("cliente_tabs", Context.MODE_PRIVATE).edit().clear().commit());
     RemoteClientTabs tabs = new RemoteClientTabs();
     assertTrue(tabs.add("Alpha", "192.168.1.51:3080"));
     assertTrue(tabs.add("Beta", "192.168.1.52:3080"));
@@ -111,8 +107,7 @@ public final class SigShellNavigationTest {
     assertEquals("Start DSHA", ((TextView) start).getText().toString());
     assertTrue(start.isEnabled());
     assertTrue(isEffectivelyShown(start));
-    assertEquals(
-        View.GONE, activity.findViewById(R.id.sig_local_progress).getVisibility());
+    assertEquals(View.GONE, activity.findViewById(R.id.sig_local_progress).getVisibility());
 
     TextView local = findText(root, "Local");
     assertNotNull(local);
@@ -216,7 +211,8 @@ public final class SigShellNavigationTest {
     latestDialog().getButton(DialogInterface.BUTTON_POSITIVE).performClick();
     ShadowLooper.idleMainLooper();
     ShadowActivity shadow = Shadow.extract(activity);
-    assertMainNavigation(shadow.getNextStartedActivity(), SigLocalFlow.Request.RESTART, SigShell.LOCAL);
+    assertMainNavigation(
+        shadow.getNextStartedActivity(), SigLocalFlow.Request.RESTART, SigShell.LOCAL);
     assertNoNavigationOrService(activity);
   }
 
@@ -257,7 +253,8 @@ public final class SigShellNavigationTest {
     assertNotNull(alphaTabAgain);
     alphaTabAgain.performClick();
     ShadowLooper.idleMainLooper();
-    assertSame("ao voltar, a WebView da aba é a mesma instância", alpha, webViewForUrl(root, ALPHA_URL));
+    assertSame(
+        "ao voltar, a WebView da aba é a mesma instância", alpha, webViewForUrl(root, ALPHA_URL));
     assertEquals(2, collectWebViews(root).size());
     assertTrue(isEffectivelyShown(alpha));
     assertFalse(isEffectivelyShown(beta));
@@ -347,19 +344,19 @@ public final class SigShellNavigationTest {
     var views = new ArrayList<View>();
     dialog.getWindow().getDecorView().addFocusables(views, View.FOCUS_FORWARD, View.FOCUSABLES_ALL);
     for (View view : views)
-      if (view instanceof android.widget.EditText edit && hint.contentEquals(edit.getHint())) return edit;
+      if (view instanceof android.widget.EditText edit && hint.contentEquals(edit.getHint()))
+        return edit;
     throw new AssertionError(hint);
   }
 
   // ------------------------------------------------------------------ navegação
 
-  private static void assertMainNavigation(Intent intent, SigLocalFlow.Request request, String key) {
+  private static void assertMainNavigation(
+      Intent intent, SigLocalFlow.Request request, String key) {
     assertNotNull("uma navegação deve ter sido registrada", intent);
     assertNotNull(intent.getComponent());
     assertEquals(MainActivity.class.getName(), intent.getComponent().getClassName());
-    assertTrue(
-        "navegação nativa da Main",
-        intent.getBooleanExtra(BrowserTasks.NATIVE_HOME, false));
+    assertTrue("navegação nativa da Main", intent.getBooleanExtra(BrowserTasks.NATIVE_HOME, false));
     int flags = intent.getFlags();
     assertTrue((flags & Intent.FLAG_ACTIVITY_REORDER_TO_FRONT) != 0);
     assertTrue((flags & Intent.FLAG_ACTIVITY_SINGLE_TOP) != 0);
@@ -462,8 +459,7 @@ public final class SigShellNavigationTest {
     List<View> all = new ArrayList<>();
     collect(root, View.class, all);
     for (View candidate : all)
-      if (description.equals(String.valueOf(candidate.getContentDescription())))
-        return candidate;
+      if (description.equals(String.valueOf(candidate.getContentDescription()))) return candidate;
     return null;
   }
 
@@ -492,8 +488,7 @@ public final class SigShellNavigationTest {
   private static boolean isEffectivelyShown(View view) {
     for (View current = view; current != null; ) {
       if (current.getVisibility() != View.VISIBLE) return false;
-      current =
-          current.getParent() instanceof View parent ? parent : null;
+      current = current.getParent() instanceof View parent ? parent : null;
     }
     return true;
   }

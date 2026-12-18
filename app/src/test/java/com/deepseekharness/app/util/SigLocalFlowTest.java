@@ -5,13 +5,15 @@ import static org.junit.Assert.*;
 import org.junit.Test;
 
 public class SigLocalFlowTest {
-  @Test public void switchingNeverStartsOrRestarts() {
+  @Test
+  public void switchingNeverStartsOrRestarts() {
     assertEquals(Action.LANDING, decide(Request.SELECT, false, false, false));
     assertEquals(Action.OPEN, decide(Request.SELECT, true, false, false));
     assertEquals(Action.WATCH, decide(Request.SELECT, false, true, false));
   }
 
-  @Test public void onlyConfirmedRestartReplacesReadyBackend() {
+  @Test
+  public void onlyConfirmedRestartReplacesReadyBackend() {
     assertEquals(Action.REUSE, decide(Request.START, true, false, false));
     assertEquals(Action.SUBMIT, decide(Request.START, false, false, false));
     assertEquals(Action.SUBMIT, decide(Request.RESTART, true, false, false));
@@ -21,7 +23,8 @@ public class SigLocalFlowTest {
     }
   }
 
-  @Test public void noHandoffToOldGenerationOrWhileHidden() {
+  @Test
+  public void noHandoffToOldGenerationOrWhileHidden() {
     assertFalse(canOpen(false, true, false, 4, 5));
     assertFalse(canOpen(true, false, false, 4, 5));
     assertFalse(canOpen(true, true, true, 4, 5));
@@ -30,7 +33,8 @@ public class SigLocalFlowTest {
     assertTrue(canOpen(true, true, false, -1, 4));
   }
 
-  @Test public void fadeDoesNotMoveHeader() {
+  @Test
+  public void fadeDoesNotMoveHeader() {
     assertEquals(2000, 2 * HALF_FADE_MS);
   }
 }

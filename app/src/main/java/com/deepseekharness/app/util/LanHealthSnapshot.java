@@ -53,8 +53,12 @@ public final class LanHealthSnapshot {
     if (heldIps != null) held.addAll(heldIps);
     if (discovery == null || discovery.failure() != LanAddressPolicy.Failure.NONE)
       return new Snapshot(
-          State.ENUM_UNAVAILABLE, 0, held.size(),
-          java.util.List.of(), java.util.List.of(), java.util.List.of());
+          State.ENUM_UNAVAILABLE,
+          0,
+          held.size(),
+          java.util.List.of(),
+          java.util.List.of(),
+          java.util.List.of());
     java.util.List<LanInterfacePolicy.Binding> desired =
         LanInterfacePolicy.resolve(discovery.entries(), global, exceptions);
     java.util.Set<String> wantedIps = new java.util.HashSet<>();

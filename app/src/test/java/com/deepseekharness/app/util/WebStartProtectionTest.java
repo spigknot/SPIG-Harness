@@ -75,7 +75,8 @@ public final class WebStartProtectionTest {
     long old = fixture.admit();
     assertTrue(fixture.owner.claimQueuedStart(fixture.ticket, old));
     assertTrue(fixture.lifecycle.finishStart(old));
-    assertEquals(SigLocalFlow.Action.SUBMIT,
+    assertEquals(
+        SigLocalFlow.Action.SUBMIT,
         SigLocalFlow.decide(SigLocalFlow.Request.RESTART, true, false, false));
     var next = fixture.owner.begin();
     assertTrue(fixture.owner.promote(next.id(), fixture.service, fixture.serviceCurrent::get));

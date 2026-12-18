@@ -218,8 +218,7 @@ public final class RuntimeToolsRegistryAndroidTest {
                         && recipe
                             .markers()
                             .equals(java.util.List.of("DSHA_DEFAULT_WORKSPACE_ENV_V1"))));
-    var pickerDefault =
-        groups.get("@deepseek-ai/dsh-host-directory-picker-browse/lib/index.js");
+    var pickerDefault = groups.get("@deepseek-ai/dsh-host-directory-picker-browse/lib/index.js");
     assertEquals(1, pickerDefault.size());
     assertEquals("directory-picker-default-root-patch.json", pickerDefault.get(0).id());
     assertEquals(
@@ -366,8 +365,7 @@ public final class RuntimeToolsRegistryAndroidTest {
         java.util.List.of("DSHA_DIRECTORY_PICKER_INDEPENDENT_LIFETIME_V1"),
         directory.get(0).markers());
     assertEquals("workspace-default-projects-patch.json", directory.get(1).id());
-    assertEquals(
-        java.util.List.of("DSHA_DEFAULT_WORKSPACE_ENV_V1"), directory.get(1).markers());
+    assertEquals(java.util.List.of("DSHA_DEFAULT_WORKSPACE_ENV_V1"), directory.get(1).markers());
     var upload = groups.get("@deepseek-ai/dsh-client-file-upload/lib/index.js");
     assertNotNull(upload);
     // 0.2.2-rc.1 上游自带稳定的 resolver 数据对象，resolver-lifecycle 配方已退休。

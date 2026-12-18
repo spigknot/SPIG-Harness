@@ -51,8 +51,7 @@ public final class LanTailnetSuggesterNetTest {
     assertTrue(
         LanTailnetSuggester.adopt(
             "tun0", "100.114.88.45", freshNames, 2_000_000L, Set.of("100.114.88.45"), netB));
-    assertEquals(
-        freshNames, LanTailnetSuggester.peek("tun0", "100.114.88.45", netB, 2_000_000L));
+    assertEquals(freshNames, LanTailnetSuggester.peek("tun0", "100.114.88.45", netB, 2_000_000L));
     assertTrue(LanTailnetSuggester.peek("tun0", "100.114.88.45", netA, 2_000_000L).isEmpty());
   }
 
@@ -60,7 +59,12 @@ public final class LanTailnetSuggesterNetTest {
   public void nullNetworkNeverValidates() {
     assertFalse(
         LanTailnetSuggester.adopt(
-            "tun0", "100.114.88.45", List.of("oneplus15"), 1_000_000L, Set.of("100.114.88.45"), null));
+            "tun0",
+            "100.114.88.45",
+            List.of("oneplus15"),
+            1_000_000L,
+            Set.of("100.114.88.45"),
+            null));
     assertTrue(LanTailnetSuggester.peek("tun0", "100.114.88.45", null, 1_000_000L).isEmpty());
     assertTrue(
         LanTailnetSuggester.peek("tun0", "100.114.88.45", new Object(), 1_000_000L).isEmpty());

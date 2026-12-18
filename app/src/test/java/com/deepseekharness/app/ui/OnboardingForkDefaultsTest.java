@@ -77,8 +77,7 @@ public final class OnboardingForkDefaultsTest {
   }
 
   private void assertMainLaunchedWithFirstSetup(OnboardingActivity activity) {
-    Intent next =
-        Shadow.<ShadowActivity>extract(activity).getNextStartedActivity();
+    Intent next = Shadow.<ShadowActivity>extract(activity).getNextStartedActivity();
     assertNotNull("enterMain deve abrir a Main", next);
     assertEquals(MainActivity.class.getName(), next.getComponent().getClassName());
     assertTrue(next.getBooleanExtra(FirstRunWebStart.EXTRA, false));

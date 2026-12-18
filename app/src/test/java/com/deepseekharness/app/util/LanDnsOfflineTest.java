@@ -89,7 +89,8 @@ public final class LanDnsOfflineTest {
     List<String> shown = LanTailnetSuggester.peek("tun0", ip, network, expiry - 1);
     assertEquals(pair, shown);
     for (String candidate : shown) {
-      assertEquals(LanTailscaleNames.NameState.PENDING,
+      assertEquals(
+          LanTailscaleNames.NameState.PENDING,
           LanTailscaleNames.classify(candidate, List.of("manual"), shown, true));
     }
     assertTrue(LanTailnetSuggester.peek("tun0", ip, network, expiry).isEmpty());

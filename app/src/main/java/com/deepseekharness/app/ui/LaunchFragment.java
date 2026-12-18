@@ -1121,8 +1121,7 @@ public class LaunchFragment extends Fragment {
    * mirrors the Chinese labels one to one.
    */
   private String lanPolicySummary() {
-    boolean open =
-        controller.config().lanPolicy() == com.deepseekharness.app.util.LanMode.OPEN;
+    boolean open = controller.config().lanPolicy() == com.deepseekharness.app.util.LanMode.OPEN;
     java.util.List<String> parts = new java.util.ArrayList<>();
     // First-run notice lives here on purpose: READY always renders this line,
     // so anyone who can reach the port is told plainly that no password stands
@@ -1143,8 +1142,7 @@ public class LaunchFragment extends Fragment {
                   : com.deepseekharness.app.util.UiText.choose("关闭", "off");
       parts.add(
           com.deepseekharness.app.util.UiText.format(
-              com.deepseekharness.app.util.UiText.choose(
-                  "%1$s：%2$s（例外）", "%1$s: %2$s (exception)"),
+              com.deepseekharness.app.util.UiText.choose("%1$s：%2$s（例外）", "%1$s: %2$s (exception)"),
               entry.getKey(),
               mode));
     }
@@ -1359,8 +1357,7 @@ public class LaunchFragment extends Fragment {
       case OK:
         return com.deepseekharness.app.util.UiText.format(
             com.deepseekharness.app.util.UiText.choose(
-                "诊断：全部 %1$s 个地址已监听确认。",
-                "Diagnosis: all %1$s address(es) confirmed listening."),
+                "诊断：全部 %1$s 个地址已监听确认。", "Diagnosis: all %1$s address(es) confirmed listening."),
             snapshot.wanted());
       default:
         return "";

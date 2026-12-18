@@ -29,7 +29,8 @@ final class SigLocalSession {
   private int idleChecks;
 
   /** 只读查询；新进程先复用既有的异步鉴权，不按端口猜测，也不发起启动。 */
-  static void checkExisting(android.content.Context context, java.util.function.Consumer<Boolean> result) {
+  static void checkExisting(
+      android.content.Context context, java.util.function.Consumer<Boolean> result) {
     if (!new com.deepseekharness.app.core.ConfigStore(context).isWelcomed()) {
       result.accept(false);
       return;
@@ -42,8 +43,11 @@ final class SigLocalSession {
   }
 
   static boolean hasLocalContent(HarnessController current) {
-    return !current.isStopping() && !current.isUserStopped() && !current.hasUnresolvedWebSession()
-        && (current.getReadyWebPageIdentity() != null || current.isStarting()
+    return !current.isStopping()
+        && !current.isUserStopped()
+        && !current.hasUnresolvedWebSession()
+        && (current.getReadyWebPageIdentity() != null
+            || current.isStarting()
             || current.webStartProtection().hasPreparing());
   }
 
@@ -73,7 +77,9 @@ final class SigLocalSession {
   }
 
   private boolean visible() {
-    return host.hasWindowFocus() && !host.isFinishing() && !host.isDestroyed()
+    return host.hasWindowFocus()
+        && !host.isFinishing()
+        && !host.isDestroyed()
         && host.getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED);
   }
 
@@ -86,11 +92,16 @@ final class SigLocalSession {
     close();
     var identity = controller.getReadyWebPageIdentity();
     boolean busy = controller.isStarting() || controller.webStartProtection().hasPreparing();
-    boolean blocked = controller.isStopping() || controller.hasUnresolvedWebSession()
-        || controller.isRestoringWebSession() || controller.config().isStartupRecoveryRequested()
-        || com.deepseekharness.app.core.EnvironmentAccess.needsRecovery(controller);
+    boolean blocked =
+        controller.isStopping()
+            || controller.hasUnresolvedWebSession()
+            || controller.isRestoringWebSession()
+            || controller.config().isStartupRecoveryRequested()
+            || com.deepseekharness.app.core.EnvironmentAccess.needsRecovery(controller);
     switch (SigLocalFlow.decide(request, identity != null, busy, blocked)) {
-      case SETTINGS -> { return; }
+      case SETTINGS -> {
+        return;
+      }
       case LANDING -> SigShell.central(host, SigShell.LOCAL);
       case OPEN -> open(identity, false);
       case WATCH, REUSE -> watch();
@@ -100,12 +111,18 @@ final class SigLocalSession {
         submitting = true;
         watch();
         SigLocalPanel owner = panel;
-        if (!FirstRunWebStart.enqueueVisible(host, IO, false, false, null, accepted -> {
-          if (owner != panel) return;
-          submitting = false;
-          if (!accepted) failed();
-          else render();
-        })) failed();
+        if (!FirstRunWebStart.enqueueVisible(
+            host,
+            IO,
+            false,
+            false,
+            null,
+            accepted -> {
+              if (owner != panel) return;
+              submitting = false;
+              if (!accepted) failed();
+              else render();
+            })) failed();
       }
     }
   }
@@ -153,10 +170,14 @@ final class SigLocalSession {
     ui.removeCallbacks(tick);
     if (!visible() || !active() || fading || opening) return;
     var identity = controller.getReadyWebPageIdentity();
-    boolean busy = submitting || controller.isStarting() || controller.isRestoringWebSession()
-        || controller.webStartProtection().hasPreparing();
-    boolean ready = SigLocalFlow.canOpen(visible(), identity != null, busy, previous,
-        controller.getWebGeneration());
+    boolean busy =
+        submitting
+            || controller.isStarting()
+            || controller.isRestoringWebSession()
+            || controller.webStartProtection().hasPreparing();
+    boolean ready =
+        SigLocalFlow.canOpen(
+            visible(), identity != null, busy, previous, controller.getWebGeneration());
     if (!busy && !ready) {
       // 与 DirectWebLaunch 一样，只有启动已结束而仍无鉴权身份时才退出；不限制启动时长。
       if (++idleChecks >= 5) {
@@ -164,17 +185,21 @@ final class SigLocalSession {
         return;
       }
     } else idleChecks = 0;
-    if (submitting || previous != -1 && previous == controller.getWebGeneration())
-      panel.showLogo();
+    if (submitting || previous != -1 && previous == controller.getWebGeneration()) panel.showLogo();
     else panel.showProgress(controller, ready);
     if (ready) {
       fading = true;
-      panel.animate().alpha(0f).setDuration(SigLocalFlow.HALF_FADE_MS)
-          .withEndAction(() -> {
-            if (!fading || !visible()) return;
-            if (identity.equals(controller.getReadyWebPageIdentity())) open(identity, true);
-            else close();
-          }).start();
+      panel
+          .animate()
+          .alpha(0f)
+          .setDuration(SigLocalFlow.HALF_FADE_MS)
+          .withEndAction(
+              () -> {
+                if (!fading || !visible()) return;
+                if (identity.equals(controller.getReadyWebPageIdentity())) open(identity, true);
+                else close();
+              })
+          .start();
     } else ui.postDelayed(tick, 400);
   }
 
@@ -193,8 +218,12 @@ final class SigLocalSession {
 
   private void failed() {
     close();
-    if (visible()) Toast.makeText(host,
-        UiText.choose("未能打开本机 DSH，请查看启动日志。", "Could not open local DSH. Check the startup log."),
-        Toast.LENGTH_LONG).show();
+    if (visible())
+      Toast.makeText(
+              host,
+              UiText.choose(
+                  "未能打开本机 DSH，请查看启动日志。", "Could not open local DSH. Check the startup log."),
+              Toast.LENGTH_LONG)
+          .show();
   }
 }

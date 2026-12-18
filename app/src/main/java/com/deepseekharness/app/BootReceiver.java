@@ -47,8 +47,7 @@ public class BootReceiver extends BroadcastReceiver {
         // de gates/decisão posteriores. Sem mudar ordem ou fluxo.
         if (BuildConfig.DEBUG) {
           android.util.Log.d(
-              "DSHA",
-              "BOOT_RECEIVE PREBOOT ok=1 t=" + android.os.SystemClock.elapsedRealtime());
+              "DSHA", "BOOT_RECEIVE PREBOOT ok=1 t=" + android.os.SystemClock.elapsedRealtime());
         }
       }
       if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) {

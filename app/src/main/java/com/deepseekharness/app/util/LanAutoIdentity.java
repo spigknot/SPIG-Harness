@@ -130,10 +130,7 @@ public final class LanAutoIdentity {
       if (parts.length < 2 || parts.length > 3) continue;
       Approval approval =
           approve(
-              ifName,
-              parts[0].trim(),
-              parts[1].trim(),
-              parts.length == 3 ? parts[2].trim() : null);
+              ifName, parts[0].trim(), parts[1].trim(), parts.length == 3 ? parts[2].trim() : null);
       if (approval != null) out.put(approval.ifName(), approval);
     }
     return out;

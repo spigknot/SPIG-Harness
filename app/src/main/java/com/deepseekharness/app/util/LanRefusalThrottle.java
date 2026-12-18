@@ -11,6 +11,7 @@ public final class LanRefusalThrottle {
 
   /** Fixed logcat tag; the line format is pinned by tests and carries no request data. */
   public static final String TAG = "DSHA_LAN_REFUSAL";
+
   static final long WINDOW_MS = 5_000L;
 
   private static final class Window {
@@ -30,8 +31,7 @@ public final class LanRefusalThrottle {
    * @return the line to emit, or null when the event is accumulated silently.
    *     Anything outside the closed allowlist never emits.
    */
-  public static synchronized String evaluate(
-      int status, String reason, String branch, long nowMs) {
+  public static synchronized String evaluate(int status, String reason, String branch, long nowMs) {
     if (!LanRefusalCounters.allowed(status, reason, branch)) return null;
     String fingerprint = status + "_" + reason + "_" + branch;
     Window window = WINDOWS.computeIfAbsent(fingerprint, missing -> new Window());

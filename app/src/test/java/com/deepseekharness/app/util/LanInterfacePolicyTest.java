@@ -44,7 +44,9 @@ public final class LanInterfacePolicyTest {
                 candidates, LanMode.PASSWORD, exceptions("tun0", LanMode.OPEN))));
     assertEquals(
         List.of("192.168.1.2"),
-        ips(LanInterfacePolicy.resolve(candidates, LanMode.PASSWORD, exceptions("tun0", LanMode.OFF))));
+        ips(
+            LanInterfacePolicy.resolve(
+                candidates, LanMode.PASSWORD, exceptions("tun0", LanMode.OFF))));
     // Global open.
     assertEquals(
         List.of(LanMode.OPEN, LanMode.OPEN),
@@ -52,7 +54,8 @@ public final class LanInterfacePolicyTest {
     assertEquals(
         List.of(LanMode.PASSWORD, LanMode.OPEN),
         modes(
-            LanInterfacePolicy.resolve(candidates, LanMode.OPEN, exceptions("wlan0", LanMode.PASSWORD))));
+            LanInterfacePolicy.resolve(
+                candidates, LanMode.OPEN, exceptions("wlan0", LanMode.PASSWORD))));
     assertEquals(
         List.of("192.168.1.2"),
         ips(LanInterfacePolicy.resolve(candidates, LanMode.OPEN, exceptions("tun0", LanMode.OFF))));
@@ -103,8 +106,7 @@ public final class LanInterfacePolicyTest {
 
   @Test
   public void ambiguousInputFailsClosed() {
-    List<LanAddressPolicy.Candidate> candidates =
-        new ArrayList<>();
+    List<LanAddressPolicy.Candidate> candidates = new ArrayList<>();
     candidates.add(candidate("wlan0", "192.168.1.2"));
     candidates.add(candidate("tun0", ""));
     candidates.add(candidate("tun1", null));
@@ -160,8 +162,9 @@ public final class LanInterfacePolicyTest {
     var old = new LanInterfacePolicy.Binding(ip, "wifi", LanMode.OPEN);
     var held = Map.of(ip, old);
     for (var mode : List.of(LanMode.OPEN, LanMode.PASSWORD, LanMode.OFF)) {
-      var desired = LanInterfacePolicy.resolve(
-          List.of(candidate("vpn", ip)), LanMode.OPEN, Map.of("vpn", mode));
+      var desired =
+          LanInterfacePolicy.resolve(
+              List.of(candidate("vpn", ip)), LanMode.OPEN, Map.of("vpn", mode));
       var plan = LanInterfacePolicy.diffBindings(desired, held);
       assertTrue("an IP alone does not identify its interface", plan.keep().isEmpty());
       assertEquals(List.of(ip), plan.gone());
@@ -178,14 +181,16 @@ public final class LanInterfacePolicyTest {
     var vpn = candidate("vpn", "198.51.100.2");
     var current = LanAddressPolicy.discover(List.of(vpn));
     var exceptions = Map.of("vpn", LanMode.PASSWORD);
-    for (var failure : List.of(LanAddressPolicy.Failure.PERMISSION, LanAddressPolicy.Failure.INTERFACES)) {
+    for (var failure :
+        List.of(LanAddressPolicy.Failure.PERMISSION, LanAddressPolicy.Failure.INTERFACES)) {
       var denied = new LanAddressPolicy.Discovery(List.of(), List.of(), failure);
       assertNull(LanInterfacePolicy.reconcile(denied, LanMode.OPEN, exceptions, held, true));
     }
     var plan = LanInterfacePolicy.reconcile(current, LanMode.OPEN, exceptions, held, true);
     assertNotNull("known replacement must not wait for another network event", plan);
     assertEquals(List.of(old.ip()), plan.gone());
-    assertEquals(List.of(new LanInterfacePolicy.Binding(vpn.address(), "vpn", LanMode.PASSWORD)),
+    assertEquals(
+        List.of(new LanInterfacePolicy.Binding(vpn.address(), "vpn", LanMode.PASSWORD)),
         plan.fresh());
   }
 
@@ -198,8 +203,7 @@ public final class LanInterfacePolicyTest {
     table.put("", java.util.List.of("y"));
     String raw = LanInterfacePolicy.serializeHostnames(table);
     java.util.Map<String, java.util.List<String>> parsed = LanInterfacePolicy.parseHostnames(raw);
-    assertEquals(
-        java.util.List.of("oneplus15", "phone.tailnet.ts.net"), parsed.get("wlan0"));
+    assertEquals(java.util.List.of("oneplus15", "phone.tailnet.ts.net"), parsed.get("wlan0"));
     assertEquals(java.util.List.of("ok-name"), parsed.get("tun0"));
     assertFalse(parsed.containsKey("bad iface"));
     assertFalse(parsed.containsKey(""));
@@ -226,8 +230,7 @@ public final class LanInterfacePolicyTest {
     assertFalse(LanInterfacePolicy.requiresPassword(LanMode.OPEN, Map.of()));
     assertFalse(
         LanInterfacePolicy.requiresPassword(LanMode.OPEN, exceptions("tun0", LanMode.OPEN)));
-    assertFalse(
-        LanInterfacePolicy.requiresPassword(LanMode.OPEN, exceptions("tun0", LanMode.OFF)));
+    assertFalse(LanInterfacePolicy.requiresPassword(LanMode.OPEN, exceptions("tun0", LanMode.OFF)));
     assertFalse(
         LanInterfacePolicy.requiresPassword(LanMode.OPEN, exceptions("tun0", LanMode.INHERIT)));
     assertTrue(

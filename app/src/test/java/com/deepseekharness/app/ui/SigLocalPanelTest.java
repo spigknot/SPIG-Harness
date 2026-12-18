@@ -22,40 +22,58 @@ import org.robolectric.annotation.Implements;
 import org.robolectric.shadow.api.Shadow;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 34, application = Application.class, qualifiers = "en",
+@Config(
+    sdk = 34,
+    application = Application.class,
+    qualifiers = "en",
     shadows = {SigLocalPanelTest.Controller.class, SigLocalPanelTest.Diagnostics.class})
 public class SigLocalPanelTest {
   @Implements(value = HarnessController.class, isInAndroidSdk = false)
   public static class Controller {
-    @Implementation protected StartupDiagnostics startupDiagnostics() {
+    @Implementation
+    protected StartupDiagnostics startupDiagnostics() {
       return Shadow.newInstanceOf(StartupDiagnostics.class);
     }
-    @Implementation protected boolean isStarting() { return true; }
+
+    @Implementation
+    protected boolean isStarting() {
+      return true;
+    }
   }
 
   @Implements(value = StartupDiagnostics.class, isInAndroidSdk = false)
   public static class Diagnostics {
     static StartupTrace.Snapshot current;
-    @Implementation protected StartupTrace.Snapshot snapshot() { return current; }
+
+    @Implementation
+    protected StartupTrace.Snapshot snapshot() {
+      return current;
+    }
   }
 
   private SigLocalPanel panel;
   private HarnessController controller;
 
-  @Before public void create() {
-    panel = new SigLocalPanel(new ContextThemeWrapper(RuntimeEnvironment.getApplication(),
-        R.style.Theme_DeepseekHarness), null);
+  @Before
+  public void create() {
+    panel =
+        new SigLocalPanel(
+            new ContextThemeWrapper(
+                RuntimeEnvironment.getApplication(), R.style.Theme_DeepseekHarness),
+            null);
     controller = Shadow.newInstanceOf(HarnessController.class);
   }
 
-  @Test public void readyWithoutTraceAfterRestoreDoesNotAskUserToStartAgain() {
+  @Test
+  public void readyWithoutTraceAfterRestoreDoesNotAskUserToStartAgain() {
     Diagnostics.current = new StartupTrace().snapshot(1000, "en");
     panel.showProgress(controller, true);
     assertTrue(text(panel).contains("Service ready!"));
     assertFalse(text(panel).contains("No log yet"));
   }
 
-  @Test public void returningToAlreadyOpenedServiceNeverShowsWaitingPrompt() {
+  @Test
+  public void returningToAlreadyOpenedServiceNeverShowsWaitingPrompt() {
     StartupTrace trace = new StartupTrace();
     trace.begin(2, 1000, false);
     trace.backendReady(2, 3200);
@@ -69,7 +87,8 @@ public class SigLocalPanelTest {
     assertTrue(summary, summary.contains("Service ready!"));
   }
 
-  @Test public void realOverviewKeepsTimingsAndHidesOldPrompt() {
+  @Test
+  public void realOverviewKeepsTimingsAndHidesOldPrompt() {
     StartupTrace trace = new StartupTrace();
     trace.begin(2, 1000, false);
     trace.stage(2, 1200, "Initialize");
@@ -86,7 +105,8 @@ public class SigLocalPanelTest {
     assertFalse(summary, summary.contains("waiting to open"));
   }
 
-  @Test public void startupLogGrowsToFitStagesAndScrollsOnlyAsAWholeOnShortScreens() {
+  @Test
+  public void startupLogGrowsToFitStagesAndScrollsOnlyAsAWholeOnShortScreens() {
     StartupTrace trace = new StartupTrace();
     trace.begin(2, 1000, false);
     trace.stage(2, 1200, "Initialize");
@@ -114,7 +134,8 @@ public class SigLocalPanelTest {
   private void layoutPanel(int dp) {
     float density = panel.getResources().getDisplayMetrics().density;
     int width = Math.round(400 * density), height = Math.round(dp * density);
-    panel.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+    panel.measure(
+        View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
         View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
     panel.layout(0, 0, width, height);
   }

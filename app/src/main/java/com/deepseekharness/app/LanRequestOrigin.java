@@ -96,9 +96,8 @@ public final class LanRequestOrigin {
     if (lower.isEmpty()) return null;
     String[] labels = lower.split("\\.", -1);
     for (String label : labels) {
-      if (label.isEmpty()
-          || label.length() > 63
-          || !label.matches("[a-z0-9]([a-z0-9-]*[a-z0-9])?")) return null;
+      if (label.isEmpty() || label.length() > 63 || !label.matches("[a-z0-9]([a-z0-9-]*[a-z0-9])?"))
+        return null;
     }
     return lower;
   }

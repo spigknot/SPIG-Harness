@@ -12,7 +12,8 @@ package com.deepseekharness.app.util;
 public final class LanRefusalCounters {
   private LanRefusalCounters() {}
 
-  private static final java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicLong>
+  private static final java.util.concurrent.ConcurrentHashMap<
+          String, java.util.concurrent.atomic.AtomicLong>
       COUNTS = new java.util.concurrent.ConcurrentHashMap<>();
 
   /** Serving branch where a refusal can originate; unknown lanes are never logged. */
@@ -42,7 +43,8 @@ public final class LanRefusalCounters {
   public static void count(int status, String reason, String branch) {
     if (!allowed(status, reason, branch)) return;
     final String fingerprint = key(status, reason, branch);
-    COUNTS.computeIfAbsent(fingerprint, missing -> new java.util.concurrent.atomic.AtomicLong())
+    COUNTS
+        .computeIfAbsent(fingerprint, missing -> new java.util.concurrent.atomic.AtomicLong())
         .incrementAndGet();
   }
 

@@ -36,7 +36,8 @@ public class LanAddressPolicyTest {
         java.util.List.of("10.20.30.40"),
         LanAddressPolicy.discover(
                 java.util.List.of(
-                    new LanAddressPolicy.Candidate("rmnet_data0", "10.20.30.40", true, false, true)))
+                    new LanAddressPolicy.Candidate(
+                        "rmnet_data0", "10.20.30.40", true, false, true)))
             .addresses());
     assertEquals(
         java.util.List.of("100.100.100.100"),
@@ -84,14 +85,27 @@ public class LanAddressPolicyTest {
         }) assertTrue(ip, LanAddressPolicy.usableIpv4(ip));
     for (String ip :
         new String[] {
-          "127.0.0.1", "224.0.0.251", "0.0.0.0", "255.255.255.255", "10.256.0.1", "10.0.0",
-          "phone.local", "evil.invalid", "2001:db8::1", "::1", null, "", " 10.0.0.1", "10.0.0.1\n"
+          "127.0.0.1",
+          "224.0.0.251",
+          "0.0.0.0",
+          "255.255.255.255",
+          "10.256.0.1",
+          "10.0.0",
+          "phone.local",
+          "evil.invalid",
+          "2001:db8::1",
+          "::1",
+          null,
+          "",
+          " 10.0.0.1",
+          "10.0.0.1\n"
         }) assertFalse(ip, LanAddressPolicy.usableIpv4(ip));
   }
 
   @Test
   public void usableIpv6CoversGlobalUnicastAndUniqueLocalOnly() {
-    for (String ip : new String[] {"2001:db8::2", "2001:4860:4860::8888", "fd00::1", "fc12:3456::1"})
+    for (String ip :
+        new String[] {"2001:db8::2", "2001:4860:4860::8888", "fd00::1", "fc12:3456::1"})
       assertTrue(ip, LanAddressPolicy.usableIpv6(ip));
     for (String ip :
         new String[] {
@@ -115,7 +129,8 @@ public class LanAddressPolicyTest {
   public void entriesExposeInterfaceNamesForPerInterfacePolicy() {
     var discovery =
         LanAddressPolicy.discover(
-            java.util.List.of(candidate("tun0", "100.100.100.100"), candidate("wlan0", "192.168.1.2")));
+            java.util.List.of(
+                candidate("tun0", "100.100.100.100"), candidate("wlan0", "192.168.1.2")));
     assertEquals(2, discovery.entries().size());
     assertEquals("wlan0", discovery.entries().get(0).interfaceName());
     assertEquals("192.168.1.2", discovery.entries().get(0).address());
@@ -143,7 +158,8 @@ public class LanAddressPolicyTest {
   public void globalUnicastIpv6IsServedAlongsideIpv4() {
     var discovery =
         LanAddressPolicy.discover(
-            java.util.List.of(candidate("wlan0", "2001:db8::2"), candidate("wlan0", "192.168.1.2")));
+            java.util.List.of(
+                candidate("wlan0", "2001:db8::2"), candidate("wlan0", "192.168.1.2")));
     assertEquals(java.util.List.of("192.168.1.2", "2001:db8::2"), discovery.addresses());
   }
 }

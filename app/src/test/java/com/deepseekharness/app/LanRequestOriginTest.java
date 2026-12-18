@@ -53,8 +53,7 @@ public class LanRequestOriginTest {
             false));
   }
 
-  private boolean allowedV6(
-      List<String> host, List<String> origin, List<String> site, boolean ws) {
+  private boolean allowedV6(List<String> host, List<String> origin, List<String> site, boolean ws) {
     return LanRequestOrigin.allowed(host, origin, site, "2001:db8::2", 3080, ws);
   }
 
@@ -62,16 +61,13 @@ public class LanRequestOriginTest {
   public void ipv6SocketsRequireBracketedExactMatch() {
     List<String> host = List.of("[2001:db8::2]:3080");
     assertTrue(allowedV6(host, List.of(), List.of("none"), false));
-    assertTrue(
-        allowedV6(host, List.of("http://[2001:db8::2]:3080"), List.of("same-origin"), true));
+    assertTrue(allowedV6(host, List.of("http://[2001:db8::2]:3080"), List.of("same-origin"), true));
     // Unbracketed, spoofed, or non-literal Host values fail closed.
-    assertFalse(
-        allowedV6(List.of("2001:db8::2:3080"), List.of(), List.of("none"), false));
+    assertFalse(allowedV6(List.of("2001:db8::2:3080"), List.of(), List.of("none"), false));
     assertFalse(allowedV6(List.of("[2001:db8::3]:3080"), List.of(), List.of("none"), false));
     assertFalse(allowedV6(List.of("[::1]:3080"), List.of(), List.of("none"), false));
     assertFalse(
-        allowedV6(
-            host, List.of("http://[2001:db8::3]:3080"), List.of("same-origin"), false));
+        allowedV6(host, List.of("http://[2001:db8::3]:3080"), List.of("same-origin"), false));
   }
 
   @Test
@@ -85,8 +81,7 @@ public class LanRequestOriginTest {
     assertFalse(
         LanRequestOrigin.allowed(
             List.of("phone.tailnet.ts.net:3080"), List.of(), List.of(), "tun0", 3080, false));
-    assertFalse(
-        LanRequestOrigin.allowed(List.of(), List.of(), List.of(), "tun0", 3080, false));
+    assertFalse(LanRequestOrigin.allowed(List.of(), List.of(), List.of(), "tun0", 3080, false));
   }
 
   private boolean allowedNamed(
@@ -99,7 +94,8 @@ public class LanRequestOriginTest {
   public void operatorAllowlistedNamesRequireExactNameAndPort() {
     List<String> names = java.util.List.of("oneplus15", "phone.tailnet.ts.net");
     // Short name and MagicDNS name both pass with the socket's port.
-    assertTrue(allowedNamed(List.of("oneplus15:3080"), List.of(), List.of("none"), false, "oneplus15"));
+    assertTrue(
+        allowedNamed(List.of("oneplus15:3080"), List.of(), List.of("none"), false, "oneplus15"));
     assertTrue(
         allowedNamed(
             List.of("phone.tailnet.ts.net:3080"),
@@ -146,7 +142,8 @@ public class LanRequestOriginTest {
   @Test
   public void hostnameNormalizationRejectsNonDnsShapes() {
     assertEquals("oneplus15", LanRequestOrigin.normalizeHostname("OnePlus15"));
-    assertEquals("phone.tailnet.ts.net", LanRequestOrigin.normalizeHostname("phone.tailnet.ts.net."));
+    assertEquals(
+        "phone.tailnet.ts.net", LanRequestOrigin.normalizeHostname("phone.tailnet.ts.net."));
     assertEquals("a", LanRequestOrigin.normalizeHostname("a"));
     assertEquals("a-b.c9", LanRequestOrigin.normalizeHostname("A-B.C9"));
     assertNull(LanRequestOrigin.normalizeHostname(null));
