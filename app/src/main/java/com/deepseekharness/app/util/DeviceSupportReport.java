@@ -72,7 +72,7 @@ public final class DeviceSupportReport {
     String vendor = firstNonBlank(manufacturer, brand);
     String webLabel = webViewLabel(webViewPackage, webViewVersion);
     String identity =
-        "DSHA "
+        "SPIG Harness "
             + blank(appVersion)
             + " / "
             + appCode

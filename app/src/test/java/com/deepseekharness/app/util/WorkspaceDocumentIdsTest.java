@@ -20,7 +20,8 @@ public final class WorkspaceDocumentIdsTest {
     assertEquals("/root/作品 100%", WorkspaceDocumentIds.location("linux/ubuntu/root/作品 100%"));
     assertEquals("root", WorkspaceDocumentIds.parent("linux"));
     assertEquals("linux/ubuntu/root", WorkspaceDocumentIds.parent("linux/ubuntu/root/project"));
-    assertEquals("DSHA", WorkspaceDocumentIds.location("root"));
+    assertEquals("SPIG Harness", WorkspaceDocumentIds.location("root"));
+    assertEquals("SPIG Harness/logs", WorkspaceDocumentIds.location("logs"));
   }
 
   @Test

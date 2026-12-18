@@ -122,8 +122,8 @@ public final class SafAccessFragment extends Fragment {
     limit.setText(
         UiText.format(
             UiText.choose(
-                "最多 %d 个目录；当前 %d 个。授权只在 DSHA 内生效，系统设置里也能撤销。",
-                "Up to %d folders; %d granted. Grants only apply inside DSHA and can be revoked in system settings."),
+                "最多 %d 个目录；当前 %d 个。授权只在 SPIG Harness 内生效，系统设置里也能撤销。",
+                "Up to %d folders; %d granted. Grants only apply inside SPIG Harness and can be revoked in system settings."),
             SafGrants.MAX_TREES,
             list.size()));
     LayoutInflater inflater = LayoutInflater.from(ctx);
@@ -270,7 +270,8 @@ public final class SafAccessFragment extends Fragment {
     if (!result.added) {
       switch (result.failure) {
         case "OWN_PROVIDER":
-          toast(UiText.choose("不能选 DSHA 自己的目录", "DSHA's own folder is not allowed"));
+          toast(
+              UiText.choose("不能选 SPIG Harness 自己的目录", "SPIG Harness's own folder is not allowed"));
           break;
         case "LIMIT":
           toast(UiText.choose("授权数量已到上限，请先移除一个", "Grant limit reached; remove one first"));

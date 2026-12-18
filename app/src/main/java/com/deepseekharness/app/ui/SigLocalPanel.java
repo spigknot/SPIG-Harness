@@ -11,7 +11,7 @@ import com.deepseekharness.app.util.StartupTrace;
 import com.google.android.material.button.MaterialButton;
 
 /**
- * 简化本机面板：中央「Start DSHA」按钮与原生启动日志概览二选一显示。只复用
+ * 简化本机面板：中央「Start DSH」按钮与原生启动日志概览二选一显示。只复用
  * {@link LaunchLogPanel} 的真实概览（随内容增高、短屏整页跟随），不复制阶段渲染，
  * 不启动任务、不轮询、不导航；显示切换由宿主在 UI 线程调用
  * {@link #showStart()} / {@link #showProgress} 完成。

@@ -100,7 +100,7 @@ public final class DownloadService extends Service {
             .setSmallIcon(android.R.drawable.stat_sys_download)
             .setContentTitle(
                 active == null
-                    ? UiText.choose("DSHA 文件下载", "DSHA file downloads")
+                    ? UiText.choose("SPIG Harness 文件下载", "SPIG Harness file downloads")
                     : active.displayName)
             .setContentText(
                 active == null

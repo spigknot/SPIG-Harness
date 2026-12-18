@@ -1929,7 +1929,8 @@ public class PluginFragment extends Fragment {
       case DYNAMIC -> com.deepseekharness.app.util.UiText.choose("临时插件", "Temporary plugin");
       case OFFICIAL -> com.deepseekharness.app.util.UiText.text("官方核心");
       case RUNTIME -> com.deepseekharness.app.util.UiText.choose("随 DSH 安装提供", "Provided by DSH");
-      case BUILTIN -> com.deepseekharness.app.util.UiText.choose("DSHA 内置", "DSHA built-in");
+      case BUILTIN ->
+          com.deepseekharness.app.util.UiText.choose("SPIG Harness 内置", "SPIG Harness built-in");
       case LOCATED ->
           com.deepseekharness.app.util.UiText.choose("安装目录 · 未验证", "Install dir · unverified");
       case THIRD -> com.deepseekharness.app.util.UiText.choose("第三方", "Third-party");

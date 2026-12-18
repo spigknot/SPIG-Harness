@@ -132,7 +132,7 @@ public class DeviceBridgeService extends Service {
       return true;
     } catch (IllegalStateException e) {
       // Android 12+ 后台启动限制也属于此类；等用户回到前台再恢复。
-      adbState = com.deepseekharness.app.util.UiText.text("ADB 保活待恢复：请回到 DSHA");
+      adbState = com.deepseekharness.app.util.UiText.text("ADB 保活待恢复：请回到 SPIG Harness");
       Log.w(
           "DSHA",
           com.deepseekharness.app.util.UiText.format(
@@ -198,7 +198,7 @@ public class DeviceBridgeService extends Service {
             WATCH_NOTIF_ID,
             buildNotification(com.deepseekharness.app.util.UiText.text("ADB 通道保活中")));
     } catch (RuntimeException error) {
-      adbState = com.deepseekharness.app.util.UiText.text("ADB 保活未获系统允许，请回到 DSHA 重试");
+      adbState = com.deepseekharness.app.util.UiText.text("ADB 保活未获系统允许，请回到 SPIG Harness 重试");
       stopSelf();
       return;
     }
@@ -274,7 +274,7 @@ public class DeviceBridgeService extends Service {
 
   private Notification buildNotification(String text) {
     return new androidx.core.app.NotificationCompat.Builder(this, CHANNEL_ADB)
-        .setContentTitle("DSHA")
+        .setContentTitle("SPIG Harness")
         .setContentText(text)
         .setSmallIcon(android.R.drawable.ic_menu_manage)
         .setContentIntent(dshaNotificationIntent(false))

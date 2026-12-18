@@ -403,12 +403,12 @@ public final class AssistantService extends Service {
               "The user is typing a message to you, so this phone action was not executed. Do not operate the phone; wait for the user's message. This turn has not been cancelled.");
       case "ASSISTANT_STOP_NOTIFICATION_REQUIRED" ->
           UiText.choose(
-              "手机操作尚未执行或已暂停。请在系统设置 → 应用 → DSHA → 通知中允许通知，并开启「手机任务状态」通知类别；该通知提供停止入口。允许后回原对话明确继续，不会自动重放。",
-              "Phone actions have not started or are paused. In Android Settings → Apps → DSHA → Notifications, allow notifications and enable the Phone task status category, which provides Stop. Then explicitly continue in the original conversation; nothing is replayed automatically.");
+              "手机操作尚未执行或已暂停。请在系统设置 → 应用 → SPIG Harness → 通知中允许通知，并开启「手机任务状态」通知类别；该通知提供停止入口。允许后回原对话明确继续，不会自动重放。",
+              "Phone actions have not started or are paused. In Android Settings → Apps → SPIG Harness → Notifications, allow notifications and enable the Phone task status category, which provides Stop. Then explicitly continue in the original conversation; nothing is replayed automatically.");
       case "ASSISTANT_OVERLAY_PERMISSION_REQUIRED" ->
           UiText.choose(
-              "本次手机工具尚未执行。请打开 DSHA 设置中的悬浮窗权限，或系统设置 → 应用 → 特殊应用权限 → 显示在其他应用上层 → DSHA。允许后回到原对话明确继续；不会自动重放。",
-              "This phone tool has not executed. Open overlay permission in DSHA settings, or Android Settings → Apps → Special app access → Display over other apps → DSHA. After allowing it, return to this conversation and explicitly continue. Nothing is replayed automatically.");
+              "本次手机工具尚未执行。请打开 SPIG Harness 设置中的悬浮窗权限，或系统设置 → 应用 → 特殊应用权限 → 显示在其他应用上层 → SPIG Harness。允许后回到原对话明确继续；不会自动重放。",
+              "This phone tool has not executed. Open overlay permission in SPIG Harness settings, or Android Settings → Apps → Special app access → Display over other apps → SPIG Harness. After allowing it, return to this conversation and explicitly continue. Nothing is replayed automatically.");
       case "ASSISTANT_LOCAL_RESUME_REQUIRED", "SCREEN_CONTROL_PAUSED" ->
           UiText.choose(
               "手机控制已在本机暂停。请在当前任务悬浮界面或通知中继续；不要重复操作工具。",
@@ -553,7 +553,7 @@ public final class AssistantService extends Service {
             ? new Notification.Builder(this, STOP_CHANNEL)
             : new Notification.Builder(this);
     note.setSmallIcon(android.R.drawable.ic_dialog_info)
-        .setContentTitle(UiText.choose("DSHA 悬浮助手", "DSHA floating assistant"))
+        .setContentTitle(UiText.choose("SPIG Harness 悬浮助手", "SPIG Harness floating assistant"))
         .setContentText(
             UiText.choose("查看绑定会话；暂停或停止当前任务", "View conversation; pause or stop the current task"))
         .setContentIntent(

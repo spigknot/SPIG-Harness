@@ -828,7 +828,7 @@ public final class UpdateVersionPageTest {
                   .toString();
       assertTrue(
           current.contains(
-              "DSHA " + BuildConfig.VERSION_NAME + " / build" + BuildConfig.VERSION_CODE));
+              "SPIG Harness " + BuildConfig.VERSION_NAME + " / build" + BuildConfig.VERSION_CODE));
       assertTrue(current.contains(body(bundledNotes(activity))));
 
       // 用户切过标签后，状态刷新不再自动切回候选。
@@ -933,7 +933,8 @@ public final class UpdateVersionPageTest {
     assertFalse(
         "The current bundled notes must contain an actual release body", currentBody.isEmpty());
     assertTrue(
-        shown.contains("DSHA " + BuildConfig.VERSION_NAME + " / build" + BuildConfig.VERSION_CODE));
+        shown.contains(
+            "SPIG Harness " + BuildConfig.VERSION_NAME + " / build" + BuildConfig.VERSION_CODE));
     assertTrue(
         "The opened sheet must show the complete current bundled body",
         shown.contains(currentBody));

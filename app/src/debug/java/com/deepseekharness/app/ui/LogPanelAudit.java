@@ -196,12 +196,12 @@ public final class LogPanelAudit extends Instrumentation {
       check(Arrays.equals(before, after), "滚动关于信息时关闭按钮被带走");
       check(close.getWidth() > root.getWidth() * 0.6, "关闭按钮没有独立占据底部操作区");
       ui(() -> root.findViewById(R.id.about_github).performClick());
-      ui(() -> root.findViewById(R.id.about_qq).performClick());
+      ui(() -> root.findViewById(R.id.about_issues).performClick());
       check(
           intents.size() == 2
               && AboutDialog.GITHUB_URL.equals(intents.get(0).getDataString())
-              && intents.get(1).getDataString().contains(AboutDialog.QQ_GROUP),
-          "链接卡片没有打开原入口");
+              && AboutDialog.ISSUES_URL.equals(intents.get(1).getDataString()),
+          "链接卡片没有打开 SPIG Harness 仓库和反馈入口");
       screenshot(root, prefix + "-about");
       ui(close::performClick);
       check(!dialog[0].isShowing(), "关闭入口失效");

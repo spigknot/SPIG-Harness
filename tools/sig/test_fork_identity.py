@@ -2,6 +2,7 @@
 import re
 import struct
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -28,6 +29,40 @@ class ForkIdentity(unittest.TestCase):
         constants = (ROOT / 'app/src/main/java/com/deepseekharness/app/util/Constants.java').read_text(encoding='utf-8')
         self.assertIn('https://github.com/spigknot/SPIG-Harness', constants)
         self.assertNotIn('spigknot/SIG-DSHA', constants)
+
+    def test_start_targets_dsh_and_about_names_the_app_in_every_locale(self):
+        res = ROOT / 'app/src/main/res'
+        for suffix in ('', '-en', '-pt', '-fr', '-b+zh+Hant', '-ja', '-ko', '-ru', '-ar', '-la'):
+            with self.subTest(locale=suffix):
+                strings = {s.get('name'): (s.text or '').strip('"')
+                           for xml in (res / ('values' + suffix)).glob('*.xml')
+                           for s in ET.parse(xml).findall('string')}
+                self.assertRegex(strings['ui2_start'], r'\bDSH\b')
+                self.assertIn('SPIG Harness', strings['ui2_about'])
+                self.assertIn('DSH', strings['about_tagline'])
+                self.assertNotIn('QQ', strings['about_community'])
+                self.assertIn('SPIG Harness', strings['accessibility_service_label'])
+                for key, text in strings.items():
+                    self.assertNotRegex(text, r'DSH-A-Su|(?<!/)\bDSHA\b(?!-data-)', key)
+                if suffix == '-en':
+                    self.assertEqual('Start DSH', strings['ui2_start'])
+                    self.assertEqual('About SPIG Harness', strings['ui2_about'])
+
+    def test_about_links_point_to_the_fork_not_upstream_support(self):
+        ui = ROOT / 'app/src/main/java/com/deepseekharness/app/ui'
+        for name in ('AboutDialog', 'AboutFragment', 'MainActivity', 'QuickActionsBubble'):
+            source = (ui / (name + '.java')).read_text(encoding='utf-8')
+            self.assertFalse(any(s in source for s in ('About DSHA', 'QQ_GROUP', 'mqqapi:')), name)
+        layout = ET.parse(ROOT / 'app/src/main/res/layout/dialog_about.xml')
+        ids = {view.get('{http://schemas.android.com/apk/res/android}id') for view in layout.iter()}
+        self.assertIn('@+id/about_issues', ids)
+        self.assertNotIn('@+id/about_qq', ids)
+        audit = (ROOT / 'app/src/debug/java/com/deepseekharness/app/ui/LogPanelAudit.java').read_text(encoding='utf8')
+        self.assertIn('R.id.about_issues', audit)
+        self.assertIn('AboutDialog.ISSUES_URL.equals', audit)
+        dialog = (ui / 'AboutDialog.java').read_text(encoding='utf-8')
+        self.assertIn('Constants.REPOSITORY_URL', dialog)
+        self.assertIn('GITHUB_URL + "/issues"', dialog)
 
     def test_launcher_uses_spig_adaptive_icon_and_keeps_upstream_icons(self):
         manifest = (ROOT / 'app/src/main/AndroidManifest.xml').read_text(encoding='utf-8')

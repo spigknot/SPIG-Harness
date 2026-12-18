@@ -20,7 +20,7 @@ TARGETS = {
 }
 MAX_SOURCE_BYTES = {'index.html': 1024 * 1024, 'client.pdf.js': 12 * 1024 * 1024,
                     'client-resources.js': 1024 * 1024, 'client-locale.js': 8 * 1024 * 1024}
-INPUT_ASSETS = ('web-integration/es-compat.js', 'web-integration/startup.js', 'web-integration/language.js')
+INPUT_ASSETS = ('web-integration/es-compat.js', 'web-integration/startup.js')
 
 
 def recipe_path(dsh_version, name):
@@ -32,7 +32,7 @@ def recipe_path(dsh_version, name):
 
 def input_assets(dsh_version):
     return INPUT_ASSETS + tuple(recipe_path(dsh_version, name)
-                                for name in ('pdf-compat-patch.json', 'language-patch.json'))
+                                for name in ('pdf-compat-patch.json', 'language-patch.json', 'language.js'))
 CAPSULE_DEPENDENCIES = {
     **{'destructive-policy/' + name:
        PREFIX + 'dsha-destructive-policy/' + name
@@ -139,7 +139,7 @@ def build(archive: Path, assets: Path, dsh_version: str):
     if language.get('dshVersion') != dsh_version \
             or language.get('module') != TARGETS['client-locale.js'].removeprefix(PREFIX) \
             or not isinstance(language.get('patches'), list) or len(language['patches']) != 3 \
-            or language['patches'][0].get('prependAsset') != 'web-integration/language.js' \
+            or language['patches'][0].get('prependAsset') != recipe_path(dsh_version, 'language.js') \
             or any('prependAsset' in patch for patch in language['patches'][1:]):
         raise ValueError('RECOVERY_LANGUAGE_RECIPE_PATH')
     # The independently pinned recovery archive can carry the old signed two-

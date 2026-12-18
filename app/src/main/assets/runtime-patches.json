@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "dshVersion": "0.2.2-rc.1",
+  "dshVersion": "0.2.2-rc.5",
   "active": [
     {
       "asset": "web-fetch-http-surrogate-patch.json"
@@ -77,15 +77,6 @@
     },
     {
       "asset": "plugin-manager-policy-patch.json"
-    },
-    {
-      "asset": "plugin-pnpm-argv-patch.json",
-      "markers": [
-        "DSHA_PLUGIN_PNPM_ARGV_V3"
-      ]
-    },
-    {
-      "asset": "plugin-manager-auto-enable-patch.json"
     },
     {
       "asset": "office-fonts-patch.json"

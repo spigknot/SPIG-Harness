@@ -1295,7 +1295,8 @@ public final class HttpShellService {
       // App 前台时不发通知（用户正看着页面，不打扰）——与前台抑制一致
       if (ForegroundActivity.current() != null) return "FOREGROUND_SKIP";
       String q = queryOf(path);
-      String title = getParam(q, "title", com.deepseekharness.app.util.UiText.text("DSHA 通知"));
+      String title =
+          getParam(q, "title", com.deepseekharness.app.util.UiText.text("SPIG Harness 通知"));
       String text = getParam(q, "text", "");
       if (text.isEmpty()) return "NO_TEXT";
       title = safeDisplay(title);
@@ -3526,7 +3527,7 @@ public final class HttpShellService {
               postInstallNotification(
                   "unknown-sources",
                   com.deepseekharness.app.util.UiText.choose(
-                      "需要允许 DSHA 安装应用", "Allow DSHA to install apps"),
+                      "需要允许 SPIG Harness 安装应用", "Allow SPIG Harness to install apps"),
                   com.deepseekharness.app.util.UiText.choose(
                       "点此打开「安装未知应用」设置", "Tap to open \"Install unknown apps\""),
                   settings);
@@ -3539,10 +3540,10 @@ public final class HttpShellService {
         // 整句选择，不在 choose 参数里拼接（check-ui-i18n）。
         return notified
             ? com.deepseekharness.app.util.UiText.choose(
-                "NO_PERMISSION: 未允许 DSHA 安装未知应用。已发通知，用户点通知打开设置页：请在「安装未知应用」中允许 DSHA，然后重新请求一次。",
+                "NO_PERMISSION: 未允许 SPIG Harness 安装未知应用。已发通知，用户点通知打开设置页：请在「安装未知应用」中允许 SPIG Harness，然后重新请求一次。",
                 "NO_PERMISSION: DSHA is not allowed to install unknown apps. Posted a notification that opens the settings page: allow DSHA under \"Install unknown apps\", then request once more.")
             : com.deepseekharness.app.util.UiText.choose(
-                "NO_PERMISSION: 未允许 DSHA 安装未知应用。已尝试打开设置页：请在「安装未知应用」中允许 DSHA，然后重新请求一次。",
+                "NO_PERMISSION: 未允许 SPIG Harness 安装未知应用。已尝试打开设置页：请在「安装未知应用」中允许 SPIG Harness，然后重新请求一次。",
                 "NO_PERMISSION: DSHA is not allowed to install unknown apps. Opened the settings page: allow DSHA under \"Install unknown apps\", then request once more.");
       }
       var fs = new com.deepseekharness.app.backup.AndroidBackupFileSystem();
@@ -3837,7 +3838,7 @@ public final class HttpShellService {
           return com.deepseekharness.app.util.UiText.text("[DISMISSED] 用户关掉了提问框");
         case BACKGROUND:
           return com.deepseekharness.app.util.UiText.text(
-              "[APP_BACKGROUND] 页面已离开或重建，请回到 DSHA 后重新提问");
+              "[APP_BACKGROUND] 页面已离开或重建，请回到 SPIG Harness 后重新提问");
         case STOPPED:
           return com.deepseekharness.app.util.UiText.text("[STOPPED] 设备桥已停止，请稍后重试");
         default:
@@ -4401,7 +4402,7 @@ public final class HttpShellService {
                   if (!ForegroundActivity.isResumed(act) || !currentConfirmation(pending)) return;
                   pending.dialog =
                       new com.deepseekharness.app.ui.DshaDialogBuilder(act)
-                          .setTitle(com.deepseekharness.app.util.UiText.text("DSHA 安全确认"))
+                          .setTitle(com.deepseekharness.app.util.UiText.text("SPIG Harness 安全确认"))
                           .setMessage(prompt)
                           .setCancelable(false)
                           .setPositiveButton(
@@ -4584,7 +4585,7 @@ public final class HttpShellService {
                     if (!ForegroundActivity.isResumed(act) || !currentConfirmation(pending)) return;
                     pending.dialog =
                         new com.deepseekharness.app.ui.DshaDialogBuilder(act)
-                            .setTitle(com.deepseekharness.app.util.UiText.text("DSHA 安全确认"))
+                            .setTitle(com.deepseekharness.app.util.UiText.text("SPIG Harness 安全确认"))
                             .setMessage(prompt)
                             .setCancelable(false)
                             .setPositiveButton(
@@ -4838,7 +4839,7 @@ public final class HttpShellService {
     Notification n =
         new NotificationCompat.Builder(ctx, CONFIRM_CHANNEL)
             .setSmallIcon(R.drawable.ic_launch)
-            .setContentTitle(com.deepseekharness.app.util.UiText.text("⚠️ DSHA 安全确认"))
+            .setContentTitle(com.deepseekharness.app.util.UiText.text("⚠️ SPIG Harness 安全确认"))
             .setContentText(com.deepseekharness.app.util.UiText.format("模型试图执行：%s", shortCmd))
             .setStyle(
                 new NotificationCompat.BigTextStyle()

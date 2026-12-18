@@ -1,11 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Perfil oficial DSH por padrão no fork; DSHA móvel por opção (reversível).
-
-Contrato (ver docs/design/perfil-official-default-20261208.md):
-  - Instalação nova (sem profiles/web/package.json) nasce oficial-pura:
-    bundles == officialBundles, markers vazios para os 11 assinados.
-  - Instalação existente nunca é despida sozinha: register() preserva.
+"""Registered SPIG profile, reversible official mode, migration and user-owned data.
   - `--use-official`: desabilita o bulk via disable_plugin (reversível).
   - `--use-dsha`: reabilita o bulk via enable_plugin (reversível).
   - Alias auto-review: wrapper nunca troca com o experimental oficial.
@@ -156,28 +151,53 @@ class ProfileOfficialDefaultTest(unittest.TestCase):
 
     # ---------- casos ----------
 
-    def test_new_install_is_official_only(self):
-        self.assertFalse(self.manifest_path.exists())
+    def test_clean_install_enables_toolkit_and_android_integration(self):
         self.register()
-        self.assertEqual(OFFICIAL, self.bundles())
+        self.assertEqual(OFFICIAL + ['spig-dsh-toolkit', 'dsh-app-integration'], self.bundles())
         for name in self.bulk:
-            self.assertTrue(self.marker(name).is_file(), name)
-            self.assertFalse(os.path.lexists(self.link(name)), name)
-        # Idempotente: segundo boot continua oficial e OK.
+            self.assertFalse(self.marker(name).exists())
+            self.assertTrue(self.link(name).is_symlink())
         before = self.manifest_path.read_bytes()
         self.register()
         self.assertEqual(before, self.manifest_path.read_bytes())
-        self.assertEqual(OFFICIAL, self.bundles())
+
+    def test_retire_signed_alias_only_and_respect_user_mobile(self):
+        old, user = 'dsh-web-mobile', 'dsh-fs-read-hint'
+        self.write_manifest(OFFICIAL + [old, user], {old: 'link:/root/dsha-web-mobile', user: '2.0.0'})
+        target = self.root / 'root/dsha-web-mobile'
+        target.mkdir(exist_ok=True)
+        (target / 'package.json').write_text('{}')
+        self.modules.mkdir(exist_ok=True)
+        self.link(old).symlink_to(target, target_is_directory=True)
+        self.register()
+        self.assertIn(user, self.bundles())
+        self.assertEqual('2.0.0', self.dependencies()[user])
+        self.assertNotIn(old, self.bundles())
+        self.assertNotIn(old, self.dependencies())
+        self.assertFalse(self.link(old).is_symlink())
+        self.assertTrue((target / 'package.json').exists())
+        self.assertIn('spig-dsh-toolkit', self.bundles())
+
+    def test_external_mobile_is_not_removed_or_enabled_alongside_toolkit(self):
+        self.write_manifest(OFFICIAL + ['dsh-web-mobile'], {'dsh-web-mobile': '3.3.5'})
+        self.register()
+        self.assertEqual('3.3.5', self.dependencies()['dsh-web-mobile'])
+        self.assertIn('dsh-web-mobile', self.bundles())
+        self.assertNotIn('spig-dsh-toolkit', self.bundles())
+        self.assertTrue(self.marker('spig-dsh-toolkit').is_file())
 
     def test_new_install_can_opt_in_afterwards(self):
         self.register()
+        self.run_flag('--use-official')
+        self.register()
+        self.assertEqual(OFFICIAL, self.bundles())
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
-            code = self.builtin.enable_plugin('dsh-web-mobile')
+            code = self.builtin.enable_plugin('spig-dsh-toolkit')
         self.assertEqual(0, code, output.getvalue())
-        self.assertIn('dsh-web-mobile', self.bundles())
-        self.assertFalse(self.marker('dsh-web-mobile').exists())
-        self.assertTrue(os.path.islink(self.link('dsh-web-mobile')))
+        self.assertIn('spig-dsh-toolkit', self.bundles())
+        self.assertFalse(self.marker('spig-dsh-toolkit').exists())
+        self.assertTrue(os.path.islink(self.link('spig-dsh-toolkit')))
         # Oficial continua lá; terceiros continuam possíveis.
         for official in OFFICIAL:
             self.assertIn(official, self.bundles())
@@ -229,17 +249,18 @@ class ProfileOfficialDefaultTest(unittest.TestCase):
         self.assertEqual(before, self.manifest_path.read_bytes())
 
     def test_use_official_preserves_official_experimental(self):
-        self.write_manifest(OFFICIAL + [EXPERIMENTAL, 'dsh-web-mobile'],
+        self.write_manifest(OFFICIAL + [EXPERIMENTAL, 'spig-dsh-toolkit'],
                              {EXPERIMENTAL: '1.0.0'})
         out = self.run_flag('--use-official')
         self.assertIn('PROFILE_MODE_OFFICIAL_OK', out)
         self.assertIn(EXPERIMENTAL, self.bundles())
         self.assertNotIn(WRAPPER, self.bundles())
         self.assertFalse(self.marker(WRAPPER).exists())
-        self.assertNotIn('dsh-web-mobile', self.bundles())
+        self.assertNotIn('spig-dsh-toolkit', self.bundles())
 
     def test_use_dsha_restores_bulk(self):
-        self.register()  # nasce oficial
+        self.register()
+        self.run_flag('--use-official')
         out = self.run_flag('--use-dsha')
         self.assertIn('PROFILE_MODE_DSHA_OK', out)
         for name in self.bulk:
@@ -265,6 +286,7 @@ class ProfileOfficialDefaultTest(unittest.TestCase):
 
     def test_profile_state_reports_real_selection(self):
         self.register()
+        self.run_flag('--use-official')
         code, bundles, disabled, ok = self.profile_state()
         self.assertEqual(0, code)
         self.assertTrue(ok)
@@ -322,14 +344,9 @@ class ProfileOfficialDefaultTest(unittest.TestCase):
         self.assertEqual(before_other, other.read_bytes())
 
     def test_bulk_names_match_java_contract(self):
-        # bulk = 11 assinados; com experimental selecionado o wrapper sai (10).
-        self.assertEqual(11, len(self.builtin.builtin_names()))
-        self.assertEqual(
-            11, len(self.builtin.dsha_bulk_names([])))
-        self.assertEqual(
-            10, len(self.builtin.dsha_bulk_names([EXPERIMENTAL])))
-        self.assertNotIn(
-            WRAPPER, self.builtin.dsha_bulk_names([EXPERIMENTAL]))
+        for selection in ([], [EXPERIMENTAL]):
+            self.assertEqual(['spig-dsh-toolkit', 'dsh-app-integration'],
+                             self.builtin.dsha_bulk_names(selection))
 
 
 if __name__ == '__main__':

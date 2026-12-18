@@ -10,9 +10,9 @@ const runtime = testRuntime('raw')
 const assets = resolve('app/src/main/assets')
 const manifest = JSON.parse(await readFile(join(assets, 'managed-runtime-inputs.json'), 'utf8'))
 const registry = JSON.parse(await readFile(join(assets, 'builtin-plugins.json'), 'utf8'))
-const helperRows = ['builtin-plugins/dsh-status-overlay/lib/session-adapter.js',
-  'builtin-plugins/dsh-computer-use-android/lib/task-binding.js']
-const builtinRows = manifest.installs.filter(row => row.asset.startsWith('builtin-plugins/') || row.asset.startsWith('app-integration/'))
+const helperRows = ['builtin-plugins/spig-dsh-toolkit/src/core/registry.js',
+  'builtin-plugins/spig-dsh-toolkit/src/core/lifecycle.js']
+const builtinRows = manifest.installs.filter(row => /^(builtin-plugins|app-integration|spig-deps)\//.test(row.asset))
 
 async function staged(omit, run) {
   const owned = await mkdtemp(resolve('app/build/builtin-installed-import-'))
@@ -26,7 +26,11 @@ async function staged(omit, run) {
     }
     for (const plugin of registry.plugins) {
       const directory = join(owned,plugin.guestDirectory.slice(1))
-      await symlink(join(runtime,'node_modules'), join(directory,'node_modules'), process.platform === 'win32' ? 'junction' : 'dir')
+      const peers = plugin.name === 'spig-dsh-toolkit' ? ['@deepseek-ai', 'yaml'] : ['']
+      for (const peer of peers) {
+        await symlink(join(runtime, 'node_modules', peer), join(directory, 'node_modules', peer),
+          process.platform === 'win32' ? 'junction' : 'dir')
+      }
     }
     await run(owned)
   } finally { await rm(owned, { recursive: true, force: true }) }
@@ -38,6 +42,12 @@ test('all actual signed entities import from installed guest recipe without a so
     assert.ok(row, 'helper must have a signed guest install row: ' + asset)
     assert.deepEqual(await readFile(join(root,row.target)), await readFile(join(assets,asset)))
   }
+  const toolkit = join(root, 'root/dsha-spig-dsh-toolkit')
+  const { DEFAULT_COMPONENTS } = await import(pathToFileURL(join(toolkit, 'src/components/index.js')))
+  assert.equal(DEFAULT_COMPONENTS.length, 8)
+  for (const component of DEFAULT_COMPONENTS) assert.doesNotMatch(component.description, /unavailable \(failed to load\)/)
+  const { computeBuildIdentity } = await import(pathToFileURL(join(toolkit, 'src/core/build-identity.js')))
+  assert.equal(computeBuildIdentity(toolkit).buildId, '92100487962c830d')
   for (const plugin of registry.plugins) {
     const entry = join(root,plugin.guestDirectory.slice(1),plugin.entrypoint)
     const loaded = await import(pathToFileURL(entry))

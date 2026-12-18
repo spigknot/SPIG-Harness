@@ -17,7 +17,7 @@ import com.deepseekharness.app.util.UiText;
 import java.util.function.Consumer;
 
 /**
- * 顶栏「+」气泡弹窗：把下载记录、关于 DSHA 与启动页的运行环境 / 访问地址收拢到一个轻量气泡，
+ * 顶栏「+」气泡弹窗：把下载记录、关于 SPIG Harness 与启动页的运行环境 / 访问地址收拢到一个轻量气泡，
  * 点按「+」后从右上角锚点带缩放淡入动画展开；点按外部、返回键或再次点按「+」都会关闭。
  */
 final class QuickActionsBubble {
@@ -83,7 +83,7 @@ final class QuickActionsBubble {
         R.id.quick_action_about,
         R.id.quick_action_about_label,
         0,
-        UiText.choose("关于 DSHA", "About DSHA"),
+        UiText.choose("关于 SPIG Harness", "About SPIG Harness"),
         null,
         QuickActions.Action.ABOUT,
         onAction,

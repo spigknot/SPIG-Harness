@@ -1,6 +1,5 @@
 package com.deepseekharness.app.backup;
 
-import com.deepseekharness.app.util.BuiltinPlugins;
 import java.io.*;
 import java.util.*;
 
@@ -37,7 +36,7 @@ final class SystemPluginState {
       if (!(profileRow.getValue() instanceof Map))
         throw new IOException("PLUGIN_SYSTEM_STATE_FORMAT");
       Map<String, Object> entries = (Map<String, Object>) profileRow.getValue();
-      if (entries.size() > BuiltinPlugins.SIGNED_BUILTINS.size())
+      if (entries.size() > SystemPluginProjection.MAX_CHOICES)
         throw new IOException("PLUGIN_SYSTEM_STATE_LIMIT");
       File owner = new File(profiles, profile), file = new File(owner, "package.json");
       String fileType = fs.stat(file).type;

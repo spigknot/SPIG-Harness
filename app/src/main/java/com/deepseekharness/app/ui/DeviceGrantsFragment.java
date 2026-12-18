@@ -125,7 +125,7 @@ public final class DeviceGrantsFragment extends Fragment {
               .setTitle(UiText.text("持续允许读取短信？"))
               .setMessage(
                   UiText.text(
-                      "当前 DSHA 环境内的助手和插件将能通过已授权的 root 或 ADB 查询短信，包括正文、号码和可能存在的验证码。\n\n后续短信查询不再逐条询问。关闭后立即阻止新查询。"))
+                      "当前 SPIG Harness 环境内的助手和插件将能通过已授权的 root 或 ADB 查询短信，包括正文、号码和可能存在的验证码。\n\n后续短信查询不再逐条询问。关闭后立即阻止新查询。"))
               .setPositiveButton(UiText.text("允许短信读取"), (dialog, which) -> saveSms(true))
               .setNegativeButton(UiText.text("取消"), null)
               .show();
@@ -385,8 +385,8 @@ public final class DeviceGrantsFragment extends Fragment {
           .setTitle(UiText.choose("持续允许读取剪贴板？", "Keep allowing clipboard reads?"))
           .setMessage(
               UiText.choose(
-                  "助手和插件可读取当前系统剪贴板内容。DSHA 不把内容写入桥日志，但剪贴板本身可能含有密码、验证码或私人信息。之后可在此页撤销。",
-                  "The assistant and plugins may read the system clipboard. DSHA does not write the content to bridge logs, but the clipboard may contain passwords, codes, or private data. Revoke this here at any time."))
+                  "助手和插件可读取当前系统剪贴板内容。SPIG Harness 不把内容写入桥日志，但剪贴板本身可能含有密码、验证码或私人信息。之后可在此页撤销。",
+                  "The assistant and plugins may read the system clipboard. SPIG Harness does not write the content to bridge logs, but the clipboard may contain passwords, codes, or private data. Revoke this here at any time."))
           .setPositiveButton(
               UiText.choose("预授权读取", "Pre-authorize reads"),
               (dialog, which) -> saveClipboardMode(mode))
@@ -474,7 +474,7 @@ public final class DeviceGrantsFragment extends Fragment {
                           Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                           android.net.Uri.parse("package:" + requireContext().getPackageName())));
                 } catch (RuntimeException missing) {
-                  toast(UiText.choose("去设置", "Open DSHA permissions in system settings"));
+                  toast(UiText.choose("去设置", "Open SPIG Harness permissions in system settings"));
                 }
               })
           .show();

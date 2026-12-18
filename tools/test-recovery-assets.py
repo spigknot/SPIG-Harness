@@ -19,6 +19,14 @@ module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
 
 
 class RecoveryAssetTests(unittest.TestCase):
+    def test_current_recovery_uses_its_own_language_helper(self):
+        name = browser_overlay.recipe_path(CURRENT_DSH, 'language.js')
+        inputs = browser_overlay.input_assets(CURRENT_DSH)
+        self.assertIn(name, inputs)
+        self.assertNotIn('web-integration/language.js', inputs)
+        assets = module.ROOT / 'app/src/main/assets'
+        self.assertNotEqual((assets / name).read_bytes(), (assets / 'web-integration/language.js').read_bytes())
+
     def test_language_overlay_replaces_the_complete_pinned_predecessor_and_rejects_partial_forms(self):
         assets = module.ROOT / 'app/src/main/assets'
         recipe = json.loads((assets / 'recovery-recipes/0.2.1-rc.3/language-patch.json').read_text(encoding='utf8'))
@@ -217,8 +225,9 @@ class RecoveryAssetTests(unittest.TestCase):
             root=Path(temp);assets=root/'assets';(assets/'web-integration').mkdir(parents=True)
             (assets/'web-integration/es-compat.js').write_text('window.__ES_COMPAT__=true;',encoding='utf8')
             (assets/'web-integration/startup.js').write_text('window.__STARTUP__=true;',encoding='utf8')
-            (assets/'web-integration/language.js').write_text('/* DSHA_UI_LANGUAGES_V3: fixture */\nfunction installDshaLanguageBridge(){}',encoding='utf8')
-            (assets/browser_overlay.recipe_path(CURRENT_DSH, 'pdf-compat-patch.json')).parent.mkdir(parents=True)
+            (assets/browser_overlay.recipe_path(CURRENT_DSH, 'language.js')).parent.mkdir(parents=True)
+            (assets/browser_overlay.recipe_path(CURRENT_DSH, 'language.js')).write_text('/* DSHA_UI_LANGUAGES_V3: fixture */\nfunction installDshaLanguageBridge(){}',encoding='utf8')
+            (assets/'web-integration/language.js').write_text('not the recovery helper', encoding='utf8')
             spec=dict(dshVersion=CURRENT_DSH,module=browser_overlay.TARGETS['client.pdf.js'].removeprefix(browser_overlay.PREFIX),
                       resourceModule=browser_overlay.TARGETS['client-resources.js'].removeprefix(browser_overlay.PREFIX),
                       asset='web-integration/es-compat.js',mainBefore='window.__ModuleLoader__.load({',
@@ -226,7 +235,7 @@ class RecoveryAssetTests(unittest.TestCase):
                       resourceBefore='return hostname;',resourceAfter='return fixedHostname;')
             (assets/browser_overlay.recipe_path(CURRENT_DSH, 'pdf-compat-patch.json')).write_text(json.dumps(spec),encoding='utf8')
             language=dict(dshVersion=CURRENT_DSH,module=browser_overlay.TARGETS['client-locale.js'].removeprefix(browser_overlay.PREFIX),
-                          patches=[dict(before='provide locale;',after='provide locale; effect language;',prependAsset='web-integration/language.js'),
+                          patches=[dict(before='provide locale;',after='provide locale; effect language;',prependAsset=browser_overlay.recipe_path(CURRENT_DSH, 'language.js')),
                                    dict(before='resolve active;',after='resolve active from native;'),
                                    dict(before='choose locale;',after='choose locale and notify native;')])
             (assets/browser_overlay.recipe_path(CURRENT_DSH, 'language-patch.json')).write_text(json.dumps(language),encoding='utf8')

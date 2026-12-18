@@ -374,11 +374,8 @@ public final class WebFullscreenUi {
             android.os.Build.VERSION.SDK_INT >= 26
                 ? color
                 : activity.getColor(R.color.terminal_surface));
-    controller.setSystemBarsBehavior(
-        WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-    // 显示状态栏，正文由 insets 避让；底部仍可通过手势唤出系统导航。
-    controller.show(WindowInsetsCompat.Type.statusBars());
-    controller.hide(WindowInsetsCompat.Type.navigationBars());
+    // 与其他标签页一致：恢复焦点或切换主题时也保留系统导航，正文由 insets 避让。
+    controller.show(WindowInsetsCompat.Type.systemBars());
   }
 
   /** 当前实例核验后的主题色只改变绘制背景和图标，不重新加载页面。 */

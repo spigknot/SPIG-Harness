@@ -15,7 +15,8 @@ public class ManagedPatchRegistryIntegrationTest {
           "file-upload-binary-client-patch.json",
           "file-deliverables-patch.json",
           "file-image-actions-patch.json");
-  private static final Set<String> BUILD193_RECIPES = Set.of("plugin-pnpm-argv-patch.json");
+  private static final Set<String> PROJECT_RECIPES =
+      Set.of("workspace-default-projects-patch.json", "directory-picker-default-root-patch.json");
 
   private static String text(Path file) throws Exception {
     return Files.readString(file).replace("\r\n", "\n");
@@ -109,18 +110,18 @@ public class ManagedPatchRegistryIntegrationTest {
     for (var group : groups.entrySet()) {
       String canonical = text(raw.resolve(group.getKey()));
       String patched = ManagedPatchChain.apply(canonical, group.getValue(), () -> canonical);
-      if (group.getValue().stream().anyMatch(recipe -> BUILD193_RECIPES.contains(recipe.id()))) {
-        var prefixWithoutArgv =
+      if (group.getValue().stream().anyMatch(recipe -> PROJECT_RECIPES.contains(recipe.id()))) {
+        var prefixWithoutProjects =
             group.getValue().stream()
-                .filter(recipe -> !BUILD193_RECIPES.contains(recipe.id()))
+                .filter(recipe -> !PROJECT_RECIPES.contains(recipe.id()))
                 .toList();
-        String currentSourceWithoutArgv =
-            ManagedPatchChain.apply(canonical, prefixWithoutArgv, () -> canonical);
+        String currentSourceWithoutProjects =
+            ManagedPatchChain.apply(canonical, prefixWithoutProjects, () -> canonical);
         assertEquals(
-            "Current official source with the pre-argv overlay must upgrade: " + group.getKey(),
+            "Current official source with the pre-projects overlay must upgrade: " + group.getKey(),
             patched,
             ManagedPatchChain.apply(
-                currentSourceWithoutArgv,
+                currentSourceWithoutProjects,
                 group.getValue(),
                 () -> {
                   throw new AssertionError("Supported current source prefix must upgrade in place");
@@ -176,6 +177,8 @@ public class ManagedPatchRegistryIntegrationTest {
     assertFalse(active.contains("agent-preset-patch.json"));
     assertFalse(active.contains("models-navigation-patch.json"));
     assertTrue(active.containsAll(BUILD192_RECIPES));
-    assertTrue(active.containsAll(BUILD193_RECIPES));
+    assertTrue(active.containsAll(PROJECT_RECIPES));
+    assertFalse(active.contains("plugin-pnpm-argv-patch.json"));
+    assertFalse(active.contains("plugin-manager-auto-enable-patch.json"));
   }
 }

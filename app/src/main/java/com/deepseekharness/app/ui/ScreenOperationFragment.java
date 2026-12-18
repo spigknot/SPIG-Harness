@@ -629,8 +629,8 @@ public final class ScreenOperationFragment extends Fragment {
     screenPolicyModel.key = "screen-policy";
     screenPolicyModel.detail =
         UiText.choose(
-            "仅设置 DSHA 的屏幕确认；不会授予系统权限。全部允许只省普通确认，敏感界面仍按「敏感界面交接」询问或交接，密码文本读写始终阻断。自定义中未配置的应用仍询问。规则保存在本机，不随备份迁移。",
-            "These rules only control DSHA confirmations and do not grant system permissions. Allow all skips ordinary confirmations only; sensitive screens still ask or hand off, and password text read/write stays blocked. Unconfigured apps still ask in custom mode. Rules stay on this device and are excluded from backups.");
+            "仅设置 SPIG Harness 的屏幕确认；不会授予系统权限。全部允许只省普通确认，敏感界面仍按「敏感界面交接」询问或交接，密码文本读写始终阻断。自定义中未配置的应用仍询问。规则保存在本机，不随备份迁移。",
+            "These rules only control SPIG Harness confirmations and do not grant system permissions. Allow all skips ordinary confirmations only; sensitive screens still ask or hand off, and password text read/write stays blocked. Unconfigured apps still ask in custom mode. Rules stay on this device and are excluded from backups.");
     // 收起态不再常显安全说明（已收进展开区 detail）；仅放宽档位保留一句后果。
     screenPolicyModel.consequence =
         allowAll

@@ -16,11 +16,11 @@ public final class RecoveryOverlayInputsTest {
         new String[] {
           "web-integration/es-compat.js",
           "web-integration/startup.js",
-          "web-integration/language.js",
-          "recovery-recipes/0.2.1-rc.5/pdf-compat-patch.json",
-          "recovery-recipes/0.2.1-rc.5/language-patch.json"
+          "recovery-recipes/0.2.2-rc.1/pdf-compat-patch.json",
+          "recovery-recipes/0.2.2-rc.1/language-patch.json",
+          "recovery-recipes/0.2.2-rc.1/language.js"
         },
-        RecoveryOverlayInputs.forVersion("0.2.1-rc.5"));
+        RecoveryOverlayInputs.forVersion("0.2.2-rc.1"));
   }
 
   @Test
@@ -45,7 +45,8 @@ public final class RecoveryOverlayInputsTest {
 
   @Test
   public void onlyTheLanguageHelperGetsTheLargeBudget() {
-    assertEquals(8 * 1024 * 1024, RecoveryOverlayInputs.limit("web-integration/language.js"));
+    assertEquals(
+        8 * 1024 * 1024, RecoveryOverlayInputs.limit("recovery-recipes/0.2.2-rc.1/language.js"));
     assertEquals(
         1024 * 1024,
         RecoveryOverlayInputs.limit("recovery-recipes/0.2.1-rc.5/language-patch.json"));

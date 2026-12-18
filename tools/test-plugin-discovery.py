@@ -444,18 +444,18 @@ class DiscoveryTest(unittest.TestCase):
             self.manager.plugin_package(str(root))
 
     def test_old_builtin_file_cannot_shrink_signed_minimum_or_enable_name_spoof(self):
-        self.put('root/dsha-builtin.txt', 'dsh-web-mobile\n../../fake\n')
+        self.put('root/dsha-builtin.txt', 'spig-dsh-toolkit\n../../fake\n')
         names = self.builtin.builtin_names()
         self.assertEqual(list(self.builtin.DEFAULT_BUILTINS), names)
         self.assertNotIn('../../fake', names)
-        spoof = self.plugin('incoming', 'dsh-web-mobile', version='999.0.0')
+        spoof = self.plugin('incoming', 'spig-dsh-toolkit', version='999.0.0')
         with self.assertRaisesRegex(ValueError, '签名 APK'):
             self.manager.plugin_package(str(spoof))
 
     def test_signed_builtin_names_ignore_legacy_file_io_and_return_detached_copy(self):
         # 旧可写文本既不是签名清单，也不是缓存失效依据；缺失、损坏或不可读都不能
         # 削弱受管插件保护。查询不得为了这个无效输入额外访问 guest 文件系统。
-        legacy = self.put('root/dsha-builtin.txt', 'dsh-web-mobile\nthird-party-spoof\n')
+        legacy = self.put('root/dsha-builtin.txt', 'spig-dsh-toolkit\nthird-party-spoof\n')
         with patch.object(self.builtin.os, 'stat', side_effect=AssertionError('legacy stat')):
             with patch('builtins.open', side_effect=AssertionError('legacy read')):
                 names = self.builtin.builtin_names()
@@ -467,28 +467,28 @@ class DiscoveryTest(unittest.TestCase):
         self.assertEqual(list(self.builtin.DEFAULT_BUILTINS), self.builtin.builtin_names())
 
     def test_old_profile_builtin_entity_is_quarantined_and_current_apk_entity_wins(self):
-        old = self.plugin('root/.dsh/profiles/web/node_modules', 'dsh-web-mobile', version='1.0.0')
+        old = self.plugin('root/.dsh/profiles/web/node_modules', 'spig-dsh-toolkit', version='1.0.0')
         (old / 'user-byte').write_text('preserve old bytes', encoding='utf-8')
-        current = self.plugin('root', 'dsha-web-mobile', version='2.0.0')
-        self.assertTrue(self.builtin.quarantine_builtin_entity('dsh-web-mobile', str(old)))
+        current = self.plugin('root', 'dsha-spig-dsh-toolkit', version='2.0.0')
+        self.assertTrue(self.builtin.quarantine_builtin_entity('spig-dsh-toolkit', str(old)))
         retained = list((self.root / 'root/.dsha-system-plugin-quarantine').glob('*/content/user-byte'))
         self.assertEqual(1, len(retained)); self.assertEqual('preserve old bytes', retained[0].read_text())
-        self.assertEqual(current.resolve(), Path(self.manager.resolve_plugin_dir('dsh-web-mobile')).resolve())
+        self.assertEqual(current.resolve(), Path(self.manager.resolve_plugin_dir('spig-dsh-toolkit')).resolve())
 
     def test_system_plugin_delete_and_export_stay_protected_with_stale_manifest(self):
-        self.put('root/dsha-builtin.txt', 'dsh-device-shell-guide\n')
-        current = self.plugin('root', 'dsha-web-mobile', version='2.0.0')
+        self.put('root/dsha-builtin.txt', 'dsh-app-integration\n')
+        current = self.plugin('root', 'dsha-spig-dsh-toolkit', version='2.0.0')
         with self.assertRaisesRegex(ValueError, '不能删除'):
-            self.manager.cmd_delete('dsh-web-mobile')
+            self.manager.cmd_delete('spig-dsh-toolkit')
         with self.assertRaisesRegex(ValueError, '签名 APK'):
-            self.manager.cmd_export(json.dumps(['dsh-web-mobile']), str(self.root / 'export.tar.gz'))
+            self.manager.cmd_export(json.dumps(['spig-dsh-toolkit']), str(self.root / 'export.tar.gz'))
         self.assertTrue((current / 'package.json').is_file())
 
     def test_missing_current_apk_entity_blocks_start_and_quarantines_old_alias(self):
-        old = self.plugin('root/.dsh/profiles/web/node_modules', 'dsh-web-mobile', version='1.0.0')
+        old = self.plugin('root/.dsh/profiles/web/node_modules', 'spig-dsh-toolkit', version='1.0.0')
         doc = json.loads(self.manifest.read_text())
-        doc['dependencies']['dsh-web-mobile'] = 'link:/old/profile/copy'
-        doc['dsh']['profile']['bundles'].append('dsh-web-mobile')
+        doc['dependencies']['spig-dsh-toolkit'] = 'link:/old/profile/copy'
+        doc['dsh']['profile']['bundles'].append('spig-dsh-toolkit')
         self.manifest.write_text(json.dumps(doc), encoding='utf-8')
         with contextlib.redirect_stdout(io.StringIO()) as output:
             self.assertEqual(1, self.builtin.register())
@@ -496,34 +496,34 @@ class DiscoveryTest(unittest.TestCase):
         self.assertFalse(old.exists())
         self.assertEqual(1, len(list((self.root / 'root/.dsha-system-plugin-quarantine').glob('*/content'))))
         after = json.loads(self.manifest.read_text())
-        self.assertNotIn('dsh-web-mobile', after['dependencies'])
-        self.assertNotIn('dsh-web-mobile', after['dsh']['profile']['bundles'])
+        self.assertNotIn('spig-dsh-toolkit', after['dependencies'])
+        self.assertNotIn('spig-dsh-toolkit', after['dsh']['profile']['bundles'])
 
     def test_missing_signed_entity_does_not_skip_healthy_registration(self):
-        current=self.plugin('root','dsha-device-shell-guide','1.0.0')
+        current=self.plugin('root','dsha-app-integration','1.0.0')
         # Host cannot create symlinks; use a real isolated copy as the stand-in,
         # then report its resolution through the same prepared managed path.
         def link(name,directory):
             target=self.root/'root/.dsh/profiles/web/node_modules'/name
-            shutil.copytree(self.root/'root/dsha-device-shell-guide',target,dirs_exist_ok=True)
+            shutil.copytree(self.root/'root/dsha-app-integration',target,dirs_exist_ok=True)
             return True
-        with patch.object(self.builtin,'builtin_names',return_value=['dsh-device-shell-guide','dsh-web-mobile']),patch.object(self.builtin,'ensure_symlink',side_effect=link),contextlib.redirect_stdout(io.StringIO()) as output:
+        with patch.object(self.builtin,'builtin_names',return_value=['dsh-app-integration','spig-dsh-toolkit']),patch.object(self.builtin,'ensure_symlink',side_effect=link),contextlib.redirect_stdout(io.StringIO()) as output:
             self.assertEqual(1,self.builtin.register())
         after=json.loads(self.manifest.read_text())
-        self.assertIn('dsh-device-shell-guide',after['dsh']['profile']['bundles']);self.assertNotIn('dsh-web-mobile',after['dsh']['profile']['bundles'])
+        self.assertIn('dsh-app-integration',after['dsh']['profile']['bundles']);self.assertNotIn('spig-dsh-toolkit',after['dsh']['profile']['bundles'])
         self.assertIn('BUILTIN_REGISTER_PARTIAL',output.getvalue());self.assertTrue((current/'package.json').is_file())
 
     def test_disabled_marker_wins_over_stale_bundle_dependency_and_entity(self):
-        old = self.plugin('root/.dsh/profiles/web/node_modules', 'dsh-web-mobile', version='1.0.0')
+        old = self.plugin('root/.dsh/profiles/web/node_modules', 'spig-dsh-toolkit', version='1.0.0')
         (old / 'user-byte').write_text('preserve disabled old bytes', encoding='utf-8')
-        self.plugin('root', 'dsha-web-mobile', version='2.0.0')
-        marker = self.put('root/.dsh/profiles/web/node_modules/dsh-web-mobile.disabled', '')
+        self.plugin('root', 'dsha-spig-dsh-toolkit', version='2.0.0')
+        marker = self.put('root/.dsh/profiles/web/node_modules/spig-dsh-toolkit.disabled', '')
         doc = json.loads(self.manifest.read_text())
-        doc['dependencies']['dsh-web-mobile'] = 'link:/old/profile/copy'
-        doc['dsh']['profile']['bundles'] += ['dsh-web-mobile', 'dsh-web-mobile']
+        doc['dependencies']['spig-dsh-toolkit'] = 'link:/old/profile/copy'
+        doc['dsh']['profile']['bundles'] += ['spig-dsh-toolkit', 'spig-dsh-toolkit']
         self.manifest.write_text(json.dumps(doc), encoding='utf-8')
 
-        with patch.object(self.builtin, 'builtin_names', return_value=['dsh-web-mobile']):
+        with patch.object(self.builtin, 'builtin_names', return_value=['spig-dsh-toolkit']):
             with contextlib.redirect_stdout(io.StringIO()) as output:
                 self.assertEqual(0, self.builtin.register())
 
@@ -534,17 +534,23 @@ class DiscoveryTest(unittest.TestCase):
         self.assertEqual(1, len(retained))
         self.assertEqual('preserve disabled old bytes', retained[0].read_text(encoding='utf-8'))
         after = json.loads(self.manifest.read_text(encoding='utf-8'))
-        self.assertNotIn('dsh-web-mobile', after['dsh']['profile']['bundles'])
-        self.assertEqual('link:/root/dsha-web-mobile', after['dependencies']['dsh-web-mobile'])
+        self.assertNotIn('spig-dsh-toolkit', after['dsh']['profile']['bundles'])
+        self.assertEqual('link:/root/dsha-spig-dsh-toolkit', after['dependencies']['spig-dsh-toolkit'])
 
     def test_core_inventory_remains_available_but_is_marked_internal(self):
         items = self.items()
         for name in self.builtin.OFFICIAL_BUNDLES + ('dsh-app-integration',):
             self.assertTrue(items[name]['internal'])
         visible = [item for item in items.values() if not item['internal']]
-        self.assertEqual({'dsh-device-shell-guide','dsh-task-notifier','dsh-status-overlay','dsh-web-mobile',
-                          'dsh-computer-use-android','@deepseek-ai/dsh-experimental-auto-review','dsh-tool-vscreen',
-                          'dsh-launch-target','dsh-fs-read-hint','dsh-fs-search-scope'}, {item['name'] for item in visible})
+        self.assertEqual({'spig-dsh-toolkit'}, {item['name'] for item in visible})
+        self.plugin('root', 'dsha-spig-dsh-toolkit', version='2.4.0-rc.1')
+        for retired in self.builtin.RETIRED:
+            self.put('root/.dsh/profiles/web/node_modules/' + retired + '.disabled', '')
+        items = self.items()
+        self.assertEqual(['spig-dsh-toolkit'], [name for name, row in items.items() if not row['internal']])
+        self.assertTrue(items['spig-dsh-toolkit']['available'])
+        for flag in ('deletable', 'exportable', 'updatable'):
+            self.assertFalse(items['spig-dsh-toolkit'][flag], flag)
 
     def test_auto_review_web_off_survives_register_and_removes_both_aliases(self):
         aliases = self.builtin.AUTO_REVIEW_ALIASES
@@ -552,7 +558,7 @@ class DiscoveryTest(unittest.TestCase):
         marker = self.put('root/.dsh/profiles/web/node_modules/dsh-auto-review.disabled', 'DSHA_WEB_AUTO_REVIEW_DISABLED_V1\n')
         doc = json.loads(self.manifest.read_text()); doc['dsh']['profile']['bundles'] += list(aliases)
         self.manifest.write_text(json.dumps(doc), encoding='utf8')
-        with patch.object(self.builtin, 'builtin_names', return_value=['dsh-auto-review']), contextlib.redirect_stdout(io.StringIO()):
+        with patch.dict(self.builtin.BUILTIN_DIRECTORIES, {'dsh-auto-review': '/root/dsha-auto-review'}), patch.object(self.builtin, 'builtin_names', return_value=['dsh-auto-review']), contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(0, self.builtin.register())
             self.assertEqual(0, self.builtin.register())
         after = json.loads(self.manifest.read_text())['dsh']['profile']['bundles']
@@ -604,6 +610,8 @@ class DiscoveryTest(unittest.TestCase):
         aliases = self.builtin.AUTO_REVIEW_ALIASES
         self.plugin('root', 'dsha-auto-review')
         self.plugin('root/.dsh/profiles/web/node_modules', 'dsh-auto-review')
+        self.builtin.BUILTIN_DIRECTORIES['dsh-auto-review'] = '/root/dsha-auto-review'
+        self.builtin.DEFAULT_BUILTINS += ('dsh-auto-review',)
         doc = json.loads(self.manifest.read_text()); doc['dsh']['profile']['bundles'] += list(aliases)
         self.manifest.write_text(json.dumps(doc), encoding='utf8')
         with contextlib.redirect_stdout(io.StringIO()): self.assertEqual(0, self.builtin.disable_plugin(aliases[0]))
@@ -720,14 +728,14 @@ class DiscoveryTest(unittest.TestCase):
         self.put(runtime + '/@deepseek-ai/dsh-llm/package.json',
                  {'name': '@deepseek-ai/dsh-llm', 'type': 'module', 'exports': './index.js'})
         self.put(runtime + '/@deepseek-ai/dsh-llm/index.js', 'export default {};')
-        self.put('root/dsha-device-shell-guide/package.json', {'name': 'dsh-device-shell-guide', 'type': 'module'})
-        source = self.put('root/dsha-device-shell-guide/index.js',
+        self.put('root/dsha-app-integration/package.json', {'name': 'dsh-app-integration', 'type': 'module'})
+        source = self.put('root/dsha-app-integration/index.js',
                           "import peer from '@deepseek-ai/dsh-llm';export default peer;")
         imported = self.put('root/.dsh/plugin-src/example/index.mjs',
                             "import peer from '@deepseek-ai/dsh-llm';export default peer;")
         self.assertGreater(self.builtin.ensure_runtime_modules(), 0)
         self.assertEqual(0, self.builtin.ensure_runtime_modules())
-        links = [self.root / 'root/dsha-device-shell-guide/node_modules',
+        links = [self.root / 'root/dsha-app-integration/node_modules',
                  self.root / 'root/.dsh/node_modules/@deepseek-ai/dsh-llm']
         for link in links:
             self.assertFalse(os.path.isabs(os.readlink(link)))

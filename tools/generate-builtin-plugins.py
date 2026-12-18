@@ -16,6 +16,10 @@ def generate():
         seen.add(name)
     for row in rows:
         if not re.fullmatch(r'/root/dsha-[a-z0-9-]+',row['guestDirectory']) or not re.fullmatch(r'(?:lib/)?index\.js',row['entrypoint']):raise ValueError('BUILTIN_REGISTRY_PATH')
+    retired=data.get('retired', [])
+    if (not isinstance(retired,list) or len(set(retired))!=len(retired)
+            or any(not re.fullmatch(r'dsh-[a-z0-9-]+',name) or name in seen for name in retired)):
+        raise ValueError('BUILTIN_REGISTRY_RETIRED')
     strings=lambda values:', '.join(json.dumps(value) for value in values)
     out='''package com.deepseekharness.app.util;
 import java.util.List;
@@ -23,7 +27,7 @@ import java.util.List;
 public final class BuiltinPluginRegistry {
     private BuiltinPluginRegistry() { }
 '''
-    for key,values in [('DEFAULT', [x['name'] for x in rows if not x['internal']]),('SIGNED',[x['name'] for x in rows]),('OFFICIAL',[x['name'] for x in official]),('INTERNAL',[x['name'] for x in rows+official if x['internal']])]:
+    for key,values in [('RETIRED',retired),('DEFAULT', [x['name'] for x in rows if not x['internal']]),('SIGNED',[x['name'] for x in rows]),('OFFICIAL',[x['name'] for x in official]),('INTERNAL',[x['name'] for x in rows+official if x['internal']])]:
         out+=f'    public static final List<String> {key} = List.of({strings(values)});\n'
     for key,field in [('guestDirectory','guestDirectory'),('entrypoint','entrypoint')]:
         out+=f'    public static String {key}(String name) {{\n        if (name == null) return "";\n        return switch(name) {{\n'

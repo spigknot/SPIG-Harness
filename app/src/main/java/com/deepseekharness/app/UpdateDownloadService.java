@@ -98,8 +98,8 @@ public final class UpdateDownloadService extends Service {
             .setSmallIcon(android.R.drawable.stat_sys_download)
             .setContentTitle(
                 state != null && state.apk != null
-                    ? com.deepseekharness.app.util.UiText.text("DSHA 更新已就绪")
-                    : com.deepseekharness.app.util.UiText.text("DSHA 应用更新"))
+                    ? com.deepseekharness.app.util.UiText.text("SPIG Harness 更新已就绪")
+                    : com.deepseekharness.app.util.UiText.text("SPIG Harness 应用更新"))
             .setContentText(
                 state == null ? com.deepseekharness.app.util.UiText.text("正在准备下载…") : state.message)
             .setContentIntent(open)

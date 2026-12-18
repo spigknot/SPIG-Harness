@@ -8,31 +8,6 @@
       "executable": false
     },
     {
-      "asset": "builtin-plugins/dsh-device-shell-guide/lib/bridge-port.cjs",
-      "target": "root/dsha-device-shell-guide/lib/bridge-port.cjs",
-      "executable": false
-    },
-    {
-      "asset": "builtin-plugins/dsh-computer-use-android/lib/bridge-port.cjs",
-      "target": "root/dsha-computer-use-android/lib/bridge-port.cjs",
-      "executable": false
-    },
-    {
-      "asset": "builtin-plugins/dsh-tool-vscreen/lib/bridge-port.cjs",
-      "target": "root/dsha-tool-vscreen/lib/bridge-port.cjs",
-      "executable": false
-    },
-    {
-      "asset": "builtin-plugins/dsh-status-overlay/lib/bridge-port.cjs",
-      "target": "root/dsha-status-overlay/lib/bridge-port.cjs",
-      "executable": false
-    },
-    {
-      "asset": "builtin-plugins/dsh-task-notifier/lib/bridge-port.cjs",
-      "target": "root/dsha-task-notifier/lib/bridge-port.cjs",
-      "executable": false
-    },
-    {
       "asset": "ca-certificates.crt",
       "target": "usr/local/share/dsha/ca-certificates.crt",
       "executable": false
@@ -155,166 +130,6 @@
     {
       "asset": "app-integration/client.js",
       "target": "root/dsha-app-integration/client.js",
-      "executable": false
-    },
-    {
-      "asset": "builtin-plugins/dsh-device-shell-guide/package.json",
-      "target": "root/dsha-device-shell-guide/package.json",
-      "executable": false
-    },
-    {
-      "asset": "builtin-plugins/dsh-device-shell-guide/cordis.patch.yml",
-      "target": "root/dsha-device-shell-guide/cordis.patch.yml",
-      "executable": false
-    },
-    {
-      "asset": "builtin-plugins/dsh-device-shell-guide/lib/index.js",
-      "target": "root/dsha-device-shell-guide/lib/index.js",
-      "executable": false
-    },
-    {
-      "asset": "builtin-plugins/dsh-task-notifier/package.json",
-      "target": "root/dsha-task-notifier/package.json",
-      "executable": false
-    },
-    {
-      "asset": "builtin-plugins/dsh-task-notifier/cordis.patch.yml",
-      "target": "root/dsha-task-notifier/cordis.patch.yml",
-      "executable": false
-    },
-    {
-      "asset": "builtin-plugins/dsh-task-notifier/lib/index.js",
-      "target": "root/dsha-task-notifier/lib/index.js",
-      "executable": false
-    },
-    {
-      "asset": "builtin-plugins/dsh-status-overlay/package.json",
-      "target": "root/dsha-status-overlay/package.json",
-      "executable": false
-    },
-    {
-      "asset": "builtin-plugins/dsh-status-overlay/cordis.patch.yml",
-      "target": "root/dsha-status-overlay/cordis.patch.yml",
-      "executable": false
-    },
-    {
-      "asset": "builtin-plugins/dsh-status-overlay/lib/index.js",
-      "target": "root/dsha-status-overlay/lib/index.js",
-      "executable": false
-    },
-    {
-      "asset": "builtin-plugins/dsh-status-overlay/lib/session-adapter.js",
-      "target": "root/dsha-status-overlay/lib/session-adapter.js",
-      "executable": false
-    },
-    {
-      "asset": "builtin-plugins/dsh-web-mobile/package.json",
-      "target": "root/dsha-web-mobile/package.json",
-      "executable": false
-    },
-    {
-      "asset": "builtin-plugins/dsh-web-mobile/cordis.patch.yml",
-      "target": "root/dsha-web-mobile/cordis.patch.yml",
-      "executable": false
-    },
-    {
-      "asset": "builtin-plugins/dsh-web-mobile/assets/icon.png",
-      "target": "root/dsha-web-mobile/assets/icon.png",
-      "executable": false
-    },
-    {
-      "asset": "builtin-plugins/dsh-web-mobile/locale/en.json",
-      "target": "root/dsha-web-mobile/locale/en.json",
-      "executable": false
-    },
-    {
-      "asset": "builtin-plugins/dsh-web-mobile/locale/zh.json",
-      "target": "root/dsha-web-mobile/locale/zh.json",
-      "executable": false
-    },
-    {
-      "asset": "builtin-plugins/dsh-web-mobile/lib/index.js",
-      "target": "root/dsha-web-mobile/lib/index.js",
-      "executable": false
-    },
-    {
-      "asset": "builtin-plugins/dsh-web-mobile/lib/client.js",
-      "target": "root/dsha-web-mobile/lib/client.js",
-      "executable": false
-    },
-    {
-      "asset": "builtin-plugins/dsh-web-mobile/lib/compress.js",
-      "target": "root/dsha-web-mobile/lib/compress.js",
-      "executable": false
-    },
-    {
-      "asset": "builtin-plugins/dsh-web-mobile/lib/delete-session.js",
-      "target": "root/dsha-web-mobile/lib/delete-session.js",
-      "executable": false
-    },
-    {
-      "asset": "builtin-plugins/dsh-web-mobile/LICENSE",
-      "target": "root/dsha-web-mobile/LICENSE",
-      "executable": false
-    },
-    {
-      "asset": "builtin-plugins/dsh-computer-use-android/package.json",
-      "target": "root/dsha-computer-use-android/package.json",
-      "executable": false
-    },
-    {
-      "asset": "builtin-plugins/dsh-computer-use-android/cordis.patch.yml",
-      "target": "root/dsha-computer-use-android/cordis.patch.yml",
-      "executable": false
-    },
-    {
-      "asset": "builtin-plugins/dsh-computer-use-android/lib/index.js",
-      "target": "root/dsha-computer-use-android/lib/index.js",
-      "executable": false
-    },
-    {
-      "asset": "builtin-plugins/dsh-computer-use-android/lib/task-binding.js",
-      "target": "root/dsha-computer-use-android/lib/task-binding.js",
-      "executable": false
-    },
-    {
-      "asset": "builtin-plugins/dsh-computer-use-android/lib/server.cjs",
-      "target": "root/dsha-computer-use-android/lib/server.cjs",
-      "executable": false
-    },
-    {
-      "asset": "builtin-plugins/dsh-auto-review/package.json",
-      "target": "root/dsha-auto-review/package.json",
-      "executable": false
-    },
-    {
-      "asset": "builtin-plugins/dsh-auto-review/cordis.patch.yml",
-      "target": "root/dsha-auto-review/cordis.patch.yml",
-      "executable": false
-    },
-    {
-      "asset": "builtin-plugins/dsh-auto-review/lib/index.js",
-      "target": "root/dsha-auto-review/lib/index.js",
-      "executable": false
-    },
-    {
-      "asset": "builtin-plugins/dsh-tool-vscreen/package.json",
-      "target": "root/dsha-tool-vscreen/package.json",
-      "executable": false
-    },
-    {
-      "asset": "builtin-plugins/dsh-tool-vscreen/cordis.patch.yml",
-      "target": "root/dsha-tool-vscreen/cordis.patch.yml",
-      "executable": false
-    },
-    {
-      "asset": "builtin-plugins/dsh-tool-vscreen/lib/index.js",
-      "target": "root/dsha-tool-vscreen/lib/index.js",
-      "executable": false
-    },
-    {
-      "asset": "builtin-plugins/dsh-tool-vscreen/lib/server.cjs",
-      "target": "root/dsha-tool-vscreen/lib/server.cjs",
       "executable": false
     },
     {
@@ -462,63 +277,2368 @@
       "executable": false
     },
     {
-      "asset": "builtin-plugins/dsh-web-mobile/lib/file-transfer.js",
-      "target": "root/dsha-web-mobile/lib/file-transfer.js",
+      "asset": "builtin-plugins/spig-dsh-toolkit/README.md",
+      "target": "root/dsha-spig-dsh-toolkit/README.md",
       "executable": false
     },
     {
-      "asset": "builtin-plugins/dsh-launch-target/package.json",
-      "target": "root/dsha-launch-target/package.json",
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/aggregator-adapter.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/aggregator-adapter.js",
       "executable": false
     },
     {
-      "asset": "builtin-plugins/dsh-launch-target/cordis.patch.yml",
-      "target": "root/dsha-launch-target/cordis.patch.yml",
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/antigravity-acp-client.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/antigravity-acp-client.js",
       "executable": false
     },
     {
-      "asset": "builtin-plugins/dsh-launch-target/lib/index.js",
-      "target": "root/dsha-launch-target/lib/index.js",
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/antigravity-acp-transport.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/antigravity-acp-transport.js",
       "executable": false
     },
     {
-      "asset": "builtin-plugins/dsh-launch-target/lib/bridge-port.cjs",
-      "target": "root/dsha-launch-target/lib/bridge-port.cjs",
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/antigravity-answer-backup.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/antigravity-answer-backup.js",
       "executable": false
     },
     {
-      "asset": "builtin-plugins/dsh-launch-target/lib/client.js",
-      "target": "root/dsha-launch-target/lib/client.js",
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/antigravity-budget-event.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/antigravity-budget-event.js",
       "executable": false
     },
     {
-      "asset": "builtin-plugins/dsh-fs-read-hint/package.json",
-      "target": "root/dsha-fs-read-hint/package.json",
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/antigravity-budget-metrics.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/antigravity-budget-metrics.js",
       "executable": false
     },
     {
-      "asset": "builtin-plugins/dsh-fs-read-hint/cordis.patch.yml",
-      "target": "root/dsha-fs-read-hint/cordis.patch.yml",
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/antigravity-budget.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/antigravity-budget.js",
       "executable": false
     },
     {
-      "asset": "builtin-plugins/dsh-fs-read-hint/lib/index.js",
-      "target": "root/dsha-fs-read-hint/lib/index.js",
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/antigravity-cli-adapter.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/antigravity-cli-adapter.js",
       "executable": false
     },
     {
-      "asset": "builtin-plugins/dsh-fs-search-scope/package.json",
-      "target": "root/dsha-fs-search-scope/package.json",
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/antigravity-cli-catalog.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/antigravity-cli-catalog.js",
       "executable": false
     },
     {
-      "asset": "builtin-plugins/dsh-fs-search-scope/cordis.patch.yml",
-      "target": "root/dsha-fs-search-scope/cordis.patch.yml",
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/antigravity-cli-local.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/antigravity-cli-local.js",
       "executable": false
     },
     {
-      "asset": "builtin-plugins/dsh-fs-search-scope/lib/index.js",
-      "target": "root/dsha-fs-search-scope/lib/index.js",
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/antigravity-cli-recovery.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/antigravity-cli-recovery.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/antigravity-context-delivery.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/antigravity-context-delivery.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/antigravity-model-id.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/antigravity-model-id.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/antigravity-model-id.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/antigravity-model-id.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/antigravity-timeouts.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/antigravity-timeouts.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/antigravity-tool-bridge.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/antigravity-tool-bridge.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/auth/claude-code-creds.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/auth/claude-code-creds.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/auth/claude-code-creds.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/auth/claude-code-creds.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/auth/device-flow.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/auth/device-flow.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/auth/device-flow.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/auth/device-flow.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/auth/jwt.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/auth/jwt.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/auth/jwt.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/auth/jwt.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/auth/oauth-flow.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/auth/oauth-flow.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/auth/oauth-flow.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/auth/oauth-flow.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/auth/pkce.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/auth/pkce.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/auth/pkce.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/auth/pkce.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/auth/rpc.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/auth/rpc.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/auth/rpc.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/auth/rpc.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/auth/store.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/auth/store.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/auth/store.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/auth/store.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/AntigravityQuotaSummary.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/AntigravityQuotaSummary.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/AntigravityQuotaSummary.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/AntigravityQuotaSummary.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/ImageGallery.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/ImageGallery.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/ImageGallery.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/ImageGallery.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/ImageGenerateToolview.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/ImageGenerateToolview.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/ImageGenerateToolview.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/ImageGenerateToolview.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/ProviderAccountManager.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/ProviderAccountManager.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/ProviderAccountManager.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/ProviderAccountManager.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/ProviderActionIcon.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/ProviderActionIcon.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/ProviderActionIcon.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/ProviderActionIcon.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/ProviderModelEditor.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/ProviderModelEditor.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/ProviderModelEditor.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/ProviderModelEditor.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/ProviderRefreshButton.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/ProviderRefreshButton.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/ProviderRefreshButton.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/ProviderRefreshButton.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/SettingHelp.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/SettingHelp.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/SettingHelp.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/SettingHelp.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/SpeedSelect.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/SpeedSelect.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/SpeedSelect.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/SpeedSelect.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/SubscriptionNavIcon.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/SubscriptionNavIcon.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/SubscriptionNavIcon.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/SubscriptionNavIcon.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/SubscriptionTabs.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/SubscriptionTabs.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/SubscriptionTabs.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/SubscriptionTabs.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/SubscriptionUsageBadge.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/SubscriptionUsageBadge.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/SubscriptionUsageBadge.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/SubscriptionUsageBadge.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/SubscriptionsSection.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/SubscriptionsSection.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/SubscriptionsSection.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/SubscriptionsSection.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/UsageBadgeDisplaySetting.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/UsageBadgeDisplaySetting.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/UsageBadgeDisplaySetting.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/UsageBadgeDisplaySetting.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/VideoGenerateToolview.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/VideoGenerateToolview.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/VideoGenerateToolview.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/VideoGenerateToolview.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/account-preferences.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/account-preferences.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/account-preferences.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/account-preferences.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/display-name-events.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/display-name-events.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/display-name-events.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/display-name-events.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/fast-command.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/fast-command.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/fast-command.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/fast-command.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/host-icons.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/host-icons.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/host-icons.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/host-icons.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/index.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/index.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/index.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/index.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/locales.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/locales.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/locales.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/locales.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/media-arguments.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/media-arguments.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/media-arguments.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/media-arguments.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/model-filter.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/model-filter.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/model-filter.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/model-filter.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/provider-settings-styles.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/provider-settings-styles.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/provider-settings-styles.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/provider-settings-styles.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/quota-display.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/quota-display.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/quota-display.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/quota-display.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/reset-action.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/reset-action.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/reset-action.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/reset-action.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/subscriptions-rpc.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/subscriptions-rpc.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/subscriptions-rpc.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/subscriptions-rpc.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/usage-badge-preferences.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/usage-badge-preferences.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/usage-badge-preferences.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/usage-badge-preferences.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/usage-cache.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/usage-cache.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/usage-cache.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/usage-cache.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/usage-window-filter.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/usage-window-filter.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/usage-window-filter.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/usage-window-filter.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/use-badge-position.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/use-badge-position.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/client/use-badge-position.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/client/use-badge-position.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/codex-budget-defaults.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/codex-budget-defaults.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/codex-budget-defaults.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/codex-budget-defaults.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/commandcode-login.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/commandcode-login.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/commandcode-provider.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/commandcode-provider.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/compaction-switch-wire.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/compaction-switch-wire.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/compat.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/compat.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/compat.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/compat.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/http.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/http.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/http.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/http.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/index.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/index.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/index.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/index.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/json-text.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/json-text.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/json-text.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/json-text.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/lifecycle-journal.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/lifecycle-journal.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/model-defaults.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/model-defaults.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/model-defaults.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/model-defaults.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/model-speeds.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/model-speeds.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/model-speeds.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/model-speeds.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/muse-provider.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/muse-provider.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/muse-wire.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/muse-wire.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/opencode-provider.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/opencode-provider.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/opengateway-account.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/opengateway-account.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/opengateway-provider.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/opengateway-provider.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/provider-settings.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/provider-settings.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/provider-settings.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/provider-settings.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/account-preferences.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/account-preferences.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/account-preferences.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/account-preferences.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/accounts.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/accounts.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/accounts.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/accounts.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/antigravity-models.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/antigravity-models.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/antigravity-models.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/antigravity-models.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/antigravity-oauth-client.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/antigravity-oauth-client.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/antigravity-oauth-client.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/antigravity-oauth-client.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/antigravity-usage.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/antigravity-usage.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/antigravity-usage.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/antigravity-usage.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/antigravity.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/antigravity.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/antigravity.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/antigravity.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/catalog-refresh.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/catalog-refresh.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/catalog-refresh.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/catalog-refresh.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/catalog-store.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/catalog-store.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/catalog-store.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/catalog-store.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/claude-cli-version.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/claude-cli-version.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/claude-cli-version.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/claude-cli-version.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/claude.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/claude.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/claude.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/claude.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/codex-client-version.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/codex-client-version.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/codex-client-version.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/codex-client-version.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/codex-search.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/codex-search.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/codex-search.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/codex-search.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/codex.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/codex.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/codex.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/codex.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/common.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/common.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/common.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/common.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/copilot.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/copilot.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/copilot.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/copilot.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/grok.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/grok.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/grok.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/grok.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/image-pool.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/image-pool.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/image-pool.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/image-pool.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/npm-cli-version.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/npm-cli-version.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/npm-cli-version.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/npm-cli-version.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/pool-family.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/pool-family.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/pool-family.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/pool-family.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/pool-health.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/pool-health.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/pool-health.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/pool-health.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/pool-usage.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/pool-usage.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/pool-usage.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/pool-usage.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/pool.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/pool.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/pool.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/pool.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/rate-limit.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/rate-limit.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/rate-limit.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/rate-limit.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/replay.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/replay.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/replay.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/replay.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/reset-redemption.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/reset-redemption.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/providers/reset-redemption.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/providers/reset-redemption.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/tools/image-generate.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/tools/image-generate.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/tools/image-generate.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/tools/image-generate.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/tools/registration.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/tools/registration.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/tools/registration.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/tools/registration.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/tools/video-generate.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/tools/video-generate.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/tools/video-generate.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/tools/video-generate.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/tools/x-search.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/tools/x-search.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/tools/x-search.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/tools/x-search.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/translate/anthropic.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/translate/anthropic.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/translate/anthropic.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/translate/anthropic.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/translate/antigravity-images.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/translate/antigravity-images.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/translate/antigravity-images.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/translate/antigravity-images.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/translate/antigravity-schema.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/translate/antigravity-schema.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/translate/antigravity-schema.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/translate/antigravity-schema.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/translate/antigravity-thinking.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/translate/antigravity-thinking.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/translate/antigravity-thinking.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/translate/antigravity-thinking.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/translate/antigravity.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/translate/antigravity.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/translate/antigravity.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/translate/antigravity.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/translate/chat-completions.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/translate/chat-completions.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/translate/chat-completions.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/translate/chat-completions.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/translate/resolved.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/translate/resolved.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/translate/resolved.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/translate/resolved.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/translate/responses.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/translate/responses.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/translate/responses.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/translate/responses.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/translate/sse.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/translate/sse.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/translate/sse.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/translate/sse.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/lib/client.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/lib/client.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/lib/entries/compaction.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/lib/entries/compaction.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/lib/entries/composer.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/lib/entries/composer.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/lib/entries/migration.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/lib/entries/migration.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/lib/entries/opencode.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/lib/entries/opencode.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/lib/entries/settings.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/lib/entries/settings.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/lib/entries/subagent.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/lib/entries/subagent.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/lib/index.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/lib/index.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/lib/opencode-session-KAA2P7O4.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/lib/opencode-session-KAA2P7O4.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/lib/src-Cwr6N05S.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/lib/src-Cwr6N05S.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/lib/types-B5KklnpI.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/lib/types-B5KklnpI.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/lib/vendor-deps.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/lib/vendor-deps.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/locale/en.json",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/locale/en.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/locale/entries/compaction/en.json",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/locale/entries/compaction/en.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/locale/entries/compaction/ja.json",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/locale/entries/compaction/ja.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/locale/entries/compaction/ko.json",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/locale/entries/compaction/ko.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/locale/entries/compaction/zh.json",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/locale/entries/compaction/zh.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/locale/entries/composer/en.json",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/locale/entries/composer/en.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/locale/entries/composer/ja.json",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/locale/entries/composer/ja.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/locale/entries/composer/ko.json",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/locale/entries/composer/ko.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/locale/entries/composer/zh.json",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/locale/entries/composer/zh.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/locale/entries/levels/en.json",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/locale/entries/levels/en.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/locale/entries/levels/ja.json",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/locale/entries/levels/ja.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/locale/entries/levels/ko.json",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/locale/entries/levels/ko.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/locale/entries/levels/zh.json",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/locale/entries/levels/zh.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/locale/entries/migration/en.json",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/locale/entries/migration/en.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/locale/entries/migration/ja.json",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/locale/entries/migration/ja.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/locale/entries/migration/ko.json",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/locale/entries/migration/ko.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/locale/entries/migration/zh.json",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/locale/entries/migration/zh.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/locale/entries/opencode/en.json",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/locale/entries/opencode/en.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/locale/entries/opencode/ja.json",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/locale/entries/opencode/ja.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/locale/entries/opencode/ko.json",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/locale/entries/opencode/ko.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/locale/entries/opencode/zh.json",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/locale/entries/opencode/zh.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/locale/entries/settings/en.json",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/locale/entries/settings/en.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/locale/entries/settings/ja.json",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/locale/entries/settings/ja.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/locale/entries/settings/ko.json",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/locale/entries/settings/ko.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/locale/entries/settings/zh.json",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/locale/entries/settings/zh.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/locale/entries/subagent/en.json",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/locale/entries/subagent/en.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/locale/entries/subagent/ja.json",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/locale/entries/subagent/ja.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/locale/entries/subagent/ko.json",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/locale/entries/subagent/ko.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/locale/entries/subagent/zh.json",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/locale/entries/subagent/zh.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/locale/ja.json",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/locale/ja.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/locale/ko.json",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/locale/ko.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/thinking-provider/locale/zh.json",
+      "target": "root/dsha-spig-dsh-toolkit/components/thinking-provider/locale/zh.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/cordis.patch.yml",
+      "target": "root/dsha-spig-dsh-toolkit/cordis.patch.yml",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/docs/ANTIGRAVITY-DIAGNOSTICO.md",
+      "target": "root/dsha-spig-dsh-toolkit/docs/ANTIGRAVITY-DIAGNOSTICO.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/docs/ANTIGRAVITY-RECUPERABILIDADE.md",
+      "target": "root/dsha-spig-dsh-toolkit/docs/ANTIGRAVITY-RECUPERABILIDADE.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/docs/ARCHITECTURE.md",
+      "target": "root/dsha-spig-dsh-toolkit/docs/ARCHITECTURE.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/docs/COMPACTION-SELECTOR-DESIGN.md",
+      "target": "root/dsha-spig-dsh-toolkit/docs/COMPACTION-SELECTOR-DESIGN.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/docs/INTEGRIDADE-E-CONCORRENCIA.md",
+      "target": "root/dsha-spig-dsh-toolkit/docs/INTEGRIDADE-E-CONCORRENCIA.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/docs/MAPA-GERAL-SPIG-DSH-TOOLKIT.md",
+      "target": "root/dsha-spig-dsh-toolkit/docs/MAPA-GERAL-SPIG-DSH-TOOLKIT.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/docs/PROMPT-COMPACTION-SELECTOR-ESPECIALISTA.md",
+      "target": "root/dsha-spig-dsh-toolkit/docs/PROMPT-COMPACTION-SELECTOR-ESPECIALISTA.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/docs/PROMPT-EXECUTOR-ACEITE-COMPACTION-SELECTOR.md",
+      "target": "root/dsha-spig-dsh-toolkit/docs/PROMPT-EXECUTOR-ACEITE-COMPACTION-SELECTOR.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/docs/RELATORIO-COMPACTION-SELECTOR.txt",
+      "target": "root/dsha-spig-dsh-toolkit/docs/RELATORIO-COMPACTION-SELECTOR.txt",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/docs/RODADAS-SELETORES-FALLBACK.md",
+      "target": "root/dsha-spig-dsh-toolkit/docs/RODADAS-SELETORES-FALLBACK.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/docs/SESSION-SEARCH.md",
+      "target": "root/dsha-spig-dsh-toolkit/docs/SESSION-SEARCH.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/docs/SUBAGENT-MODEL-DESIGN.md",
+      "target": "root/dsha-spig-dsh-toolkit/docs/SUBAGENT-MODEL-DESIGN.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/docs/SUBSCRIPTION-AGGREGATORS.md",
+      "target": "root/dsha-spig-dsh-toolkit/docs/SUBSCRIPTION-AGGREGATORS.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/docs/SUBSCRIPTIONS-RESPONSES-CONTRACT.md",
+      "target": "root/dsha-spig-dsh-toolkit/docs/SUBSCRIPTIONS-RESPONSES-CONTRACT.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/docs/UNIVERSAL-LAB.md",
+      "target": "root/dsha-spig-dsh-toolkit/docs/UNIVERSAL-LAB.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/docs/WORKTREES-E-TESTES-ISOLADOS.md",
+      "target": "root/dsha-spig-dsh-toolkit/docs/WORKTREES-E-TESTES-ISOLADOS.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/docs/archive-manager-design.md",
+      "target": "root/dsha-spig-dsh-toolkit/docs/archive-manager-design.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/docs/archive-manager-v2.md",
+      "target": "root/dsha-spig-dsh-toolkit/docs/archive-manager-v2.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/docs/mobile-collateral-audit-report.md",
+      "target": "root/dsha-spig-dsh-toolkit/docs/mobile-collateral-audit-report.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/icon.svg",
+      "target": "root/dsha-spig-dsh-toolkit/icon.svg",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/lib/client.js",
+      "target": "root/dsha-spig-dsh-toolkit/lib/client.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/lib/index.js",
+      "target": "root/dsha-spig-dsh-toolkit/lib/index.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/locale/en.json",
+      "target": "root/dsha-spig-dsh-toolkit/locale/en.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/locale/pt-BR.json",
+      "target": "root/dsha-spig-dsh-toolkit/locale/pt-BR.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/package.json",
+      "target": "root/dsha-spig-dsh-toolkit/package.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/client/archive-manager-client.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/client/archive-manager-client.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/client/compaction-selector-client.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/client/compaction-selector-client.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/client/general-configs-client.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/client/general-configs-client.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/client/mobile-client.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/client/mobile-client.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/client/mobile/components.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/client/mobile/components.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/client/mobile/core.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/client/mobile/core.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/client/mobile/effects-compat.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/client/mobile/effects-compat.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/client/mobile/effects-composer.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/client/mobile/effects-composer.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/client/mobile/effects-gestures.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/client/mobile/effects-gestures.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/client/mobile/effects-shell.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/client/mobile/effects-shell.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/client/mobile/locales.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/client/mobile/locales.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/client/mobile/platform.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/client/mobile/platform.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/client/mobile/styles-base.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/client/mobile/styles-base.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/client/mobile/styles-compat.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/client/mobile/styles-compat.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/client/mobile/styles-layout.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/client/mobile/styles-layout.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/client/mobile/styles-misc.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/client/mobile/styles-misc.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/client/native-model-picker.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/client/native-model-picker.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/client/search-driver.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/client/search-driver.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/client/search-find-view.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/client/search-find-view.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/client/search-find.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/client/search-find.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/client/search-global.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/client/search-global.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/client/session-search-client.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/client/session-search-client.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/client/settings-picker.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/client/settings-picker.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/client/subagent-model-dialog.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/client/subagent-model-dialog.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/client/subagent-selection-client.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/client/subagent-selection-client.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/client/toolkit-client.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/client/toolkit-client.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/archive-manager.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/archive-manager.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/archive-manager/cache-rebuild.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/archive-manager/cache-rebuild.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/archive-manager/catalog.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/archive-manager/catalog.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/archive-manager/explorer.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/archive-manager/explorer.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/archive-manager/favorites.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/archive-manager/favorites.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/archive-manager/idle.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/archive-manager/idle.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/archive-manager/orphans.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/archive-manager/orphans.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/archive-manager/physical-delete.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/archive-manager/physical-delete.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/archive-manager/preview.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/archive-manager/preview.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/archive-manager/rpc.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/archive-manager/rpc.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/archive-manager/runtime.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/archive-manager/runtime.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/archive-manager/search.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/archive-manager/search.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/archive-manager/session-lifecycle.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/archive-manager/session-lifecycle.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/archive-manager/session-move.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/archive-manager/session-move.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/archive-manager/settings.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/archive-manager/settings.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/compaction-selector.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/compaction-selector.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/compaction-selector/notices.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/compaction-selector/notices.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/compaction-selector/outcome-event.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/compaction-selector/outcome-event.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/compaction-selector/recovery-plan.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/compaction-selector/recovery-plan.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/compaction-selector/regional-plan.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/compaction-selector/regional-plan.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/compaction-selector/routing.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/compaction-selector/routing.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/compaction-selector/rpc.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/compaction-selector/rpc.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/compaction-selector/store.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/compaction-selector/store.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/general-configs.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/general-configs.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/general-configs/compaction-model.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/general-configs/compaction-model.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/general-configs/rpc.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/general-configs/rpc.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/general-configs/store.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/general-configs/store.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/index.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/index.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/mobile.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/mobile.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/mobile/delete-session.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/mobile/delete-session.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/mobile/file-transfer.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/mobile/file-transfer.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/mobile/host-file-picker.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/mobile/host-file-picker.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/mobile/runtime.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/mobile/runtime.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/route-attempt.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/route-attempt.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/session-search.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/session-search.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/session-search/rpc.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/session-search/rpc.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/session-search/runtime.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/session-search/runtime.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/session-search/scan.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/session-search/scan.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/subagent-selection.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/subagent-selection.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/subagent-selection/addressed.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/subagent-selection/addressed.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/subagent-selection/rpc.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/subagent-selection/rpc.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/subagent-selection/runtime.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/subagent-selection/runtime.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/subagent-selection/store.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/subagent-selection/store.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/subagent-selection/switch.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/subagent-selection/switch.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/subscriptions.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/subscriptions.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/thinking-provider.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/thinking-provider.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/core/agent-handle-capture.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/core/agent-handle-capture.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/core/agent-safe-protection.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/core/agent-safe-protection.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/core/build-identity.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/core/build-identity.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/core/compaction-journal.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/core/compaction-journal.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/core/compaction-outcome-event.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/core/compaction-outcome-event.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/core/compaction-prompt.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/core/compaction-prompt.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/core/compaction-switch-wire.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/core/compaction-switch-wire.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/core/conflict-detector.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/core/conflict-detector.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/core/lifecycle.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/core/lifecycle.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/core/registry.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/core/registry.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/core/rpc.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/core/rpc.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/core/session-query-library.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/core/session-query-library.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/core/session-scan.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/core/session-scan.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/core/state-store.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/core/state-store.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/core/subagent-routing-bridge.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/core/subagent-routing-bridge.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/core/trash-registry.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/core/trash-registry.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/subagent-presets.patch.yml",
+      "target": "root/dsha-spig-dsh-toolkit/subagent-presets.patch.yml",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/LICENSE",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/LICENSE",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/index-fetch.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/index-fetch.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/index.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/index.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/api/abort-signal.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/api/abort-signal.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/api/api-connect.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/api/api-connect.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/api/api-pipeline.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/api/api-pipeline.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/api/api-request.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/api/api-request.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/api/api-stream.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/api/api-stream.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/api/api-upgrade.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/api/api-upgrade.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/api/index.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/api/index.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/api/readable.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/api/readable.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/cache/memory-cache-store.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/cache/memory-cache-store.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/cache/sqlite-cache-store.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/cache/sqlite-cache-store.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/core/connect.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/core/connect.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/core/constants.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/core/constants.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/core/diagnostics.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/core/diagnostics.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/core/errors.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/core/errors.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/core/request.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/core/request.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/core/socks5-client.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/core/socks5-client.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/core/socks5-utils.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/core/socks5-utils.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/core/symbols.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/core/symbols.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/core/tree.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/core/tree.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/core/util.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/core/util.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/dispatcher/agent.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/dispatcher/agent.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/dispatcher/balanced-pool.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/dispatcher/balanced-pool.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/dispatcher/client-h1.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/dispatcher/client-h1.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/dispatcher/client-h2.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/dispatcher/client-h2.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/dispatcher/client.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/dispatcher/client.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/dispatcher/dispatcher-base.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/dispatcher/dispatcher-base.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/dispatcher/dispatcher.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/dispatcher/dispatcher.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/dispatcher/env-http-proxy-agent.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/dispatcher/env-http-proxy-agent.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/dispatcher/fixed-queue.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/dispatcher/fixed-queue.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/dispatcher/h2c-client.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/dispatcher/h2c-client.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/dispatcher/pool-base.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/dispatcher/pool-base.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/dispatcher/pool.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/dispatcher/pool.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/dispatcher/proxy-agent.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/dispatcher/proxy-agent.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/dispatcher/retry-agent.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/dispatcher/retry-agent.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/dispatcher/round-robin-pool.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/dispatcher/round-robin-pool.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/dispatcher/socks5-proxy-agent.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/dispatcher/socks5-proxy-agent.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/encoding/index.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/encoding/index.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/global.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/global.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/handler/cache-handler.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/handler/cache-handler.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/handler/cache-revalidation-handler.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/handler/cache-revalidation-handler.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/handler/decorator-handler.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/handler/decorator-handler.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/handler/deduplication-handler.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/handler/deduplication-handler.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/handler/redirect-handler.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/handler/redirect-handler.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/handler/retry-handler.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/handler/retry-handler.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/handler/unwrap-handler.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/handler/unwrap-handler.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/handler/wrap-handler.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/handler/wrap-handler.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/interceptor/cache.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/interceptor/cache.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/interceptor/decompress.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/interceptor/decompress.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/interceptor/deduplicate.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/interceptor/deduplicate.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/interceptor/dns.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/interceptor/dns.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/interceptor/dump.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/interceptor/dump.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/interceptor/redirect.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/interceptor/redirect.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/interceptor/response-error.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/interceptor/response-error.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/interceptor/retry.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/interceptor/retry.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/llhttp/constants.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/llhttp/constants.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/llhttp/constants.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/llhttp/constants.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/llhttp/llhttp-wasm.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/llhttp/llhttp-wasm.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/llhttp/llhttp_simd-wasm.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/llhttp/llhttp_simd-wasm.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/llhttp/utils.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/llhttp/utils.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/llhttp/utils.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/llhttp/utils.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/mock/mock-agent.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/mock/mock-agent.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/mock/mock-call-history.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/mock/mock-call-history.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/mock/mock-client.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/mock/mock-client.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/mock/mock-errors.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/mock/mock-errors.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/mock/mock-interceptor.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/mock/mock-interceptor.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/mock/mock-pool.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/mock/mock-pool.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/mock/mock-symbols.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/mock/mock-symbols.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/mock/mock-utils.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/mock/mock-utils.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/mock/pending-interceptors-formatter.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/mock/pending-interceptors-formatter.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/mock/snapshot-agent.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/mock/snapshot-agent.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/mock/snapshot-recorder.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/mock/snapshot-recorder.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/mock/snapshot-utils.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/mock/snapshot-utils.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/util/cache.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/util/cache.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/util/date.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/util/date.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/util/promise.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/util/promise.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/util/runtime-features.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/util/runtime-features.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/util/stats.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/util/stats.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/util/timers.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/util/timers.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/web/cache/cache.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/web/cache/cache.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/web/cache/cachestorage.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/web/cache/cachestorage.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/web/cache/util.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/web/cache/util.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/web/cookies/constants.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/web/cookies/constants.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/web/cookies/index.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/web/cookies/index.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/web/cookies/parse.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/web/cookies/parse.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/web/cookies/util.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/web/cookies/util.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/web/eventsource/eventsource-stream.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/web/eventsource/eventsource-stream.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/web/eventsource/eventsource.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/web/eventsource/eventsource.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/web/eventsource/util.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/web/eventsource/util.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/web/fetch/LICENSE",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/web/fetch/LICENSE",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/web/fetch/body.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/web/fetch/body.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/web/fetch/constants.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/web/fetch/constants.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/web/fetch/data-url.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/web/fetch/data-url.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/web/fetch/formdata-parser.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/web/fetch/formdata-parser.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/web/fetch/formdata.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/web/fetch/formdata.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/web/fetch/global.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/web/fetch/global.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/web/fetch/headers.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/web/fetch/headers.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/web/fetch/index.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/web/fetch/index.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/web/fetch/request.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/web/fetch/request.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/web/fetch/response.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/web/fetch/response.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/web/fetch/util.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/web/fetch/util.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/web/infra/index.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/web/infra/index.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/web/subresource-integrity/Readme.md",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/web/subresource-integrity/Readme.md",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/web/subresource-integrity/subresource-integrity.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/web/subresource-integrity/subresource-integrity.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/web/webidl/index.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/web/webidl/index.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/web/websocket/connection.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/web/websocket/connection.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/web/websocket/constants.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/web/websocket/constants.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/web/websocket/events.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/web/websocket/events.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/web/websocket/frame.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/web/websocket/frame.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/web/websocket/permessage-deflate.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/web/websocket/permessage-deflate.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/web/websocket/receiver.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/web/websocket/receiver.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/web/websocket/sender.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/web/websocket/sender.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/web/websocket/stream/websocketerror.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/web/websocket/stream/websocketerror.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/web/websocket/stream/websocketstream.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/web/websocket/stream/websocketstream.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/web/websocket/util.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/web/websocket/util.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/lib/web/websocket/websocket.js",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/lib/web/websocket/websocket.js",
+      "executable": false
+    },
+    {
+      "asset": "spig-deps/undici/package.json",
+      "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/package.json",
       "executable": false
     }
   ],
@@ -541,7 +2661,6 @@
     "offline-rootfs.version",
     "pdf-compat-patch.json",
     "persona-compat-patch.json",
-    "plugin-manager-auto-enable-patch.json",
     "plugin-manager-policy-patch.json",
     "queue-agent-patch.json",
     "queue-dock-patch.json",
@@ -613,7 +2732,6 @@
     "first-connect-indicator-patch.json",
     "workspace-default-projects-patch.json",
     "directory-picker-default-root-patch.json",
-    "plugin-pnpm-argv-patch.json",
     "external-tool-proof.json"
   ],
   "assetTrees": [
@@ -883,6 +3001,7 @@
     "tools/i18n/web-translations/ar.json",
     "tools/i18n/web-translations/ko.json",
     "tools/i18n/web-translations/la.json",
-    "tools/i18n/web-translations/zh-Hant.json"
+    "tools/i18n/web-translations/zh-Hant.json",
+    "tools/sig/import-toolkit.py"
   ]
 }

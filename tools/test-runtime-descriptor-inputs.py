@@ -37,7 +37,8 @@ if builtin_names != installed_names:
 for row in spec['installs']:
     if row['asset'].startswith('builtin-plugins/'):
         _, name, suffix = row['asset'].split('/', 2)
-        if row['target'] != 'root/dsha-' + name[4:] + '/' + suffix:
+        directory = next(item['guestDirectory'] for item in builtin_registry['plugins'] if item['name'] == name)
+        if not directory.startswith('/root/dsha-') or row['target'] != directory[1:] + '/' + suffix:
             raise SystemExit('内置插件安装目标与既有实体契约不同')
 gradle = (ROOT / 'app/build.gradle').read_text(encoding='utf8')
 task = gradle.split('def prepareRuntimeDescriptor = tasks.register("prepareRuntimeDescriptor", Exec) {', 1)[1].split('def verifyRuntimeDescriptorInputs', 1)[0]

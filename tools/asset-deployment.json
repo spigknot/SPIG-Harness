@@ -82,14 +82,12 @@
     "plugin-inventory-management-patch.json",
     "plugin-inventory-management-remote-codec-patch.json",
     "plugin-lifecycle.py",
-    "plugin-manager-auto-enable-patch.json",
     "plugin-manager-entries-patch.json",
     "plugin-manager-management-probe-patch.json",
     "plugin-manager-pending-patch.json",
     "plugin-manager-policy-patch.json",
     "plugin-manager.py",
     "plugin-network.py",
-    "plugin-pnpm-argv-patch.json",
     "plugin-semver.cjs",
     "plugin-transactions.py",
     "pnpm-runtime.bin",
@@ -110,6 +108,7 @@
     "recovery-recipes/0.2.1-rc.3/pdf-compat-patch.json",
     "recovery-recipes/0.2.1-rc.5/language-patch.json",
     "recovery-recipes/0.2.1-rc.5/pdf-compat-patch.json",
+    "recovery-recipes/0.2.2-rc.1/language.js",
     "recovery-recipes/0.2.2-rc.1/language-patch.json",
     "recovery-recipes/0.2.2-rc.1/pdf-compat-patch.json",
     "register-builtin-plugins.py",
@@ -151,14 +150,15 @@
   ],
   "packagedTrees": [
     "app-integration",
-    "builtin-plugins",
     "client-combo-cache",
     "licenses",
     "recovery-web-integration",
     "runtime-fs",
     "session-compat",
     "web-integration",
-    "destructive-policy"
+    "destructive-policy",
+    "builtin-plugins/spig-dsh-toolkit",
+    "spig-deps/undici"
   ],
   "sourceInputs": [
     "offline-rootfs.bin",
@@ -167,10 +167,23 @@
     "ubuntu-tools.inputs.json",
     "glibc-python.tar.gz",
     "adb-wheels.tar.gz",
-    "gh-cli.tar.gz"
+    "gh-cli.tar.gz",
+    "plugin-pnpm-argv-patch.json",
+    "plugin-manager-auto-enable-patch.json"
   ],
   "sourceOnlyTrees": [
-    "runtime-python"
+    "runtime-python",
+    "builtin-plugins/dsh-device-shell-guide",
+    "builtin-plugins/dsh-task-notifier",
+    "builtin-plugins/dsh-status-overlay",
+    "builtin-plugins/dsh-web-mobile",
+    "builtin-plugins/dsh-computer-use-android",
+    "builtin-plugins/dsh-auto-review",
+    "builtin-plugins/dsh-tool-vscreen",
+    "builtin-plugins/dsh-launch-target",
+    "builtin-plugins/dsh-fs-read-hint",
+    "builtin-plugins/dsh-fs-search-scope",
+    "builtin-plugins/dsh-destructive-guard"
   ],
   "generatedFiles": [
     "gh-cli.bin",
@@ -260,6 +273,7 @@
         "recovery-recipes/0.2.1-rc.3/pdf-compat-patch.json",
         "recovery-recipes/0.2.1-rc.5/language-patch.json",
         "recovery-recipes/0.2.1-rc.5/pdf-compat-patch.json",
+        "recovery-recipes/0.2.2-rc.1/language.js",
         "recovery-recipes/0.2.2-rc.1/language-patch.json",
         "recovery-recipes/0.2.2-rc.1/pdf-compat-patch.json"
       ]

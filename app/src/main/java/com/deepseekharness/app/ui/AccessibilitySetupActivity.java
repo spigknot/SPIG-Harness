@@ -64,8 +64,8 @@ public final class AccessibilitySetupActivity extends AppCompatActivity {
                 this,
                 t("开启提示", "Setup tips"),
                 t(
-                    "部分手机路径是：设置 → 更多设置 → 无障碍 → 已下载的服务。\n\nAndroid 13+ 若提示「受限设置」，在系统应用详情右上角菜单允许受限设置，再返回无障碍页面。只有你确认信任已安装的 DSHA 时才启用。\n\n开启后仍未连接，可关闭再开启服务，并允许 DSHA 后台运行。",
-                    "Some devices use Settings → Additional settings → Accessibility → Downloaded services.\n\nOn Android 13+, if the system reports restricted settings, use the app-info menu to allow restricted settings, then return to Accessibility. Enable only for your trusted DSHA installation.\n\nIf disconnected after enabling, toggle the service off and on and allow DSHA to run in the background.")));
+                    "部分手机路径是：设置 → 更多设置 → 无障碍 → 已下载的服务。\n\nAndroid 13+ 若提示「受限设置」，在系统应用详情右上角菜单允许受限设置，再返回无障碍页面。只有你确认信任已安装的 SPIG Harness 时才启用。\n\n开启后仍未连接，可关闭再开启服务，并允许 SPIG Harness 后台运行。",
+                    "Some devices use Settings → Additional settings → Accessibility → Downloaded services.\n\nOn Android 13+, if the system reports restricted settings, use the app-info menu to allow restricted settings, then return to Accessibility. Enable only for your trusted SPIG Harness installation.\n\nIf disconnected after enabling, toggle the service off and on and allow SPIG Harness to run in the background.")));
     page.footer.setVisibility(android.view.View.GONE);
     setContentView(page.root);
     PressFeedback.attachButtons(findViewById(android.R.id.content));
@@ -104,7 +104,7 @@ public final class AccessibilitySetupActivity extends AppCompatActivity {
     try {
       label = context.getString(R.string.accessibility_service_label);
     } catch (RuntimeException missing) {
-      label = "DSH-A-Su";
+      label = "SPIG Harness";
     }
     return String.format(java.util.Locale.ROOT, template, label);
   }

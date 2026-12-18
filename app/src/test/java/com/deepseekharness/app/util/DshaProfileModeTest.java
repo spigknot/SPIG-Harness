@@ -23,9 +23,9 @@ public class DshaProfileModeTest {
     assertEquals(BuiltinPluginRegistry.SIGNED.size(), bulk.size());
     assertTrue(bulk.containsAll(BuiltinPluginRegistry.SIGNED));
     List<String> withExperimental = DshaProfileMode.bulkNames(List.of(EXPERIMENTAL));
-    assertEquals(bulk.size() - 1, withExperimental.size());
+    assertEquals(bulk.size(), withExperimental.size());
     assertFalse(withExperimental.contains(WRAPPER));
-    assertTrue(withExperimental.contains("dsh-web-mobile"));
+    assertTrue(withExperimental.contains("spig-dsh-toolkit"));
     assertTrue(withExperimental.contains("dsh-app-integration"));
   }
 
@@ -53,7 +53,7 @@ public class DshaProfileModeTest {
 
   @Test
   public void kindOfMissingOfficialIsBroken() {
-    assertEquals(DshaProfileMode.Kind.BROKEN, DshaProfileMode.kindOf(List.of("dsh-web-mobile")));
+    assertEquals(DshaProfileMode.Kind.BROKEN, DshaProfileMode.kindOf(List.of("spig-dsh-toolkit")));
     assertEquals(DshaProfileMode.Kind.BROKEN, DshaProfileMode.kindOf(List.of()));
   }
 
@@ -65,7 +65,7 @@ public class DshaProfileModeTest {
             List.of(
                 "@deepseek-ai/dsh-base",
                 "@deepseek-ai/dsh-web-app",
-                "dsh-web-mobile",
+                "spig-dsh-toolkit",
                 "user-thirds")));
   }
 
@@ -89,7 +89,8 @@ public class DshaProfileModeTest {
   @Test
   public void predicates() {
     assertTrue(DshaProfileMode.isOfficialBundle("@deepseek-ai/dsh-web-app"));
-    assertTrue(DshaProfileMode.isDshaSigned("dsh-web-mobile"));
+    assertTrue(DshaProfileMode.isDshaSigned("spig-dsh-toolkit"));
+    assertFalse(DshaProfileMode.isDshaSigned("dsh-web-mobile"));
     assertTrue(DshaProfileMode.isDshaSigned("dsh-app-integration"));
     assertFalse(DshaProfileMode.isDshaSigned("@deepseek-ai/dsh-base"));
     assertFalse(DshaProfileMode.isDshaSigned("user-thirds"));

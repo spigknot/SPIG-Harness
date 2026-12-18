@@ -687,7 +687,7 @@ public class InstallFragment extends Fragment {
       if (clipboard != null) {
         clipboard.setPrimaryClip(
             android.content.ClipData.newPlainText(
-                UiText.text("DSHA 安装日志"), repository.snapshot().log));
+                UiText.text("SPIG Harness 安装日志"), repository.snapshot().log));
         Toast.makeText(requireContext(), UiText.text("已复制脱敏日志"), Toast.LENGTH_SHORT).show();
       }
     } catch (RuntimeException error) {

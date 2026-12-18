@@ -251,7 +251,7 @@ public final class PluginRestoreGraph {
       BackupLimits.path(profile);
       if (profile.isEmpty() || profile.contains("/")) throw new IOException("PLUGIN_GRAPH_PROFILE");
       Map<String, Object> entries = object(profileRow.getValue());
-      if (entries.size() > BuiltinPlugins.SIGNED_BUILTINS.size())
+      if (entries.size() > SystemPluginProjection.MAX_CHOICES)
         throw new IOException("PLUGIN_SYSTEM_STATE_LIMIT");
       File owner = new File(profileRoot, profile), file = new File(owner, "package.json");
       if (!fs.stat(owner).type.equals("DIRECTORY") || !fs.stat(file).type.equals("FILE")) {

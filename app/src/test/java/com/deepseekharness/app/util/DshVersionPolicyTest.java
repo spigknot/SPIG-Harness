@@ -11,6 +11,21 @@ public final class DshVersionPolicyTest {
   private static final String RC1 = "dsh-0.2.2-rc.1";
 
   @Test
+  public void rc5ReadsItsOwnDataButNeverDowngradesToRc1Implicitly() {
+    String current = "0.2.2-rc.5";
+    String written = "dsh-" + current;
+    assertEquals(
+        DshVersionPolicy.Status.CURRENT,
+        DshVersionPolicy.assess(current, written, current, List.of(written)));
+    assertEquals(
+        DshVersionPolicy.Status.INSTALLED_NEWER,
+        DshVersionPolicy.assess(current, written, "0.2.2-rc.1", List.of(RC1)));
+    assertEquals(
+        DshVersionPolicy.Status.UNKNOWN,
+        DshVersionPolicy.assess("0.2.2-rc.1", RC1, current, List.of(written)));
+  }
+
+  @Test
   public void currentAndOlderReadableDataAreNotDowngrades() {
     assertEquals(
         DshVersionPolicy.Status.CURRENT,

@@ -2,8 +2,7 @@
 # -*- coding: utf-8 -*-
 """DSHA 插件注册 / 启停：rootfs 烘焙的内置插件（+ 官方核心）登记进 dsh web profile。
 
-背景：内置插件（dsh-device-shell-guide / dsh-task-notifier / dsh-status-overlay /
-dsh-web-mobile）的实体随离线 rootfs 烘焙在 /root/dsha-*，但 dsh 只有在该插件的
+背景：SPIG Harness 通过受管清单把 Toolkit 和 Android 集成写入 /root/dsha-*，但 dsh 只有在该插件的
 名字出现在 web profile（$DSH_HOME/profiles/web/package.json）的 dsh.profile.bundles
 里、且 profile 的 node_modules 下能解析到实体（链接到 /root/dsha-*）时才会加载。
 官方核心（@deepseek-ai/dsh-base / @deepseek-ai/dsh-web-app）从 dsh 安装树解析，
@@ -72,10 +71,14 @@ def _registry():
         raise ValueError('BUILTIN_REGISTRY_NAME')
     if any(not isinstance(row.get('defaultDisabled', False), bool) for row in rows):
         raise ValueError('BUILTIN_REGISTRY_DEFAULT')
-    return rows, official
+    retired = value.get('retired', [])
+    if not isinstance(retired, list) or any(not isinstance(name, str) or name in names
+                                           or not re.fullmatch(r'dsh-[a-z0-9-]+', name) for name in retired):
+        raise ValueError('BUILTIN_REGISTRY_RETIRED')
+    return rows, official, tuple(retired)
 
 
-_REGISTRY_ROWS, _OFFICIAL_ROWS = _registry()
+_REGISTRY_ROWS, _OFFICIAL_ROWS, RETIRED = _registry()
 DEFAULT_BUILTINS = tuple(row['name'] for row in _REGISTRY_ROWS)
 DEFAULT_DISABLED = tuple(row['name'] for row in _REGISTRY_ROWS if row.get('defaultDisabled') is True)
 OFFICIAL_BUNDLES = tuple(row['name'] for row in _OFFICIAL_ROWS)
@@ -298,7 +301,19 @@ def repair_runtime_modules():
     for name in DEFAULT_BUILTINS:
         managed = local(BUILTIN_DIRECTORIES[name])
         modules = os.path.join(managed, 'node_modules')
-        if os.path.isfile(os.path.join(managed, 'package.json')):
+        if not os.path.isfile(os.path.join(managed, 'package.json')):
+            continue
+        if name == 'spig-dsh-toolkit':
+            # Use the APK's private undici 7 and share only the matching DSH peers.
+            if not os.path.isdir(modules) or os.path.islink(modules):
+                raise RuntimeError('TOOLKIT_DEPENDENCY_PATH')
+            for peer in ('@deepseek-ai', 'yaml'):
+                source = os.path.join(bundled, peer)
+                link = os.path.join(modules, peer)
+                count += int(ensure_relative_link(link, source))
+                if not os.path.islink(link) or os.path.realpath(link) != os.path.realpath(source):
+                    raise RuntimeError('TOOLKIT_DEPENDENCY_CONFLICT:' + peer)
+        else:
             count += int(ensure_relative_link(modules, bundled))
     for name, source in candidates.items():
         if not valid_name(name) or not os.path.isfile(os.path.join(source, 'package.json')):
@@ -814,15 +829,8 @@ def builtin_names():
 
 
 def dsha_bulk_names(selected):
-    """官方/DSHA 整档切换的签名集合：与 Java DshaProfileMode.bulkNames 同规则。
-
-    已选官方实验包时去掉 wrapper，避免把用户的官方选择替换成 wrapper；
-    其余情况 11 个签名项全进 bulk（含 dsh-app-integration 内部项）。
-    """
-    names = builtin_names()
-    if selected and AUTO_REVIEW_ALIASES[1] in selected:
-        names = [name for name in names if name != AUTO_REVIEW_ALIASES[0]]
-    return names
+    """与 Java DshaProfileMode.bulkNames 一致；不再控制官方实验插件。"""
+    return builtin_names()
 
 
 # ================= profile 读写 =================
@@ -1030,6 +1038,9 @@ def enable_plugin(name):
             return 1
         changed = False
         bundles = list(doc.get("dsh", {}).get("profile", {}).get("bundles") or [])
+        if ((name == 'spig-dsh-toolkit' and 'dsh-web-mobile' in bundles)
+                or (name == 'dsh-web-mobile' and 'spig-dsh-toolkit' in bundles)):
+            raise RuntimeError('MOBILE_CONFLICT: spig-dsh-toolkit / dsh-web-mobile')
         if name in AUTO_REVIEW_ALIASES:
             bundles = [bundle for bundle in bundles if bundle not in AUTO_REVIEW_ALIASES]
             doc.setdefault("dsh", {}).setdefault("profile", {})["bundles"] = bundles
@@ -1280,18 +1291,49 @@ def apply_default_disabled():
         clear_enable_intent(name)
 
 
+def retire_apk_links():
+    """Detach only the old APK's link: entries. Never delete an entity or a user installation."""
+    doc = read_manifest()
+    if doc is None:
+        return
+    profile = doc.get('dsh', {}).get('profile', {})
+    dependencies = doc.get('dependencies', {})
+    bundles = list(profile.get('bundles') or [])
+    changed = False
+    for name in RETIRED:
+        guest = '/root/dsha-' + name[4:]
+        link = os.path.join(local(NODE_MODULES), name)
+        if dependencies.get(name) != 'link:' + guest:
+            continue
+        if os.path.lexists(link):
+            if not os.path.islink(link):
+                continue
+            target = os.path.normpath(os.path.join(os.path.dirname(link), os.readlink(link)))
+            if os.name == 'nt':  # DSHA_TEST_ROOT: Windows readlink returns the substitution path.
+                target = target.removeprefix('\\\\?\\')
+            if target != os.path.normpath(local(guest)):
+                continue
+            if os.path.realpath(local(NODE_MODULES)) != os.path.abspath(local(NODE_MODULES)):
+                raise RuntimeError('RETIRED_PROFILE_LINK_PATH')
+            os.unlink(link)
+        del dependencies[name]
+        bundles = [item for item in bundles if item != name]
+        changed = True
+    if changed:
+        profile['bundles'] = bundles
+        write_manifest(doc)
+    # A separately installed Mobile belongs to the user, not the retired APK.
+    if 'dsh-web-mobile' in bundles and not is_disabled('spig-dsh-toolkit'):
+        persist_default_disabled('spig-dsh-toolkit')
+
+
 def register():
     os.makedirs(local(DSH_HOME), exist_ok=True)
-    # Fork 默认官方 profile：全新安装（web package.json 尚不存在）先给全部
-    # 签名项写空禁用标记，再走既有流程，新建清单只含 official。
-    # 已有清单永不自动精简（升级保留用户选择，见设计文档）。
-    if not os.path.isfile(local(MANIFEST)):
-        for name in dsha_bulk_names([]):
-            try:
-                persist_default_disabled(name)
-            except OSError:
-                print('BUILTIN_REGISTER_FAIL: 无法写入默认禁用标记：%s' % name)
-                return 1
+    try:
+        retire_apk_links()
+    except (OSError, RuntimeError) as error:
+        print('BUILTIN_REGISTER_FAIL: ' + str(error))
+        return 1
     lines = ["== " + time.strftime("%Y-%m-%d %H:%M:%S")]
     try:
         linked = ensure_runtime_modules()

@@ -139,7 +139,7 @@ public final class DataProtectionService extends Service {
             : new Notification.Builder(this);
     notification
         .setSmallIcon(R.mipmap.ic_launcher)
-        .setContentTitle(UiText.choose("DSHA 数据保护", "DSHA data protection"))
+        .setContentTitle(UiText.choose("SPIG Harness 数据保护", "SPIG Harness data protection"))
         .setContentText(text)
         .setOngoing(true)
         .setOnlyAlertOnce(true);

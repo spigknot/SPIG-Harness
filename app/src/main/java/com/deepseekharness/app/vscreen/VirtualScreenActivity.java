@@ -620,7 +620,7 @@ public final class VirtualScreenActivity extends AppCompatActivity {
                 "1. 连接通道：在“设置 → 设备能力授权”连接 Root、Shizuku 或 ADB 任一种。仅打开系统“无线调试”还不够，要确认通道已连接。\n\n"
                     + "2. 创建：点“创建竖屏”或“创建横屏”，画面出现即可使用；运行中点“旋转”切换方向。\n\n"
                     + "3. 打开应用：点“应用 → 选择 → 启动”。预览里单指点击、滑动，双指缩放。\n\n"
-                    + "4. 节点操作：需开启 DSHA 无障碍。核对目标后再选择点击或输入；每次动作后先看画面，不会自动重试或改用其他方式。\n\n"
+                    + "4. 节点操作：需开启 SPIG Harness 无障碍。核对目标后再选择点击或输入；每次动作后先看画面，不会自动重试或改用其他方式。\n\n"
                     + "5. 悬浮预览：点右上角悬浮按钮，离开本页后仍能看到画面；需要系统悬浮窗权限。\n\n"
                     + "6. 让助手操作时，按提示确认本轮读屏与操作授权，并把目标设为虚拟屏。\n\n"
                     + "7. 用完点“关闭”。连接断开或结果未知时页面显示“待清理”：先恢复原通道，再点“核验关闭”；不需要清除数据。仍失败请到“设置 → 自检与诊断”导出日志。\n\n"
@@ -632,7 +632,7 @@ public final class VirtualScreenActivity extends AppCompatActivity {
                     + " While running, tap Rotate to switch orientation.\n\n"
                     + "3. Open an app: tap App → Choose → Launch. Tap and swipe in the preview;"
                     + " pinch with two fingers to zoom.\n\n"
-                    + "4. Node actions need DSHA accessibility. Check the target before choosing"
+                    + "4. Node actions need SPIG Harness accessibility. Check the target before choosing"
                     + " Click or Enter text, and observe the picture after each action. Nothing is"
                     + " retried or switched automatically.\n\n"
                     + "5. Floating preview: tap the floating button at the top right to keep"
@@ -1031,8 +1031,8 @@ public final class VirtualScreenActivity extends AppCompatActivity {
       nodeBusy(panel, false);
       message =
           t(
-              "DSHA 无障碍当前不可用；请检查授权和虚拟屏，恢复后关闭并重新打开节点操作。",
-              "DSHA accessibility is unavailable. Check access and the virtual screen, then close"
+              "SPIG Harness 无障碍当前不可用；请检查授权和虚拟屏，恢复后关闭并重新打开节点操作。",
+              "SPIG Harness accessibility is unavailable. Check access and the virtual screen, then close"
                   + " and reopen Node actions after restoring access.");
     } else if ("VIRTUAL_WINDOW_UNAVAILABLE".equals(out.optString("error"))) {
       panel.revoked = true;
@@ -1523,8 +1523,8 @@ public final class VirtualScreenActivity extends AppCompatActivity {
               + " retrying.");
     if (code.equals("VSCREEN_SELF_LAUNCH_REFUSED"))
       return t(
-          "不能把 DSHA 自己启动到虚拟屏：系统会复用正在运行的本进程，副屏上的 WebView 会崩溃。请选择其它应用。",
-          "DSHA itself cannot be launched on the virtual screen: the system reuses this running"
+          "不能把 SPIG Harness 自己启动到虚拟屏：系统会复用正在运行的本进程，副屏上的 WebView 会崩溃。请选择其它应用。",
+          "SPIG Harness itself cannot be launched on the virtual screen: the system reuses this running"
               + " process and its WebView crashes on a secondary display. Choose another app.");
     return t("未完成：", "Not completed: ") + code;
   }

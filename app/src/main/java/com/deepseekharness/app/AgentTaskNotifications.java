@@ -409,7 +409,8 @@ public final class AgentTaskNotifications {
       String detail = row.detail();
       String title = row.title();
       String total = IslandText.duration(elapsed, chinese);
-      String contentTitle = title.isEmpty() ? UiText.choose("DSHA 任务", "DSHA task") : title;
+      String contentTitle =
+          title.isEmpty() ? UiText.choose("SPIG Harness 任务", "SPIG Harness task") : title;
       String body = detail.isEmpty() ? phaseText : phaseText + " · " + detail;
       // 运行中不把秒数写进文本：心跳每秒重绘会替换通知并吞掉点击，耗时交给系统计时器。
       String collapsed = row.active() ? body : body + " · " + total;
@@ -472,7 +473,7 @@ public final class AgentTaskNotifications {
         var publicNotice =
             new NotificationCompat.Builder(context, CHANNEL)
                 .setSmallIcon(R.mipmap.ic_launcher_v137)
-                .setContentTitle(UiText.choose("DSHA 任务", "DSHA task"))
+                .setContentTitle(UiText.choose("SPIG Harness 任务", "SPIG Harness task"))
                 .setContentText(phaseText)
                 .build();
         var notice =

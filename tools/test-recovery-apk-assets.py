@@ -134,7 +134,7 @@ class RecoveryApkAssetsTests(unittest.TestCase):
                 for name,body in blobs.items():apk.writestr('assets/'+name,body)
             with zipfile.ZipFile(memory) as apk:verifier.verify_overlay_inputs(apk,descriptor)
         check(content)
-        changed=dict(content);changed['web-integration/language.js']=b'changed'
+        changed=dict(content);changed['recovery-recipes/0.2.1-rc.2/language.js']=b'changed'
         with self.assertRaisesRegex(RuntimeError,'RECOVERY_OVERLAY_INPUT_HASH'):check(changed)
 
 

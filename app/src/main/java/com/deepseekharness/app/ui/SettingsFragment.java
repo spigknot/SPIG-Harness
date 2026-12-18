@@ -263,7 +263,7 @@ public class SettingsFragment extends Fragment {
     }
     TextView ver = v.findViewById(R.id.settings_ver);
     // 页脚技术说明（B3）：版本留在摘要上，包名与系统版本收进折叠区（不创建隐藏子视图）。
-    ver.setText(com.deepseekharness.app.util.UiText.format("技术说明 · DSHA v%s", version));
+    ver.setText(com.deepseekharness.app.util.UiText.format("技术说明 · SPIG Harness v%s", version));
     TechNote.Model tech = new TechNote.Model();
     tech.key = "settings-tech";
     tech.detail =

@@ -39,37 +39,37 @@ public final class LanFailureResponse {
     return switch (reason) {
       case TOKEN_MISSING ->
           UiText.choose(
-              "局域网地址缺少访问凭据。请回到 DSHA 启动页，点局域网地址并复制完整连接链接。",
-              "The LAN address has no access credential. Open the DSHA Launch page, tap the LAN address, and copy the complete connection link.");
+              "局域网地址缺少访问凭据。请回到 SPIG Harness 启动页，点局域网地址并复制完整连接链接。",
+              "The LAN address has no access credential. Open the SPIG Harness Launch page, tap the LAN address, and copy the complete connection link.");
       case TOKEN_INVALID ->
           UiText.choose(
-              "请输入用户名 dsha 和在 DSHA 设置的局域网密码。",
-              "Enter username dsha and the LAN password configured in DSHA.");
+              "请输入用户名 dsha 和在 SPIG Harness 设置的局域网密码。",
+              "Enter username dsha and the LAN password configured in SPIG Harness.");
       case TOKEN_UNAVAILABLE ->
           UiText.choose(
-              "局域网访问凭据尚未就绪。请在 DSHA 中启动 DSH，等待局域网地址出现后重新复制连接链接。",
-              "The LAN credential is not ready. Start DSH in DSHA, wait for the LAN address, then copy a new connection link.");
+              "局域网访问凭据尚未就绪。请在 SPIG Harness 中启动 DSH，等待局域网地址出现后重新复制连接链接。",
+              "The LAN credential is not ready. Start DSH in SPIG Harness, wait for the LAN address, then copy a new connection link.");
       case LOGIN_RATE_LIMIT ->
           UiText.choose(
               "密码尝试过多，请等待一分钟后重试。", "Too many password attempts. Wait one minute and retry.");
       case BACKEND_AUTH_NOT_READY ->
           UiText.choose(
-              "局域网代理正在等待 DSH 认证。请回到 DSHA 确认 DSH 已启动，再刷新此页；此状态不表示局域网链接失效。",
-              "The LAN proxy is waiting for DSH authentication. Confirm DSH is running in DSHA, then refresh this page. This does not mean the LAN link has expired.");
+              "局域网代理正在等待 DSH 认证。请回到 SPIG Harness 确认 DSH 已启动，再刷新此页；此状态不表示局域网链接失效。",
+              "The LAN proxy is waiting for DSH authentication. Confirm DSH is running in SPIG Harness, then refresh this page. This does not mean the LAN link has expired.");
       case PROXY_BUSY ->
           UiText.choose(
-              "局域网代理暂时繁忙。请稍后刷新；持续失败时请在 DSHA 中查看启动日志。",
-              "The LAN proxy is temporarily busy. Refresh shortly. If this persists, inspect the startup log in DSHA.");
+              "局域网代理暂时繁忙。请稍后刷新；持续失败时请在 SPIG Harness 中查看启动日志。",
+              "The LAN proxy is temporarily busy. Refresh shortly. If this persists, inspect the startup log in SPIG Harness.");
       case BACKEND_UNREACHABLE ->
           UiText.choose(
-              "局域网代理无法连接 DSH。请回到 DSHA 确认 DSH 正在运行并查看启动日志，再刷新此页。",
-              "The LAN proxy could not connect to DSH. Confirm DSH is running and inspect the startup log in DSHA, then refresh this page.");
+              "局域网代理无法连接 DSH。请回到 SPIG Harness 确认 DSH 正在运行并查看启动日志，再刷新此页。",
+              "The LAN proxy could not connect to DSH. Confirm DSH is running and inspect the startup log in SPIG Harness, then refresh this page.");
       case REQUEST_TIMEOUT ->
           UiText.choose("读取请求超时。请检查网络后重试。", "The request timed out. Check the network and retry.");
       case BAD_REQUEST ->
           UiText.choose(
-              "请求格式无效或超出限制。请使用 DSHA 复制的完整连接链接重试。",
-              "The request is invalid or exceeds a limit. Retry with the complete connection link copied from DSHA.");
+              "请求格式无效或超出限制。请使用 SPIG Harness 复制的完整连接链接重试。",
+              "The request is invalid or exceeds a limit. Retry with the complete connection link copied from SPIG Harness.");
     };
   }
 

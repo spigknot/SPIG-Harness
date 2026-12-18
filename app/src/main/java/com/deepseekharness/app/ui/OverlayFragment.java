@@ -166,8 +166,8 @@ public final class OverlayFragment extends Fragment {
         confirmHint,
         UiText.choose("在悬浮条上确认命令", "Confirm commands in the overlay"),
         UiText.choose(
-            "需要确认的命令可直接在悬浮条上批准或拒绝。\n\n这是与通知、DSHA 弹窗并行的确认渠道，谁先点谁生效。关闭后悬浮条不再显示批准按钮，通知和弹窗照常可用；命令拦截规则不变。",
-            "Commands that need confirmation can be approved or rejected right on the overlay.\n\nThis runs alongside the notification and the DSHA dialog; whichever you tap first applies. When off, the overlay shows no approval buttons, while the notification and dialog still work. Command blocking rules do not change."));
+            "需要确认的命令可直接在悬浮条上批准或拒绝。\n\n这是与通知、SPIG Harness 弹窗并行的确认渠道，谁先点谁生效。关闭后悬浮条不再显示批准按钮，通知和弹窗照常可用；命令拦截规则不变。",
+            "Commands that need confirmation can be approved or rejected right on the overlay.\n\nThis runs alongside the notification and the SPIG Harness dialog; whichever you tap first applies. When off, the overlay shows no approval buttons, while the notification and dialog still work. Command blocking rules do not change."));
     behavior.addView(confirmHint);
 
     TextView autosave =
@@ -434,7 +434,7 @@ public final class OverlayFragment extends Fragment {
     sample.setMinLines(1);
     sample.setMaxLines(count);
     StringBuilder text =
-        new StringBuilder(UiText.choose("DSHA · 样式预览\n", "DSHA · Style preview\n"));
+        new StringBuilder(UiText.choose("SPIG Harness · 样式预览\n", "SPIG Harness · Style preview\n"));
     if (reasoning != null && reasoning.isChecked())
       text.append(UiText.choose("正在思考：先检查文件内容。\n", "Thinking: checking the files first.\n"));
     if (commands != null && commands.isChecked())
@@ -489,8 +489,8 @@ public final class OverlayFragment extends Fragment {
         Toast.makeText(
                 requireContext(),
                 UiText.choose(
-                    "请在系统设置中允许 DSHA 显示在其他应用上层。",
-                    "Allow DSHA to display over other apps in system settings."),
+                    "请在系统设置中允许 SPIG Harness 显示在其他应用上层。",
+                    "Allow SPIG Harness to display over other apps in system settings."),
                 Toast.LENGTH_LONG)
             .show();
       }

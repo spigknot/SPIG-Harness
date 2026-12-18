@@ -143,7 +143,7 @@ public final class OnboardingActivity extends AppCompatActivity {
     back = backButton();
     left.addView(
         back, new FrameLayout.LayoutParams(kit.dp(48), kit.dp(48), Gravity.CENTER_VERTICAL));
-    TextView name = kit.bold("DSHA", 18, R.color.shell_text);
+    TextView name = kit.bold("SPIG Harness", 18, R.color.shell_text);
     name.setPadding(kit.dp(10), 0, 0, 0);
     brand = name;
     if (!wide) left.addView(brand, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_VERTICAL));
@@ -216,7 +216,7 @@ public final class OnboardingActivity extends AppCompatActivity {
     LinearLayout side = kit.column();
     side.setPadding(kit.dp(18), kit.dp(compact ? 14 : 22), kit.dp(18), kit.dp(18));
     int gap = compact ? 12 : 18;
-    side.addView(kit.bold("DSHA", 22, R.color.shell_text));
+    side.addView(kit.bold("SPIG Harness", 22, R.color.shell_text));
     sideCounter = kit.text("", 12.5f, R.color.shell_text_muted);
     kit.add(side, sideCounter, 4);
     stepList = kit.column();
@@ -1057,7 +1057,8 @@ public final class OnboardingActivity extends AppCompatActivity {
     content.addView(kit.eyebrow(UiText.choose("第 2 步 · 用途", "Step 2 · Purpose")));
     kit.add(
         content,
-        kit.heading(UiText.choose("你想用 DSHA 做什么？", "What will you use DSHA for?"), false),
+        kit.heading(
+            UiText.choose("你想用 SPIG Harness 做什么？", "What will you use SPIG Harness for?"), false),
         10);
     kit.add(
         content,

@@ -8,6 +8,11 @@ import java.util.*;
 final class SystemPluginProjection {
   private SystemPluginProjection() {}
 
+  // 旧归档可携带已退役的选择，但不得重建这些插件或放行未知名称。
+  static final int MAX_CHOICES =
+      BuiltinPlugins.SIGNED_BUILTINS.size()
+          + com.deepseekharness.app.util.BuiltinPluginRegistry.RETIRED.size();
+
   @SuppressWarnings("unchecked")
   private static Map<String, Object> object(Map<String, Object> owner, String key)
       throws IOException {
@@ -28,8 +33,7 @@ final class SystemPluginProjection {
       Map<String, Object> entries,
       BackupControl control)
       throws IOException {
-    if (entries.size() > BuiltinPlugins.SIGNED_BUILTINS.size())
-      throw new IOException("PLUGIN_SYSTEM_STATE_LIMIT");
+    if (entries.size() > MAX_CHOICES) throw new IOException("PLUGIN_SYSTEM_STATE_LIMIT");
     Map<String, Object> dependencies = object(metadata, "dependencies"),
         dsh = object(metadata, "dsh"),
         profile = object(dsh, "profile");
@@ -42,11 +46,19 @@ final class SystemPluginProjection {
     for (var row : entries.entrySet()) {
       control.check();
       String name = row.getKey();
-      if (!BuiltinPlugins.SIGNED_BUILTINS.contains(name) || !(row.getValue() instanceof Map))
-        throw new IOException("PLUGIN_SYSTEM_STATE_NAME");
+      boolean retired = com.deepseekharness.app.util.BuiltinPluginRegistry.RETIRED.contains(name);
+      if ((!retired && !BuiltinPlugins.SIGNED_BUILTINS.contains(name))
+          || !(row.getValue() instanceof Map)) throw new IOException("PLUGIN_SYSTEM_STATE_NAME");
       Map<?, ?> state = (Map<?, ?>) row.getValue();
       if (!(state.get("enabled") instanceof Boolean) || !(state.get("disabled") instanceof Boolean))
         throw new IOException("PLUGIN_SYSTEM_STATE_FORMAT");
+      if (retired) {
+        if (("link:" + BuiltinPlugins.entityDir(name)).equals(dependencies.get(name))) {
+          dependencies.remove(name);
+          bundles.removeIf(name::equals);
+        }
+        continue;
+      }
       boolean disabled = Boolean.TRUE.equals(state.get("disabled")),
           enabled = Boolean.TRUE.equals(state.get("enabled")) && !disabled;
       bundles.removeIf(name::equals);

@@ -417,7 +417,8 @@ public final class PluginRepository extends AndroidViewModel {
                       "\n\nApplying enable or rollback; the change takes effect on Web startup."))
           .append(
               com.deepseekharness.app.util.UiText.choose(
-                  "\n插件将在 DSHA 的权限范围内运行。", "\nThe plugin runs with DSHA's permissions."));
+                  "\n插件将在 SPIG Harness 的权限范围内运行。",
+                  "\nThe plugin runs with SPIG Harness's permissions."));
       return SensitiveData.redact(text.toString());
     }
   }
@@ -1768,7 +1769,7 @@ public final class PluginRepository extends AndroidViewModel {
                   copy(in, out);
                 }
                 saved = true;
-                return "已将 " + selectedNames.size() + " 个插件导出到所选位置，可在另一台 DSHA 中导入";
+                return "已将 " + selectedNames.size() + " 个插件导出到所选位置，可在另一台 SPIG Harness 中导入";
               } finally {
                 temporary.delete();
                 cleanup(proot, container);

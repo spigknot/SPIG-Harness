@@ -210,7 +210,7 @@ public final class WorkspaceFilesActivity extends AppCompatActivity {
     workspace = button(UiText.choose("工作目录", "Workspace"), () -> load(workspaceId, 0, true));
     // The provider lists private documents, not the shared project tree.
     if (sharedMediation != null) workspace.setVisibility(View.GONE);
-    root = button("DSHA", () -> load("root"));
+    root = button("SPIG Harness", () -> load("root"));
     up = button(UiText.choose("上一级", "Up"), this::parent);
     refresh = button(UiText.choose("刷新", "Refresh"), () -> load(model.directory));
     for (Button button : new Button[] {workspace, root, up, refresh}) {
@@ -547,7 +547,7 @@ public final class WorkspaceFilesActivity extends AppCompatActivity {
     try {
       location.setText(UiText.format("位置：%s", WorkspaceDocumentIds.location(model.directory)));
     } catch (IOException invalid) {
-      location.setText("DSHA");
+      location.setText("SPIG Harness");
     }
   }
 

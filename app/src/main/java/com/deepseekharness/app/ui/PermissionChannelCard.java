@@ -274,8 +274,8 @@ final class PermissionChannelCard {
     TextView rootHint =
         kit.text(
             UiText.choose(
-                "手机已 root 时可直接使用 su，无需 ADB 配对。首次执行请在 root 管理器中授权 DSHA。开关打开且找到 su 后命令会先走 root，管理器拒绝时不会自动改用 Shizuku；引导中固定为严格档，放宽只在 设置 → 设备能力授权 中调整。",
-                "On a rooted phone su works without ADB pairing; approve DSHA in your root manager on first use. Once enabled and su is found, commands go through root first and do not fall back to Shizuku if the manager denies. Onboarding keeps the strict level; relax it only in Settings → Device access."),
+                "手机已 root 时可直接使用 su，无需 ADB 配对。首次执行请在 root 管理器中授权 SPIG Harness。开关打开且找到 su 后命令会先走 root，管理器拒绝时不会自动改用 Shizuku；引导中固定为严格档，放宽只在 设置 → 设备能力授权 中调整。",
+                "On a rooted phone su works without ADB pairing; approve SPIG Harness in your root manager on first use. Once enabled and su is found, commands go through root first and do not fall back to Shizuku if the manager denies. Onboarding keeps the strict level; relax it only in Settings → Device access."),
             12,
             R.color.shell_text_muted);
     InfoHint.attach(rootHint, label.getText());
@@ -301,8 +301,8 @@ final class PermissionChannelCard {
                         PermissionActions.toast(
                             activity,
                             UiText.choose(
-                                "root 未响应：可在 root 管理器中允许 DSHA，或关闭「允许 Root Shell」改用 Shizuku / Stellar。",
-                                "Root did not respond: allow DSHA in your root manager, or turn off Allow Root Shell and use Shizuku / Stellar instead."));
+                                "root 未响应：可在 root 管理器中允许 SPIG Harness，或关闭「允许 Root Shell」改用 Shizuku / Stellar。",
+                                "Root did not respond: allow SPIG Harness in your root manager, or turn off Allow Root Shell and use Shizuku / Stellar instead."));
                     });
               });
       kit.add(panel, kit.actionRow(verify), 10);
@@ -343,8 +343,8 @@ final class PermissionChannelCard {
         panel,
         kit.hint(
             UiText.choose(
-                "连接验证通过后，DSHA 会给自己授予 WRITE_SECURE_SETTINGS，用于开机后自动打开无线调试；配对与 ADB 通道开关在 设置 → 设备能力授权 中管理。",
-                "After the connection is verified, DSHA grants itself WRITE_SECURE_SETTINGS so wireless debugging can be re-enabled after boot. Pairing and the ADB channel switch live in Settings → Device access."),
+                "连接验证通过后，SPIG Harness 会给自己授予 WRITE_SECURE_SETTINGS，用于开机后自动打开无线调试；配对与 ADB 通道开关在 设置 → 设备能力授权 中管理。",
+                "After the connection is verified, SPIG Harness grants itself WRITE_SECURE_SETTINGS so wireless debugging can be re-enabled after boot. Pairing and the ADB channel switch live in Settings → Device access."),
             OnboardingKit.Tone.ACCENT),
         8);
     Button pair =

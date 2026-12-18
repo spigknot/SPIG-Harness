@@ -112,7 +112,8 @@ final class NetworkHealthSheet {
       String text = report.isEmpty() ? "" : report + "\n";
       text += NetworkHealthPolicy.serialize(NetworkHealthPolicy.recent(events, 50));
       clipboard.setPrimaryClip(
-          com.deepseekharness.app.bridge.SensitiveClipboard.text(UiText.text("DSHA 诊断"), text));
+          com.deepseekharness.app.bridge.SensitiveClipboard.text(
+              UiText.text("SPIG Harness 诊断"), text));
       Toast.makeText(
               context,
               UiText.choose(
@@ -144,12 +145,12 @@ final class NetworkHealthSheet {
               "Results are only recorded; nothing is repaired or restarted automatically. Tap Check now for the current state.");
       case FGS_MISSING ->
           UiText.choose(
-              "DSH 仍在运行，但后台保护未开启，切到后台可能断网。回到 DSHA 即可重新开启。",
-              "DSH is still running without background protection, so it may lose network in the background. Return to DSHA to turn it back on.");
+              "DSH 仍在运行，但后台保护未开启，切到后台可能断网。回到 SPIG Harness 即可重新开启。",
+              "DSH is still running without background protection, so it may lose network in the background. Return to SPIG Harness to turn it back on.");
       case SYSTEM_BLOCKED ->
           UiText.choose(
-              "系统阻止了 DSHA 联网。回到 DSHA 通常可恢复；如果经常发生，请在电池设置中允许后台运行。",
-              "The system blocked DSHA from the network. Returning to DSHA usually restores it; if this happens often, allow background use in battery settings.");
+              "系统阻止了 SPIG Harness 联网。回到 SPIG Harness 通常可恢复；如果经常发生，请在电池设置中允许后台运行。",
+              "The system blocked SPIG Harness from the network. Returning to SPIG Harness usually restores it; if this happens often, allow background use in battery settings.");
       case DNS_STALE ->
           UiText.choose(
               "容器仍在使用上一个网络的 DNS 地址，切换网络后会自动刷新。",
@@ -160,8 +161,8 @@ final class NetworkHealthSheet {
               "The phone has a network but cannot reach the model service. A VPN, proxy or the service itself may be the cause.");
       case SUSPECT_FROZEN ->
           UiText.choose(
-              "DSHA 在后台有一段时间没有运行，可能被系统或省电策略冻结。",
-              "DSHA did not run for a while in the background and may have been frozen by the system or a power-saving policy.");
+              "SPIG Harness 在后台有一段时间没有运行，可能被系统或省电策略冻结。",
+              "SPIG Harness did not run for a while in the background and may have been frozen by the system or a power-saving policy.");
     };
   }
 }

@@ -129,8 +129,8 @@ final class PermissionActions {
         toast(
             activity,
             UiText.choose(
-                "请在系统设置中允许 DSHA 显示在其他应用上层。",
-                "Allow DSHA to display over other apps in system settings."));
+                "请在系统设置中允许 SPIG Harness 显示在其他应用上层。",
+                "Allow SPIG Harness to display over other apps in system settings."));
       }
     }
   }

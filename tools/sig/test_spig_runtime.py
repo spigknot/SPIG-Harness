@@ -1,0 +1,64 @@
+"""Offline checks for the Android lab generation; no guest process or sockets."""
+import json
+from pathlib import Path
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+ASSETS = ROOT / 'app/src/main/assets'
+VERSION = '0.2.2-rc.5'
+
+
+def load(path):
+    return json.loads(path.read_bytes())
+
+
+class SpigRuntime(unittest.TestCase):
+    def test_toolkit_is_the_only_optional_bundle_and_uses_its_own_http_client(self):
+        registry = load(ASSETS / 'builtin-plugins.json')
+        signed = [row['name'] for row in registry['plugins']]
+        self.assertEqual(['spig-dsh-toolkit', 'dsh-app-integration'], signed)
+        self.assertEqual(['spig-dsh-toolkit'], [row['name'] for row in registry['plugins'] if not row['internal']])
+        self.assertEqual(10, len(set(registry['retired'])))
+        self.assertFalse(set(signed).intersection(registry['retired']))
+        deployed = load(ROOT / 'tools/asset-deployment.json')['packagedTrees']
+        self.assertEqual(['builtin-plugins/spig-dsh-toolkit'], [x for x in deployed if x.startswith('builtin-plugins')])
+        rows = load(ASSETS / 'managed-runtime-inputs.json')['installs']
+        targets = {row['target']: ASSETS / row['asset'] for row in rows}
+        base = registry['plugins'][0]['guestDirectory'].lstrip('/') + '/'
+        pkg = load(targets[base + 'package.json'])
+        self.assertEqual(VERSION, pkg['engines']['dsh'])
+        for name in pkg['dsh']['bundle']['patch'] + [pkg['exports']['./subagent-routing']]:
+            self.assertTrue(targets[base + name.removeprefix('./')].is_file())
+        self.assertEqual('7.30.2', load(targets[base + 'node_modules/undici/package.json'])['version'])
+        for recipe, prefix in [('plugin-manager-policy', 'const dshaSignedPluginNames'),
+                               ('auto-review-native-disabled', 'const signedWrappers')]:
+            code = '\n'.join(p['after'] for p in load(ASSETS / (recipe + '-patch.json'))['patches'])
+            assignment = code.split(prefix, 1)[1].split(';', 1)[0]
+            for name in signed:
+                self.assertIn(name, assignment)
+            for name in registry['retired']:
+                self.assertNotIn('"' + name + '"', assignment)
+
+    def test_native_contracts_cover_current_dsh(self):
+        self.assertEqual(VERSION, load(ASSETS / 'pdf-compat-patch.json')['dshVersion'])
+        mirror = load(ASSETS / 'lan-settings-upstream-contract.json')['rc5Mirror']
+        self.assertEqual(VERSION, mirror['dshVersion'])
+        self.assertEqual(4, len(mirror['requiredAnchors']))
+        self.assertEqual(2, len(mirror['forbiddenAnchors']))
+
+    def test_runtime_generation_and_workspace_patches(self):
+        lock = load(ROOT / 'tools/dsh-runtime/package-lock.json')['packages']
+        self.assertEqual(VERSION, lock['node_modules/@deepseek-ai/dsh']['version'])
+        registry = load(ASSETS / 'runtime-patches.json')
+        self.assertEqual(VERSION, registry['dshVersion'])
+        recipes = {row['asset'] for row in registry['active']}
+        self.assertTrue({'workspace-default-projects-patch.json',
+                         'directory-picker-default-root-patch.json'} <= recipes)
+        for name in recipes:
+            self.assertEqual(VERSION, load(ASSETS / name)['dshVersion'], name)
+        self.assertEqual('0.2.2-rc.1', load(ROOT / 'tools/recovery-runtime/lock.json')['dshVersion'])
+        self.assertIn('-dsh' + VERSION + '"', (ROOT / 'app/build.gradle').read_text('utf-8'))
+
+
+if __name__ == '__main__':
+    unittest.main()

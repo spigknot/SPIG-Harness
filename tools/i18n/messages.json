@@ -436,8 +436,8 @@
   },
   {
     "id": "m0049",
-    "zh": "两个用途：① 自动读取系统「无线调试」的配对码，省掉手抄（配对码两分钟就失效）；② 让 AI 助手能读屏、点按、输入、按键、截屏（截屏需 Android 11+），从而在没有 ADB 和 Shizuku 的情况下也能操作手机。\n\nDSHA 不做任何后台屏幕记录：读屏只发生在助手明确请求的那一刻，结果直接回到对话里，不落盘也不上传；配对码只在你点过「自动读配对码」后的两分钟内读取。",
-    "en": "Two purposes: (1) Read the pairing code from Android's Wireless debugging dialog, so you do not have to copy a code that expires after two minutes. (2) Let the AI assistant read the screen, tap, type, press keys and take screenshots (Android 11+), enabling device control without ADB or Shizuku.\n\nDSHA does not record your screen in the background. Screen contents are read only when the assistant explicitly requests them, returned directly to the conversation, and are not saved or uploaded separately. Pairing codes are read only during the two minutes after you tap Auto-read pairing code.",
+    "zh": "两个用途：① 自动读取系统「无线调试」的配对码，省掉手抄（配对码两分钟就失效）；② 让 AI 助手能读屏、点按、输入、按键、截屏（截屏需 Android 11+），从而在没有 ADB 和 Shizuku 的情况下也能操作手机。\n\nSPIG Harness 不做任何后台屏幕记录：读屏只发生在助手明确请求的那一刻，结果直接回到对话里，不落盘也不上传；配对码只在你点过「自动读配对码」后的两分钟内读取。",
+    "en": "Two purposes: (1) Read the pairing code from Android's Wireless debugging dialog, so you do not have to copy a code that expires after two minutes. (2) Let the AI assistant read the screen, tap, type, press keys and take screenshots (Android 11+), enabling device control without ADB or Shizuku.\n\nSPIG Harness does not record your screen in the background. Screen contents are read only when the assistant explicitly requests them, returned directly to the conversation, and are not saved or uploaded separately. Pairing codes are read only during the two minutes after you tap Auto-read pairing code.",
     "files": [
       "app/src/main/res/values/strings.xml"
     ]
@@ -516,8 +516,8 @@
   },
   {
     "id": "m0059",
-    "zh": "保持系统配对弹窗开启，用分屏返回 DSHA，输入当前的 6 位数字。",
-    "en": "Keep the system pairing dialog open. Return to DSHA in split screen and enter the current 6-digit code.",
+    "zh": "保持系统配对弹窗开启，用分屏返回 SPIG Harness，输入当前的 6 位数字。",
+    "en": "Keep the system pairing dialog open. Return to SPIG Harness in split screen and enter the current 6-digit code.",
     "files": [
       "app/src/main/res/layout/activity_adb_pair.xml"
     ]
@@ -557,8 +557,8 @@
   },
   {
     "id": "m0064",
-    "zh": "允许当前 DSHA 环境中的助手和插件查询本 Android 用户的短信，包括号码、正文和可能存在的验证码。预授权后无需逐条确认，关闭可撤销。仅允许查询；Android 仍可能拒绝访问。  使用已授权的 root 或 ADB 通道。Shizuku 不执行短信查询。",
-    "en": "Allow the assistant and plugins in this DSHA environment to query SMS messages for the current Android user, including numbers, message bodies and verification codes. Preauthorization skips individual confirmations and can be revoked here. Queries only; Android may still deny access. Uses an authorized root or ADB connection. Shizuku does not run SMS queries.",
+    "zh": "允许当前 SPIG Harness 环境中的助手和插件查询本 Android 用户的短信，包括号码、正文和可能存在的验证码。预授权后无需逐条确认，关闭可撤销。仅允许查询；Android 仍可能拒绝访问。  使用已授权的 root 或 ADB 通道。Shizuku 不执行短信查询。",
+    "en": "Allow the assistant and plugins in this SPIG Harness environment to query SMS messages for the current Android user, including numbers, message bodies and verification codes. Preauthorization skips individual confirmations and can be revoked here. Queries only; Android may still deny access. Uses an authorized root or ADB connection. Shizuku does not run SMS queries.",
     "files": [
       "app/src/main/res/layout/fragment_device_grants.xml"
     ]
@@ -589,16 +589,16 @@
   },
   {
     "id": "m0068",
-    "zh": "关于 DSHA",
-    "en": "About DSHA",
+    "zh": "关于 SPIG Harness",
+    "en": "About SPIG Harness",
     "files": [
       "app/src/main/res/layout/fragment_settings.xml"
     ]
   },
   {
     "id": "m0069",
-    "zh": "关于 DSHA · 加入交流",
-    "en": "About DSHA · Community",
+    "zh": "关于 SPIG Harness · 加入交流",
+    "en": "About SPIG Harness · Community",
     "files": [
       "app/src/main/res/layout/welcome_page3.xml"
     ]
@@ -782,8 +782,8 @@
   },
   {
     "id": "m0092",
-    "zh": "在 DSHA「设备能力授权」中启用 ADB，并保持手机连接 Wi-Fi。",
-    "en": "Enable ADB in DSHA's Device permissions and keep your phone connected to Wi-Fi.",
+    "zh": "在 SPIG Harness「设备能力授权」中启用 ADB，并保持手机连接 Wi-Fi。",
+    "en": "Enable ADB in SPIG Harness's Device permissions and keep your phone connected to Wi-Fi.",
     "files": [
       "app/src/main/res/layout/activity_adb_pair.xml"
     ]
@@ -887,8 +887,8 @@
   },
   {
     "id": "m0105",
-    "zh": "安装或修改插件后，重启 Web 生效。支持 GitHub、npm 和 ZIP / TAR / TAR.GZ / TGZ 的已构建插件包；导出包可在其他 DSHA 中导入。",
-    "en": "Restart the Web service after installing or changing plugins. Supports GitHub, npm and prebuilt ZIP / TAR / TAR.GZ / TGZ plugin packages. Exported packages can be imported into another DSHA installation.",
+    "zh": "安装或修改插件后，重启 Web 生效。支持 GitHub、npm 和 ZIP / TAR / TAR.GZ / TGZ 的已构建插件包；导出包可在其他 SPIG Harness 中导入。",
+    "en": "Restart the Web service after installing or changing plugins. Supports GitHub, npm and prebuilt ZIP / TAR / TAR.GZ / TGZ plugin packages. Exported packages can be imported into another SPIG Harness installation.",
     "files": [
       "app/src/main/res/layout/fragment_plugins.xml"
     ]
@@ -1040,8 +1040,8 @@
   },
   {
     "id": "m0124",
-    "zh": "手机已 root 时可直接使用 su，无需 ADB 配对。首次执行请在 root 管理器中授权 DSHA；命令拦截默认严格档，可在下方更改。",
-    "en": "On a rooted phone, use su directly without ADB pairing. Authorize DSHA in your root manager on first use. Command interception defaults to Strict and can be changed below.",
+    "zh": "手机已 root 时可直接使用 su，无需 ADB 配对。首次执行请在 root 管理器中授权 SPIG Harness；命令拦截默认严格档，可在下方更改。",
+    "en": "On a rooted phone, use su directly without ADB pairing. Authorize SPIG Harness in your root manager on first use. Command interception defaults to Strict and can be changed below.",
     "files": [
       "app/src/main/res/layout/fragment_device_grants.xml"
     ]
@@ -1200,8 +1200,8 @@
   },
   {
     "id": "m0144",
-    "zh": "普通对话、插件和 App 自身的通知等功能不需要 ADB。\\n\\nADB 用于助手执行受支持的 Android 设备命令，例如查看应用与系统状态、读取有限日志、操作允许目录内的文件。所有命令仍需通过 DSHA 策略检查；开启 ADB 不会放开静默装卸应用、修改系统设置或刷机。\\n\\n短信查询需在「设置 → 设备能力授权」中预授权，或逐次确认。屏幕点击与输入使用下方的屏幕操作权限。\\n\\n使用无线配对需要 Android 11+ 的「无线调试」功能；部分厂商可能限制。更低版本可在可用时使用 Shizuku，或继续使用无需 ADB 的功能。",
-    "en": "Regular conversations, plugins and DSHA notifications do not require ADB.\\n\\nADB lets the assistant run supported Android device commands, such as inspecting app and system status, reading limited logs and working with files in allowed directories. Every command must still pass DSHA's policy checks. Enabling ADB does not allow silent app installation or removal, system setting changes or firmware flashing.\\n\\nSMS queries require preauthorization in Settings → Device permissions or confirmation for each query. Screen taps and typing use the screen-control permission below.\\n\\nWireless pairing requires Android 11+ Wireless debugging and may be restricted by your device manufacturer. On older versions, use Shizuku where available or continue using features that do not require ADB.",
+    "zh": "普通对话、插件和 App 自身的通知等功能不需要 ADB。\\n\\nADB 用于助手执行受支持的 Android 设备命令，例如查看应用与系统状态、读取有限日志、操作允许目录内的文件。所有命令仍需通过 SPIG Harness 策略检查；开启 ADB 不会放开静默装卸应用、修改系统设置或刷机。\\n\\n短信查询需在「设置 → 设备能力授权」中预授权，或逐次确认。屏幕点击与输入使用下方的屏幕操作权限。\\n\\n使用无线配对需要 Android 11+ 的「无线调试」功能；部分厂商可能限制。更低版本可在可用时使用 Shizuku，或继续使用无需 ADB 的功能。",
+    "en": "Regular conversations, plugins and SPIG Harness notifications do not require ADB.\\n\\nADB lets the assistant run supported Android device commands, such as inspecting app and system status, reading limited logs and working with files in allowed directories. Every command must still pass SPIG Harness's policy checks. Enabling ADB does not allow silent app installation or removal, system setting changes or firmware flashing.\\n\\nSMS queries require preauthorization in Settings → Device permissions or confirmation for each query. Screen taps and typing use the screen-control permission below.\\n\\nWireless pairing requires Android 11+ Wireless debugging and may be restricted by your device manufacturer. On older versions, use Shizuku where available or continue using features that do not require ADB.",
     "files": [
       "app/src/main/res/layout/fragment_device_grants.xml"
     ]
@@ -2212,24 +2212,24 @@
   },
   {
     "id": "m0269",
-    "zh": "DSHA 内置插件",
-    "en": "DSHA bundled plugins",
+    "zh": "SPIG Harness 内置插件",
+    "en": "SPIG Harness bundled plugins",
     "files": [
       "app/src/main/java/com/deepseekharness/app/ui/PluginFragment.java"
     ]
   },
   {
     "id": "m0270",
-    "zh": "DSHA 安装日志",
-    "en": "DSHA installation logs",
+    "zh": "SPIG Harness 安装日志",
+    "en": "SPIG Harness installation logs",
     "files": [
       "app/src/main/java/com/deepseekharness/app/ui/InstallFragment.java"
     ]
   },
   {
     "id": "m0271",
-    "zh": "DSHA 诊断",
-    "en": "DSHA diagnostics",
+    "zh": "SPIG Harness 诊断",
+    "en": "SPIG Harness diagnostics",
     "files": [
       "app/src/main/java/com/deepseekharness/app/ui/DiagnosticActivity.java"
     ]
@@ -2332,8 +2332,8 @@
   },
   {
     "id": "m0284",
-    "zh": "⚠️ 状态未知：点上方到系统设置确认「DSHA 配对助手」已开启",
-    "en": "⚠️ Status unknown: open system settings above and check that DSHA Pairing Assistant is enabled.",
+    "zh": "⚠️ 状态未知：点上方到系统设置确认「SPIG Harness 配对助手」已开启",
+    "en": "⚠️ Status unknown: open system settings above and check that SPIG Harness Pairing Assistant is enabled.",
     "files": [
       "app/src/main/java/com/deepseekharness/app/ui/DeviceGrantsFragment.java"
     ]
@@ -2348,8 +2348,8 @@
   },
   {
     "id": "m0286",
-    "zh": "❌ 未开启：点上方去系统设置开启「DSHA 配对助手」",
-    "en": "❌ Disabled: open system settings above and enable DSHA Pairing Assistant.",
+    "zh": "❌ 未开启：点上方去系统设置开启「SPIG Harness 配对助手」",
+    "en": "❌ Disabled: open system settings above and enable SPIG Harness Pairing Assistant.",
     "files": [
       "app/src/main/java/com/deepseekharness/app/ui/DeviceGrantsFragment.java"
     ]
@@ -2867,8 +2867,8 @@
   },
   {
     "id": "m0350",
-    "zh": "初始化 DSHA",
-    "en": "Initialize DSHA",
+    "zh": "初始化 SPIG Harness",
+    "en": "Initialize SPIG Harness",
     "files": [
       "app/src/main/java/com/deepseekharness/app/ui/PluginInstallActivity.java"
     ]
@@ -3073,8 +3073,8 @@
   },
   {
     "id": "m0374",
-    "zh": "在 MT 管理器中添加本地存储，选择 DocumentsProvider → DSHA。\n\n",
-    "en": "In MT Manager, add local storage and choose DocumentsProvider → DSHA.\n\n",
+    "zh": "在 MT 管理器中添加本地存储，选择 DocumentsProvider → SPIG Harness。\n\n",
+    "en": "In MT Manager, add local storage and choose DocumentsProvider → SPIG Harness.\n\n",
     "files": [
       "app/src/main/java/com/deepseekharness/app/ui/WorkspaceFragment.java"
     ]
@@ -3530,8 +3530,8 @@
   },
   {
     "id": "m0431",
-    "zh": "已开启：容器可读写手机存储任意文件（含 DSHA 目录外）",
-    "en": "Enabled: the container can read and write all phone storage, including outside DSHA directories.",
+    "zh": "已开启：容器可读写手机存储任意文件（含 SPIG Harness 目录外）",
+    "en": "Enabled: the container can read and write all phone storage, including outside SPIG Harness directories.",
     "files": [
       "app/src/main/java/com/deepseekharness/app/ui/DeviceGrantsFragment.java"
     ]
@@ -3666,8 +3666,8 @@
   },
   {
     "id": "m0448",
-    "zh": "当前 DSHA 环境内的助手和插件将能通过已授权的 root 或 ADB 查询短信，包括正文、号码和可能存在的验证码。\n\n后续短信查询不再逐条询问。关闭后立即阻止新查询。",
-    "en": "Assistants and plugins in this DSHA environment can query SMS through authorized root or ADB, including message text, phone numbers and verification codes.\n\nQueries will not prompt individually. Turning this off blocks new queries immediately.",
+    "zh": "当前 SPIG Harness 环境内的助手和插件将能通过已授权的 root 或 ADB 查询短信，包括正文、号码和可能存在的验证码。\n\n后续短信查询不再逐条询问。关闭后立即阻止新查询。",
+    "en": "Assistants and plugins in this SPIG Harness environment can query SMS through authorized root or ADB, including message text, phone numbers and verification codes.\n\nQueries will not prompt individually. Turning this off blocks new queries immediately.",
     "files": [
       "app/src/main/java/com/deepseekharness/app/ui/DeviceGrantsFragment.java"
     ]
@@ -3897,8 +3897,8 @@
   },
   {
     "id": "m0476",
-    "zh": "找不到 DSHA 时，先打开本 App 后重试。",
-    "en": "If DSHA is missing, open this app first and try again.",
+    "zh": "找不到 SPIG Harness 时，先打开本 App 后重试。",
+    "en": "If SPIG Harness is missing, open this app first and try again.",
     "files": [
       "app/src/main/java/com/deepseekharness/app/ui/WorkspaceFragment.java"
     ]
@@ -5391,8 +5391,8 @@
   },
   {
     "id": "m0662",
-    "zh": "请先完成 DSHA 首次初始化，完成后会返回插件安装确认页",
-    "en": "Complete DSHA's first-time setup first. You will then return to plugin installation confirmation.",
+    "zh": "请先完成 SPIG Harness 首次初始化，完成后会返回插件安装确认页",
+    "en": "Complete SPIG Harness's first-time setup first. You will then return to plugin installation confirmation.",
     "files": [
       "app/src/main/java/com/deepseekharness/app/ui/PluginInstallActivity.java"
     ]
@@ -6454,8 +6454,8 @@
   },
   {
     "id": "m0794",
-    "zh": " 个插件导出到所选位置，可在另一台 DSHA 中导入",
-    "en": " plugins to the selected location. Import them into another DSHA installation.",
+    "zh": " 个插件导出到所选位置，可在另一台 SPIG Harness 中导入",
+    "en": " plugins to the selected location. Import them into another SPIG Harness installation.",
     "files": [
       "app/src/main/java/com/deepseekharness/app/core/PluginRepository.java"
     ]
@@ -7015,16 +7015,16 @@
   },
   {
     "id": "m0864",
-    "zh": "ADB 保活待恢复：请回到 DSHA",
-    "en": "ADB keep-alive needs recovery. Return to DSHA.",
+    "zh": "ADB 保活待恢复：请回到 SPIG Harness",
+    "en": "ADB keep-alive needs recovery. Return to SPIG Harness.",
     "files": [
       "app/src/main/java/com/deepseekharness/app/DeviceBridgeService.java"
     ]
   },
   {
     "id": "m0865",
-    "zh": "ADB 保活未获系统允许，请回到 DSHA 重试",
-    "en": "Android did not allow ADB keep-alive. Return to DSHA and retry.",
+    "zh": "ADB 保活未获系统允许，请回到 SPIG Harness 重试",
+    "en": "Android did not allow ADB keep-alive. Return to SPIG Harness and retry.",
     "files": [
       "app/src/main/java/com/deepseekharness/app/DeviceBridgeService.java"
     ]
@@ -7263,8 +7263,8 @@
   },
   {
     "id": "m0895",
-    "zh": "DISABLED 位置能力未开启：请到 DSHA「设备能力授权」页勾选「允许 agent 读取位置」",
-    "en": "DISABLED Location is off. Enable Allow location access in DSHA's Device permissions.",
+    "zh": "DISABLED 位置能力未开启：请到 SPIG Harness「设备能力授权」页勾选「允许 agent 读取位置」",
+    "en": "DISABLED Location is off. Enable Allow location access in SPIG Harness's Device permissions.",
     "files": [
       "app/src/main/java/com/deepseekharness/app/DeviceSense.java"
     ]
@@ -7287,16 +7287,16 @@
   },
   {
     "id": "m0898",
-    "zh": "DSHA 3090 桥端点清单（BRIDGE_PROTOCOL=",
-    "en": "DSHA 3090 bridge endpoints (BRIDGE_PROTOCOL=",
+    "zh": "SPIG Harness 3090 桥端点清单（BRIDGE_PROTOCOL=",
+    "en": "SPIG Harness 3090 bridge endpoints (BRIDGE_PROTOCOL=",
     "files": [
       "app/src/main/java/com/deepseekharness/app/HttpShellService.java"
     ]
   },
   {
     "id": "m0899",
-    "zh": "DSHA · 任务完成",
-    "en": "DSHA · Task complete",
+    "zh": "SPIG Harness · 任务完成",
+    "en": "SPIG Harness · Task complete",
     "files": [
       "app/src/main/assets/builtin-plugins/dsh-task-notifier/lib/index.js",
       "app/src/main/java/com/deepseekharness/app/TaskNotifier.java"
@@ -7304,72 +7304,72 @@
   },
   {
     "id": "m0900",
-    "zh": "DSHA 后台服务",
-    "en": "DSHA background service",
+    "zh": "SPIG Harness 后台服务",
+    "en": "SPIG Harness background service",
     "files": [
       "app/src/main/java/com/deepseekharness/app/HarnessService.java"
     ]
   },
   {
     "id": "m0901",
-    "zh": "DSHA 安全确认",
-    "en": "DSHA confirmation",
+    "zh": "SPIG Harness 安全确认",
+    "en": "SPIG Harness confirmation",
     "files": [
       "app/src/main/java/com/deepseekharness/app/HttpShellService.java"
     ]
   },
   {
     "id": "m0902",
-    "zh": "DSHA 应用更新",
-    "en": "DSHA app updates",
+    "zh": "SPIG Harness 应用更新",
+    "en": "SPIG Harness app updates",
     "files": [
       "app/src/main/java/com/deepseekharness/app/UpdateDownloadService.java"
     ]
   },
   {
     "id": "m0903",
-    "zh": "DSHA 更新已就绪",
-    "en": "DSHA update ready",
+    "zh": "SPIG Harness 更新已就绪",
+    "en": "SPIG Harness update ready",
     "files": [
       "app/src/main/java/com/deepseekharness/app/UpdateDownloadService.java"
     ]
   },
   {
     "id": "m0904",
-    "zh": "DSHA 诊断报告\n",
-    "en": "DSHA diagnostic report\n",
+    "zh": "SPIG Harness 诊断报告\n",
+    "en": "SPIG Harness diagnostic report\n",
     "files": [
       "app/src/main/java/com/deepseekharness/app/core/DiagnosticRepository.java"
     ]
   },
   {
     "id": "m0905",
-    "zh": "DSHA 通知",
-    "en": "DSHA notifications",
+    "zh": "SPIG Harness 通知",
+    "en": "SPIG Harness notifications",
     "files": [
       "app/src/main/java/com/deepseekharness/app/HttpShellService.java"
     ]
   },
   {
     "id": "m0906",
-    "zh": "DSHA 错误日志\n",
-    "en": "DSHA error logs\n",
+    "zh": "SPIG Harness 错误日志\n",
+    "en": "SPIG Harness error logs\n",
     "files": [
       "app/src/main/java/com/deepseekharness/app/core/ErrorLogRepository.java"
     ]
   },
   {
     "id": "m0907",
-    "zh": "DSHA后台服务",
-    "en": "DSHA background service",
+    "zh": "SPIG Harness后台服务",
+    "en": "SPIG Harness background service",
     "files": [
       "app/src/main/java/com/deepseekharness/app/HarnessService.java"
     ]
   },
   {
     "id": "m0908",
-    "zh": "DSHA运行中",
-    "en": "DSHA running",
+    "zh": "SPIG Harness运行中",
+    "en": "SPIG Harness running",
     "files": [
       "app/src/main/java/com/deepseekharness/app/HarnessService.java"
     ]
@@ -7552,8 +7552,8 @@
   },
   {
     "id": "m0931",
-    "zh": "NO_PERMISSION 未授予定位权限：到 DSHA「设备能力授权」页点一下开关会引导授权",
-    "en": "NO_PERMISSION Location permission missing. Tap the location switch in DSHA's Device permissions to authorize.",
+    "zh": "NO_PERMISSION 未授予定位权限：到 SPIG Harness「设备能力授权」页点一下开关会引导授权",
+    "en": "NO_PERMISSION Location permission missing. Tap the location switch in SPIG Harness's Device permissions to authorize.",
     "files": [
       "app/src/main/java/com/deepseekharness/app/DeviceSense.java"
     ]
@@ -8053,24 +8053,24 @@
   },
   {
     "id": "m0993",
-    "zh": "[APP_BACKGROUND] App 不在前台，弹不出提问 —— 可先 /app/notify 提醒用户打开 DSHA",
-    "en": "[APP_BACKGROUND] DSHA must be in the foreground to show a question. Use /app/notify to ask the user to open it first.",
+    "zh": "[APP_BACKGROUND] App 不在前台，弹不出提问 —— 可先 /app/notify 提醒用户打开 SPIG Harness",
+    "en": "[APP_BACKGROUND] SPIG Harness must be in the foreground to show a question. Use /app/notify to ask the user to open it first.",
     "files": [
       "app/src/main/java/com/deepseekharness/app/HttpShellService.java"
     ]
   },
   {
     "id": "m0994",
-    "zh": "[APP_BACKGROUND] 系统限制：只有 App 在前台时才能读剪贴板，可先用 /app/notify 提醒用户打开 DSHA",
-    "en": "[APP_BACKGROUND] Android permits clipboard reads only in the foreground. Use /app/notify to ask the user to open DSHA first.",
+    "zh": "[APP_BACKGROUND] 系统限制：只有 App 在前台时才能读剪贴板，可先用 /app/notify 提醒用户打开 SPIG Harness",
+    "en": "[APP_BACKGROUND] Android permits clipboard reads only in the foreground. Use /app/notify to ask the user to open SPIG Harness first.",
     "files": [
       "app/src/main/java/com/deepseekharness/app/HttpShellService.java"
     ]
   },
   {
     "id": "m0995",
-    "zh": "[APP_BACKGROUND] 页面已离开或重建，请回到 DSHA 后重新提问",
-    "en": "[APP_BACKGROUND] The page was left or recreated. Return to DSHA and ask again.",
+    "zh": "[APP_BACKGROUND] 页面已离开或重建，请回到 SPIG Harness 后重新提问",
+    "en": "[APP_BACKGROUND] The page was left or recreated. Return to SPIG Harness and ask again.",
     "files": [
       "app/src/main/java/com/deepseekharness/app/HttpShellService.java"
     ]
@@ -8317,8 +8317,8 @@
   },
   {
     "id": "m1026",
-    "zh": "[ERR] 无障碍服务未开启。请让用户在 DSHA「配置」页点「屏幕操作权限」，",
-    "en": "[ERR] Accessibility service is off. Ask the user to tap Screen-control permissions in DSHA's Configuration page, ",
+    "zh": "[ERR] 无障碍服务未开启。请让用户在 SPIG Harness「配置」页点「屏幕操作权限」，",
+    "en": "[ERR] Accessibility service is off. Ask the user to tap Screen-control permissions in SPIG Harness's Configuration page, ",
     "files": [
       "app/src/main/java/com/deepseekharness/app/DshaAccessibilityService.java"
     ]
@@ -8493,8 +8493,8 @@
   },
   {
     "id": "m1048",
-    "zh": "[POLICY_BLOCKED] 短信读取请使用 ADB 通道，并在 DSHA 授权\n[EXIT=126]",
-    "en": "[POLICY_BLOCKED] Use ADB for SMS queries and authorize them in DSHA\n[EXIT=126]",
+    "zh": "[POLICY_BLOCKED] 短信读取请使用 ADB 通道，并在 SPIG Harness 授权\n[EXIT=126]",
+    "en": "[POLICY_BLOCKED] Use ADB for SMS queries and authorize them in SPIG Harness\n[EXIT=126]",
     "files": [
       "app/src/main/java/com/deepseekharness/app/DeviceShellExecutor.java"
     ]
@@ -8977,8 +8977,8 @@
   },
   {
     "id": "m1108",
-    "zh": "root 授权或执行超时，请在 root 管理器查看 DSHA 授权",
-    "en": "Root authorization or execution timed out. Check DSHA's permission in your root manager.",
+    "zh": "root 授权或执行超时，请在 root 管理器查看 SPIG Harness 授权",
+    "en": "Root authorization or execution timed out. Check SPIG Harness's permission in your root manager.",
     "files": [
       "app/src/main/java/com/deepseekharness/app/RootShell.java"
     ]
@@ -9145,8 +9145,8 @@
   },
   {
     "id": "m1129",
-    "zh": "⚠️ DSHA 安全确认",
-    "en": "⚠️ DSHA confirmation",
+    "zh": "⚠️ SPIG Harness 安全确认",
+    "en": "⚠️ SPIG Harness confirmation",
     "files": [
       "app/src/main/java/com/deepseekharness/app/HttpShellService.java"
     ]
@@ -10830,8 +10830,8 @@
   },
   {
     "id": "m1339",
-    "zh": "安装包不是 DSHA",
-    "en": "APK is not DSHA",
+    "zh": "安装包不是 SPIG Harness",
+    "en": "APK is not SPIG Harness",
     "files": [
       "app/src/main/java/com/deepseekharness/app/core/UpdateEngine.java"
     ]
@@ -11640,8 +11640,8 @@
   },
   {
     "id": "m1441",
-    "zh": "或到系统设置 → 无障碍 → DSHA 配对助手 打开。",
-    "en": "or enable it in system Settings → Accessibility → DSHA Pairing Assistant.",
+    "zh": "或到系统设置 → 无障碍 → SPIG Harness 配对助手 打开。",
+    "en": "or enable it in system Settings → Accessibility → SPIG Harness Pairing Assistant.",
     "files": [
       "app/src/main/java/com/deepseekharness/app/DshaAccessibilityService.java"
     ]
@@ -13197,8 +13197,8 @@
   },
   {
     "id": "m1635",
-    "zh": "服务已连接，尚未授权 DSHA。点击下方授权。",
-    "en": "Service connected, but DSHA is not authorized. Tap Authorize below.",
+    "zh": "服务已连接，尚未授权 SPIG Harness。点击下方授权。",
+    "en": "Service connected, but SPIG Harness is not authorized. Tap Authorize below.",
     "files": [
       "app/src/main/java/com/deepseekharness/app/ShizukuShell.java"
     ]
@@ -15499,8 +15499,8 @@
   },
   {
     "id": "m1922",
-    "zh": "软链接目标超出 DSHA 目录",
-    "en": "Symbolic-link target is outside the DSHA directory",
+    "zh": "软链接目标超出 SPIG Harness 目录",
+    "en": "Symbolic-link target is outside the SPIG Harness directory",
     "files": [
       "app/src/main/java/com/deepseekharness/app/util/DocumentPaths.java"
     ]
@@ -16535,8 +16535,8 @@
   },
   {
     "id": "m2051",
-    "zh": "DSHA · 已达到输出上限",
-    "en": "DSHA · Output limit reached",
+    "zh": "SPIG Harness · 已达到输出上限",
+    "en": "SPIG Harness · Output limit reached",
     "files": [
       "reviewed additional UI messages"
     ]
@@ -16551,8 +16551,8 @@
   },
   {
     "id": "m2053",
-    "zh": "DSHA · 任务已停止",
-    "en": "DSHA · Task stopped",
+    "zh": "SPIG Harness · 任务已停止",
+    "en": "SPIG Harness · Task stopped",
     "files": [
       "reviewed additional UI messages"
     ]
@@ -16567,8 +16567,8 @@
   },
   {
     "id": "m2055",
-    "zh": "DSHA · 任务需要处理",
-    "en": "DSHA · Task needs attention",
+    "zh": "SPIG Harness · 任务需要处理",
+    "en": "SPIG Harness · Task needs attention",
     "files": [
       "reviewed additional UI messages"
     ]
@@ -16863,18 +16863,18 @@
   },
   {
     "id": "about_tagline",
-    "zh": "DSHA 安卓启动器",
-    "en": "DSHA Android launcher",
+    "zh": "在 Android 上本地运行 DeepSeek Harness (DSH)。",
+    "en": "Run DeepSeek Harness (DSH) locally on Android.",
     "files": [
-      "app/src/main/res/layout/fragment_device_grants.xml"
+      "app/src/main/res/values/refresh_strings.xml"
     ]
   },
   {
     "id": "about_community",
-    "zh": "QQ 交流群",
-    "en": "QQ community",
+    "zh": "GitHub 问题反馈",
+    "en": "Report an issue",
     "files": [
-      "app/src/main/res/layout/fragment_device_grants.xml"
+      "app/src/main/res/values/refresh_strings.xml"
     ]
   },
   {
@@ -16969,8 +16969,8 @@
   },
   {
     "id": "ui_state_format_10",
-    "zh": "已将 %s 个插件导出到所选位置，可在另一台 DSHA 中导入",
-    "en": "Exported %s plugins to the selected location; import them on another DSHA device",
+    "zh": "已将 %s 个插件导出到所选位置，可在另一台 SPIG Harness 中导入",
+    "en": "Exported %s plugins to the selected location; import them on another SPIG Harness device",
     "files": [
       "app/src/main/java/com/deepseekharness/app/util/UiStateText.java"
     ],
@@ -17206,8 +17206,8 @@
   },
   {
     "id": "shizuku_reconnect_status",
-    "zh": "管理器已安装，服务尚未连接。点击授权重新连接；若仍未连接，请启动管理器服务，并检查隐藏模式是否允许 DSHA。",
-    "en": "Manager installed, service not connected. Tap Authorize to reconnect. If it still fails, start the service in the manager and check whether hidden mode allows DSHA.",
+    "zh": "管理器已安装，服务尚未连接。点击授权重新连接；若仍未连接，请启动管理器服务，并检查隐藏模式是否允许 SPIG Harness。",
+    "en": "Manager installed, service not connected. Tap Authorize to reconnect. If it still fails, start the service in the manager and check whether hidden mode allows SPIG Harness.",
     "files": [
       "app/src/main/java/com/deepseekharness/app/ShizukuShell.java"
     ]
@@ -21960,32 +21960,32 @@
   },
   {
     "id": "stability_689bf3f25bb8",
-    "zh": "\n这些是静态与完整性检查，不是安全认证。插件启用后在 DSHA 的权限范围内运行，暂存目录不提供权限隔离。",
-    "en": "\nThese are static and integrity checks, not security certification. Enabled plugins run with DSHA permissions; staging directories do not provide permission isolation.",
+    "zh": "\n这些是静态与完整性检查，不是安全认证。插件启用后在 SPIG Harness 的权限范围内运行，暂存目录不提供权限隔离。",
+    "en": "\nThese are static and integrity checks, not security certification. Enabled plugins run with SPIG Harness permissions; staging directories do not provide permission isolation.",
     "files": [
       "app/src/main/java/com/deepseekharness/app/core/PluginRepository.java"
     ]
   },
   {
     "id": "stability_895403938f63",
-    "zh": "操作失败：\n这些是静态与完整性检查，不是安全认证。插件启用后在 DSHA 的权限范围内运行，暂存目录不提供权限隔离。",
-    "en": "Operation failed: \nThese are static and integrity checks, not security certification. Enabled plugins run with DSHA permissions; staging directories do not provide permission isolation.",
+    "zh": "操作失败：\n这些是静态与完整性检查，不是安全认证。插件启用后在 SPIG Harness 的权限范围内运行，暂存目录不提供权限隔离。",
+    "en": "Operation failed: \nThese are static and integrity checks, not security certification. Enabled plugins run with SPIG Harness permissions; staging directories do not provide permission isolation.",
     "files": [
       "app/src/main/java/com/deepseekharness/app/core/PluginRepository.java"
     ]
   },
   {
     "id": "stability_91f80610837c",
-    "zh": "安装失败：\n\n这些是静态与完整性检查，不是安全认证。插件启用后在 DSHA 的权限范围内运行，暂存目录不提供权限隔离。",
-    "en": "Installation failed:\n\nThese are static and integrity checks, not security certification. Enabled plugins run with DSHA permissions; staging directories do not provide permission isolation.",
+    "zh": "安装失败：\n\n这些是静态与完整性检查，不是安全认证。插件启用后在 SPIG Harness 的权限范围内运行，暂存目录不提供权限隔离。",
+    "en": "Installation failed:\n\nThese are static and integrity checks, not security certification. Enabled plugins run with SPIG Harness permissions; staging directories do not provide permission isolation.",
     "files": [
       "app/src/main/java/com/deepseekharness/app/core/PluginRepository.java"
     ]
   },
   {
     "id": "stability_c4e4c85ce7ff",
-    "zh": "部分完成：\n\n这些是静态与完整性检查，不是安全认证。插件启用后在 DSHA 的权限范围内运行，暂存目录不提供权限隔离。",
-    "en": "Partially completed:\n\nThese are static and integrity checks, not security certification. Enabled plugins run with DSHA permissions; staging directories do not provide permission isolation.",
+    "zh": "部分完成：\n\n这些是静态与完整性检查，不是安全认证。插件启用后在 SPIG Harness 的权限范围内运行，暂存目录不提供权限隔离。",
+    "en": "Partially completed:\n\nThese are static and integrity checks, not security certification. Enabled plugins run with SPIG Harness permissions; staging directories do not provide permission isolation.",
     "files": [
       "app/src/main/java/com/deepseekharness/app/core/PluginRepository.java"
     ]
@@ -23233,8 +23233,8 @@
   },
   {
     "id": "picture_in_picture_permission",
-    "zh": "已保存。请在系统设置中允许 DSHA 使用画中画。",
-    "en": "Saved. Allow picture-in-picture for DSHA in system settings.",
+    "zh": "已保存。请在系统设置中允许 SPIG Harness 使用画中画。",
+    "en": "Saved. Allow picture-in-picture for SPIG Harness in system settings.",
     "files": [
       "app/src/main/java/com/deepseekharness/app/ui/ConfigFragment.java"
     ]
@@ -23273,8 +23273,8 @@
   },
   {
     "id": "alpha1_4b88f65ea8a5",
-    "zh": "DSHA 数据保护",
-    "en": "DSHA data protection",
+    "zh": "SPIG Harness 数据保护",
+    "en": "SPIG Harness data protection",
     "files": [
       "app/src/main/java/com/deepseekharness/app/backup/DataProtectionService.java"
     ]
@@ -23385,8 +23385,8 @@
   },
   {
     "id": "alpha1_dc511934a121",
-    "zh": "Android 提供方沿用 DSHA 设备确认。读屏与操作需要无障碍服务；系统截屏需要 Android 11+。切换到 Cua Driver 前先在插件管理停用 Android 提供方。",
-    "en": "The Android provider uses DSHA device confirmations. Observation and input require Accessibility; system screenshots require Android 11+. Disable the Android provider before selecting Cua Driver.",
+    "zh": "Android 提供方沿用 SPIG Harness 设备确认。读屏与操作需要无障碍服务；系统截屏需要 Android 11+。切换到 Cua Driver 前先在插件管理停用 Android 提供方。",
+    "en": "The Android provider uses SPIG Harness device confirmations. Observation and input require Accessibility; system screenshots require Android 11+. Disable the Android provider before selecting Cua Driver.",
     "files": [
       "app/src/main/java/com/deepseekharness/app/ui/DeviceGrantsFragment.java"
     ]
@@ -23577,10 +23577,11 @@
   },
   {
     "id": "ui2_start",
-    "zh": "启动 DSHA",
-    "en": "Start DSHA",
+    "zh": "启动 DSH",
+    "en": "Start DSH",
     "files": [
-      "app/src/main/res/values/ui_iteration.xml"
+      "app/src/main/res/values/ui_iteration.xml",
+      "app/src/main/java/com/deepseekharness/app/ui/StartupRecoveryActivity.java"
     ]
   },
   {
@@ -24002,8 +24003,8 @@
   },
   {
     "id": "ui2_meet",
-    "zh": "认识 DSHA",
-    "en": "Discover DSHA",
+    "zh": "认识 SPIG Harness",
+    "en": "Discover SPIG Harness",
     "files": [
       "app/src/main/res/values/ui_iteration.xml"
     ]
@@ -25159,8 +25160,8 @@
   },
   {
     "id": "build156_ui_ac3ea74b8c48",
-    "zh": "su：%s\nroot 授权或执行超时，请在 root 管理器查看 DSHA 授权",
-    "en": "su: %s\nRoot authorization or execution timed out. Check DSHA authorization in your root manager",
+    "zh": "su：%s\nroot 授权或执行超时，请在 root 管理器查看 SPIG Harness 授权",
+    "en": "su: %s\nRoot authorization or execution timed out. Check SPIG Harness authorization in your root manager",
     "files": [
       "app/src/main/java/com/deepseekharness/app/RootShell.java"
     ],
@@ -29663,48 +29664,48 @@
   },
   {
     "id": "build161_LanFailureResponse_3648",
-    "zh": "局域网地址缺少访问凭据。请回到 DSHA 启动页，点局域网地址并复制完整连接链接。",
-    "en": "The LAN address has no access credential. Open the DSHA Launch page, tap the LAN address, and copy the complete connection link.",
+    "zh": "局域网地址缺少访问凭据。请回到 SPIG Harness 启动页，点局域网地址并复制完整连接链接。",
+    "en": "The LAN address has no access credential. Open the SPIG Harness Launch page, tap the LAN address, and copy the complete connection link.",
     "files": [
       "app/src/main/java/com/deepseekharness/app/util/LanFailureResponse.java"
     ]
   },
   {
     "id": "build161_LanFailureResponse_3649",
-    "zh": "局域网访问凭据已失效或不匹配。请回到 DSHA 启动页重新复制连接链接；DSH 重启或关闭局域网访问后，旧链接和浏览器凭据会失效。",
-    "en": "The LAN credential has expired or does not match. Copy a new connection link from the DSHA Launch page. Restarting DSH or turning LAN access off invalidates old links and browser credentials.",
+    "zh": "局域网访问凭据已失效或不匹配。请回到 SPIG Harness 启动页重新复制连接链接；DSH 重启或关闭局域网访问后，旧链接和浏览器凭据会失效。",
+    "en": "The LAN credential has expired or does not match. Copy a new connection link from the SPIG Harness Launch page. Restarting DSH or turning LAN access off invalidates old links and browser credentials.",
     "files": [
       "app/src/main/java/com/deepseekharness/app/util/LanFailureResponse.java"
     ]
   },
   {
     "id": "build161_LanFailureResponse_3650",
-    "zh": "局域网访问凭据尚未就绪。请在 DSHA 中启动 DSH，等待局域网地址出现后重新复制连接链接。",
-    "en": "The LAN credential is not ready. Start DSH in DSHA, wait for the LAN address, then copy a new connection link.",
+    "zh": "局域网访问凭据尚未就绪。请在 SPIG Harness 中启动 DSH，等待局域网地址出现后重新复制连接链接。",
+    "en": "The LAN credential is not ready. Start DSH in SPIG Harness, wait for the LAN address, then copy a new connection link.",
     "files": [
       "app/src/main/java/com/deepseekharness/app/util/LanFailureResponse.java"
     ]
   },
   {
     "id": "build161_LanFailureResponse_3651",
-    "zh": "局域网代理正在等待 DSH 认证。请回到 DSHA 确认 DSH 已启动，再刷新此页；此状态不表示局域网链接失效。",
-    "en": "The LAN proxy is waiting for DSH authentication. Confirm DSH is running in DSHA, then refresh this page. This does not mean the LAN link has expired.",
+    "zh": "局域网代理正在等待 DSH 认证。请回到 SPIG Harness 确认 DSH 已启动，再刷新此页；此状态不表示局域网链接失效。",
+    "en": "The LAN proxy is waiting for DSH authentication. Confirm DSH is running in SPIG Harness, then refresh this page. This does not mean the LAN link has expired.",
     "files": [
       "app/src/main/java/com/deepseekharness/app/util/LanFailureResponse.java"
     ]
   },
   {
     "id": "build161_LanFailureResponse_3652",
-    "zh": "局域网代理暂时繁忙。请稍后刷新；持续失败时请在 DSHA 中查看启动日志。",
-    "en": "The LAN proxy is temporarily busy. Refresh shortly. If this persists, inspect the startup log in DSHA.",
+    "zh": "局域网代理暂时繁忙。请稍后刷新；持续失败时请在 SPIG Harness 中查看启动日志。",
+    "en": "The LAN proxy is temporarily busy. Refresh shortly. If this persists, inspect the startup log in SPIG Harness.",
     "files": [
       "app/src/main/java/com/deepseekharness/app/util/LanFailureResponse.java"
     ]
   },
   {
     "id": "build161_LanFailureResponse_3653",
-    "zh": "局域网代理无法连接 DSH。请回到 DSHA 确认 DSH 正在运行并查看启动日志，再刷新此页。",
-    "en": "The LAN proxy could not connect to DSH. Confirm DSH is running and inspect the startup log in DSHA, then refresh this page.",
+    "zh": "局域网代理无法连接 DSH。请回到 SPIG Harness 确认 DSH 正在运行并查看启动日志，再刷新此页。",
+    "en": "The LAN proxy could not connect to DSH. Confirm DSH is running and inspect the startup log in SPIG Harness, then refresh this page.",
     "files": [
       "app/src/main/java/com/deepseekharness/app/util/LanFailureResponse.java"
     ]
@@ -29719,8 +29720,8 @@
   },
   {
     "id": "build161_LanFailureResponse_3655",
-    "zh": "请求格式无效或超出限制。请使用 DSHA 复制的完整连接链接重试。",
-    "en": "The request is invalid or exceeds a limit. Retry with the complete connection link copied from DSHA.",
+    "zh": "请求格式无效或超出限制。请使用 SPIG Harness 复制的完整连接链接重试。",
+    "en": "The request is invalid or exceeds a limit. Retry with the complete connection link copied from SPIG Harness.",
     "files": [
       "app/src/main/java/com/deepseekharness/app/util/LanFailureResponse.java"
     ]
@@ -29880,8 +29881,8 @@
   },
   {
     "id": "build162_usage_3675",
-    "zh": "1. 使用标准版，手机系统需为 Android 11 或更高。兼容版暂不支持虚拟屏。\n\n2. 打开“设置 → 设备能力授权”，连接 ADB、Shizuku 或 Root 中的一种通道即可。没有 Root 时，可在系统开发者选项开启“无线调试”，再按 DSHA 的 ADB 配对页提示完成配对与连接。仅打开无线调试开关还不够，请确认通道已连接。\n\n3. 回到“设备能力授权”，点“打开虚拟屏”。在本页点“创建竖屏”或“创建横屏”，等待画面出现。打开此页或开启无障碍，都不会自动创建虚拟屏。\n\n4. 点“应用 → 选择”，选中想操作的应用，再点“启动”，把它打开到虚拟屏。预览里可以点击、滑动；双指用于调整预览。\n\n5. 读控件树和中文输入需要开启 DSHA 无障碍。让助手操作时，还要按应用提示确认本次读屏与操作授权，并将操作目标设为虚拟屏。\n\nVSCREEN_NOT_RUNNING 表示虚拟屏还没创建、已经关闭，或连接已断开。先检查设备通道，再点创建按钮；不需要清除数据或重新解压环境。\n\n创建仍失败：到“设置 → 自检与诊断”查看错误记录并导出日志。仅开启无障碍不能解决设备通道或系统兼容问题。\n\n不用时点本页“关闭”回收虚拟屏；连接断开或授权被撤销后，需要重新连接并创建。",
-    "en": "1. Use Standard on Android 11 or later. Low does not support virtual screens yet.\n\n2. Open Settings → Device capability access and connect one channel: ADB, Shizuku, or Root. Without Root, enable Wireless debugging in the system Developer options, then follow DSHA's ADB pairing page to pair and connect. Enabling the system switch alone is not enough; confirm the channel is connected.\n\n3. In Device capability access, tap Open virtual screen. Tap Create portrait or Create landscape here and wait for a picture. Opening this page or enabling accessibility does not create a virtual screen automatically.\n\n4. Tap App → Choose, select an app, then tap Launch to open it on the virtual screen. Tap and swipe in the preview; use two fingers to adjust the preview.\n\n5. Enable DSHA accessibility for the control tree and Unicode input. For assistant control, also confirm this run's screen access when prompted and choose the virtual screen as the action target.\n\nVSCREEN_NOT_RUNNING means no virtual screen has been created, it was closed, or its connection was lost. Check the device channel, then tap a create button. You do not need to clear data or extract the environment again.\n\nIf creation still fails, open Settings → Diagnostics to inspect the error record and export logs. Accessibility alone cannot resolve a missing device channel or system compatibility problem.\n\nTap Close when finished. After a disconnection or revoked access, reconnect and create the virtual screen again.",
+    "zh": "1. 使用标准版，手机系统需为 Android 11 或更高。兼容版暂不支持虚拟屏。\n\n2. 打开“设置 → 设备能力授权”，连接 ADB、Shizuku 或 Root 中的一种通道即可。没有 Root 时，可在系统开发者选项开启“无线调试”，再按 SPIG Harness 的 ADB 配对页提示完成配对与连接。仅打开无线调试开关还不够，请确认通道已连接。\n\n3. 回到“设备能力授权”，点“打开虚拟屏”。在本页点“创建竖屏”或“创建横屏”，等待画面出现。打开此页或开启无障碍，都不会自动创建虚拟屏。\n\n4. 点“应用 → 选择”，选中想操作的应用，再点“启动”，把它打开到虚拟屏。预览里可以点击、滑动；双指用于调整预览。\n\n5. 读控件树和中文输入需要开启 SPIG Harness 无障碍。让助手操作时，还要按应用提示确认本次读屏与操作授权，并将操作目标设为虚拟屏。\n\nVSCREEN_NOT_RUNNING 表示虚拟屏还没创建、已经关闭，或连接已断开。先检查设备通道，再点创建按钮；不需要清除数据或重新解压环境。\n\n创建仍失败：到“设置 → 自检与诊断”查看错误记录并导出日志。仅开启无障碍不能解决设备通道或系统兼容问题。\n\n不用时点本页“关闭”回收虚拟屏；连接断开或授权被撤销后，需要重新连接并创建。",
+    "en": "1. Use Standard on Android 11 or later. Low does not support virtual screens yet.\n\n2. Open Settings → Device capability access and connect one channel: ADB, Shizuku, or Root. Without Root, enable Wireless debugging in the system Developer options, then follow SPIG Harness's ADB pairing page to pair and connect. Enabling the system switch alone is not enough; confirm the channel is connected.\n\n3. In Device capability access, tap Open virtual screen. Tap Create portrait or Create landscape here and wait for a picture. Opening this page or enabling accessibility does not create a virtual screen automatically.\n\n4. Tap App → Choose, select an app, then tap Launch to open it on the virtual screen. Tap and swipe in the preview; use two fingers to adjust the preview.\n\n5. Enable SPIG Harness accessibility for the control tree and Unicode input. For assistant control, also confirm this run's screen access when prompted and choose the virtual screen as the action target.\n\nVSCREEN_NOT_RUNNING means no virtual screen has been created, it was closed, or its connection was lost. Check the device channel, then tap a create button. You do not need to clear data or extract the environment again.\n\nIf creation still fails, open Settings → Diagnostics to inspect the error record and export logs. Accessibility alone cannot resolve a missing device channel or system compatibility problem.\n\nTap Close when finished. After a disconnection or revoked access, reconnect and create the virtual screen again.",
     "files": [
       "app/src/main/java/com/deepseekharness/app/vscreen/VirtualScreenActivity.java"
     ]
@@ -30763,8 +30764,8 @@
   },
   {
     "id": "m9026",
-    "zh": "从最近任务中隐藏 DSHA",
-    "en": "Hide DSHA from Recents",
+    "zh": "从最近任务中隐藏 SPIG Harness",
+    "en": "Hide SPIG Harness from Recents",
     "files": [
       "app/src/main/java/com/deepseekharness/app/ui/SettingsFragment.java"
     ]

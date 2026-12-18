@@ -112,32 +112,32 @@ public final class ShizukuShell {
         return UiText.text("尚未安装 Shizuku。安装并启动后可在这里授权。");
       case PROFILE_NO_SERVICE:
         return UiText.choose(
-            "DSHA 正运行在应用分身或工作资料中，本空间没有 Shizuku / Stellar，服务也尚未连接。请在机主空间启动管理器服务后回到这里刷新。",
-            "DSHA is running in an app clone or work profile that has no Shizuku or Stellar, and the service is not connected. Start the manager service in the main profile, then come back and refresh.");
+            "SPIG Harness 正运行在应用分身或工作资料中，本空间没有 Shizuku / Stellar，服务也尚未连接。请在机主空间启动管理器服务后回到这里刷新。",
+            "SPIG Harness is running in an app clone or work profile that has no Shizuku or Stellar, and the service is not connected. Start the manager service in the main profile, then come back and refresh.");
       case CONNECT:
         if (ShizukuManagerCompat.isStellar(ctx))
           return UiText.choose(
-              "已安装 Stellar，Shizuku 兼容层尚未连接。请在 Stellar 中启动服务并确认已开启「Shizuku 兼容层」，回到 DSHA 后点授权。",
-              "Stellar is installed, but the Shizuku compatibility layer is not connected. Start the service in Stellar and make sure the Shizuku compatibility layer is enabled, then return to DSHA and tap Authorize.");
-        return UiText.text("管理器已安装，服务尚未连接。点击授权重新连接；若仍未连接，请启动管理器服务，并检查隐藏模式是否允许 DSHA。");
+              "已安装 Stellar，Shizuku 兼容层尚未连接。请在 Stellar 中启动服务并确认已开启「Shizuku 兼容层」，回到 SPIG Harness 后点授权。",
+              "Stellar is installed, but the Shizuku compatibility layer is not connected. Start the service in Stellar and make sure the Shizuku compatibility layer is enabled, then return to SPIG Harness and tap Authorize.");
+        return UiText.text("管理器已安装，服务尚未连接。点击授权重新连接；若仍未连接，请启动管理器服务，并检查隐藏模式是否允许 SPIG Harness。");
       case AUTHORIZE_IN_OWNER:
         return UiText.choose(
-            "服务已连接，但 DSHA 运行在应用分身或工作资料中，本空间没有管理器，授权窗口无法弹出。请在机主空间打开 Stellar（或 Shizuku）的应用授权列表，允许分身里的 DSHA，然后回到这里点「刷新状态」。",
-            "The service is connected, but DSHA is running in an app clone or work profile with no manager, so the authorization prompt cannot appear. In the main profile, open the app list in Stellar (or Shizuku), allow the cloned DSHA, then come back and tap Refresh.");
+            "服务已连接，但 SPIG Harness 运行在应用分身或工作资料中，本空间没有管理器，授权窗口无法弹出。请在机主空间打开 Stellar（或 Shizuku）的应用授权列表，允许分身里的 SPIG Harness，然后回到这里点「刷新状态」。",
+            "The service is connected, but SPIG Harness is running in an app clone or work profile with no manager, so the authorization prompt cannot appear. In the main profile, open the app list in Stellar (or Shizuku), allow the cloned SPIG Harness, then come back and tap Refresh.");
       case REQUEST:
         if (outcome == ShizukuChannelStatus.Outcome.DENIED)
           return ShizukuManagerCompat.isStellar(ctx)
               ? UiText.choose(
-                  "Stellar 拒绝了 DSHA 的授权。若曾选择「始终拒绝」，Stellar 不会再弹窗；请在 Stellar 的应用授权列表中把 DSHA 改为允许，再回到这里刷新。",
-                  "Stellar denied DSHA. If you chose to always deny, Stellar will not ask again; change DSHA to allowed in Stellar's app list, then come back and refresh.")
+                  "Stellar 拒绝了 SPIG Harness 的授权。若曾选择「始终拒绝」，Stellar 不会再弹窗；请在 Stellar 的应用授权列表中把 SPIG Harness 改为允许，再回到这里刷新。",
+                  "Stellar denied SPIG Harness. If you chose to always deny, Stellar will not ask again; change SPIG Harness to allowed in Stellar's app list, then come back and refresh.")
               : UiText.choose(
-                  "管理器拒绝了 DSHA 的授权。可再次点击授权，或在管理器的应用列表中允许 DSHA。",
-                  "The manager denied DSHA. Tap Authorize again, or allow DSHA in the manager's app list.");
+                  "管理器拒绝了 SPIG Harness 的授权。可再次点击授权，或在管理器的应用列表中允许 SPIG Harness。",
+                  "The manager denied SPIG Harness. Tap Authorize again, or allow SPIG Harness in the manager's app list.");
         if (outcome == ShizukuChannelStatus.Outcome.TIMEOUT)
           return UiText.choose(
-              "授权窗口没有返回结果。请确认管理器弹出了授权页；若没有弹出，可在管理器的应用授权列表中直接允许 DSHA，再回到这里刷新。",
-              "The authorization prompt returned no result. Make sure the manager showed its prompt; if not, allow DSHA directly in the manager's app list, then come back and refresh.");
-        return UiText.text("服务已连接，尚未授权 DSHA。点击下方授权。");
+              "授权窗口没有返回结果。请确认管理器弹出了授权页；若没有弹出，可在管理器的应用授权列表中直接允许 SPIG Harness，再回到这里刷新。",
+              "The authorization prompt returned no result. Make sure the manager showed its prompt; if not, allow SPIG Harness directly in the manager's app list, then come back and refresh.");
+        return UiText.text("服务已连接，尚未授权 SPIG Harness。点击下方授权。");
       case READY:
         return UiText.text("已授权 · 设备 Shell 已连接，可直接使用，无需 ADB 配对");
       case BIND_FAILED:

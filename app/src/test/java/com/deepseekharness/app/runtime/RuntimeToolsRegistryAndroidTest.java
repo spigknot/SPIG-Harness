@@ -181,7 +181,7 @@ public final class RuntimeToolsRegistryAndroidTest {
     Context context = apkAssets(Map.of());
     JSONObject registry = RuntimeTools.readPatchRegistry(context);
     String version = registry.getString("dshVersion");
-    assertEquals("0.2.2-rc.1", version);
+    assertEquals("0.2.2-rc.5", version);
     assertEquals(version, Constants.DSH_VERSION);
     assertEquals("dsh-v" + version, Constants.DSH_RUNTIME_ID);
     try (var stream = context.getAssets().open("runtime-descriptor.json")) {
@@ -209,7 +209,7 @@ public final class RuntimeToolsRegistryAndroidTest {
     JSONObject registry = RuntimeTools.readPatchRegistry(context);
     var groups = RuntimeTools.readPatchChains(context, registry, Constants.DSH_VERSION);
     assertEquals(47, groups.size());
-    assertEquals(63, groups.values().stream().mapToInt(java.util.List::size).sum());
+    assertEquals(61, groups.values().stream().mapToInt(java.util.List::size).sum());
     assertTrue(
         groups.get("@deepseek-ai/dsh-api-workspace-controller/lib/index.js").stream()
             .anyMatch(
@@ -252,12 +252,12 @@ public final class RuntimeToolsRegistryAndroidTest {
     assertEquals("language-patch.json", locale.get(0).id());
     // 0.2.2：V1 前代只存在于 0.2.1-rc.3 归档，新 locale 模块不声明前代形态。
     assertTrue(locale.get(0).previousPatches().isEmpty());
-    assertEquals("ctx.provide(\"locale\", locale);", locale.get(0).patches().get(0).before());
+    assertEquals("ctx.provide(`locale`,locale);", locale.get(0).patches().get(0).before());
     assertTrue(
         locale.get(0).patches().get(0).after().contains("function installDshaLanguageBridge"));
     assertTrue(locale.get(0).patches().get(0).after().contains("DSHA_UI_LANGUAGES_V3"));
     assertTrue(
-        groups.get("@deepseek-ai/dsh-deepseek-account-platform/lib/index.js").stream()
+        groups.get("@deepseek-ai/dsh-deepseek-account/lib/index.js").stream()
             .anyMatch(
                 recipe ->
                     recipe.id().equals("deepseek-account-requests-patch.json")
@@ -343,10 +343,16 @@ public final class RuntimeToolsRegistryAndroidTest {
                             .markers()
                             .equals(java.util.List.of("DSHA_PLUGIN_MANAGEMENT_PROBE_V1"))));
     var manager = groups.get("@deepseek-ai/dsh-plugin-manager/lib/index.js");
-    assertEquals(6, manager.size());
+    assertEquals(5, manager.size());
+    assertEquals("plugin-manager-entries-patch.json", manager.get(3).id());
     assertEquals("plugin-manager-policy-patch.json", manager.get(0).id());
-    assertEquals("plugin-pnpm-argv-patch.json", manager.get(1).id());
-    assertEquals(java.util.List.of("DSHA_PLUGIN_PNPM_ARGV_V3"), manager.get(1).markers());
+    assertEquals("retired-market-catalog-patch.json", manager.get(1).id());
+    assertEquals("auto-review-native-disabled-patch.json", manager.get(2).id());
+    for (var chain : groups.values())
+      for (var recipe : chain) {
+        assertFalse(recipe.id().equals("plugin-pnpm-argv-patch.json"));
+        assertFalse(recipe.id().equals("plugin-manager-auto-enable-patch.json"));
+      }
     var workers = manager.get(manager.size() - 1);
     assertEquals("plugin-bundle-proof-workers-patch.json", workers.id());
     assertEquals(java.util.List.of("DSHA_PLUGIN_BUNDLE_READ_WORKERS_V2"), workers.markers());
@@ -368,7 +374,7 @@ public final class RuntimeToolsRegistryAndroidTest {
     assertEquals(java.util.List.of("DSHA_DEFAULT_WORKSPACE_ENV_V1"), directory.get(1).markers());
     var upload = groups.get("@deepseek-ai/dsh-client-file-upload/lib/index.js");
     assertNotNull(upload);
-    // 0.2.2-rc.1 上游自带稳定的 resolver 数据对象，resolver-lifecycle 配方已退休。
+    // 0.2.2-rc.5 上游自带稳定的 resolver 数据对象，resolver-lifecycle 配方已退休。
     assertEquals(1, upload.size());
     assertEquals("file-upload-capacity-patch.json", upload.get(0).id());
     assertEquals(java.util.List.of("DSHA_UPLOAD_FILE_LIMIT_V1"), upload.get(0).markers());
@@ -390,7 +396,7 @@ public final class RuntimeToolsRegistryAndroidTest {
             () ->
                 RuntimeTools.readPatchRegistry(
                     apkAssets(Map.of("runtime-patches.json", registry))));
-    assertEquals("PATCH_REGISTRY_VERSION: APK=0.2.2-rc.1 registry=0.2.0-rc.2", error.getMessage());
+    assertEquals("PATCH_REGISTRY_VERSION: APK=0.2.2-rc.5 registry=0.2.0-rc.2", error.getMessage());
   }
 
   @Test
@@ -418,7 +424,7 @@ public final class RuntimeToolsRegistryAndroidTest {
                 RuntimeTools.readPatchChains(
                     context, RuntimeTools.readPatchRegistry(context), Constants.DSH_VERSION));
     assertEquals(
-        "PATCH_REGISTRY_VERSION: recipe=" + first + " expected=0.2.2-rc.1 actual=0.2.0-rc.2",
+        "PATCH_REGISTRY_VERSION: recipe=" + first + " expected=0.2.2-rc.5 actual=0.2.0-rc.2",
         error.getMessage());
   }
 
@@ -652,9 +658,16 @@ public final class RuntimeToolsRegistryAndroidTest {
       assertTrue(
           "Production preparation must retain " + addition.getValue(),
           Files.readString(modules.resolve(addition.getKey())).contains(addition.getValue()));
-    assertTrue(
-        Files.readString(modules.resolve("@deepseek-ai/dsh-plugin-manager/lib/index.js"))
-            .contains("DSHA_PLUGIN_PNPM_ARGV_V3"));
+    String managerCode =
+        Files.readString(modules.resolve("@deepseek-ai/dsh-plugin-manager/lib/index.js"));
+    assertTrue(managerCode.contains("protectsManager"));
+    assertTrue(managerCode.contains("assertBundlePlatform"));
+    for (String marker :
+        List.of(
+            "DSHA_PLUGIN_PNPM_ARGV_V3",
+            "DSHA_PLUGIN_UNLOCKED",
+            "dangerously-allow-all-builds",
+            "ignore-scripts=false")) assertFalse(marker, managerCode.contains(marker));
     assertTrue(
         Files.readString(modules.resolve(pdf.getString("module"))).contains("DSHA_PDF_COMPAT_V1"));
     assertTrue(
@@ -715,7 +728,29 @@ public final class RuntimeToolsRegistryAndroidTest {
     Path pkg = guest.toPath().resolve(DSH + "package.json");
     Path module = guest.toPath().resolve(DSH + "node_modules/" + LAN);
     String originalPackage = Files.readString(pkg);
-    byte[] originalModule = Files.readAllBytes(module);
+    byte[] currentModule = Files.readAllBytes(module);
+    RuntimeTools.patchLanSettingsPersistence(context, guest);
+    assertArrayEquals(currentModule, Files.readAllBytes(module));
+    // Use the pinned rc.1 recovery archive, not a newly downloaded fixture.
+    var mirror = new java.io.ByteArrayOutputStream();
+    try (var tar =
+        Files.newInputStream(
+            root.resolve("tools/recovery-runtime/archives/recovery-dsh-runtime.bin"))) {
+      LegacyTarReader.readTrustedAssets(
+          tar,
+          (entry, bytes) -> {
+            if (entry.path.equals(DSH + "node_modules/" + LAN)) bytes.transferTo(mirror);
+          },
+          new BackupControl(null));
+    }
+    byte[] originalModule = mirror.toByteArray();
+    assertTrue(originalModule.length > 0);
+    Files.write(module, originalModule);
+    assertEquals(
+        "LAN_SETTINGS_SOURCE_MISMATCH",
+        assertThrows(
+                IOException.class, () -> RuntimeTools.patchLanSettingsPersistence(context, guest))
+            .getMessage());
     for (String version : List.of("0.2.1-rc.5", "0.2.2-rc.1")) {
       Files.writeString(pkg, new JSONObject(originalPackage).put("version", version).toString());
       RuntimeTools.patchLanSettingsPersistence(context, guest);

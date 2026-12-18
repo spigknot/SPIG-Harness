@@ -58,7 +58,7 @@ public final class QuickActionsBubbleTest {
     QuickActionsBubble.bind(root, true, actions::add, () -> {});
 
     assertEquals("下载记录", label(root, R.id.quick_action_downloads_label));
-    assertEquals("关于 DSHA", label(root, R.id.quick_action_about_label));
+    assertEquals("关于 SPIG Harness", label(root, R.id.quick_action_about_label));
     assertEquals("运行环境 · 检查与维护", label(root, R.id.quick_action_environment_label));
     assertEquals("访问地址", label(root, R.id.quick_action_address_label));
     assertEquals("查看本机与局域网地址", label(root, R.id.quick_action_address_sub));
@@ -90,6 +90,6 @@ public final class QuickActionsBubbleTest {
     assertEquals(
         View.GONE, root.findViewById(R.id.quick_action_divider_environment).getVisibility());
     assertEquals("下载记录", label(root, R.id.quick_action_downloads_label));
-    assertEquals("关于 DSHA", label(root, R.id.quick_action_about_label));
+    assertEquals("关于 SPIG Harness", label(root, R.id.quick_action_about_label));
   }
 }

@@ -506,7 +506,7 @@ public final class GitHubLoginFragment extends Fragment {
       toast(UiText.choose("剪贴板不可用", "Clipboard unavailable"));
       return;
     }
-    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("DSHA", value));
+    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("SPIG Harness", value));
     toast(toastMessage);
   }
 

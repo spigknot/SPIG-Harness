@@ -326,7 +326,7 @@ public class IslandFragment extends Fragment {
           requireContext().getColor(maybe ? R.color.shell_accent : R.color.shell_on_accent));
     }
 
-    String title = row.title().isEmpty() ? UiText.text("DSHA 任务") : row.title();
+    String title = row.title().isEmpty() ? UiText.text("SPIG Harness 任务") : row.title();
     String phase = AgentTaskNotifications.phase(row);
     String body = row.detail().isEmpty() ? phase : phase + " · " + row.detail();
     if (!row.active()) {
@@ -401,7 +401,7 @@ public class IslandFragment extends Fragment {
         card,
         R.color.shell_text_muted,
         R.color.shell_text_secondary,
-        UiText.text("小米超级岛的大岛样式需要向小米申请白名单；DSHA 不依赖它，未申请时使用系统生成的胶囊。"));
+        UiText.text("小米超级岛的大岛样式需要向小米申请白名单；SPIG Harness 不依赖它，未申请时使用系统生成的胶囊。"));
     var dialog = CardSheet.create(context, page);
     page.button(page.footer, UiText.text("知道了"), false, dialog::dismiss);
     CardSheet.show(dialog, context);

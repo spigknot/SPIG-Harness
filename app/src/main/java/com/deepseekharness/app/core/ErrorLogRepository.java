@@ -218,7 +218,7 @@ public final class ErrorLogRepository extends AndroidViewModel {
             4096));
     entries.put(
         "README.txt",
-        ("DSHA diagnostics, not a data backup.\n"
+        ("SPIG Harness diagnostics, not a data backup.\n"
                 + "manifest.json lists capture limits and the checksum of every included file.\n"
                 + "Existing operation records are a bounded tail; prior rotated records cannot be reconstructed.\n"
                 + "Recognized parser failures are reduced to safe classifications and positions; unframed history and continuation bodies are omitted.\n"
@@ -293,7 +293,8 @@ public final class ErrorLogRepository extends AndroidViewModel {
   }
 
   public static String collect(android.content.Context context) {
-    StringBuilder text = new StringBuilder(com.deepseekharness.app.util.UiText.text("DSHA 错误日志\n"));
+    StringBuilder text =
+        new StringBuilder(com.deepseekharness.app.util.UiText.text("SPIG Harness 错误日志\n"));
     text.append(com.deepseekharness.app.util.UiText.text("生成时间："))
         .append(
             new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", java.util.Locale.ROOT)

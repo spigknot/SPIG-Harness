@@ -1,5 +1,18 @@
 {
   "schema": 1,
+  "rc5Mirror": {
+    "schema": 1,
+    "dshVersion": "0.2.2-rc.5",
+    "module": "@deepseek-ai/dsh-client-ui-settings/lib/client.js",
+    "sourceSha256": "ebf76f56c79225a3bf484345305ee042f89ed13edd73cc76f8b16766628a17e6",
+    "requiredAnchors": [
+      "const revision=expectedRevision??this.pendingRevision??this.getSnapshot().revision;",
+      "const response=await this.ctx.remote.settings.mutate(this.spec.namespace,ownedOps,revision);",
+      "const response=await this.ctx.remote.settings.describe();",
+      "const inject=[`remote`,`remote.settings`];"
+    ],
+    "forbiddenAnchors": ["isLoopback", "persistence"]
+  },
   "dshVersion": "0.2.1-rc.5",
   "module": "@deepseek-ai/dsh-client-ui-settings/lib/client.js",
   "sourceSha256": "0555eec2df1ca392a1167e637f287ac9963dbd2b0a230089c2a41be079c490e3",

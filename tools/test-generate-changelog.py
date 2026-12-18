@@ -23,7 +23,7 @@ class ChangelogGenerationTest(unittest.TestCase):
             self.write(f'docs/releases/build194-changes.{locale}.md', self.notes(locale))
 
     def notes(self, body='Current changes'):
-        return f'# DSHA {self.version} / build194\n\n{body}\n'
+        return f'# SPIG Harness {self.version} / build194\n\n{body}\n'
 
     def write(self, path, text):
         target = self.root / path

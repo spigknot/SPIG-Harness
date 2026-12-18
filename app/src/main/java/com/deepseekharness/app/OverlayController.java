@@ -639,7 +639,7 @@ public final class OverlayController {
             label.setMinLines(1);
             label.setMaxLines(count);
             StringBuilder text = new StringBuilder();
-            text.append(com.deepseekharness.app.util.UiText.text("DSHA · 样式预览\n"));
+            text.append(com.deepseekharness.app.util.UiText.text("SPIG Harness · 样式预览\n"));
             if (showReasoning)
               text.append(com.deepseekharness.app.util.UiText.text("正在思考：先检查文件内容。\n"));
             if (showCommand)

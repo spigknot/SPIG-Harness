@@ -178,11 +178,14 @@ def static_names(source):
 
 def loop_dictionaries(reader, names, position):
     """`for (const [locale, dict] of NAME) register(NS, locale, dict)` with a static pair array."""
-    head = reader.text.rfind('for (const [', 0, position)
-    match = re.compile(r'for \(const \[([\w$]+), ([\w$]+)\] of ([\w$]+)\)').match(reader.text, head) if head >= 0 else None
-    if not match or position - match.end() > 400:
+    window = max(0, position - 500)
+    matches = list(re.finditer(
+        r'for\s*\(\s*const\s*\[\s*([\w$]+)\s*,\s*([\w$]+)\s*\]\s*of\s+([\w$]+)\s*\)',
+        reader.text[window:position]))
+    match = matches[-1] if matches else None
+    if not match or position - window - match.end() > 400:
         raise KeyError('WEB_REGISTER_LOOP')
-    pairs = reader.resolve(match[3], match.start())
+    pairs = reader.resolve(match[3], window + match.start())
     if not isinstance(pairs, list) or not all(isinstance(row, list) and len(row) == 2 for row in pairs):
         raise ValueError('WEB_REGISTER_LOOP_PAIRS')
     return match[1], match[2], dict(pairs)

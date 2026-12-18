@@ -507,7 +507,7 @@ public final class DiagnosticActivity extends AppCompatActivity {
       if (clipboard == null) throw new IllegalStateException(UiText.text("剪贴板不可用"));
       clipboard.setPrimaryClip(
           com.deepseekharness.app.bridge.SensitiveClipboard.text(
-              UiText.text("DSHA 诊断"), completeReport()));
+              UiText.text("SPIG Harness 诊断"), completeReport()));
       Toast.makeText(
               this,
               UiText.choose(

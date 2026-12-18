@@ -13,7 +13,7 @@ public final class AppIdentity {
   }
 
   public static String displayName() {
-    return "DSH-A-Su";
+    return "SPIG Harness";
   }
 
   public static String publicDirectoryName() {

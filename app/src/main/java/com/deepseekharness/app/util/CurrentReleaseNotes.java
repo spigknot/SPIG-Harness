@@ -13,7 +13,7 @@ public final class CurrentReleaseNotes {
   private static String bundledVersion(String versionName) {
     // 正式包与 -Pdsha.sunsetTest=true 测试包共用同一份更新说明；测试后缀不是发布身份。
     // 测试变体当前用 -SunsetTest（CI 与发布脚本按此核验），历史上也出现过 -test，两者都要剥离。
-    for (String suffix : new String[] {"-SunsetTest", "-test"}) {
+    for (String suffix : new String[] {"-SunsetDebug", "-SunsetTest", "-test"}) {
       if (versionName.endsWith(suffix)) {
         versionName = versionName.substring(0, versionName.length() - suffix.length());
         break;
@@ -26,7 +26,9 @@ public final class CurrentReleaseNotes {
     if (notes == null) return false;
     int end = notes.indexOf('\n');
     String heading = (end < 0 ? notes : notes.substring(0, end)).trim();
-    return heading.equals("# DSHA " + bundledVersion(versionName) + " / build" + versionCode);
+    String identity = bundledVersion(versionName) + " / build" + versionCode;
+    return heading.equals("# SPIG Harness " + identity)
+        || (versionCode <= 357 && heading.equals("# DSHA " + identity));
   }
 
   public static String render(String versionName, int versionCode, String notes, boolean english) {
@@ -36,7 +38,7 @@ public final class CurrentReleaseNotes {
   public static String render(String versionName, int versionCode, String notes, String language) {
     if (!UiLanguagePreference.isSupportedLanguage(language))
       throw new IllegalArgumentException("UI_LANGUAGE");
-    String title = "DSHA " + versionName + " / build" + versionCode;
+    String title = "SPIG Harness " + versionName + " / build" + versionCode;
     if (!matches(versionName, versionCode, notes))
       return title
           + "\n\n"

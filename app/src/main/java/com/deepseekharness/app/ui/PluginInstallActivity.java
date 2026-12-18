@@ -61,8 +61,9 @@ public final class PluginInstallActivity extends AppCompatActivity {
     if (!HarnessController.get(this).isEnvironmentReady()) {
       status.setText(
           com.deepseekharness.app.util.UiText.choose(
-              "请先完成首次初始化", "Complete DSHA setup first; plugin installation will resume afterward"));
-      install.setText(com.deepseekharness.app.util.UiText.text("初始化 DSHA"));
+              "请先完成首次初始化",
+              "Complete SPIG Harness setup first; plugin installation will resume afterward"));
+      install.setText(com.deepseekharness.app.util.UiText.text("初始化 SPIG Harness"));
     } else if (saved == null) inspect();
     else renderOperation();
   }

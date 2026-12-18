@@ -1,0 +1,1646 @@
+function createArchiveManagerClient(require) {
+  const ALL_PROJECTS = '__all__';
+  const SIDEBAR_PANEL_ID = 'spig-archive-manager';
+  const namespace = 'spig-toolkit.archive-manager';
+  const dictionaries = {
+    en: {
+      title: 'Archive Manager',
+      subtitle: 'Search, preview, organize, move, and clean up archived or inactive conversations.',
+      simulatedNote: 'Simulated trash: hidden conversations are skipped in Archive Manager and Toolkit Session Search, while files remain on disk.',
+      physicalNote: 'Physical delete enabled: removing from Trash permanently erases session logs, cache, and subagent descendants from disk.',
+      projectLabel: 'Project',
+      allProjects: 'All projects',
+      unassigned: 'No project',
+      tabArchived: 'Archived',
+      tabUnarchived: 'Unarchived',
+      tabTrash: 'Trash',
+      tabTools: 'Maintenance',
+      searchPlaceholder: 'Search inside archived conversations…',
+      searchButton: 'Search',
+      clearSearch: 'Clear',
+      refresh: 'Reload',
+      loadingSessions: 'Loading sessions…',
+      searching: 'Searching sessions…',
+      statusFound: '{count} found',
+      statusFoundPartial: '{count} found (more available)',
+      statusListed: '{count} archived',
+      statusUnarchived: '{count} unarchived',
+      noProjects: 'No projects found.',
+      noArchived: 'No archived conversations in this project.',
+      noUnarchived: 'No unarchived conversations in this project.',
+      noMatches: 'No matching archived conversations.',
+      emptyTrash: 'Trash is empty.',
+      untitled: 'Untitled conversation',
+      archive: 'Archive',
+      archiving: 'Archiving…',
+      archiveSelected: 'Archive selected ({count})',
+      archivedNote: 'Archived conversation.',
+      archivedBatchNote: 'Archived {count} conversation(s).',
+      undoBatch: 'Undo batch',
+      unarchive: 'Unarchive',
+      unarchiving: 'Unarchiving…',
+      unarchiveAndOpen: 'Unarchive & open',
+      openArchived: 'Open (keep archived)',
+      moveToTrash: 'Move to trash',
+      movingToTrash: 'Removing…',
+      moveSelectedToTrash: 'Move selected to trash ({count})',
+      moveAllToTrash: 'Move all to trash',
+      removingProgress: 'Processing {done}/{total}…',
+      selectAllVisible: 'Select all ({count})',
+      clearSelection: 'Clear selection',
+      movedAllToTrash: 'Moved {count} conversation(s) to trash.',
+      confirmTrashAllTitle: 'Move all archived conversations to trash?',
+      confirmTrashAllBody: 'This moves all archived conversations of "{project}" to the trash. You can restore them anytime from the Trash tab.',
+      confirmTrashAllFilteredBody: 'This moves only the archived conversations matching the current filters in "{project}" to the trash. Conversations outside the current filters are not touched. You can restore them anytime from the Trash tab.',
+      trashAllScopeChanged: 'The list or filters changed, so nothing was moved. Review the list and confirm again.',
+      confirmTrashAllAction: 'Move all to trash',
+      restore: 'Restore to archive',
+      restoring: 'Restoring…',
+      purge: 'Delete permanently',
+      purging: 'Deleting…',
+      purgeInterrupted: 'Permanent deletion was interrupted or is in progress. Restore is unavailable — retry the deletion to finish.',
+      retryPurge: 'Retry deletion',
+      loadMore: 'Load more',
+      undo: 'Undo',
+      movedToTrash: 'Moved to trash.',
+      restoredNote: 'Restored to the archived list.',
+      unarchivedNote: 'Unarchived and returned to the sidebar.',
+      purgedNote: 'Removed from trash permanently (files on disk are not deleted).',
+      purgedPhysicalNote: 'Permanently deleted from disk.',
+      confirmTitle: 'Delete permanently?',
+      confirmBody: 'This permanently hides "{title}" ({project}) from Archive Manager and Toolkit Session Search. You will not be able to restore it here. Session files on disk are not deleted.',
+      confirmPhysicalBody: 'This permanently deletes "{title}" ({project}), its logs, cache, and subagent descendants from disk. This cannot be undone.',
+      confirmAction: 'Delete permanently',
+      cancel: 'Cancel',
+      errorPrefix: 'Error: {error}',
+      safeNote: 'Safe: important conversations kept out of every search. They can never be deleted here.',
+      emptySafe: 'The Safe is empty.',
+      movedToSafe: 'Moved to the Safe.',
+      movedToArchive: 'Moved back to the archived list.',
+      sidebarToggle: 'Show shortcut in sidebar',
+      favoritesOnly: 'Favorites only',
+      sortLabel: 'Sort',
+      sortUpdatedDesc: 'Recently updated',
+      sortUpdatedAsc: 'Oldest updated',
+      sortCreatedDesc: 'Newest created',
+      sortTitleAsc: 'Title A–Z',
+      dateFrom: 'From',
+      dateTo: 'To',
+      clearFilters: 'Reset filters',
+      openFolder: 'Open folder',
+      folderOpened: 'Opened workspace folder.',
+      folderRequested: 'Opening requested on the host. You can also copy the path:',
+      folderUnavailable: 'No folder opener available on the host. Copy the path:',
+      copyId: 'Copy ID',
+      copiedId: 'Session ID copied.',
+      preview: 'Preview',
+      previewLoading: 'Loading preview…',
+      previewTitle: 'Quick preview',
+      previewEmpty: 'No user or assistant text messages found.',
+      previewEarlier: 'Earlier messages exist',
+      previewLater: 'Later messages exist',
+      close: 'Close',
+      idleLabel: 'Idle cleanup (days)',
+      idlePreview: 'Preview idle',
+      idleNone: 'No idle sessions eligible (favorites, open, running, and pending chats are protected).',
+      idleConfirm: 'Archive {count} idle session(s)',
+      idleTitle: '{count} idle candidate(s) (≥ {days} days)',
+      move: 'Move',
+      moving: 'Moving…',
+      moveSelect: 'Move to workspace…',
+      movedWorkspace: 'Moved session to "{workspace}".',
+      movedWithBackup: 'Moved to "{workspace}". Review the retained backup on the Host for additional files or events. Do not repeat the move.',
+      orphansTitle: 'Orphan subagents',
+      orphansDesc: 'Detect subagent sessions whose parent session was deleted externally and reclaim disk space.',
+      orphansScan: 'Scan orphans',
+      orphansClean: 'Clean {count} orphan(s)',
+      orphansNone: 'No orphan subagents found.',
+      orphansFound: '{count} orphan subagent(s) using {size}.',
+      orphansCleaned: 'Cleaned {count} orphan subagent(s).',
+      cacheTitle: 'Session list cache',
+      cacheDesc: 'Detect sessions missing list cache entries (blank titles) and rebuild them read-only.',
+      cacheScan: 'Diagnose cache',
+      cacheRebuild: 'Rebuild {count} entry(ies)',
+      cacheNone: 'All session list caches look healthy.',
+      cacheFound: '{count} session(s) missing list cache.',
+      cacheRebuilt: 'Rebuilt {count} cache entry(ies).',
+      toolsUnavailable: 'Not supported by this host version.',
+    },
+    pt: {
+      title: 'Gerenciador de Arquivadas',
+      subtitle: 'Busque, pré-visualize, organize, mova e limpe conversas arquivadas ou inativas.',
+      simulatedNote: 'Lixeira simulada: conversas ocultas são ignoradas no Archive Manager e no Session Search do Toolkit, mas os arquivos continuam no disco.',
+      physicalNote: 'Exclusão física ativa: excluir da Lixeira apaga permanentemente logs, cache e subagentes da sessão do disco.',
+      projectLabel: 'Projeto',
+      allProjects: 'Todos os projetos',
+      unassigned: 'Sem projeto',
+      tabArchived: 'Arquivadas',
+      tabUnarchived: 'Não arquivadas',
+      tabTrash: 'Lixeira',
+      tabTools: 'Manutenção',
+      searchPlaceholder: 'Buscar no conteúdo das conversas arquivadas…',
+      searchButton: 'Buscar',
+      clearSearch: 'Limpar',
+      refresh: 'Recarregar',
+      loadingSessions: 'Carregando sessões…',
+      searching: 'Buscando sessões…',
+      statusFound: '{count} encontrada(s)',
+      statusFoundPartial: '{count} encontrada(s) (há mais)',
+      statusListed: '{count} arquivada(s)',
+      statusUnarchived: '{count} não arquivada(s)',
+      noProjects: 'Nenhum projeto encontrado.',
+      noArchived: 'Nenhuma conversa arquivada neste projeto.',
+      noUnarchived: 'Nenhuma conversa não arquivada neste projeto.',
+      noMatches: 'Nenhuma correspondência nas arquivadas.',
+      emptyTrash: 'A lixeira está vazia.',
+      untitled: 'Conversa sem título',
+      archive: 'Arquivar',
+      archiving: 'Arquivando…',
+      archiveSelected: 'Arquivar selecionadas ({count})',
+      archivedNote: 'Conversa arquivada.',
+      archivedBatchNote: '{count} conversa(s) arquivada(s).',
+      undoBatch: 'Desfazer lote',
+      unarchive: 'Desarquivar',
+      unarchiving: 'Desarquivando…',
+      unarchiveAndOpen: 'Desarquivar e abrir',
+      openArchived: 'Abrir (manter arquivada)',
+      moveToTrash: 'Mover para a lixeira',
+      movingToTrash: 'Removendo…',
+      moveSelectedToTrash: 'Mandar selecionadas para a lixeira ({count})',
+      moveAllToTrash: 'Mandar todas para a lixeira',
+      removingProgress: 'Processando {done}/{total}…',
+      selectAllVisible: 'Selecionar todas ({count})',
+      clearSelection: 'Limpar seleção',
+      movedAllToTrash: '{count} conversa(s) movida(s) para a lixeira.',
+      confirmTrashAllTitle: 'Mandar todas as arquivadas para a lixeira?',
+      confirmTrashAllBody: 'Isso move todas as conversas arquivadas de "{project}" para a lixeira. Você pode restaurá-las quando quiser na aba Lixeira.',
+      confirmTrashAllFilteredBody: 'Isso move apenas as conversas arquivadas que correspondem aos filtros atuais em "{project}" para a lixeira. Conversas fora dos filtros atuais não são tocadas. Você pode restaurá-las quando quiser na aba Lixeira.',
+      trashAllScopeChanged: 'A lista ou os filtros mudaram, então nada foi movido. Revise a lista e confirme novamente.',
+      confirmTrashAllAction: 'Mandar todas para a lixeira',
+      restore: 'Restaurar ao arquivo',
+      restoring: 'Restaurando…',
+      purge: 'Excluir permanentemente',
+      purging: 'Excluindo…',
+      purgeInterrupted: 'A exclusão permanente foi interrompida ou está em andamento. A restauração está indisponível — tente a exclusão novamente para concluir.',
+      retryPurge: 'Tentar exclusão novamente',
+      loadMore: 'Carregar mais',
+      undo: 'Desfazer',
+      movedToTrash: 'Movida para a lixeira.',
+      restoredNote: 'Restaurada para a lista de arquivadas.',
+      unarchivedNote: 'Desarquivada e devolvida à barra lateral.',
+      purgedNote: 'Removida da lixeira para sempre (os arquivos no disco não são apagados).',
+      purgedPhysicalNote: 'Excluída permanentemente do disco.',
+      confirmTitle: 'Excluir permanentemente?',
+      confirmBody: 'Isso oculta permanentemente "{title}" ({project}) no Archive Manager e no Session Search do Toolkit. Não será possível restaurar por aqui. Os arquivos no disco não são apagados.',
+      confirmPhysicalBody: 'Isso apaga permanentemente "{title}" ({project}), seus logs, cache e subagentes do disco. Esta ação não pode ser desfeita.',
+      confirmAction: 'Excluir permanentemente',
+      cancel: 'Cancelar',
+      errorPrefix: 'Erro: {error}',
+      safeNote: 'Safe: conversas importantes fora de todas as buscas. Aqui elas nunca podem ser excluídas.',
+      emptySafe: 'O Safe está vazio.',
+      movedToSafe: 'Movida para o Safe.',
+      movedToArchive: 'Devolvida à lista de arquivadas.',
+      sidebarToggle: 'Mostrar atalho na barra lateral',
+      favoritesOnly: 'Somente favoritas',
+      sortLabel: 'Ordenar',
+      sortUpdatedDesc: 'Atualizadas recentemente',
+      sortUpdatedAsc: 'Mais antigas',
+      sortCreatedDesc: 'Criadas recentemente',
+      sortTitleAsc: 'Título A–Z',
+      dateFrom: 'De',
+      dateTo: 'Até',
+      clearFilters: 'Limpar filtros',
+      openFolder: 'Abrir pasta',
+      folderOpened: 'Pasta do workspace aberta.',
+      folderRequested: 'Abertura solicitada no servidor. Você também pode copiar o caminho:',
+      folderUnavailable: 'Não foi possível abrir a pasta no servidor. Copie o caminho:',
+      copyId: 'Copiar ID',
+      copiedId: 'ID da sessão copiado.',
+      preview: 'Preview',
+      previewLoading: 'Carregando preview…',
+      previewTitle: 'Pré-visualização rápida',
+      previewEmpty: 'Nenhuma mensagem de usuário ou assistente encontrada.',
+      previewEarlier: 'Há mensagens anteriores',
+      previewLater: 'Há mensagens posteriores',
+      close: 'Fechar',
+      idleLabel: 'Limpeza de ociosas (dias)',
+      idlePreview: 'Pré-visualizar ociosas',
+      idleNone: 'Nenhuma sessão ociosa elegível (favoritas, abertas, em execução e pendentes são protegidas).',
+      idleConfirm: 'Arquivar {count} ociosa(s)',
+      idleTitle: '{count} candidata(s) ociosa(s) (≥ {days} dias)',
+      move: 'Mover',
+      moving: 'Movendo…',
+      moveSelect: 'Mover para workspace…',
+      movedWorkspace: 'Sessão movida para "{workspace}".',
+      movedWithBackup: 'Movida para "{workspace}". Confira se a cópia retida no Host contém arquivos ou eventos adicionais. Não repita a movimentação.',
+      orphansTitle: 'Subagentes órfãos',
+      orphansDesc: 'Detecta subagentes cuja sessão pai foi apagada externamente e libera espaço em disco.',
+      orphansScan: 'Escanear órfãos',
+      orphansClean: 'Limpar {count} órfão(s)',
+      orphansNone: 'Nenhum subagente órfão encontrado.',
+      orphansFound: '{count} subagente(s) órfão(s) ocupando {size}.',
+      orphansCleaned: '{count} subagente(s) órfão(s) limpo(s).',
+      cacheTitle: 'Cache de lista de sessões',
+      cacheDesc: 'Detecta sessões sem cache de lista (títulos em branco) e reconstrói em modo somente-leitura.',
+      cacheScan: 'Diagnosticar cache',
+      cacheRebuild: 'Reconstruir {count} item(ns)',
+      cacheNone: 'Todos os caches de lista estão saudáveis.',
+      cacheFound: '{count} sessão(ões) sem cache de lista.',
+      cacheRebuilt: '{count} entrada(s) de cache reconstruída(s).',
+      toolsUnavailable: 'Não suportado por esta versão do host.',
+    },
+  };
+  dictionaries['pt-BR'] = dictionaries.pt;
+
+  let seq = 0;
+  async function callRpc(method, payload = {}, signal) {
+    const rpcId = `spig-arch-${Date.now()}-${++seq}`;
+    const res = await fetch(`/api/${method}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ type: 'client-request', rpcId, method, payload }),
+      signal,
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = await res.json();
+    if (json?.result?.ok !== true) {
+      const err = new Error(json?.result?.error?.message ?? 'Invalid Host response');
+      err.code = json?.result?.error?.code;
+      throw err;
+    }
+    return json.result.value;
+  }
+
+  // Shared sidebar-entry state bus so Settings toggle and sidebar panel stay in sync.
+  const sidebarListeners = new Set();
+  let sidebarEntryEnabled = false;
+  // Both panels and the launcher share one preference. Ignore reads that
+  // overlap a local write, even if they finish after its acknowledgement.
+  let sidebarRevision = 0;
+  const sidebarWrites = typeof toolkitArchiveWrites === 'undefined' ? { pending: null } : toolkitArchiveWrites;
+  async function readSidebar(rpc, signal) {
+    if (signal?.aborted) return;
+    if (sidebarWrites.pending) {
+      // Only bound the reader. Never clear the page-wide durable write barrier.
+      let timer, stop;
+      const deadline = new Promise(resolve => {
+        stop = () => resolve(false);
+        timer = setTimeout(stop, 5000);
+        signal?.addEventListener('abort', stop, { once: true });
+      });
+      try {
+        while (sidebarWrites.pending) {
+          const pending = sidebarWrites.pending;
+          if (!await Promise.race([pending.then(() => true), deadline])) {
+            if (signal?.aborted) return;
+            // Stop waiting now, but let a surviving reader resync after the
+            // durable write settles. Detach its panel references on abort.
+            const revision = sidebarRevision;
+            let resume = () => {
+              if (!signal?.aborted && revision === sidebarRevision && !writingSidebar) refreshSidebar(rpc, signal);
+            };
+            const detach = () => { resume = undefined; };
+            signal?.addEventListener('abort', detach, { once: true });
+            const settled = () => {
+              signal?.removeEventListener('abort', detach);
+              resume?.();
+            };
+            pending.then(settled, settled);
+            return;
+          }
+          if (signal?.aborted) return;
+          if (pending === sidebarWrites.pending) break;
+        }
+      } finally {
+        clearTimeout(timer);
+        signal?.removeEventListener('abort', stop);
+      }
+    }
+    if (signal?.aborted) return;
+    return rpc('spig-archive.getSettings', {}, signal);
+  }
+  function refreshSidebar(rpc, signal) {
+    const revision = sidebarRevision;
+    readSidebar(rpc, signal).then(res => {
+      if (!signal?.aborted) acceptSidebarRead(revision, res?.settings?.sidebarEntry);
+    }).catch(() => {});
+  }
+  let confirmedSidebar; // Unknown until a successful read or write.
+  let writingSidebar = false;
+  function acceptSidebarRead(revision, value) {
+    if (writingSidebar || revision !== sidebarRevision || typeof value !== 'boolean') return;
+    confirmedSidebar = value;
+    notifySidebarEntry(value);
+  }
+  function notifySidebarEntry(next) {
+    sidebarEntryEnabled = Boolean(next);
+    for (const fn of sidebarListeners) { try { fn(sidebarEntryEnabled); } catch {} }
+  }
+
+  /**
+   * Reversible wrapper around navigation.clearArchivedCurrent so clicking
+   * "Open (keep archived)" lets the user read/continue an archived conversation
+   * without unarchiving it.
+   */
+  const navigationOwners = new WeakMap();
+  function createArchivedNavigator(ctx) {
+    let navigation;
+    let shared;
+    const owner = { ctx };
+
+    function resolveNav() {
+      const nav = ctx?.get?.('navigation') ?? ctx?.get?.('uiWorkspace')?.navigation;
+      if (!nav || nav === navigation) return navigation;
+      restore();
+      navigation = nav;
+      shared = navigationOwners.get(nav);
+      if (!shared) {
+        const original = nav.clearArchivedCurrent;
+        const descriptor = Object.getOwnPropertyDescriptor(nav, 'clearArchivedCurrent');
+        const state = { descriptor, owners: new Set() };
+        if (typeof original === 'function') {
+          state.wrapped = function (...args) {
+            const current = state.current;
+            if (current?.allowedId) {
+              const sessions = current.ctx?.get?.('sessions');
+              const row = sessions?.list?.getSnapshot?.()?.byId?.[current.allowedId];
+              if ((row?.retainedBy?.mainView ?? 0) > 0) return false;
+            }
+            state.current = undefined;
+            return original.apply(this, args);
+          };
+          try { nav.clearArchivedCurrent = state.wrapped; } catch { state.wrapped = undefined; }
+        }
+        navigationOwners.set(nav, state);
+        shared = state;
+      }
+      shared.owners.add(owner);
+      return navigation;
+    }
+
+    function open(sessionId, { keepArchived = true } = {}) {
+      const nav = resolveNav();
+      const opener = nav?.openSession ?? ctx?.get?.('uiWorkspace')?.openSession;
+      if (typeof opener !== 'function') return false;
+      owner.allowedId = keepArchived ? sessionId : undefined;
+      if (shared) shared.current = owner;
+      try {
+        opener.call(nav ?? ctx?.get?.('uiWorkspace'), sessionId);
+        return true;
+      } catch {
+        owner.allowedId = undefined;
+        return false;
+      }
+    }
+
+    function restore() {
+      if (!shared) return;
+      const nav = navigation, state = shared;
+      navigation = shared = undefined;
+      state.owners.delete(owner);
+      if (state.current === owner) state.current = undefined;
+      if (state.owners.size) return;
+      navigationOwners.delete(nav);
+      if (state.wrapped && Object.getOwnPropertyDescriptor(nav, 'clearArchivedCurrent')?.value === state.wrapped) {
+        if (state.descriptor) Object.defineProperty(nav, 'clearArchivedCurrent', state.descriptor);
+        else delete nav.clearArchivedCurrent;
+      }
+    }
+
+    return { open, dispose: restore };
+  }
+
+  const cardStyle = (wide = false) => ({
+    padding: '14px 16px', borderRadius: '10px', border: '1px solid var(--dsw-alias-border-l2, rgba(148,163,184,0.28))',
+    background: 'var(--dsw-alias-bg-layer-1, transparent)', display: 'flex', flexDirection: 'column', gap: '12px',
+    maxWidth: wide ? '960px' : '780px', width: '100%', minWidth: 0,
+  });
+  const btnStyle = (danger = false, disabled = false) => ({
+    padding: '5px 10px', borderRadius: '7px',
+    border: danger ? '1px solid rgba(239,68,68,0.45)' : '1px solid var(--dsw-alias-border-l2, rgba(148,163,184,0.3))',
+    background: danger ? 'rgba(239,68,68,0.1)' : 'transparent',
+    color: danger ? 'var(--dsw-alias-state-error-primary, #ef4444)' : 'inherit',
+    fontSize: '12px', cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.5 : 1,
+  });
+  const inputStyle = {
+    padding: '4px 8px', borderRadius: '6px', border: '1px solid var(--dsw-alias-border-l2, rgba(148,163,184,0.3))',
+    background: 'transparent', color: 'inherit', fontSize: '12px',
+  };
+  const tabStyle = (active, color = 'inherit') => ({
+    padding: '6px 12px', borderRadius: '8px', border: '1px solid var(--dsw-alias-border-l2, rgba(148,163,184,0.3))',
+    background: active ? 'var(--dsw-alias-bg-layer-2, rgba(148,163,184,0.18))' : 'transparent',
+    color, fontSize: '12px', fontWeight: active ? 600 : 400, cursor: 'pointer',
+  });
+  const SAFE_BLUE = '#3b82f6';
+  // Safe labels stay in English in every locale.
+  const SAFE_LABELS = Object.freeze({
+    tabSafe: 'Safe', moveToSafe: 'Move to Safe', movingToSafe: 'Saving…',
+    moveToArchive: 'Move to archive', movingToArchive: 'Moving…',
+    safeUnarchive: 'Unarchive', safeUnarchiving: 'Unarchiving…',
+  });
+  const safeBtnStyle = (disabled = false) => ({
+    ...btnStyle(false, disabled),
+    border: '1px solid rgba(59,130,246,0.45)', background: 'rgba(59,130,246,0.1)', color: SAFE_BLUE,
+  });
+
+  function fmtDate(ms) {
+    if (!ms) return '';
+    try { return new Date(ms).toLocaleDateString(); } catch { return ''; }
+  }
+  function fmtBytes(bytes) {
+    const n = Number(bytes) || 0;
+    if (n < 1024) return `${n} B`;
+    if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+    return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+  }
+
+  function renderHighlighted(h, text, term) {
+    const needle = typeof term === 'string' ? term.trim() : '';
+    if (!needle) return text;
+    const idx = text.toLowerCase().indexOf(needle.toLowerCase());
+    if (idx < 0) return text;
+    return h('span', null,
+      text.slice(0, idx),
+      h('mark', { style: { background: 'rgba(250,204,21,0.35)', color: 'inherit', padding: '0 2px', borderRadius: '3px' } }, text.slice(idx, idx + needle.length)),
+      text.slice(idx + needle.length),
+    );
+  }
+
+  function ArchiveManagerPanel({ ctx, rpc = callRpc, wide = false, navigator: injectedNav = null }) {
+    const { createElement: h, useState, useEffect, useRef, useSyncExternalStore } = require('react');
+    const locale = ctx?.get?.('locale');
+    useSyncExternalStore((l) => locale?.subscribe?.(l) ?? (() => {}), () => locale?.getSnapshot?.(), () => undefined);
+    const t = (key, params) => {
+      const raw = locale?.bind?.(namespace)?.(key, params) ?? dictionaries.en[key] ?? key;
+      if (!params) return raw;
+      return Object.entries(params).reduce((acc, [k, v]) => acc.replaceAll(`{${k}}`, String(v)), raw);
+    };
+
+    const [tab, setTab] = useState('archived');
+    const [caps, setCaps] = useState({});
+    const [sidebarEntry, setSidebarEntry] = useState(sidebarEntryEnabled);
+    const [projects, setProjects] = useState([]);
+    const [projectId, setProjectId] = useState(ALL_PROJECTS);
+    const [term, setTerm] = useState('');
+    const [activeTerm, setActiveTerm] = useState('');
+    const [favoritesOnly, setFavoritesOnly] = useState(false);
+    const [dateFrom, setDateFrom] = useState('');
+    const [dateTo, setDateTo] = useState('');
+    const [sort, setSort] = useState('updatedDesc');
+    const [items, setItems] = useState([]);
+    const [nextCursor, setNextCursor] = useState(undefined);
+    const [complete, setComplete] = useState(true);
+    const [trashItems, setTrashItems] = useState([]);
+    const [safeItems, setSafeItems] = useState([]);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState(null);
+    const [notice, setNotice] = useState(null);
+    const [confirming, setConfirming] = useState(null);
+    const [confirmingTrashAll, setConfirmingTrashAll] = useState(false);
+    const [selectedIds, setSelectedIds] = useState(() => new Set());
+    const [busyRow, setBusyRow] = useState(null);
+    const [batchProgress, setBatchProgress] = useState(null);
+    const [previewData, setPreviewData] = useState(null);
+    const [previewLoading, setPreviewLoading] = useState(false);
+    const [idleDays, setIdleDays] = useState(30);
+    const [idlePreviewData, setIdlePreviewData] = useState(null);
+    const [movingSessionId, setMovingSessionId] = useState(null);
+    const [orphanDiag, setOrphanDiag] = useState(null);
+    const [cacheDiag, setCacheDiag] = useState(null);
+
+    const reqGen = useRef(0);
+    const trashAllScopeRef = useRef(null);
+    const abortRef = useRef(null);
+    const panelSignal = useRef(null);
+    const navRef = useRef(null);
+    if (!navRef.current) navRef.current = injectedNav ?? createArchivedNavigator(ctx);
+
+    // A pagination cursor is bound to the exact ordered/filtered ID set; any
+    // membership change (including local mutations) makes it stale. callRpc
+    // preserves `err.code` from the host reply (verified at callRpc), with a
+    // nested-details fallback for wrapped transports.
+    const isStaleCursorError = (e) => ['archive/stale', 'archive/bad-cursor', 'search/stale-cursor', 'search/bad-cursor'].includes(e?.code ?? e?.details?.code);
+    // Identity of the exact list/scope the Move-all confirmation was opened
+    // against. Any filter, project, cursor, or membership change afterwards
+    // (reload, local mutation, failed reload) must abort the confirm — the
+    // destructive target must never silently widen or drift.
+    const trashAllScopeSignature = () => JSON.stringify([projectId, activeTerm, favoritesOnly, dateFrom, dateTo, sort, nextCursor ?? '', items.map((it) => it.sessionId).join('\u0001')]);
+    function openTrashAllConfirm() {
+      trashAllScopeRef.current = trashAllScopeSignature();
+      setConfirmingTrashAll(true);
+    }
+
+    function startRequest() {
+      abortRef.current?.abort();
+      const ac = new AbortController();
+      abortRef.current = ac;
+      reqGen.current += 1;
+      return { gen: reqGen.current, signal: ac.signal };
+    }
+
+    async function loadBoot(signal) {
+      refreshSidebar(rpc, signal);
+      try {
+        const caps = await rpc('spig-archive.capabilities', {}, signal);
+        if (!signal.aborted && caps) setCaps(caps);
+      } catch {}
+    }
+
+    async function loadProjects() {
+      const signal = panelSignal.current;
+      if (signal?.aborted) return;
+      try {
+        const data = await rpc('spig-archive.projects', {}, signal);
+        if (signal?.aborted) return;
+        const list = data.projects ?? [];
+        setProjects(list);
+        setProjectId((prev) => (prev === ALL_PROJECTS || list.some((p) => p.id === prev) ? prev : ALL_PROJECTS));
+      } catch (e) {
+        if (!signal?.aborted) setError(e.message);
+      }
+    }
+
+    async function loadSessionList(scope, wsId, query, cursor, append = false) {
+      if (!wsId) { setItems([]); setNextCursor(undefined); setComplete(true); return; }
+      if (panelSignal.current?.aborted) return;
+      const { gen, signal } = startRequest();
+      setLoading(true);
+      setError(null);
+      if (!append) setSelectedIds(new Set());
+      try {
+        const isSearch = scope === 'archived' && Boolean(query);
+        const method = isSearch
+          ? 'spig-archive.searchArchived'
+          : scope === 'unarchived'
+            ? 'spig-archive.listUnarchived'
+            : 'spig-archive.listArchived';
+        const payload = isSearch
+          ? { workspaceId: wsId, term: query, cursor }
+          : {
+            workspaceId: wsId,
+            ...(cursor ? { cursor } : {}),
+            ...(dateFrom ? { dateFrom } : {}),
+            ...(dateTo ? { dateTo } : {}),
+            ...(favoritesOnly ? { favoritesOnly: true } : {}),
+            ...(sort ? { sort } : {}),
+          };
+        const res = await rpc(method, payload, signal);
+        if (reqGen.current !== gen) return;
+        setItems((prev) => (append ? [...prev, ...(res.items ?? [])] : (res.items ?? [])));
+        setNextCursor(res.nextCursor);
+        setComplete(res.complete !== false);
+      } catch (e) {
+        if (reqGen.current !== gen || e.name === 'AbortError' || e.code === 'archive/cancelled') return;
+        // BUG11: a dead cursor must not stay attached to "Load more" (every
+        // retry fails identically). Invalidate it and restart once from
+        // page 1 with a fresh fingerprint; a no-cursor call cannot loop.
+        if (cursor && isStaleCursorError(e)) {
+          setNextCursor(undefined);
+          setComplete(false);
+          void loadSessionList(scope, wsId, query);
+          return;
+        }
+        setError(e.message);
+      } finally {
+        if (reqGen.current === gen) setLoading(false);
+      }
+    }
+
+    async function loadTrash({ preserveError = false } = {}) {
+      if (panelSignal.current?.aborted) return;
+      const { gen, signal } = startRequest();
+      setLoading(true);
+      // preserveError: a reload triggered by a failed confirmPurge must show
+      // the fresh (possibly `purging`) list without erasing its error.
+      if (!preserveError) setError(null);
+      try {
+        const res = await rpc('spig-archive.listTrash', {}, signal);
+        if (reqGen.current !== gen) return;
+        setTrashItems(res.items ?? []);
+      } catch (e) {
+        if (reqGen.current !== gen || e.name === 'AbortError') return;
+        setError(e.message);
+      } finally {
+        if (reqGen.current === gen) setLoading(false);
+      }
+    }
+
+    async function loadSafe() {
+      if (panelSignal.current?.aborted) return;
+      const { gen, signal } = startRequest();
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await rpc('spig-archive.listSafe', {}, signal);
+        if (reqGen.current !== gen) return;
+        setSafeItems(res.items ?? []);
+      } catch (e) {
+        if (reqGen.current !== gen || e.name === 'AbortError') return;
+        setError(e.message);
+      } finally {
+        if (reqGen.current === gen) setLoading(false);
+      }
+    }
+
+    const reloadTab = () => {
+      if (tab === 'archived') void loadSessionList('archived', projectId, activeTerm);
+      else if (tab === 'unarchived') void loadSessionList('unarchived', projectId, '');
+      else if (tab === 'safe') void loadSafe();
+      else if (tab === 'trash') void loadTrash();
+    };
+
+    useEffect(() => {
+      const boot = new AbortController();
+      panelSignal.current = boot.signal;
+      void loadBoot(boot.signal);
+      void loadProjects();
+      const onSync = (val) => setSidebarEntry(val);
+      sidebarListeners.add(onSync);
+      return () => {
+        boot.abort();
+        sidebarListeners.delete(onSync);
+        reqGen.current += 1;
+        abortRef.current?.abort();
+        if (!injectedNav) navRef.current?.dispose?.();
+      };
+    }, []);
+
+    useEffect(() => { reloadTab(); }, [tab, projectId, activeTerm, favoritesOnly, dateFrom, dateTo, sort]);
+
+    // A filter/project change invalidates the scope a dangling Move-all
+    // confirmation was opened against: close it so it cannot be confirmed
+    // against the new list under the old scope.
+    useEffect(() => { setConfirmingTrashAll(false); }, [favoritesOnly, dateFrom, dateTo, sort, projectId, activeTerm]);
+
+    useEffect(() => {
+      if (!confirming && !confirmingTrashAll && !previewData) return;
+      const onKey = (e) => {
+        if (e.key === 'Escape') { setConfirming(null); setConfirmingTrashAll(false); setPreviewData(null); }
+      };
+      window.addEventListener('keydown', onKey);
+      return () => window.removeEventListener('keydown', onKey);
+    }, [confirming, confirmingTrashAll, previewData]);
+
+    function toggleSelect(sessionId) {
+      setSelectedIds((prev) => {
+        const next = new Set(prev);
+        if (next.has(sessionId)) next.delete(sessionId);
+        else next.add(sessionId);
+        return next;
+      });
+    }
+
+    async function handleToggleSidebar(next) {
+      const revision = ++sidebarRevision;
+      writingSidebar = true;
+      setError(null);
+      notifySidebarEntry(next);
+      // Serialize writes across both panels; only the latest intent owns the UI.
+      const write = (sidebarWrites.pending ?? Promise.resolve()).then(() => rpc('spig-archive.updateSettings', { sidebarEntry: next }));
+      const pending = write.then(() => {}, () => {});
+      sidebarWrites.pending = pending;
+      pending.then(() => { if (sidebarWrites.pending === pending) sidebarWrites.pending = null; });
+      try {
+        const res = await write;
+        if (typeof res?.settings?.sidebarEntry !== 'boolean') throw new Error('Invalid Host response');
+        confirmedSidebar = res.settings.sidebarEntry;
+      } catch (e) {
+        if (revision === sidebarRevision) setError(e.message);
+      } finally {
+        if (revision === sidebarRevision) {
+          writingSidebar = false;
+          sidebarRevision++;
+          if (typeof confirmedSidebar === 'boolean') notifySidebarEntry(confirmedSidebar);
+          else refreshSidebar(rpc, panelSignal.current);
+        }
+      }
+    }
+
+    async function handleToggleFavorite(item) {
+      const nextFav = !item.favorite;
+      setError(null);
+      setBusyRow({ id: item.sessionId, action: 'favorite' });
+      try {
+        await rpc('spig-archive.setFavorite', { sessionId: item.sessionId, favorite: nextFav });
+        setItems((prev) => prev
+          .map((it) => (it.sessionId === item.sessionId ? { ...it, favorite: nextFav } : it))
+          .filter((it) => !favoritesOnly || it.favorite));
+      } catch (e) { setError(e.message); } finally { setBusyRow(null); }
+    }
+
+    async function handlePreview(item) {
+      setError(null);
+      setPreviewLoading(true);
+      setPreviewData({ sessionId: item.sessionId, title: item.title || t('untitled'), messages: [] });
+      try {
+        const res = await rpc('spig-archive.preview', { sessionId: item.sessionId, term: activeTerm || '' });
+        setPreviewData({ ...res, title: item.title || t('untitled'), term: activeTerm || '' });
+      } catch (e) {
+        setPreviewData(null);
+        setError(e.message);
+      } finally {
+        setPreviewLoading(false);
+      }
+    }
+
+    async function handleCopyId(sessionId) {
+      try {
+        await globalThis.navigator?.clipboard?.writeText(sessionId);
+        setNotice({ text: t('copiedId') });
+      } catch (e) {
+        setError(e?.message ?? 'Clipboard unavailable');
+      }
+    }
+
+    async function handleOpenFolder() {
+      if (!projectId || projectId === ALL_PROJECTS) return;
+      setError(null);
+      try {
+        const result = await rpc('spig-archive.openWorkspaceFolder', { workspaceId: projectId });
+        if (result?.opened) setNotice({ text: t('folderOpened') });
+        else setNotice({ text: t(result?.requested ? 'folderRequested' : 'folderUnavailable'), path: result?.path });
+      } catch (e) { setError(e.message); }
+    }
+
+    async function handleArchiveOne(item) {
+      setError(null);
+      setBusyRow({ id: item.sessionId, action: 'archive' });
+      try {
+        await rpc('spig-archive.archive', { sessionId: item.sessionId });
+        setItems((prev) => prev.filter((it) => it.sessionId !== item.sessionId));
+        setSelectedIds((prev) => { const n = new Set(prev); n.delete(item.sessionId); return n; });
+        setNotice({ text: t('archivedNote'), undoArchiveIds: [item.sessionId] });
+        void loadProjects();
+      } catch (e) { setError(e.message); } finally { setBusyRow(null); }
+    }
+
+    async function archiveBatch(sessionIds) {
+      if (sessionIds.length === 0) return;
+      setError(null);
+      setBatchProgress({ done: 0, total: sessionIds.length });
+      const succeeded = [];
+      let done = 0;
+      try {
+        for (const sid of sessionIds) {
+          try {
+            await rpc('spig-archive.archive', { sessionId: sid });
+            succeeded.push(sid);
+            setItems((prev) => prev.filter((it) => it.sessionId !== sid));
+            setSelectedIds((prev) => { const n = new Set(prev); n.delete(sid); return n; });
+          } catch (e) {
+            setError(e.message);
+          }
+          done += 1;
+          setBatchProgress({ done, total: sessionIds.length });
+        }
+        if (succeeded.length > 0) {
+          setNotice({ text: t('archivedBatchNote', { count: succeeded.length }), undoArchiveIds: succeeded });
+          void loadProjects();
+        }
+      } finally {
+        setBatchProgress(null);
+      }
+    }
+
+    async function handleUndoArchiveBatch(ids) {
+      if (!ids?.length) return;
+      setError(null);
+      setBatchProgress({ done: 0, total: ids.length });
+      let done = 0;
+      try {
+        for (const sid of ids) {
+          await rpc('spig-archive.unarchive', { sessionId: sid });
+          done += 1;
+          setBatchProgress({ done, total: ids.length });
+        }
+        setNotice({ text: t('unarchivedNote') });
+        void loadProjects();
+        reloadTab();
+      } catch (e) { setError(e.message); } finally { setBatchProgress(null); }
+    }
+
+    async function handlePreviewIdle() {
+      const days = Math.max(1, Math.min(36500, Math.floor(Number(idleDays) || 30)));
+      setError(null);
+      setLoading(true);
+      try {
+        const res = await rpc('spig-archive.idleCandidates', { workspaceId: projectId, days });
+        setIdlePreviewData(res);
+      } catch (e) { setError(e.message); } finally { setLoading(false); }
+    }
+
+    async function handleConfirmIdleArchive() {
+      const ids = (idlePreviewData?.items ?? []).map((it) => it.sessionId);
+      setIdlePreviewData(null);
+      await archiveBatch(ids);
+    }
+
+    async function handleMoveSession(item, targetWorkspaceId) {
+      if (!targetWorkspaceId || targetWorkspaceId === item.workspaceId) return;
+      setMovingSessionId(null);
+      setError(null);
+      setBusyRow({ id: item.sessionId, action: 'move' });
+      try {
+        const res = await rpc('spig-archive.moveSession', { sessionId: item.sessionId, targetWorkspaceId });
+        setNotice({
+          text: t(res.backupRetained ? 'movedWithBackup' : 'movedWorkspace', { workspace: res.toWorkspaceTitle || targetWorkspaceId }),
+          path: res.backupRetained,
+        });
+        void loadProjects();
+        reloadTab();
+      } catch (e) { setError(e.message); } finally { setBusyRow(null); }
+    }
+
+    async function handleTrash(item) {
+      setError(null);
+      setBusyRow({ id: item.sessionId, action: 'trash' });
+      try {
+        const entry = await rpc('spig-archive.trash', { sessionId: item.sessionId, workspaceId: item.workspaceId || projectId });
+        updateSidebarTrash?.([item.sessionId], true);
+        setItems((prev) => prev.filter((it) => it.sessionId !== item.sessionId));
+        setSelectedIds((prev) => { const n = new Set(prev); n.delete(item.sessionId); return n; });
+        setNotice({ text: t('movedToTrash'), undoEntry: entry });
+        void loadProjects();
+      } catch (e) { setError(e.message); } finally { setBusyRow(null); }
+    }
+
+    async function handleMoveToSafe(item) {
+      setError(null);
+      setBusyRow({ id: item.sessionId, action: 'safe' });
+      try {
+        await rpc('spig-archive.moveToSafe', { sessionId: item.sessionId, workspaceId: item.workspaceId || projectId });
+        setItems((prev) => prev.filter((it) => it.sessionId !== item.sessionId));
+        setSelectedIds((prev) => { const n = new Set(prev); n.delete(item.sessionId); return n; });
+        setNotice({ text: t('movedToSafe') });
+        void loadProjects();
+      } catch (e) { setError(e.message); } finally { setBusyRow(null); }
+    }
+
+    async function handleSafeToArchive(entry) {
+      setError(null);
+      setBusyRow({ id: entry.entryId, action: 'toArchive' });
+      try {
+        await rpc('spig-archive.safeToArchive', { entryId: entry.entryId, revision: entry.revision });
+        setSafeItems((prev) => prev.filter((it) => it.entryId !== entry.entryId));
+        setNotice({ text: t('movedToArchive') });
+        void loadProjects();
+      } catch (e) { setError(e.message); } finally { setBusyRow(null); }
+    }
+
+    async function handleSafeUnarchive(entry) {
+      setError(null);
+      setBusyRow({ id: entry.entryId, action: 'unarchive' });
+      try {
+        await rpc('spig-archive.safeUnarchive', { entryId: entry.entryId, revision: entry.revision });
+        setSafeItems((prev) => prev.filter((it) => it.entryId !== entry.entryId));
+        setNotice({ text: t('unarchivedNote') });
+        void loadProjects();
+      } catch (e) { setError(e.message); } finally { setBusyRow(null); }
+    }
+
+    async function trashBatch(targets) {
+      if (targets.length === 0) return;
+      setError(null);
+      setBatchProgress({ done: 0, total: targets.length });
+      let done = 0;
+      try {
+        for (const item of targets) {
+          await rpc('spig-archive.trash', { sessionId: item.sessionId, workspaceId: item.workspaceId || projectId });
+          done += 1;
+          setItems((prev) => prev.filter((it) => it.sessionId !== item.sessionId));
+          setSelectedIds((prev) => { const n = new Set(prev); n.delete(item.sessionId); return n; });
+          setBatchProgress({ done, total: targets.length });
+        }
+        setNotice({ text: t('movedAllToTrash', { count: done }) });
+        void loadProjects();
+      } catch (e) {
+        setError(e.message);
+      } finally {
+        // Publish once, including the committed prefix if a later move failed.
+        if (done) updateSidebarTrash?.(targets.slice(0, done).map(item => item.sessionId), true);
+        setBatchProgress(null);
+      }
+    }
+
+    async function handleTrashAll() {
+      setConfirmingTrashAll(false);
+      if (!projectId) return;
+      // Defense in depth: abort if the scope drifted since the dialog opened
+      // or the visible list is a previous result sitting in a reload error.
+      if (error || !trashAllScopeRef.current || trashAllScopeRef.current !== trashAllScopeSignature()) {
+        setError(t('trashAllScopeChanged'));
+        return;
+      }
+      setError(null);
+      // No cursor: `items` is already the complete result for the current
+      // scope (unfiltered, or the exact filtered set the confirmation named).
+      if (!nextCursor) { await trashBatch(items); return; }
+      setBatchProgress({ done: 0, total: items.length });
+      const all = [...items];
+      const seenIds = new Set(all.map((it) => it.sessionId));
+      const seenCursors = new Set([nextCursor]);
+      let cursor = nextCursor;
+      try {
+        // BUG10: replay the SAME query fingerprint as page 1 (sort/date/
+        // favorites). Omitting `sort` made the server reject the cursor as
+        // stale whenever the UI sort differs from its default.
+        while (cursor) {
+          const page = await rpc('spig-archive.listArchived', {
+            workspaceId: projectId, limit: 200, cursor,
+            ...(dateFrom ? { dateFrom } : {}),
+            ...(dateTo ? { dateTo } : {}),
+            ...(favoritesOnly ? { favoritesOnly: true } : {}),
+            ...(sort ? { sort } : {}),
+          });
+          for (const item of page.items ?? []) {
+            if (item?.sessionId && !seenIds.has(item.sessionId)) { seenIds.add(item.sessionId); all.push(item); }
+          }
+          cursor = page.nextCursor;
+          if (cursor && seenCursors.has(cursor)) {
+            throw Object.assign(new Error('Invalid or stale pagination cursor.'), { code: 'archive/bad-cursor' });
+          }
+          if (cursor) seenCursors.add(cursor);
+        }
+      } catch (e) {
+        // Never trash a partially drained list under an "all" confirmation:
+        // abort, invalidate the dead cursor, and restart pagination fresh.
+        setBatchProgress(null);
+        if (isStaleCursorError(e)) {
+          setNextCursor(undefined);
+          void loadSessionList('archived', projectId, activeTerm);
+        }
+        setError(e.message);
+        return;
+      }
+      setBatchProgress(null);
+      if (all.length === 0) return;
+      await trashBatch(all);
+    }
+
+    async function handleRestore(entry) {
+      // A `purging` entry is reserved for permanent deletion — restore is
+      // unavailable until the deletion finishes or is retried (host refuses).
+      if (entry?.state === 'purging') return;
+      setError(null);
+      setBusyRow({ id: entry.entryId, action: 'restore' });
+      try {
+        await rpc('spig-archive.restore', { entryId: entry.entryId, revision: entry.revision });
+        updateSidebarTrash?.([entry.sessionId], false);
+        setTrashItems((prev) => prev.filter((it) => it.entryId !== entry.entryId));
+        setNotice({ text: t('restoredNote') });
+        void loadProjects();
+        if (tab === 'archived') void loadSessionList('archived', projectId, activeTerm);
+      } catch (e) { setError(e.message); } finally { setBusyRow(null); }
+    }
+
+    async function handleUnarchive(item, openAfter = false) {
+      setError(null);
+      setBusyRow({ id: item.sessionId, action: 'unarchive' });
+      try {
+        await rpc('spig-archive.unarchive', { sessionId: item.sessionId });
+        setItems((prev) => prev.filter((it) => it.sessionId !== item.sessionId));
+        setSelectedIds((prev) => { const n = new Set(prev); n.delete(item.sessionId); return n; });
+        setNotice({ text: t('unarchivedNote') });
+        void loadProjects();
+        if (openAfter && !panelSignal.current?.aborted) navRef.current?.open(item.sessionId, { keepArchived: false });
+      } catch (e) { setError(e.message); } finally { setBusyRow(null); }
+    }
+
+    async function handlePreparePurge(entry) {
+      setError(null);
+      setBusyRow({ id: entry.entryId, action: 'purge' });
+      try {
+        const prep = await rpc('spig-archive.preparePurge', { entryId: entry.entryId, revision: entry.revision });
+        setConfirming(prep);
+      } catch (e) { setError(e.message); } finally { setBusyRow(null); }
+    }
+
+    async function handleConfirmPurge() {
+      if (!confirming) return;
+      const { token, entryId } = confirming;
+      setConfirming(null);
+      setBusyRow({ id: entryId, action: 'purge' });
+      try {
+        const res = await rpc('spig-archive.confirmPurge', { token });
+        setTrashItems((prev) => prev.filter((it) => it.entryId !== entryId));
+        setNotice({ text: t(res?.physicallyDeleted ? 'purgedPhysicalNote' : 'purgedNote') });
+        void loadProjects();
+      } catch (e) {
+        // The host may have durably reserved the entry (`purging`) before
+        // failing: reload the Trash so the row reflects reality, while the
+        // original error stays on screen.
+        setError(e.message);
+        void loadTrash({ preserveError: true });
+      } finally { setBusyRow(null); }
+    }
+
+    async function handleScanOrphans() {
+      setError(null);
+      setLoading(true);
+      try { setOrphanDiag(await rpc('spig-archive.diagnoseOrphans')); }
+      catch (e) { setError(e.message); }
+      finally { setLoading(false); }
+    }
+
+    async function handleCleanOrphans() {
+      if (!orphanDiag?.items?.length) return;
+      setError(null);
+      setLoading(true);
+      try {
+        const res = await rpc('spig-archive.cleanOrphans', { sessionIds: orphanDiag.items.map((i) => i.sessionId) });
+        setNotice({ text: t('orphansCleaned', { count: res.cleanedSessionIds?.length ?? 0 }) });
+        setOrphanDiag(await rpc('spig-archive.diagnoseOrphans'));
+      } catch (e) { setError(e.message); } finally { setLoading(false); }
+    }
+
+    async function handleScanCaches() {
+      setError(null);
+      setLoading(true);
+      try { setCacheDiag(await rpc('spig-archive.diagnoseCaches')); }
+      catch (e) { setError(e.message); }
+      finally { setLoading(false); }
+    }
+
+    async function handleRebuildCaches() {
+      const list = cacheDiag?.items ?? [];
+      if (list.length === 0) return;
+      setError(null);
+      setBatchProgress({ done: 0, total: list.length });
+      let rebuiltTotal = 0;
+      try {
+        for (let i = 0; i < list.length; i += 20) {
+          const chunk = list.slice(i, i + 20);
+          const res = await rpc('spig-archive.rebuildCaches', { items: chunk });
+          rebuiltTotal += res.rebuiltSessionIds?.length ?? 0;
+          setBatchProgress({ done: Math.min(i + chunk.length, list.length), total: list.length });
+        }
+        setNotice({ text: t('cacheRebuilt', { count: rebuiltTotal }) });
+        setCacheDiag(await rpc('spig-archive.diagnoseCaches'));
+      } catch (e) { setError(e.message); } finally { setBatchProgress(null); }
+    }
+
+    const totalAllArchived = projects.reduce((sum, p) => sum + (p.archivedCount ?? 0), 0);
+    const totalAllUnarchived = projects.reduce((sum, p) => sum + (p.unarchivedCount ?? 0), 0);
+    const realWorkspaces = projects.filter((p) => !p.unassigned && p.path);
+    const selectedProject = projects.find((p) => p.id === projectId);
+    const busy = Boolean(busyRow) || Boolean(batchProgress);
+    const trashAllFiltered = Boolean(favoritesOnly || dateFrom || dateTo);
+    const currentProjectLabel = projectId === ALL_PROJECTS
+      ? t('allProjects')
+      : ((selectedProject?.unassigned ? t('unassigned') : selectedProject?.title) || t('unassigned'));
+
+    const statusText = batchProgress
+      ? (batchProgress.total > 0 ? t('removingProgress', batchProgress) : t('loadingSessions'))
+      : loading
+        ? (activeTerm ? t('searching') : t('loadingSessions'))
+        : tab === 'archived'
+          ? (activeTerm
+            ? t(complete ? 'statusFound' : 'statusFoundPartial', { count: items.length })
+            : t('statusListed', { count: items.length }))
+          : tab === 'unarchived'
+            ? t('statusUnarchived', { count: items.length })
+            : tab === 'tools'
+              ? ''
+              : `${tab === 'safe' ? safeItems.length : trashItems.length}`;
+
+    const showProjectBar = tab === 'archived' || tab === 'unarchived';
+
+    return h('section', { 'aria-label': t('title'), style: cardStyle(wide) },
+      h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', flexWrap: 'wrap' } },
+        h('div', null,
+          h('h2', { style: { margin: '0 0 4px', fontSize: '16px', fontWeight: 600 } }, t('title')),
+          h('p', { style: { margin: 0, fontSize: '12px', color: 'var(--dsw-alias-label-secondary, inherit)', opacity: 0.8 } }, t('subtitle')),
+        ),
+        h('div', { style: { display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' } },
+          h('label', { style: { display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', cursor: 'pointer' } },
+            h('input', {
+              type: 'checkbox',
+              'data-spig-archive-setting': 'sidebar-entry',
+              checked: sidebarEntry,
+              disabled: busy,
+              onChange: (e) => void handleToggleSidebar(e.target.checked),
+            }),
+            t('sidebarToggle'),
+          ),
+          h('button', { type: 'button', style: btnStyle(false, busy), disabled: busy, onClick: () => { void loadProjects(); reloadTab(); } }, t('refresh')),
+        ),
+      ),
+      h('p', { style: { margin: 0, fontSize: '11px', opacity: 0.72 } },
+        t(tab === 'safe' ? 'safeNote' : caps.physicalDeleteSupported ? 'physicalNote' : 'simulatedNote'),
+      ),
+      h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' } },
+        h('button', { type: 'button', 'data-spig-archive-tab': 'archived', style: tabStyle(tab === 'archived'), disabled: busy, onClick: () => setTab('archived') }, t('tabArchived')),
+        h('button', { type: 'button', 'data-spig-archive-tab': 'unarchived', style: tabStyle(tab === 'unarchived'), disabled: busy, onClick: () => setTab('unarchived') }, t('tabUnarchived')),
+        h('button', { type: 'button', 'data-spig-archive-tab': 'trash', style: tabStyle(tab === 'trash'), disabled: busy, onClick: () => setTab('trash') }, t('tabTrash')),
+        h('button', { type: 'button', 'data-spig-archive-tab': 'safe', style: tabStyle(tab === 'safe', SAFE_BLUE), disabled: busy, onClick: () => setTab('safe') }, SAFE_LABELS.tabSafe),
+        h('button', { type: 'button', 'data-spig-archive-tab': 'tools', style: tabStyle(tab === 'tools'), disabled: busy, onClick: () => setTab('tools') }, t('tabTools')),
+        showProjectBar && h('div', { style: { display: 'flex', alignItems: 'center', gap: '6px', marginLeft: 'auto', flexWrap: 'wrap' } },
+          h('label', { style: { display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px' } },
+            t('projectLabel'),
+            h('select', { value: projectId, disabled: busy, onChange: (e) => setProjectId(e.target.value), style: inputStyle },
+              h('option', { value: ALL_PROJECTS }, `${t('allProjects')} (${tab === 'unarchived' ? totalAllUnarchived : totalAllArchived})`),
+              projects.map((p) => h('option', { key: p.id, value: p.id },
+                `${p.unassigned ? t('unassigned') : p.title} (${tab === 'unarchived' ? (p.unarchivedCount ?? 0) : (p.archivedCount ?? 0)})`,
+              )),
+            ),
+          ),
+          selectedProject && !selectedProject.unassigned && selectedProject.path && h('button', {
+            type: 'button', style: btnStyle(false, busy), disabled: busy, onClick: () => void handleOpenFolder(),
+          }, t('openFolder')),
+        ),
+      ),
+      showProjectBar && h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', fontSize: '12px' } },
+        h('label', { style: { display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' } },
+          h('input', { type: 'checkbox', checked: favoritesOnly, disabled: busy, onChange: (e) => setFavoritesOnly(e.target.checked) }),
+          `★ ${t('favoritesOnly')}`,
+        ),
+        h('label', { style: { display: 'flex', alignItems: 'center', gap: '4px' } },
+          t('dateFrom'),
+          h('input', { type: 'date', value: dateFrom, disabled: busy, onChange: (e) => setDateFrom(e.target.value), style: inputStyle }),
+        ),
+        h('label', { style: { display: 'flex', alignItems: 'center', gap: '4px' } },
+          t('dateTo'),
+          h('input', { type: 'date', value: dateTo, disabled: busy, onChange: (e) => setDateTo(e.target.value), style: inputStyle }),
+        ),
+        h('label', { style: { display: 'flex', alignItems: 'center', gap: '4px' } },
+          t('sortLabel'),
+          h('select', { value: sort, disabled: busy, onChange: (e) => setSort(e.target.value), style: inputStyle },
+            h('option', { value: 'updatedDesc' }, t('sortUpdatedDesc')),
+            h('option', { value: 'updatedAsc' }, t('sortUpdatedAsc')),
+            h('option', { value: 'createdDesc' }, t('sortCreatedDesc')),
+            h('option', { value: 'titleAsc' }, t('sortTitleAsc')),
+          ),
+        ),
+        (favoritesOnly || dateFrom || dateTo) && h('button', {
+          type: 'button', style: btnStyle(false, busy), disabled: busy,
+          onClick: () => { setFavoritesOnly(false); setDateFrom(''); setDateTo(''); },
+        }, t('clearFilters')),
+      ),
+      tab === 'unarchived' && h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', padding: '8px 10px', borderRadius: '8px', border: '1px solid var(--dsw-alias-border-l2, rgba(148,163,184,0.22))', fontSize: '12px' } },
+        h('label', { style: { display: 'flex', alignItems: 'center', gap: '6px' } },
+          t('idleLabel'),
+          h('input', {
+            type: 'number', min: 1, max: 36500, value: idleDays, disabled: busy,
+            onChange: (e) => setIdleDays(e.target.value),
+            style: { ...inputStyle, width: '76px' },
+          }),
+        ),
+        h('button', { type: 'button', style: btnStyle(false, busy || loading), disabled: busy || loading, onClick: () => void handlePreviewIdle() }, t('idlePreview')),
+      ),
+      idlePreviewData && tab === 'unarchived' && h('div', { role: 'region', style: { padding: '10px 12px', borderRadius: '8px', border: '1px solid rgba(59,130,246,0.4)', background: 'rgba(59,130,246,0.06)', display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '12px' } },
+        h('strong', null, t('idleTitle', { count: idlePreviewData.items?.length ?? 0, days: idlePreviewData.days })),
+        (idlePreviewData.items?.length ?? 0) === 0
+          ? h('p', { style: { margin: 0, opacity: 0.8 } }, t('idleNone'))
+          : h('div', { style: { display: 'flex', flexDirection: 'column', gap: '4px', maxHeight: '140px', overflowY: 'auto' } },
+            idlePreviewData.items.map((it) => h('div', { key: it.sessionId }, `${it.title || t('untitled')} · ${fmtDate(it.updatedAt || it.createdAt)}`)),
+          ),
+        h('div', { style: { display: 'flex', gap: '8px' } },
+          (idlePreviewData.items?.length ?? 0) > 0 && h('button', { type: 'button', style: btnStyle(false, busy), disabled: busy, onClick: () => void handleConfirmIdleArchive() }, t('idleConfirm', { count: idlePreviewData.items.length })),
+          h('button', { type: 'button', style: btnStyle(), onClick: () => setIdlePreviewData(null) }, t('cancel')),
+        ),
+      ),
+      statusText && h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' } },
+        h('div', { role: 'status', style: { fontSize: '12px', fontWeight: batchProgress || loading ? 600 : 400, opacity: 0.85 } }, statusText),
+        showProjectBar && items.length > 0 && h('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } },
+          h('button', {
+            type: 'button', style: btnStyle(false, busy || loading), disabled: busy || loading,
+            onClick: () => {
+              if (selectedIds.size === items.length) setSelectedIds(new Set());
+              else setSelectedIds(new Set(items.map((i) => i.sessionId)));
+            },
+          }, selectedIds.size === items.length ? t('clearSelection') : t('selectAllVisible', { count: items.length })),
+          tab === 'archived' && selectedIds.size > 0 && h('button', {
+            type: 'button', style: btnStyle(true, busy || loading), disabled: busy || loading,
+            onClick: () => void trashBatch(items.filter((it) => selectedIds.has(it.sessionId))),
+          }, t('moveSelectedToTrash', { count: selectedIds.size })),
+          tab === 'archived' && !activeTerm && h('button', {
+            type: 'button', style: btnStyle(true, busy || loading), disabled: busy || loading,
+            onClick: () => openTrashAllConfirm(),
+          }, t('moveAllToTrash')),
+          tab === 'unarchived' && selectedIds.size > 0 && h('button', {
+            type: 'button', style: btnStyle(false, busy || loading), disabled: busy || loading,
+            onClick: () => void archiveBatch([...selectedIds]),
+          }, t('archiveSelected', { count: selectedIds.size })),
+        ),
+      ),
+      confirmingTrashAll && h('div', { role: 'dialog', 'aria-modal': 'true', 'aria-label': t('confirmTrashAllTitle'), style: { padding: '12px 14px', borderRadius: '8px', border: '1px solid rgba(239,68,68,0.45)', background: 'rgba(239,68,68,0.08)', display: 'flex', flexDirection: 'column', gap: '10px' } },
+        h('strong', { style: { fontSize: '13px' } }, t('confirmTrashAllTitle')),
+        h('p', { style: { margin: 0, fontSize: '12px' } }, t(trashAllFiltered ? 'confirmTrashAllFilteredBody' : 'confirmTrashAllBody', { project: currentProjectLabel })),
+        h('div', { style: { display: 'flex', gap: '8px' } },
+          h('button', { type: 'button', style: btnStyle(true), onClick: () => void handleTrashAll() }, t('confirmTrashAllAction')),
+          h('button', { type: 'button', style: btnStyle(), onClick: () => setConfirmingTrashAll(false) }, t('cancel')),
+        ),
+      ),
+      tab === 'archived' && h('form', {
+        onSubmit: (e) => { e.preventDefault(); setActiveTerm(term.trim()); },
+        style: { display: 'flex', gap: '8px' },
+      },
+        h('input', {
+          type: 'search', value: term, placeholder: t('searchPlaceholder'),
+          onChange: (e) => setTerm(e.target.value),
+          style: { flex: 1, padding: '6px 10px', borderRadius: '7px', border: '1px solid var(--dsw-alias-border-l2, rgba(148,163,184,0.3))', background: 'transparent', color: 'inherit', fontSize: '13px' },
+        }),
+        h('button', { type: 'submit', style: btnStyle(false, busy), disabled: busy }, t('searchButton')),
+        activeTerm && h('button', { type: 'button', style: btnStyle(false, busy), disabled: busy, onClick: () => { setTerm(''); setActiveTerm(''); } }, t('clearSearch')),
+      ),
+      notice && h('div', { role: 'status', style: { display: 'flex', alignItems: 'center', gap: '10px', fontSize: '12px', padding: '8px 10px', borderRadius: '7px', border: '1px solid var(--dsw-alias-border-l2, rgba(148,163,184,0.3))' } },
+        h('span', null, notice.text),
+        notice.path && h('input', {
+          type: 'text', readOnly: true, value: notice.path, 'aria-label': t('projectLabel'),
+          onFocus: e => e.currentTarget.select(), style: { ...inputStyle, minWidth: 0, flex: 1 },
+        }),
+        notice.undoEntry && h('button', { type: 'button', style: btnStyle(false, busy), disabled: busy, onClick: () => void handleRestore(notice.undoEntry) }, t('undo')),
+        notice.undoArchiveIds && h('button', { type: 'button', style: btnStyle(false, busy), disabled: busy, onClick: () => void handleUndoArchiveBatch(notice.undoArchiveIds) }, t('undoBatch')),
+      ),
+      error && h('div', { role: 'alert', style: { fontSize: '12px', color: 'var(--dsw-alias-state-error-primary, #ef4444)' } }, t('errorPrefix', { error })),
+      previewData && h('div', { role: 'dialog', 'aria-label': t('previewTitle'), style: { padding: '12px 14px', borderRadius: '8px', border: '1px solid var(--dsw-alias-border-l2, rgba(148,163,184,0.35))', background: 'var(--dsw-alias-bg-layer-2, rgba(148,163,184,0.06))', display: 'flex', flexDirection: 'column', gap: '8px' } },
+        h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' } },
+          h('strong', { style: { fontSize: '13px' } }, `${t('previewTitle')}: ${previewData.title}`),
+          h('button', { type: 'button', style: btnStyle(), onClick: () => setPreviewData(null) }, t('close')),
+        ),
+        previewLoading
+          ? h('p', { style: { margin: 0, fontSize: '12px', opacity: 0.75 } }, t('previewLoading'))
+          : (previewData.messages?.length ?? 0) === 0
+            ? h('p', { style: { margin: 0, fontSize: '12px', opacity: 0.75 } }, t('previewEmpty'))
+            : h('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '260px', overflowY: 'auto', fontSize: '12px' } },
+              previewData.hasEarlier && h('div', { style: { fontSize: '11px', opacity: 0.65 } }, `↑ ${t('previewEarlier')}`),
+              previewData.messages.map((m) => h('div', {
+                key: `${m.seq}-${m.role}`,
+                style: { padding: '6px 8px', borderRadius: '6px', border: '1px solid var(--dsw-alias-border-l2, rgba(148,163,184,0.2))' },
+              },
+                h('div', { style: { fontSize: '11px', fontWeight: 600, opacity: 0.75, marginBottom: '2px' } }, m.role === 'user' ? 'User' : 'Assistant'),
+                h('div', { style: { whiteSpace: 'pre-wrap', wordBreak: 'break-word' } }, renderHighlighted(h, m.text, previewData.term)),
+              )),
+              previewData.hasLater && h('div', { style: { fontSize: '11px', opacity: 0.65 } }, `↓ ${t('previewLater')}`),
+            ),
+      ),
+      (tab === 'archived' || tab === 'unarchived')
+        ? (items.length === 0 && !loading
+          ? h('p', { style: { margin: 0, fontSize: '12px', opacity: 0.7 } }, tab === 'unarchived' ? t('noUnarchived') : (activeTerm ? t('noMatches') : t('noArchived')))
+          : h('ul', { style: { listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: '8px' } },
+            items.map((item) => {
+              const rowBusy = busyRow?.id === item.sessionId;
+              const canMoveHere = caps.canMoveSession && realWorkspaces.length > 1;
+              return h('li', { key: item.sessionId, style: { padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--dsw-alias-border-l2, rgba(148,163,184,0.22))', display: 'flex', flexDirection: 'column', gap: '6px', opacity: rowBusy ? 0.65 : 1 } },
+                h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' } },
+                  h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } },
+                    h('input', {
+                      type: 'checkbox', checked: selectedIds.has(item.sessionId), disabled: busy,
+                      onChange: () => toggleSelect(item.sessionId),
+                    }),
+                    h('button', {
+                      type: 'button',
+                      'aria-label': item.favorite ? 'Unfavorite' : 'Favorite',
+                      disabled: busy,
+                      onClick: () => void handleToggleFavorite(item),
+                      style: { border: 'none', background: 'transparent', cursor: 'pointer', padding: 0, fontSize: '14px', color: item.favorite ? '#eab308' : 'inherit', opacity: item.favorite ? 1 : 0.45 },
+                    }, item.favorite ? '★' : '☆'),
+                    h('strong', { style: { fontSize: '13px' } }, item.title || t('untitled')),
+                  ),
+                  h('span', { style: { fontSize: '11px', opacity: 0.65 } },
+                    `${item.projectTitle ? `${item.projectTitle} · ` : ''}${fmtDate(item.updatedAt || item.createdAt)}`,
+                  ),
+                ),
+                item.snippet && h('p', {
+                  onClick: () => void handlePreview(item),
+                  style: { margin: 0, fontSize: '12px', opacity: 0.82, cursor: 'pointer' },
+                }, renderHighlighted(h, item.snippet, activeTerm)),
+                h('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' } },
+                  h('button', { type: 'button', style: btnStyle(false, busy), disabled: busy, onClick: () => void handlePreview(item) }, t('preview')),
+                  tab === 'archived' && h('button', {
+                    type: 'button', style: btnStyle(false, busy), disabled: busy,
+                    onClick: () => navRef.current?.open(item.sessionId, { keepArchived: true }),
+                  }, t('openArchived')),
+                  tab === 'archived' && h('button', { type: 'button', style: btnStyle(false, busy), disabled: busy, onClick: () => void handleUnarchive(item, false) },
+                    rowBusy && busyRow.action === 'unarchive' ? t('unarchiving') : t('unarchive'),
+                  ),
+                  tab === 'archived' && h('button', { type: 'button', style: btnStyle(false, busy), disabled: busy, onClick: () => void handleUnarchive(item, true) }, t('unarchiveAndOpen')),
+                  tab === 'archived' && h('button', { type: 'button', 'data-spig-archive-action': 'move-to-safe', style: safeBtnStyle(busy), disabled: busy, onClick: () => void handleMoveToSafe(item) },
+                    rowBusy && busyRow.action === 'safe' ? SAFE_LABELS.movingToSafe : SAFE_LABELS.moveToSafe,
+                  ),
+                  tab === 'archived' && h('button', { type: 'button', style: btnStyle(true, busy), disabled: busy, onClick: () => void handleTrash(item) },
+                    rowBusy && busyRow.action === 'trash' ? t('movingToTrash') : t('moveToTrash'),
+                  ),
+                  tab === 'unarchived' && h('button', { type: 'button', style: btnStyle(false, busy), disabled: busy, onClick: () => void handleArchiveOne(item) },
+                    rowBusy && busyRow.action === 'archive' ? t('archiving') : t('archive'),
+                  ),
+                  canMoveHere && (movingSessionId === item.sessionId
+                    ? h('select', {
+                      defaultValue: '',
+                      style: inputStyle,
+                      onChange: (e) => { if (e.target.value) void handleMoveSession(item, e.target.value); else setMovingSessionId(null); },
+                      onBlur: () => setMovingSessionId(null),
+                    },
+                      h('option', { value: '' }, t('moveSelect')),
+                      realWorkspaces.filter((w) => w.id !== item.workspaceId).map((w) => h('option', { key: w.id, value: w.id }, w.title)),
+                    )
+                    : h('button', { type: 'button', style: btnStyle(false, busy), disabled: busy, onClick: () => setMovingSessionId(item.sessionId) },
+                      rowBusy && busyRow.action === 'move' ? t('moving') : t('move'),
+                    )),
+                  h('button', { type: 'button', style: btnStyle(false, busy), disabled: busy, onClick: () => void handleCopyId(item.sessionId) }, t('copyId')),
+                ),
+              );
+            }),
+          ))
+        : tab === 'safe'
+        ? (safeItems.length === 0 && !loading
+          ? h('p', { style: { margin: 0, fontSize: '12px', opacity: 0.7 } }, t('emptySafe'))
+          : h('ul', { 'data-spig-archive-safe': '', style: { listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: '8px' } },
+            safeItems.map((entry) => {
+              const rowBusy = busyRow?.id === entry.entryId;
+              // No delete action exists in the Safe, by design.
+              return h('li', { key: entry.entryId, style: { padding: '10px 12px', borderRadius: '8px', border: '1px solid rgba(59,130,246,0.35)', display: 'flex', flexDirection: 'column', gap: '6px', opacity: rowBusy ? 0.65 : 1 } },
+                h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' } },
+                  h('strong', { style: { fontSize: '13px' } }, entry.title || t('untitled')),
+                  h('span', { style: { fontSize: '11px', opacity: 0.65 } }, `${entry.projectTitle || t('unassigned')} · ${fmtDate(entry.savedAt)}`),
+                ),
+                h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } },
+                  h('button', { type: 'button', 'data-spig-archive-action': 'safe-to-archive', style: btnStyle(false, busy), disabled: busy, onClick: () => void handleSafeToArchive(entry) },
+                    rowBusy && busyRow.action === 'toArchive' ? SAFE_LABELS.movingToArchive : SAFE_LABELS.moveToArchive,
+                  ),
+                  h('button', { type: 'button', 'data-spig-archive-action': 'safe-unarchive', style: btnStyle(false, busy), disabled: busy, onClick: () => void handleSafeUnarchive(entry) },
+                    rowBusy && busyRow.action === 'unarchive' ? SAFE_LABELS.safeUnarchiving : SAFE_LABELS.safeUnarchive,
+                  ),
+                ),
+              );
+            }),
+          ))
+        : tab === 'tools'
+        ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: '12px' } },
+          h('div', { style: { padding: '12px', borderRadius: '8px', border: '1px solid var(--dsw-alias-border-l2, rgba(148,163,184,0.25))', display: 'flex', flexDirection: 'column', gap: '8px' } },
+            h('strong', { style: { fontSize: '13px' } }, t('orphansTitle')),
+            h('p', { style: { margin: 0, fontSize: '12px', opacity: 0.8 } }, t('orphansDesc')),
+            !caps.canCleanOrphans
+              ? h('p', { style: { margin: 0, fontSize: '12px', opacity: 0.65 } }, t('toolsUnavailable'))
+              : h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' } },
+                h('button', { type: 'button', style: btnStyle(false, loading || busy), disabled: loading || busy, onClick: () => void handleScanOrphans() }, t('orphansScan')),
+                orphanDiag && orphanDiag.count > 0 && h('button', { type: 'button', style: btnStyle(true, loading || busy), disabled: loading || busy, onClick: () => void handleCleanOrphans() }, t('orphansClean', { count: orphanDiag.count })),
+                orphanDiag && h('span', { style: { fontSize: '12px' } },
+                  orphanDiag.count === 0 ? t('orphansNone') : t('orphansFound', { count: orphanDiag.count, size: fmtBytes(orphanDiag.totalSizeBytes) }),
+                ),
+              ),
+          ),
+          h('div', { style: { padding: '12px', borderRadius: '8px', border: '1px solid var(--dsw-alias-border-l2, rgba(148,163,184,0.25))', display: 'flex', flexDirection: 'column', gap: '8px' } },
+            h('strong', { style: { fontSize: '13px' } }, t('cacheTitle')),
+            h('p', { style: { margin: 0, fontSize: '12px', opacity: 0.8 } }, t('cacheDesc')),
+            !caps.canRebuildCache
+              ? h('p', { style: { margin: 0, fontSize: '12px', opacity: 0.65 } }, t('toolsUnavailable'))
+              : h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' } },
+                h('button', { type: 'button', style: btnStyle(false, loading || busy), disabled: loading || busy, onClick: () => void handleScanCaches() }, t('cacheScan')),
+                cacheDiag && cacheDiag.count > 0 && h('button', { type: 'button', style: btnStyle(false, loading || busy), disabled: loading || busy, onClick: () => void handleRebuildCaches() }, t('cacheRebuild', { count: cacheDiag.count })),
+                cacheDiag && h('span', { style: { fontSize: '12px' } },
+                  cacheDiag.count === 0 ? t('cacheNone') : t('cacheFound', { count: cacheDiag.count }),
+                ),
+              ),
+          ),
+        )
+        : (trashItems.length === 0 && !loading
+          ? h('p', { style: { margin: 0, fontSize: '12px', opacity: 0.7 } }, t('emptyTrash'))
+          : h('ul', { style: { listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: '8px' } },
+            trashItems.map((entry) => {
+              const rowBusy = busyRow?.id === entry.entryId;
+              // `purging`: deletion was reserved durably but interrupted (or
+              // is still running). Warn, block restore, offer retry — the
+              // retry re-confirms via preparePurge with the fresh revision.
+              const purging = entry.state === 'purging';
+              return h('li', { key: entry.entryId, style: { padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--dsw-alias-border-l2, rgba(148,163,184,0.22))', display: 'flex', flexDirection: 'column', gap: '6px', opacity: rowBusy ? 0.65 : 1 } },
+                h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' } },
+                  h('strong', { style: { fontSize: '13px' } }, entry.title || t('untitled')),
+                  h('span', { style: { fontSize: '11px', opacity: 0.65 } }, `${entry.projectTitle || t('unassigned')} · ${fmtDate(entry.trashedAt)}`),
+                ),
+                purging && h('p', { role: 'status', style: { margin: 0, fontSize: '12px', color: 'var(--dsw-alias-state-warning-secondary, #b45309)' } }, t('purgeInterrupted')),
+                h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } },
+                  h('button', { type: 'button', style: btnStyle(false, busy || purging), disabled: busy || purging, onClick: () => void handleRestore(entry) },
+                    rowBusy && busyRow.action === 'restore' ? t('restoring') : t('restore'),
+                  ),
+                  h('button', { type: 'button', style: btnStyle(true, busy), disabled: busy, onClick: () => void handlePreparePurge(entry) },
+                    rowBusy && busyRow.action === 'purge' ? t('purging') : purging ? t('retryPurge') : t('purge'),
+                  ),
+                ),
+              );
+            }),
+          )),
+      showProjectBar && nextCursor && h('button', {
+        type: 'button', style: btnStyle(false, loading || busy), disabled: loading || busy,
+        onClick: () => void loadSessionList(tab, projectId, activeTerm, nextCursor, true),
+      }, t('loadMore')),
+      // A normal-flow confirmation below the Trash list can be off screen.
+      confirming && h('dialog', {
+        'aria-label': t('confirmTitle'),
+        ref: node => { if (node && !node.open) node.showModal(); },
+        onCancel: event => { event.preventDefault(); setConfirming(null); },
+        onKeyDown: event => { if (event.key === 'Escape') event.stopPropagation(); },
+        style: {
+          margin: 'auto', padding: '20px', borderRadius: '10px', color: 'inherit',
+          background: 'var(--dsw-alias-bg-layer-1, Canvas)', border: '1px solid var(--dsw-alias-border-l2)',
+          boxSizing: 'border-box', maxWidth: 'min(440px, 92vw)', maxHeight: '90vh', overflow: 'auto', overflowWrap: 'anywhere',
+        },
+      },
+        h('strong', { style: { fontSize: '13px' } }, t('confirmTitle')),
+        h('p', { style: { margin: '12px 0 16px', fontSize: '12px' } },
+          t(confirming.physicalDeleteSupported ? 'confirmPhysicalBody' : 'confirmBody', {
+            title: confirming.title || t('untitled'),
+            project: confirming.projectTitle || t('unassigned'),
+          }),
+        ),
+        h('div', { style: { display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: '8px' } },
+          h('button', { type: 'button', autoFocus: true, style: btnStyle(), onClick: () => setConfirming(null) }, t('cancel')),
+          h('button', { type: 'button', style: btnStyle(true), onClick: () => void handleConfirmPurge() }, t('confirmAction')),
+        ),
+      ),
+    );
+  }
+
+  function ArchiveSidebarIcon({ size = 16 } = {}) {
+    const { createElement: h } = require('react');
+    return h('svg', {
+      width: size, height: size, viewBox: '0 0 24 24', fill: 'none',
+      stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round',
+    },
+      h('rect', { x: 2, y: 4, width: 20, height: 5, rx: 1 }),
+      h('path', { d: 'M4 9v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9' }),
+      h('path', { d: 'M10 13h4' }),
+    );
+  }
+
+  // Filter the snapshot before DSH computes groups, watermarks and search hits.
+  // Grouped rows resolve workspace members by ID even if absent from list.ids.
+  function sidebarSessions(list, hidden) {
+    if (!hidden.size) return list;
+    let byId;
+    for (const id of hidden) {
+      if (!Object.hasOwn(list.byId, id)) continue;
+      byId ??= { ...list.byId };
+      delete byId[id];
+    }
+    if (!byId) return list;
+    return { ...list, ids: list.ids.filter(id => !hidden.has(id)), byId };
+  }
+
+  let updateSidebarTrash;
+  function setupSidebarTrash(ctx) {
+    const { slots } = ctx;
+    if (!slots.entriesOfSlot || !slots.provideRoot) return () => {};
+    const { createElement: h, useMemo, useSyncExternalStore } = require('react');
+    let hidden = null;
+    const listeners = new Set();
+    const subscribe = fn => { listeners.add(fn); return () => listeners.delete(fn); };
+    const snapshot = () => hidden;
+    const publish = next => {
+      hidden = next;
+      for (const fn of listeners) fn();
+    };
+    // Reapply successful local writes if a boot/focus snapshot was already in flight.
+    let pending;
+    const update = (ids, trashed) => {
+      const next = new Set(hidden);
+      for (const id of ids) {
+        pending?.changes.set(id, trashed);
+        if (trashed) next.add(id); else next.delete(id);
+      }
+      if (hidden) publish(next);
+    };
+    updateSidebarTrash = update;
+    async function refresh() {
+      pending?.controller.abort();
+      const controller = new AbortController();
+      const changes = new Map();
+      pending = { controller, changes };
+      let next;
+      try {
+        const data = await callRpc('spig-archive.listTrash', { idsOnly: true }, controller.signal);
+        next = new Set(data.sessionIds ?? data.items.map(item => item.sessionId));
+      } catch {
+        next = new Set(hidden);
+      }
+      if (controller.signal.aborted) return;
+      pending = undefined;
+      for (const [id, trashed] of changes) {
+        if (trashed) next.add(id); else next.delete(id);
+      }
+      if (!hidden || hidden.size !== next.size || [...next].some(id => !hidden.has(id))) publish(next);
+    }
+    void refresh();
+    globalThis.addEventListener?.('focus', refresh);
+
+    // The single browser slot has no row predicate. Its child declaration follows
+    // the native entry's lifetime, including late mounts. Keep its store, actions,
+    // child slots and the global session controller untouched.
+    const child = 'sidebar.workspaces.session.row.action';
+    const detach = slots.inject(child, () => {
+      const entry = slots.entriesOfSlot('sidebar.workspaces').find(e => e.children?.[child]);
+      const Browser = entry?.component;
+      if (typeof Browser !== 'function' || Object.isFrozen(entry)) return () => {};
+      function FilteredBrowser(props) {
+        const excluded = useSyncExternalStore(subscribe, snapshot, snapshot);
+        const list = props.useSessions(state => state);
+        const archived = props.useWorkspaces(state => state.archivedSessionIds);
+        const visible = useMemo(() => sidebarSessions(list, excluded ?? new Set(archived)), [list, excluded, archived]);
+        return h(Browser, { ...props, useSessions: select => select(visible) });
+      }
+      entry.component = FilteredBrowser;
+      // Republish the root binding so an already mounted browser picks up the
+      // wrapper (and drops it again on disposal) without remounting the shell.
+      const invalidate = slots.provideRoot({});
+      return () => {
+        if (entry.component === FilteredBrowser) entry.component = Browser;
+        invalidate();
+      };
+    });
+    return () => {
+      globalThis.removeEventListener?.('focus', refresh);
+      pending?.controller.abort();
+      if (updateSidebarTrash === update) updateSidebarTrash = undefined;
+      detach();
+    };
+  }
+
+  function setupSidebarEntry(ctx, t) {
+    const { createElement: h } = require('react');
+    let mainReady = false;
+    let sidebarReady = false;
+    let offMain = null;
+    let offRow = null;
+    let destroyed = false;
+
+    const unmountMain = () => { if (offMain) { try { offMain(); } catch {} offMain = null; } };
+    const unmountRow = () => { if (offRow) { try { offRow(); } catch {} offRow = null; } };
+    const sync = () => {
+      if (destroyed) return;
+      if (sidebarEntryEnabled) {
+        if (mainReady && !offMain) {
+          const res = ctx.slots.register({
+            name: 'main', key: SIDEBAR_PANEL_ID, locale: namespace,
+          }, () => h('div', {
+            style: { boxSizing: 'border-box', height: '100%', overflowY: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '24px 32px 40px' },
+          }, h(ArchiveManagerPanel, { ctx, wide: true })));
+          offMain = typeof res === 'function' ? res : () => {};
+        }
+        if (sidebarReady && !offRow) {
+          const res = ctx.slots.register({
+            name: 'sidebar.panellist', id: SIDEBAR_PANEL_ID, order: 42,
+            label: () => t('title'), locale: namespace,
+          }, (props) => h(ArchiveSidebarIcon, props));
+          offRow = typeof res === 'function' ? res : () => {};
+        }
+      } else {
+        const layout = confirmedSidebar === false && !writingSidebar ? ctx.get?.('layout') : undefined;
+        try {
+          if (layout?.panelInfo?.getSnapshot?.()?.activePanelId === SIDEBAR_PANEL_ID) {
+            layout.selectPanel?.(null);
+          }
+        } catch {}
+        unmountRow();
+        unmountMain();
+      }
+    };
+
+    const onToggle = () => sync();
+    sidebarListeners.add(onToggle);
+
+    ctx.slots.inject('main', () => {
+      mainReady = true;
+      sync();
+      return () => { mainReady = false; unmountMain(); };
+    });
+    ctx.slots.inject('sidebar.panellist', () => {
+      sidebarReady = true;
+      sync();
+      return () => { sidebarReady = false; unmountRow(); };
+    });
+
+    const revision = sidebarRevision;
+    const boot = new AbortController();
+    readSidebar(callRpc, boot.signal).then((res) => {
+      if (!destroyed) acceptSidebarRead(revision, res?.settings?.sidebarEntry);
+    }).catch(() => {});
+
+    return () => {
+      destroyed = true;
+      boot.abort();
+      sidebarListeners.delete(onToggle);
+      unmountRow();
+      unmountMain();
+    };
+  }
+
+  function apply(ctx, host) {
+    ctx.effect(() => ctx.locale.register(namespace, dictionaries), 'spig-dsh-toolkit: archive manager locale');
+    const t = ctx.locale.bind(namespace);
+    ctx.effect(() => setupSidebarTrash(ctx), 'spig-dsh-toolkit: hide trash in workspace browser');
+    ctx.effect(() => setupSidebarEntry(ctx, t), 'spig-dsh-toolkit: archive manager sidebar entry');
+    if (host?.registerSettingsTab) {
+      ctx.effect(() => host.registerSettingsTab({
+        id: 'archive', order: 40, label: 'Archive',
+        inject: () => ({ ctx }), component: ArchiveManagerPanel,
+      }), 'spig-dsh-toolkit: archive settings tab');
+      return;
+    }
+    ctx.slots.inject('settings.section', () => ctx.slots.register({
+      name: 'settings.section', id: 'spig-archive-manager', order: 87,
+      label: () => t('title'), inject: () => ({ ctx }),
+    }, ArchiveManagerPanel));
+  }
+
+  return { inject: ['slots', 'locale'], apply, ArchiveManagerPanel, createArchivedNavigator };
+}

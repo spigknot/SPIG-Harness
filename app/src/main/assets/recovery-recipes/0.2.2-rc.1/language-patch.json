@@ -5,7 +5,7 @@
     {
       "before": "ctx.provide(\"locale\", locale);",
       "after": "ctx.provide(\"locale\", locale);\n            ctx.effect(() => installDshaLanguageBridge(locale), \"DSHA application language\");",
-      "prependAsset": "web-integration/language.js"
+      "prependAsset": "recovery-recipes/0.2.2-rc.1/language.js"
     },
     {
       "before": "resolveActive() {\n\t\t\t\tif (this.preference === void 0) return this.provisional;",

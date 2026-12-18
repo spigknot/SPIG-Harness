@@ -39,10 +39,10 @@ public final class WorkspaceDocumentIds {
 
   public static String location(String id) throws IOException {
     String value = checked(id);
-    if (value.equals("root")) return "DSHA";
+    if (value.equals("root")) return "SPIG Harness";
     if (value.equals(GuestPaths.ROOT_RELATIVE)) return "/";
     if (value.startsWith(GuestPaths.ROOT_RELATIVE + "/"))
       return value.substring(GuestPaths.ROOT_RELATIVE.length());
-    return "DSHA/" + value;
+    return "SPIG Harness/" + value;
   }
 }

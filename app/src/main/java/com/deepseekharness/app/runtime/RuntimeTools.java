@@ -28,7 +28,7 @@ final class RuntimeTools {
 
   /** Host mirror 字节契约在 rc5 与 0.2.2-rc.1 之间不变，但代次门仍须精确识别。 */
   private static final Map<String, String> LAN_SETTINGS_CONTRACT_VERSIONS =
-      Map.of("0.2.1-rc.5", "0.2.1-rc.5", "0.2.2-rc.1", "0.2.1-rc.5");
+      Map.of("0.2.1-rc.5", "0.2.1-rc.5", "0.2.2-rc.1", "0.2.1-rc.5", "0.2.2-rc.5", "0.2.2-rc.5");
 
   private static String preparedRoot;
   private static String preparedApk;
@@ -841,6 +841,11 @@ final class RuntimeTools {
         // rc5 与 0.2.2-rc.1 暴露相同 Host mirror 字节；保留签名的精确契约，
         // 但按运行时版本表选择对应的契约族，不能让未知版本复用旧摘要。
         var contract = assetObject(context, "lan-settings-upstream-contract.json");
+        if (contract.getInt("schema") != 1) throw new IOException("LAN_SETTINGS_CONTRACT");
+        if ("0.2.2-rc.5".equals(contractVersion)) {
+          contract = contract.optJSONObject("rc5Mirror");
+          if (contract == null) throw new IOException("LAN_SETTINGS_CONTRACT");
+        }
         if (contract.getInt("schema") != 1
             || !contractVersion.equals(contract.getString("dshVersion"))
             || !"@deepseek-ai/dsh-client-ui-settings/lib/client.js"
@@ -902,14 +907,29 @@ final class RuntimeTools {
               root,
               com.deepseekharness.app.util.BuiltinPlugins.entityDir(name).substring(1)
                   + "/node_modules");
-      var node = fs.stat(link);
-      if (node.type.equals("LINK") && target.equals(fs.readLink(link))) continue;
-      if (node.type.equals("DIRECTORY") && fs.list(link).isEmpty()) fs.delete(link);
-      else if (!node.type.equals("MISSING"))
-        throw new IOException("BUNDLED_MODULES_CONFLICT:" + name);
-      fs.symlink(target, link);
-      fs.syncDirectory(link.getParentFile());
+      if (name.equals("spig-dsh-toolkit")) {
+        // Toolkit 自带 undici 7；复用 DSH 的同一份 Cordis 与 SDK，不覆盖运行时的 undici 8。
+        if (!fs.stat(link).type.equals("DIRECTORY")
+            || !fs.stat(fs.child(link, "undici/package.json")).type.equals("FILE"))
+          throw new IOException("TOOLKIT_DEPENDENCY_MISSING");
+        for (String peer : new String[] {"@deepseek-ai", "yaml"})
+          linkBuiltinPeer(fs, fs.child(link, peer), "../" + target + "/" + peer);
+      } else {
+        linkBuiltinPeer(fs, link, target);
+      }
     }
+  }
+
+  private static void linkBuiltinPeer(
+      com.deepseekharness.app.backup.BackupFileSystem fs, File link, String target)
+      throws IOException {
+    var node = fs.stat(link);
+    if (node.type.equals("LINK") && target.equals(fs.readLink(link))) return;
+    if (node.type.equals("DIRECTORY") && fs.list(link).isEmpty()) fs.delete(link);
+    else if (!node.type.equals("MISSING"))
+      throw new IOException("BUNDLED_MODULES_CONFLICT:" + link.getName());
+    fs.symlink(target, link);
+    fs.syncDirectory(link.getParentFile());
   }
 
   /** 只 stat 固定数量的受管文件；不读取大 JS，不遍历会话、附件和项目依赖。 */

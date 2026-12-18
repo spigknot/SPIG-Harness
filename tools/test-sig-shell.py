@@ -1,4 +1,5 @@
 """Offline integration boundaries: the launcher never owns a local runtime or browser."""
+import re
 import unittest
 from pathlib import Path
 
@@ -10,6 +11,17 @@ def source(name):
 
 
 class ShellIntegration(unittest.TestCase):
+    def test_tabs_keep_android_navigation_visible(self):
+        for host in ('ClienteLauncherActivity', 'MainActivity', 'PictureInPictureActivity',
+                     'WebPreviewActivity', 'WebFullscreenUi', 'TerminalActivity'):
+            with self.subTest(host=host):
+                code = source(host)
+                self.assertFalse('SYSTEM_UI_FLAG_HIDE_NAVIGATION' in code, host)
+                self.assertFalse(re.search(r'\.hide\(\s*WindowInsets(?:Compat)?\.Type\.(navigationBars|systemBars)\(', code), host)
+        web = source('WebFullscreenUi')
+        self.assertIn('controller.show(WindowInsetsCompat.Type.systemBars())', web)
+        self.assertNotIn('BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE', web)
+
     def test_remote_ownership(self):
         central = source('ClienteLauncherActivity')
         self.assertNotIn('Open local (via upstream gate)', central, 'legacy landing screen')

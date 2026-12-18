@@ -54,7 +54,8 @@ final class FullPermissionControls implements AutoCloseable {
         Math.round(4 * density));
     card.setBackgroundResource(R.drawable.bg_settings_group);
     global = new MaterialSwitch(ctx);
-    global.setText(UiText.choose("不再询问 DSHA 安全确认", "Skip DSHA safety confirmations"));
+    global.setText(
+        UiText.choose("不再询问 SPIG Harness 安全确认", "Skip SPIG Harness safety confirmations"));
     global.setTextSize(14);
     global.setTextColor(ctx.getColor(R.color.shell_text));
     global.setMinHeight(Math.round(48 * density));
@@ -101,7 +102,7 @@ final class FullPermissionControls implements AutoCloseable {
               .setTitle(UiText.choose("重新设置本机确认", "Set up local confirmation again"))
               .setMessage(
                   UiText.choose(
-                      "保留当前异常记录，并将本机全局确认设置重建为关闭。旧的排队确认会失效；不会恢复旧授权。完成后如需免除 DSHA 确认，请自行开启开关。其他能力、数据和文件不受影响。",
+                      "保留当前异常记录，并将本机全局确认设置重建为关闭。旧的排队确认会失效；不会恢复旧授权。完成后如需免除 SPIG Harness 确认，请自行开启开关。其他能力、数据和文件不受影响。",
                       "Keep the current invalid record and rebuild local global confirmation as off. Old queued confirmations become invalid; no old grant is restored. You can then enable the switch yourself. Other capability settings, data and files are unaffected."))
               .setNegativeButton(UiText.choose("取消", "Cancel"), null)
               .setPositiveButton(
@@ -256,10 +257,12 @@ final class FullPermissionControls implements AutoCloseable {
     String description =
         switch (snapshot.readState()) {
           case ON ->
-              UiText.choose("已开启", "On: skip DSHA confirmation; capability grants remain separate");
+              UiText.choose(
+                  "已开启", "On: skip SPIG Harness confirmation; capability grants remain separate");
           case OFF -> UiText.choose("已关闭", "Off");
           case UNCONFIGURED ->
-              UiText.choose("已关闭（默认）", "Off (default): follow individual DSHA confirmation rules");
+              UiText.choose(
+                  "已关闭（默认）", "Off (default): follow individual SPIG Harness confirmation rules");
           case MALFORMED ->
               UiText.choose(
                   "本机确认设置记录损坏：未重置记录或恢复旧授权",
@@ -285,15 +288,16 @@ final class FullPermissionControls implements AutoCloseable {
     disclosureModel.key = "global-confirm";
     disclosureModel.detail =
         UiText.choose(
-            "开启后，已获准能力的操作不再弹出 DSHA 安全确认；关闭后恢复。此开关仅保存在本机，不随备份迁移；各系统权限仍按各自授权独立生效。",
-            "When on, authorized capabilities skip DSHA safety confirmations; turning it off restores them. This choice stays on this device, is excluded from backups, and leaves each system permission on its own grant.");
+            "开启后，已获准能力的操作不再弹出 SPIG Harness 安全确认；关闭后恢复。此开关仅保存在本机，不随备份迁移；各系统权限仍按各自授权独立生效。",
+            "When on, authorized capabilities skip SPIG Harness safety confirmations; turning it off restores them. This choice stays on this device, is excluded from backups, and leaves each system permission on its own grant.");
     boolean on = snapshot.readState() == NativeConsentPolicy.ReadState.ON;
     disclosureModel.consequence =
         on
             ? UiText.choose(
                 "开启后无法在执行前拦下单次操作", "When on, a single action cannot be stopped before it runs")
             : UiText.choose(
-                "只影响 DSHA 确认，不改系统权限", "Affects DSHA confirmations only, not system permissions");
+                "只影响 SPIG Harness 确认，不改系统权限",
+                "Affects SPIG Harness confirmations only, not system permissions");
     disclosureModel.consequenceTone = on ? R.color.shell_warn : R.color.shell_text_muted;
     // 默认收起：状态行已说明开关结果，长解释点状态行再展开。
     disclosureModel.defaultExpanded = false;

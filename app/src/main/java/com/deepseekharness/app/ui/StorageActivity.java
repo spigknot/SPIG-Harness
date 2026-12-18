@@ -49,15 +49,17 @@ public final class StorageActivity extends AppCompatActivity {
     page.entry(
         files,
         t("文件共享", "File sharing"),
-        t("通过系统文件选择器或 MT 管理器访问 DSHA", "Access DSHA from the system file picker or MT Manager"),
+        t(
+            "通过系统文件选择器或 MT 管理器访问 SPIG Harness",
+            "Access SPIG Harness from the system file picker or MT Manager"),
         R.drawable.ic_ui2_box,
         () ->
             CardSheet.show(
                 this,
                 t("文件共享", "File sharing"),
                 t(
-                    "在文件管理器中添加本地存储，选择 DocumentsProvider → DSHA。找不到 DSHA 时，先打开本应用后重试。",
-                    "Add local storage in your file manager and select DocumentsProvider → DSHA. Open this app first if DSHA is missing.")));
+                    "在文件管理器中添加本地存储，选择 DocumentsProvider → SPIG Harness。找不到 SPIG Harness 时，先打开本应用后重试。",
+                    "Add local storage in your file manager and select DocumentsProvider → SPIG Harness. Open this app first if SPIG Harness is missing.")));
     LinearLayout overview = page.card();
     total = page.text("", 22, R.color.shell_text);
     total.setTypeface(null, android.graphics.Typeface.BOLD);

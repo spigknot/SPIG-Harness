@@ -20,7 +20,7 @@ public final class CurrentReleaseNotesTest {
   @Test
   public void actualCurrentBodyAndInstalledIdentityAppearTogether() {
     assertEquals(
-        "DSHA " + VERSION + " / build194\n\nCurrent fixes",
+        "SPIG Harness " + VERSION + " / build194\n\nCurrent fixes",
         CurrentReleaseNotes.render(VERSION, 194, NOTES, false));
   }
 
@@ -51,7 +51,7 @@ public final class CurrentReleaseNotesTest {
               "本安装包未附当前版本的更新说明。",
               "This installation does not include release notes for the current build.");
       assertEquals(
-          "DSHA " + VERSION + " / build194\n\n" + fallback,
+          "SPIG Harness " + VERSION + " / build194\n\n" + fallback,
           CurrentReleaseNotes.render(VERSION, 194, null, language));
       assertTrue(
           CurrentReleaseNotes.render(VERSION, 194, NOTES, language).endsWith("Current fixes"));
@@ -67,7 +67,8 @@ public final class CurrentReleaseNotesTest {
       String installed = VERSION + suffix;
       assertTrue(CurrentReleaseNotes.matches(installed, 194, NOTES));
       assertTrue(
-          CurrentReleaseNotes.render(installed, 194, NOTES, true).startsWith("DSHA " + installed));
+          CurrentReleaseNotes.render(installed, 194, NOTES, true)
+              .startsWith("SPIG Harness " + installed));
     }
   }
 }

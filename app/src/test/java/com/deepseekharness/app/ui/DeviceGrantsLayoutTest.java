@@ -561,13 +561,13 @@ public final class DeviceGrantsLayoutTest {
     assertTrue(status.isClickable());
     assertFalse(DisclosureCard.expanded(status));
     // 收起态不再常显安全说明；完整规则收进展开区。
-    assertNull(findText(page, "仅控制 DSHA 确认，不授予系统权限"));
+    assertNull(findText(page, "仅控制 SPIG Harness 确认，不授予系统权限"));
     status.performClick();
     assertTrue(DisclosureCard.expanded(status));
     assertNotNull(
         findText(
             page,
-            "仅设置 DSHA 的屏幕确认；不会授予系统权限。全部允许只省普通确认，敏感界面仍按「敏感界面交接」询问或交接，密码文本读写始终阻断。自定义中未配置的应用仍询问。规则保存在本机，不随备份迁移。"));
+            "仅设置 SPIG Harness 的屏幕确认；不会授予系统权限。全部允许只省普通确认，敏感界面仍按「敏感界面交接」询问或交接，密码文本读写始终阻断。自定义中未配置的应用仍询问。规则保存在本机，不随备份迁移。"));
   }
 
   private static String findText(View view, String target) {

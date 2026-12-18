@@ -132,6 +132,15 @@ ctx.locale.register(NS,{zh,en});'''
         with self.assertRaises((KeyError, ValueError)):
             dictionaries('ctx.locale.register("fixture", dangerous());')
 
+    def test_extraction_accepts_minified_static_loop_headers_without_executing_bundle(self):
+        from web_language_catalog import dictionaries
+        source = ('const LOCALE_NS=`fixture`;const dictionaries=[[`zh`,{a:`中`}],'
+                  '[`en`,{a:`A`}],[`pt`,{a:`A`}]];'
+                  'try{for(const[locale,dict]of dictionaries)disposers.push(ctx.locale.register(LOCALE_NS,locale,dict))}'
+                  'catch(error){for(const dispose of disposers.reverse())dispose();throw error}')
+        self.assertEqual([('fixture', {'zh': {'a': '中'}, 'en': {'a': 'A'}, 'pt': {'a': 'A'}})],
+                         dictionaries(source))
+
     def test_extraction_reads_upstream_language_columns_js_escapes_and_static_references(self):
         # 0.2.2 起上游注册 zh/en/ja/es/fr/de/ru/pt；JS 字符串转义、成员引用、
         # 同名变量（取最近的前置定义）和静态 (locale, dict) 循环都必须精确读取。
@@ -174,6 +183,20 @@ for (const [locale, dict] of dictionaries) disposers.push(ctx.locale.register("t
         for upstream in ('ja', 'es', 'fr', 'de', 'ru', 'pt'):
             self.assertNotIn("['" + upstream + "',", bridge)
 
+    def test_language_patch_anchors_cover_the_compact_rc5_locale_module(self):
+        catalog = json.loads((WEB.ROOT / 'tools/i18n/web-messages.json').read_text(encoding='utf8'))
+        recipe = json.loads(WEB.outputs(catalog, WEB.read_translations(catalog))['language-patch.json'])
+        canonical = ('ctx.provide(`locale`,locale);'
+                     'resolveActive(){if(this.preference===void 0)return this.provisional;return null}'
+                     'this.preference=match.id;if(this.snapshot.active!==match.id)this.publish(match.id,true);')
+        patched = canonical
+        for patch in recipe['patches']:
+            self.assertEqual(1, patched.count(patch['before']))
+            patched = patched.replace(patch['before'], patch['after'], 1)
+        self.assertEqual(1, patched.count('installDshaLanguageBridge(locale)'))
+        self.assertIn('__dshaEffectiveLanguage', patched)
+        self.assertIn('__dshaSelectWebLanguage', patched)
+
     def test_all_namespaced_keys_are_complete_and_generated_assets_are_exact(self):
         from source_text import matches_text
         catalog = json.loads((WEB.ROOT / 'tools/i18n/web-messages.json').read_text(encoding='utf8'))
@@ -202,11 +225,15 @@ for (const [locale, dict] of dictionaries) disposers.push(ctx.locale.register("t
         self.assertEqual(expected, set(generated))
         rescue = json.loads((WEB.ASSETS / rescue_name).read_text(encoding='utf8'))
         self.assertEqual(recovery['dshVersion'], rescue['dshVersion'])
-        # 历史应急 recipe（0.2.1-rc.5 及更早）保留原签名前代；同版本 recipe 与正式一致。
-        if recovery['dshVersion'] != WEB.VERSION:
+        # 0.2.2 起 recipe 不声明 previousPatches；更早的历史应急 recipe 保留原签名前代。
+        recovery_generation = tuple(int(part) for part in recovery['dshVersion'].split('-')[0].split('.'))
+        if recovery_generation < (0, 2, 2):
             self.assertEqual(3, len(rescue['previousPatches']))
+        else:
+            self.assertNotIn('previousPatches', rescue)
         self.assertEqual(3, len(rescue['patches']))
-        self.assertEqual('web-integration/language.js', rescue['patches'][0]['prependAsset'])
+        self.assertEqual('recovery-recipes/' + recovery['dshVersion'] + '/language.js',
+                         rescue['patches'][0]['prependAsset'])
 
 
 if __name__ == '__main__':

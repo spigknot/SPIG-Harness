@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="about_close_button" formatted="false">"닫기"</string>
-    <string name="about_community" formatted="false">"QQ 커뮤니티"</string>
-    <string name="about_tagline" formatted="false">"DSHA Android 런처"</string>
+    <string name="about_community" formatted="false">"문제 신고"</string>
+    <string name="about_tagline" formatted="false">"Android에서 DeepSeek Harness(DSH)를 로컬로 실행합니다."</string>
     <string name="adb_pairing_service_label" formatted="false">"무선 ADB 페어링"</string>
     <string name="alpha_no_seccomp" formatted="false">"seccomp 가속 사용 안 함"</string>
     <string name="alpha_static_loader" formatted="false">"정적 로더(proroot)"</string>
@@ -61,13 +61,13 @@
     <string name="ui134_recent_startups" formatted="false">"최근 5회 시작"</string>
     <string name="ui134_recent_startups_sub" formatted="false">"단계, 실제 오류 및 종료 코드"</string>
     <string name="ui134_results" formatted="false">"확인 결과"</string>
-    <string name="ui134_root_hint" formatted="false">"루팅된 기기에서는 ADB 페어링 없이 su를 바로 사용할 수 있습니다. 처음 실행할 때 root 관리자에서 DSHA를 허용하세요. 아래에서 명령 차단 단계를 선택할 수 있으며, SMS 읽기 같은 네이티브 차단은 세 단계 모두에서 적용됩니다."</string>
+    <string name="ui134_root_hint" formatted="false">"루팅된 기기에서는 ADB 페어링 없이 su를 바로 사용할 수 있습니다. 처음 실행할 때 root 관리자에서 SPIG Harness를 허용하세요. 아래에서 명령 차단 단계를 선택할 수 있으며, SMS 읽기 같은 네이티브 차단은 세 단계 모두에서 적용됩니다."</string>
     <string name="ui134_screen_setup" formatted="false">"화면 제어 설정 · 두 단계"</string>
-    <string name="ui134_shizuku_hint" formatted="false">"Shizuku 관리자에서 서비스를 시작한 후 여기에서 DSHA를 허용하세요. 보통 재부팅 후 서비스를 다시 시작해야 합니다."</string>
+    <string name="ui134_shizuku_hint" formatted="false">"Shizuku 관리자에서 서비스를 시작한 후 여기에서 SPIG Harness를 허용하세요. 보통 재부팅 후 서비스를 다시 시작해야 합니다."</string>
     <string name="ui134_start_records" formatted="false">"시작 기록"</string>
     <string name="ui134_startup_recovery" formatted="false">"시작 복구"</string>
     <string name="ui134_startup_recovery_sub" formatted="false">"문제 및 복구 옵션 확인"</string>
-    <string name="ui2_about" formatted="false">"DSHA 정보"</string>
+    <string name="ui2_about" formatted="false">"SPIG Harness 정보"</string>
     <string name="ui2_about_sub" formatted="false">"버전, 라이선스 및 의견 보내기"</string>
     <string name="ui2_adb" formatted="false">"무선 ADB 페어링"</string>
     <string name="ui2_adb_intro" formatted="false">"시스템 무선 디버깅에서 페어링 코드를 가져옵니다"</string>
@@ -127,7 +127,7 @@
     <string name="ui2_managed_sub" formatted="false">"내장 구성요소 업데이트 및 개인 데이터 보존"</string>
     <string name="ui2_managed_update" formatted="false">"관리 런타임 업데이트"</string>
     <string name="ui2_management" formatted="false">"관리"</string>
-    <string name="ui2_meet" formatted="false">"DSHA 알아보기"</string>
+    <string name="ui2_meet" formatted="false">"SPIG Harness 알아보기"</string>
     <string name="ui2_network_runtime" formatted="false">"런타임 및 네트워크"</string>
     <string name="ui2_offline_badge" formatted="false">"오프라인 설정  ·  루팅 불필요  ·  %1$s"</string>
     <string name="ui2_online_notice" formatted="false">"온라인 모델에는 전송하도록 선택한 메시지와 첨부파일이 전달됩니다."</string>
@@ -153,7 +153,7 @@
     <string name="ui2_shortcuts" formatted="false">"빠른 접근"</string>
     <string name="ui2_six_steps" formatted="false">"설치 6단계"</string>
     <string name="ui2_skip" formatted="false">"소개 건너뛰기"</string>
-    <string name="ui2_start" formatted="false">"DSHA 시작"</string>
+    <string name="ui2_start" formatted="false">"DSH 시작"</string>
     <string name="ui2_stop" formatted="false">"중지"</string>
     <string name="ui2_stopped" formatted="false">"DSH가 실행 중이 아닙니다"</string>
     <string name="ui2_storage_files" formatted="false">"저장소 및 파일"</string>

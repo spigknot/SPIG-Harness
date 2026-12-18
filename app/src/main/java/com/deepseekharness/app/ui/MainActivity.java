@@ -1132,8 +1132,7 @@ public class MainActivity extends AppCompatActivity {
         .setVisibility(nested ? android.view.View.VISIBLE : android.view.View.GONE);
     findViewById(R.id.app_logo)
         .setVisibility(nested ? android.view.View.GONE : android.view.View.VISIBLE);
-    if (shown instanceof AboutFragment)
-      title.setText(com.deepseekharness.app.util.UiText.choose("关于 DSHA", "About DSHA"));
+    if (shown instanceof AboutFragment) title.setText(R.string.ui2_about);
     else if (shown instanceof OverlayFragment)
       title.setText(com.deepseekharness.app.util.UiText.choose("悬浮条", "Floating status"));
     else if (shown instanceof ConfigFragment) title.setText(R.string.ui2_runtime_config);

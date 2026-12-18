@@ -1,8 +1,8 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="about_close_button" formatted="false">"Fermer"</string>
-    <string name="about_community" formatted="false">"Communauté QQ"</string>
-    <string name="about_tagline" formatted="false">"Lanceur DSHA pour Android"</string>
+    <string name="about_community" formatted="false">"Signaler un problème"</string>
+    <string name="about_tagline" formatted="false">"Exécutez DeepSeek Harness (DSH) en local sur Android."</string>
     <string name="adb_pairing_service_label" formatted="false">"Association ADB sans fil"</string>
     <string name="alpha_no_seccomp" formatted="false">"Désactiver l’accélération seccomp"</string>
     <string name="alpha_static_loader" formatted="false">"Chargeur statique (proroot)"</string>
@@ -61,13 +61,13 @@
     <string name="ui134_recent_startups" formatted="false">"Cinq démarrages récents"</string>
     <string name="ui134_recent_startups_sub" formatted="false">"Étapes, erreurs réelles, codes"</string>
     <string name="ui134_results" formatted="false">"Résultats des contrôles"</string>
-    <string name="ui134_root_hint" formatted="false">"Sur un téléphone rooté, utilisez su directement sans appairage ADB. Autorisez DSHA dans le gestionnaire root lors de la première exécution. Choisissez ci-dessous le niveau d’interception des commandes ; les contrôles natifs comme la lecture des SMS s’appliquent dans les trois modes."</string>
+    <string name="ui134_root_hint" formatted="false">"Sur un téléphone rooté, utilisez su directement sans appairage ADB. Autorisez SPIG Harness dans le gestionnaire root lors de la première exécution. Choisissez ci-dessous le niveau d’interception des commandes ; les contrôles natifs comme la lecture des SMS s’appliquent dans les trois modes."</string>
     <string name="ui134_screen_setup" formatted="false">"Configurer le contrôle de l’écran · Deux étapes"</string>
-    <string name="ui134_shizuku_hint" formatted="false">"Démarrez Shizuku dans son gestionnaire, puis autorisez DSHA ici. Il faut généralement redémarrer le service après un redémarrage de l’appareil."</string>
+    <string name="ui134_shizuku_hint" formatted="false">"Démarrez Shizuku dans son gestionnaire, puis autorisez SPIG Harness ici. Il faut généralement redémarrer le service après un redémarrage de l’appareil."</string>
     <string name="ui134_start_records" formatted="false">"Historique de démarrage"</string>
     <string name="ui134_startup_recovery" formatted="false">"Récupération du démarrage"</string>
     <string name="ui134_startup_recovery_sub" formatted="false">"Problèmes et récupération"</string>
-    <string name="ui2_about" formatted="false">"À propos de DSHA"</string>
+    <string name="ui2_about" formatted="false">"À propos de SPIG Harness"</string>
     <string name="ui2_about_sub" formatted="false">"Version, licences et avis"</string>
     <string name="ui2_adb" formatted="false">"Association ADB sans fil"</string>
     <string name="ui2_adb_intro" formatted="false">"Obtenez le code d’association depuis le débogage sans fil"</string>
@@ -127,7 +127,7 @@
     <string name="ui2_managed_sub" formatted="false">"Mettre à jour les composants intégrés et conserver les données personnelles"</string>
     <string name="ui2_managed_update" formatted="false">"Mettre à jour le runtime"</string>
     <string name="ui2_management" formatted="false">"Gestion"</string>
-    <string name="ui2_meet" formatted="false">"Découvrir DSHA"</string>
+    <string name="ui2_meet" formatted="false">"Découvrir SPIG Harness"</string>
     <string name="ui2_network_runtime" formatted="false">"Exécution et réseau"</string>
     <string name="ui2_offline_badge" formatted="false">"Installation hors ligne  ·  Sans root  ·  %1$s"</string>
     <string name="ui2_online_notice" formatted="false">"Les modèles en ligne reçoivent les messages et pièces jointes que vous choisissez d’envoyer."</string>
@@ -153,7 +153,7 @@
     <string name="ui2_shortcuts" formatted="false">"Accès rapide"</string>
     <string name="ui2_six_steps" formatted="false">"6 étapes d'installation"</string>
     <string name="ui2_skip" formatted="false">"Passer la présentation"</string>
-    <string name="ui2_start" formatted="false">"Démarrer DSHA"</string>
+    <string name="ui2_start" formatted="false">"Démarrer DSH"</string>
     <string name="ui2_stop" formatted="false">"Arrêter"</string>
     <string name="ui2_stopped" formatted="false">"DSH est arrêté"</string>
     <string name="ui2_storage_files" formatted="false">"Stockage et fichiers"</string>

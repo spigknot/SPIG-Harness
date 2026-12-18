@@ -1,17 +1,11 @@
 package com.deepseekharness.app.util;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
- * Perfil oficial DSH por padrão; DSHA móvel por opção reversível.
- *
- * <p>Fork 默认启动官方 profile（仅上游两个 bundle），DSHA 移动适配仍可逐个启用。
+ * SPIG Harness 默认加载 Toolkit 和 Android 集成；保留纯官方模式。
  * 选择状态由 profile markers 持久化（随备份），本类只做纯分类，供未来原生 UI 使用；
  * 实际切换走既有 register-builtin-plugins.py（--use-official/--use-dsha）。
- * 无 Android 依赖，可单测。Auto-review wrapper 与官方实验包是同一逻辑选择，
- * bulk 操作永不拿 wrapper 替换已选的实验包（与脚本 dsha_bulk_names 同规则）。
  */
 public final class DshaProfileMode {
 
@@ -22,12 +16,6 @@ public final class DshaProfileMode {
 
   /** DSHA 完整 profile：官方 + 签名适配。 */
   public static final String MODE_DSHA = "dsha";
-
-  /** 官方实验包：官方侧选择；已选时 bulk 去掉 wrapper，避免替换。 */
-  public static final String EXPERIMENTAL_AUTO_REVIEW = "@deepseek-ai/dsh-experimental-auto-review";
-
-  /** 签名 wrapper：与实验包互斥，同一逻辑选择。 */
-  public static final String WRAPPER_AUTO_REVIEW = "dsh-auto-review";
 
   /** Profile 形态：官方纯净 / DSHA 完整 / 混合 / 缺官方（无法启动）。 */
   public enum Kind {
@@ -42,16 +30,9 @@ public final class DshaProfileMode {
     return BuiltinPluginRegistry.OFFICIAL;
   }
 
-  /**
-   * Bulk 切换的签名集合：全部 SIGNED；已选官方实验包时去掉 wrapper，
-   * 避免把用户的官方选择替换成 wrapper。
-   */
+  /** 只切换当前 APK 签名项，保留用户选择的实验包。 */
   public static List<String> bulkNames(List<String> selected) {
-    List<String> out = new ArrayList<>(BuiltinPluginRegistry.SIGNED);
-    if (selected != null && selected.contains(EXPERIMENTAL_AUTO_REVIEW)) {
-      out.remove(WRAPPER_AUTO_REVIEW);
-    }
-    return Collections.unmodifiableList(out);
+    return BuiltinPluginRegistry.SIGNED;
   }
 
   public static boolean isOfficialBundle(String name) {

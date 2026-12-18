@@ -23,7 +23,7 @@ public final class DiagnosticDigestText {
       long usableBytes,
       String maintenance,
       List<String> events) {
-    StringBuilder out = new StringBuilder("DSHA 诊断摘要 / diagnostic summary\n");
+    StringBuilder out = new StringBuilder("SPIG Harness 诊断摘要 / diagnostic summary\n");
     out.append("version=")
         .append(clean(versionName, 80))
         .append(" (")

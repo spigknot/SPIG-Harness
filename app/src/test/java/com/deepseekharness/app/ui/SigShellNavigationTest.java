@@ -40,7 +40,7 @@ import org.robolectric.shadows.ShadowWebView;
 
 /**
  * Navegação real da central do cliente ({@link ClienteLauncherActivity} + {@link SigShell}):
- * página local inicial com "Start DSHA", intenções Start/Settings para a Main, menu de
+ * página local inicial com "Start DSH", intenções Start/Settings para a Main, menu de
  * overflow, confirmação de restart cancelada sem aceitar, e duas abas remotas com a mesma
  * WebView preservada ao alternar (o botão de reload é o F5 da casca: só a aba atual recarrega).
  *
@@ -98,13 +98,13 @@ public final class SigShellNavigationTest {
   }
 
   @Test
-  public void initialLocalPageShowsStartDshaAndCreatesNoRemotePageYet() {
+  public void initialLocalPageShowsStartDshAndCreatesNoRemotePageYet() {
     ClienteLauncherActivity activity = openCentral();
     View root = decor(activity);
 
     View start = activity.findViewById(R.id.sig_local_start);
     assertNotNull("a página local inicial é a do botão Start", start);
-    assertEquals("Start DSHA", ((TextView) start).getText().toString());
+    assertEquals("Start DSH", ((TextView) start).getText().toString());
     assertTrue(start.isEnabled());
     assertTrue(isEffectivelyShown(start));
     assertEquals(View.GONE, activity.findViewById(R.id.sig_local_progress).getVisibility());

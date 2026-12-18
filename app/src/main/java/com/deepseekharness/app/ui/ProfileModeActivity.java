@@ -41,7 +41,7 @@ public final class ProfileModeActivity extends AppCompatActivity {
     officialButton = findViewById(R.id.profile_mode_official);
     dshaButton = findViewById(R.id.profile_mode_dsha);
     officialButton.setText(UiText.choose("使用官方", "Use official"));
-    dshaButton.setText(UiText.choose("使用 DSHA", "Use DSHA"));
+    dshaButton.setText(UiText.choose("使用 SPIG Harness", "Use SPIG Harness"));
     restart.setText(
         UiText.choose(
             "已提交切换，重启 Web 后生效：返回后在启动页重启。",
@@ -63,7 +63,7 @@ public final class ProfileModeActivity extends AppCompatActivity {
 
   private void queryState() {
     if (!HarnessController.get(this).isEnvironmentReady()) {
-      status.setText(UiText.choose("请先完成首次初始化", "Complete DSHA setup first"));
+      status.setText(UiText.choose("请先完成首次初始化", "Complete SPIG Harness setup first"));
       detail.setText("");
       setBusy(true);
       return;
@@ -102,7 +102,8 @@ public final class ProfileModeActivity extends AppCompatActivity {
       case DSHA:
         status.setText(
             UiText.format(
-                UiText.choose("当前：DSHA Profile（%d 项适配）", "Current: DSHA profile (%d items)"),
+                UiText.choose(
+                    "当前：SPIG Harness Profile（%d 项适配）", "Current: SPIG Harness profile (%d items)"),
                 optional));
         dshaButton.setEnabled(false);
         break;
@@ -116,7 +117,7 @@ public final class ProfileModeActivity extends AppCompatActivity {
     }
     detail.setText(
         UiText.format(
-            UiText.choose("已选 %d 项，DSHA 已禁用 %d 项", "Selected %d, DSHA disabled %d"),
+            UiText.choose("已选 %d 项，SPIG Harness 已禁用 %d 项", "Selected %d, SPIG Harness disabled %d"),
             snapshot.bundles.size(),
             snapshot.disabled.size()));
   }

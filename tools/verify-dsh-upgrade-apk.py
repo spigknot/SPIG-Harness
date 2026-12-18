@@ -27,7 +27,7 @@ REVIEWED_OFFICIAL_CHAINS = {
     '@deepseek-ai/dsh-client-ui-deliverables/lib/client.js': ('file-deliverables-patch.json',),
     '@deepseek-ai/dsh-client-ui-file-actions/lib/client.js': ('file-image-actions-patch.json',),
     '@deepseek-ai/dsh-plugin-manager/lib/index.js': (
-        'plugin-manager-policy-patch.json', 'plugin-pnpm-argv-patch.json',
+        'plugin-manager-policy-patch.json',
         'retired-market-catalog-patch.json', 'auto-review-native-disabled-patch.json',
         'plugin-manager-entries-patch.json', 'plugin-bundle-proof-workers-patch.json'),
 }
@@ -38,9 +38,8 @@ BUILD192_RECIPE_MODULES = {
     'file-deliverables-patch.json': '@deepseek-ai/dsh-client-ui-deliverables/lib/client.js',
     'file-image-actions-patch.json': '@deepseek-ai/dsh-client-ui-file-actions/lib/client.js',
 }
-BUILD193_RECIPE_MODULES = {
-    'plugin-pnpm-argv-patch.json': '@deepseek-ai/dsh-plugin-manager/lib/index.js',
-}
+MANAGER_MODULE = '@deepseek-ai/dsh-plugin-manager/lib/index.js'
+RETIRED_MANAGER_PATCHES = {'plugin-pnpm-argv-patch.json', 'plugin-manager-auto-enable-patch.json'}
 
 
 def verify_build192_recipe_coverage(assets, version):
@@ -53,13 +52,10 @@ def verify_build192_recipe_coverage(assets, version):
     for recipe, module in selected.items():
         require(recipe in REVIEWED_OFFICIAL_CHAINS.get(module, ()),
                 'BUILD192_MODULE_MUST_USE_COMPLETE_CHAIN_DIGEST:' + module)
-    selected193 = {name: module for module, chain in chains.items()
-                   for name, _, _ in chain if name in BUILD193_RECIPE_MODULES}
-    require(selected193 == BUILD193_RECIPE_MODULES,
-            'BUILD193_ARGV_RECIPE_MODULE_COVERAGE_CHANGED')
-    for recipe, module in selected193.items():
-        require(recipe in REVIEWED_OFFICIAL_CHAINS.get(module, ()),
-                'BUILD193_MODULE_MUST_USE_COMPLETE_CHAIN_DIGEST:' + module)
+    require(tuple(row[0] for row in chains[MANAGER_MODULE]) == REVIEWED_OFFICIAL_CHAINS[MANAGER_MODULE],
+            'MANAGER_CHAIN_CHANGED')
+    require(not RETIRED_MANAGER_PATCHES.intersection(row[0] for chain in chains.values() for row in chain),
+            'RETIRED_MANAGER_PATCH_ACTIVE')
 
 
 def official_conversation_content(raw, assets, version):
@@ -231,6 +227,11 @@ def verify(path):
             if not package_key.startswith('node_modules/@deepseek-ai/dsh') or len(package_key.split('/')) != 3:
                 continue
             package_name = package_key.removeprefix('node_modules/')
+            # This single optional Darwin-only bundle cannot be present on Android.
+            if package_name == '@deepseek-ai/dsh-experimental-cua-macos':
+                require(locked.get('optional') is True and locked.get('os') == ['darwin']
+                        and locked.get('version') == dsh_version, 'CUA_MACOS_PLATFORM_CONTRACT')
+                continue
             source_manifest = runtime / package_name / 'package.json'
             metadata = json.loads(source_manifest.read_text(encoding='utf-8'))
             require(metadata.get('name') == package_name and metadata.get('version') == locked.get('version'),
@@ -267,9 +268,10 @@ def verify(path):
         require(set(BUILD192_RECIPE_MODULES.values()) <= {
             name.removeprefix(PREFIX + '/node_modules/') for name in feature_digests
         }, 'BUILD192_SIX_MODULE_ARCHIVE_DIGEST_COVERAGE_CHANGED')
-        require(set(BUILD193_RECIPE_MODULES.values()) <= {
-            name.removeprefix(PREFIX + '/node_modules/') for name in feature_digests
-        }, 'BUILD193_ARGV_MODULE_ARCHIVE_DIGEST_COVERAGE_CHANGED')
+        require(PREFIX + '/node_modules/' + MANAGER_MODULE in feature_digests,
+                'MANAGER_ARCHIVE_DIGEST_COVERAGE_CHANGED')
+        require(all('assets/' + name not in apk.namelist() for name in RETIRED_MANAGER_PATCHES),
+                'RETIRED_MANAGER_PATCH_PACKAGED')
         aliases, expanded = 0, 0
         legacy_workflow_aliases = {
             PREFIX + '/node_modules/@deepseek-ai/dsh-workflow-worker-thread': 'dsh-workflow-ptc',
@@ -288,6 +290,7 @@ def verify(path):
             with apk.open('assets/' + asset) as stream, tarfile.open(fileobj=stream, mode='r|gz') as archive:
                 for item in archive:
                     name = item.name.removeprefix('./').rstrip('/')
+                    require('dsh-experimental-cua-macos' not in name.split('/'), 'DARWIN_PACKAGE_IN_ANDROID')
                     if not item.isdir():
                         require((name not in seen), '两个归档含重复运行时文件：' + name)
                         seen.add(name)
@@ -343,15 +346,19 @@ def verify(path):
         require((b'dynamicCordisRunner' in apk.read('assets/app-integration/index.js')), 'VERIFICATION_FAILED')
         require((b'validate_graph' in apk.read('assets/backup-plugin-graph.py')), 'VERIFICATION_FAILED')
         require('assets/environment-data.py' not in apk.namelist(), 'APK 仍部署已退役的旧个人数据写入器')
-        mobile = apk.read('assets/builtin-plugins/dsh-web-mobile/lib/client.js')
-        # v3.0.0 owns the right-panel opener through its host selector and
-        # files-panel helper instead of calling the old sidebarRight service
-        # directly. Keep checking the actual v3 contract and the built-in
-        # session menu/delete path.
-        require((b'data-sidebar-right-expand' in mobile and b'function openFilesPanel' in mobile), 'VERIFICATION_FAILED')
-        require((b'installSessionMenuDelete' in mobile), 'VERIFICATION_FAILED')
-        require((b'connection.requestRejection' in apk.read('assets/builtin-plugins/dsh-web-mobile/lib/index.js')), 'VERIFICATION_FAILED')
-        require(('assets/builtin-plugins/dsh-web-mobile/lib/delete-session.js' in apk.namelist()), 'VERIFICATION_FAILED')
+        toolkit = 'assets/builtin-plugins/spig-dsh-toolkit/'
+        require(set(plugins) == {'spig-dsh-toolkit', 'dsh-app-integration'}, 'SIGNED_PLUGIN_SET')
+        require(all(name.startswith(toolkit) for name in apk.namelist() if name.startswith('assets/builtin-plugins/')),
+                'LEGACY_PLUGIN_PAYLOAD')
+        require(json.loads(apk.read(toolkit + 'package.json'))['engines']['dsh'] == dsh_version, 'TOOLKIT_ENGINE')
+        require(b'92100487962c830d' in apk.read(toolkit + 'lib/client.js'), 'TOOLKIT_CLIENT_IDENTITY')
+        require(json.loads(apk.read('assets/spig-deps/undici/package.json'))['version'] == '7.30.2', 'TOOLKIT_UNDICI')
+        mobile = apk.read(toolkit + 'src/components/mobile/runtime.js')
+        for marker in (b'connection.fetch.register', b'admittedBrowserOwner', b'connection.admit(request)',
+                       b'/api/mobile-nav.session.delete', b'installFileTransfers(ctx)', b'installHostFilePickerRoute(ctx)'):
+            require(marker in mobile, 'TOOLKIT_MOBILE:' + marker.decode())
+        for helper in ('delete-session.js', 'file-transfer.js', 'host-file-picker.js'):
+            require(apk.getinfo(toolkit + 'src/components/mobile/' + helper).file_size > 0, 'MISSING:' + helper)
         require((b'NARB_DISABLE_NATIVE_CACHE' in apk.read('assets/dsha-runtime-env.sh')), 'VERIFICATION_FAILED')
         migration = apk.read('assets/rc1-migration.py')
         require(b'RESTORED_SETTINGS_IMPORTED_FOR_RETRY' in migration, 'Production settings migration is missing')

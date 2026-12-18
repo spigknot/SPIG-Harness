@@ -6,9 +6,11 @@ import java.util.Arrays;
 /** 独立应急覆盖层的签名输入名单；与 tools/recovery_runtime_overlay.py 的 input_assets() 同源。 */
 public final class RecoveryOverlayInputs {
   private static final String[] FIXED = {
-    "web-integration/es-compat.js", "web-integration/startup.js", "web-integration/language.js"
+    "web-integration/es-compat.js", "web-integration/startup.js"
   };
-  private static final String[] RECIPES = {"pdf-compat-patch.json", "language-patch.json"};
+  private static final String[] RECIPES = {
+    "pdf-compat-patch.json", "language-patch.json", "language.js"
+  };
 
   private RecoveryOverlayInputs() {}
 
@@ -24,6 +26,8 @@ public final class RecoveryOverlayInputs {
 
   /** language.js 内含十语种词典，上限 8 MiB；recipe 与其余脚本 1 MiB。 */
   public static int limit(String name) {
-    return "web-integration/language.js".equals(name) ? 8 * 1024 * 1024 : 1024 * 1024;
+    return name != null && name.startsWith("recovery-recipes/") && name.endsWith("/language.js")
+        ? 8 * 1024 * 1024
+        : 1024 * 1024;
   }
 }

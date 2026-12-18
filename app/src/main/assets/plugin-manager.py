@@ -1092,7 +1092,8 @@ def cmd_list(message="插件状态已同步"):
             elif entry.endswith('.disabled'):
                 disabled_names.append(entry[:-9])
     names = list(dict.fromkeys(list(builtin.OFFICIAL_BUNDLES) + builtin.builtin_names()
-                              + list(deps) + bundles + list(discovered) + disabled_names))
+                              + list(deps) + bundles + list(discovered)
+                              + [name for name in disabled_names if name not in builtin.RETIRED]))
     # The APK wrapper and the DSH bundle select the same Auto review service.
     # Project their selection onto its canonical card without rewriting the profile.
     names = list(dict.fromkeys(builtin.AUTO_REVIEW_ALIASES[1] if name in builtin.AUTO_REVIEW_ALIASES else name
@@ -1131,7 +1132,7 @@ def cmd_list(message="插件状态已同步"):
                           version=pkg.get("version", ""), description=pkg.get("description", ""),
                           metadataError=metadata_error if not official and not system_plugin else '',
                           source=source, updatable=updatable,
-                          exportable=not official and directory is not None,
+                          exportable=not official and not system_plugin and directory is not None,
                           deletable=not official and not system_plugin and not runtime_located
                                     and (name in deps or name in bundles),
                           internal=official or name == 'dsh-app-integration',

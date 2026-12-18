@@ -241,7 +241,7 @@ public final class UpdateActivity extends AppCompatActivity {
               if (clipboard == null) return;
               clipboard.setPrimaryClip(
                   android.content.ClipData.newPlainText(
-                      "DSHA",
+                      "SPIG Harness",
                       BuildConfig.VERSION_NAME
                           + " / build"
                           + BuildConfig.VERSION_CODE

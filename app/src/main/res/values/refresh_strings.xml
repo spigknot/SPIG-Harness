@@ -12,9 +12,9 @@
 
 
 
-    <string name="about_tagline">DSHA 安卓启动器</string>
+    <string name="about_tagline">在 Android 上本地运行 DeepSeek Harness (DSH)。</string>
 
-    <string name="about_community">QQ 交流群</string>
+    <string name="about_community">GitHub 问题反馈</string>
 
     <string name="about_close_button">关闭</string>
 

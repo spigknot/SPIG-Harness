@@ -53,7 +53,7 @@ public final class RecoveryService extends Service {
             : new Notification.Builder(this);
     builder
         .setSmallIcon(R.mipmap.ic_launcher)
-        .setContentTitle(UiText.choose("DSHA 应急 DSH", "DSHA emergency DSH"))
+        .setContentTitle(UiText.choose("SPIG Harness 应急 DSH", "SPIG Harness emergency DSH"))
         .setContentText(text)
         .setContentIntent(content)
         .setOnlyAlertOnce(true)

@@ -60,7 +60,7 @@ public final class AssistantActivity extends AppCompatActivity {
     setContentView(scroll);
     status = new TextView(this);
     status.setTextSize(20);
-    status.setText(UiText.choose("DSHA 悬浮助手", "DSHA floating assistant"));
+    status.setText(UiText.choose("SPIG Harness 悬浮助手", "SPIG Harness floating assistant"));
     content.addView(status);
     if (AssistantService.CONTROL_PERMISSION.equals(getIntent().getAction())) {
       showControlPermission();

@@ -246,7 +246,7 @@ public final class DiagnosticRepository extends AndroidViewModel {
               }
               publish(
                   new DiagnosticReport(
-                      t("DSHA 诊断报告\n", "DSHA diagnostic report\n"),
+                      t("SPIG Harness 诊断报告\n", "SPIG Harness diagnostic report\n"),
                       List.of(
                           new DiagnosticReport.Check(
                               "runtime-blocking-state",
@@ -276,7 +276,7 @@ public final class DiagnosticRepository extends AndroidViewModel {
     String safe = SensitiveData.redact(detail == null ? "" : detail);
     publish(
         new DiagnosticReport(
-            t("DSHA 诊断报告\n", "DSHA diagnostic report\n"),
+            t("SPIG Harness 诊断报告\n", "SPIG Harness diagnostic report\n"),
             List.of(
                 new DiagnosticReport.Check(
                     "collection",
@@ -465,7 +465,8 @@ public final class DiagnosticRepository extends AndroidViewModel {
         files.toString());
     report.postValue(
         SensitiveData.redact(
-                new DiagnosticReport(t("DSHA 诊断报告\n", "DSHA diagnostic report\n"), rows, "")
+                new DiagnosticReport(
+                        t("SPIG Harness 诊断报告\n", "SPIG Harness diagnostic report\n"), rows, "")
                     .render())
             + t(
                 "\n正在验证所选运行方式（最多 60 秒）与 Node / npm / Python（最多 20 秒）…\n",
@@ -628,7 +629,8 @@ public final class DiagnosticRepository extends AndroidViewModel {
     String footer =
         com.deepseekharness.app.util.UiText.text(
             "\n建议操作\n证书或 npm 异常：点击「修复证书与 npm」。\n文件选择无返回：到插件页使用「其他文件选择器」。\n第三方插件导致启动失败：使用启动页的安全启动，再逐个恢复插件。\n存储不足：清理下载目录后重试，避免重新解压整个环境。\n\n隐私范围：未读取 API 配置、对话、终端命令或系统完整日志；没有自动上传此报告。可在下面补充复现步骤后复制或导出。\n");
-    return new DiagnosticReport(t("DSHA 诊断报告\n", "DSHA diagnostic report\n"), rows, footer);
+    return new DiagnosticReport(
+        t("SPIG Harness 诊断报告\n", "SPIG Harness diagnostic report\n"), rows, footer);
   }
 
   /** Fixed host backup facts remain available even when guest execution is blocked. */

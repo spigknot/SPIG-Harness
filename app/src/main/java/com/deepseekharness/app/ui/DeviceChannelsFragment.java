@@ -231,8 +231,8 @@ public final class DeviceChannelsFragment extends Fragment {
               .setTitle(UiText.choose("开启外接设备能力？", "Enable external device capabilities?"))
               .setMessage(
                   UiText.choose(
-                      "实验性功能。这会允许 DSHA 通过已授权的 root 访问 USB 或无线调试目标。它不会开启本机刷机，也不会自动授权或刷写另一台手机。",
-                      "Experimental. This allows DSHA to access a USB or wireless-debugging target through authorized root. It does not enable host flashing or automatically authorize or flash the target."))
+                      "实验性功能。这会允许 SPIG Harness 通过已授权的 root 访问 USB 或无线调试目标。它不会开启本机刷机，也不会自动授权或刷写另一台手机。",
+                      "Experimental. This allows SPIG Harness to access a USB or wireless-debugging target through authorized root. It does not enable host flashing or automatically authorize or flash the target."))
               .setPositiveButton(
                   UiText.choose("开启", "Enable"),
                   (dialog, which) -> {
@@ -621,8 +621,8 @@ public final class DeviceChannelsFragment extends Fragment {
           "我已备份重要数据，并会在不需要时改回严格。",
           "I have backed up important data and will switch back to strict when it is no longer needed."),
       UiText.choose(
-          "由此产生的后果由我自行承担，DSHA 及其开发者不承担责任。",
-          "I accept the consequences myself; DSHA and its developers are not responsible.")
+          "由此产生的后果由我自行承担，SPIG Harness 及其开发者不承担责任。",
+          "I accept the consequences myself; SPIG Harness and its developers are not responsible.")
     };
     java.util.List<android.widget.CheckBox> checks = new java.util.ArrayList<>();
     for (String acknowledgement : acknowledgements) {
