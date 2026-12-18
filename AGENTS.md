@@ -1,5 +1,7 @@
 # AGENTS.md
 
+> **SPIG-Harness (este fork):** a linha de trabalho é `main` em `spigknot/SPIG-Harness`. O build suportado aqui é `:app:assembleStandardDebug`, nome `SPIG-Harness`, pacote `dsh.android.client.sig`; a variante release está desativada e não há canal de atualização de APK. As referências abaixo a assinaturas, publicações e pacotes oficiais referem-se ao DSHA upstream.
+> **Quarentena LAN:** não execute suítes ou fixtures que abram sockets no host de desenvolvimento. Consulte [os limites do fixture offline](tools/fixtures/lan-offline/README.md). Mantenha `entregas-locais/` fora do Git.
 
 > **当前状态**：`0.2.2-20261111.0200-dsh0.2.2-rc.1` / build357 / `dsh.android.client` / DSHA / 单一 Standard。
 > 主线分支 `main`；Android 11+（API 30）/ arm64；proot 默认、proroot 可选；内置 DSH 0.2.2-rc.1。
