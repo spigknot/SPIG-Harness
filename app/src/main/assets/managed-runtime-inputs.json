@@ -611,6 +611,8 @@
     "file-image-actions-patch.json",
     "user-only-skill-approval-patch.json",
     "first-connect-indicator-patch.json",
+    "workspace-default-projects-patch.json",
+    "directory-picker-default-root-patch.json",
     "plugin-pnpm-argv-patch.json",
     "external-tool-proof.json"
   ],
@@ -821,6 +823,8 @@
     "LanProxyService.java",
     "LanAuth.java",
     "util/SocketDispatch.java",
+    "util/LanBindingBatch.java",
+    "util/LanInterfacePolicy.java",
     "util/LanNetworkState.java",
     "util/DeepSeekOAuthNavigation.java",
     "util/RecoveryDescriptorLimits.java",

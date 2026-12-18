@@ -8,12 +8,18 @@ import importlib.util
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = load(ROOT)
+# 地址、授权和监听生命周期共同决定代理行为，缺一项都不能接受旧身份。
+lan_sources = {'LanProxyService.java', 'util/LanAddressPolicy.java', 'util/LanBindingBatch.java',
+               'util/LanInterfacePolicy.java', 'util/LanNetworkState.java', 'util/LanPortPolicy.java'}
+launchers = launcher_paths(ROOT, spec)
+missing_lan = lan_sources.difference(launchers)
+if missing_lan:
+    raise SystemExit('MISSING_LAN_LAUNCHERS: ' + ', '.join(sorted(missing_lan)))
 checker_spec = importlib.util.spec_from_file_location('descriptor_source_checker',
                                                      ROOT / 'tools/verify-runtime-descriptor-source.py')
 checker = importlib.util.module_from_spec(checker_spec)
 checker_spec.loader.exec_module(checker)
 source_proof = checker.verify(ROOT)
-launchers = launcher_paths(ROOT, spec)
 installer = (ROOT / 'app/src/main/java/com/deepseekharness/app/runtime/RuntimeTools.java').read_text(encoding='utf8')
 if '"managed-runtime-inputs.json"' not in installer or 'manifest.getJSONArray("installs")' not in installer:
     raise SystemExit('RuntimeTools 未消费受管输入契约')

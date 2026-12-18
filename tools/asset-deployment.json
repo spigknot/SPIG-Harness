@@ -29,6 +29,7 @@
     "deepseek-stream-cancel-patch.json",
     "deepseek-web-search-headers-patch.json",
     "device-shell-policy.py",
+    "directory-picker-default-root-patch.json",
     "directory-picker-service-patch.json",
     "dns-compat.cjs",
     "dsha-builtin.txt",
@@ -143,6 +144,7 @@
     "web-integration/permission-full-access.js",
     "web-integration/session-interaction.js",
     "welcome-notice-patch.json",
+    "workspace-default-projects-patch.json",
     "workspace-directory-policy-patch.json",
     "user-only-skill-approval-patch.json",
     "external-tool-proof.json"

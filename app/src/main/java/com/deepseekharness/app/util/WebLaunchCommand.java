@@ -72,9 +72,14 @@ public final class WebLaunchCommand {
               + ShellQuote.arg(dir)
               + " || { echo 'DSHA_WORKDIR_CD_FAILED: cannot enter workdir' >&2; exit 78; }";
     }
+    String defaultWorkspaceExport =
+        SigSharedWorkdir.isShared(dir)
+            ? "export DSHA_DEFAULT_WORKSPACE=" + ShellQuote.arg(dir) + " && "
+            : "";
     return "export PATH=\"/root/dsh-bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin${PATH:+:$PATH}\" && "
         + "export DSH_HOME=/root/.dsh && "
         + "export DSHA_WORKSPACE_DOCUMENTS=/root/Documents && "
+        + defaultWorkspaceExport
         + "export DSH_PERMISSION_MODE="
         + ShellQuote.arg(PermissionMode.DEFAULT)
         + " && "

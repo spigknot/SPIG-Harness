@@ -69,6 +69,7 @@ final class LaunchLogPanel {
   private final View dot;
   private final ImageButton expand;
 
+  private final boolean overviewOnly;
   private boolean rawMode, wrap = true, tall, follow = true, programmatic;
   private Filter filter = Filter.ALL;
 
@@ -76,7 +77,7 @@ final class LaunchLogPanel {
   private StartupTrace.Snapshot snapshot;
   private StartupLogDigest.Outcome outcome = StartupLogDigest.Outcome.IDLE;
   private StartupLogDigest.Result digest;
-  private String plain = "", note = "", language = "";
+  private String plain = "", note = "", language = "", finalStageLabel = "";
   private long overviewKey = Long.MIN_VALUE, rawKey = Long.MIN_VALUE, generation = -1;
   private int layoutVersion;
   private TextView runningDuration;
@@ -92,8 +93,10 @@ final class LaunchLogPanel {
 
   LaunchLogPanel(View root) {
     context = root.getContext();
+    overviewOnly = root.findViewById(R.id.launch_log_tabs).getVisibility() == View.GONE;
     density = context.getResources().getDisplayMetrics().density;
     scroll = root.findViewById(R.id.launch_log_scroll);
+    if (overviewOnly) scroll.useWholePage();
     overview = root.findViewById(R.id.launch_log_overview);
     rawPane = root.findViewById(R.id.launch_log_raw);
     raw = root.findViewById(R.id.launch_log);
@@ -215,6 +218,14 @@ final class LaunchLogPanel {
     scroll.fullScroll(View.FOCUS_DOWN);
     programmatic = false;
     scroll.followEndAfterLayout();
+  }
+
+  /** 只替换概览最后一阶段的显示名；不改阶段顺序、耗时、明细或前序阶段。 */
+  void setFinalStageLabel(String label) {
+    String next = label == null ? "" : label;
+    if (next.equals(finalStageLabel)) return;
+    finalStageLabel = next;
+    overviewKey = Long.MIN_VALUE;
   }
 
   // ---------------------------------------------------------------- 标题行
@@ -440,8 +451,10 @@ final class LaunchLogPanel {
     if (digest.stages.isEmpty()) {
       overview.addView(
           empty(
-              UiText.choose(
-                  "还没有日志。点按「启动」后这里按阶段显示。", "No log yet. Stages appear here after you start.")));
+              !finalStageLabel.isEmpty()
+                  ? finalStageLabel
+                  : UiText.choose(
+                      "还没有日志。点按「启动」后这里按阶段显示。", "No log yet. Stages appear here after you start.")));
       return;
     }
     long total = Math.max(1, StartupLogDigest.endMs(snapshot, outcome));
@@ -475,7 +488,14 @@ final class LaunchLogPanel {
     line.setOrientation(LinearLayout.HORIZONTAL);
     line.setGravity(Gravity.CENTER_VERTICAL);
     line.addView(stateIcon(stage.state), new LinearLayout.LayoutParams(dp(18), dp(18)));
-    TextView name = text(stageName(stage), 13, R.color.shell_text);
+    String displayName = stageName(stage);
+    if (last && !finalStageLabel.isEmpty()) displayName = finalStageLabel;
+    else if (overviewOnly && ("服务已就绪，等待进入网页".equals(displayName)
+        || "Service ready; waiting to open the page".equals(displayName))) {
+      // 已打开过的会话还有浏览器就绪阶段；保留前一阶段真实耗时，不再提示等待。
+      displayName = UiText.choose("服务鉴权完成", "Backend authenticated");
+    }
+    TextView name = text(displayName, 13, R.color.shell_text);
     name.setSingleLine(true);
     name.setEllipsize(TextUtils.TruncateAt.END);
     LinearLayout.LayoutParams nameLp = new LinearLayout.LayoutParams(0, -2, 1f);
@@ -516,9 +536,9 @@ final class LaunchLogPanel {
     String dSpoken = duration(stage.durationMs);
     header.setContentDescription(
         dSpoken.isEmpty()
-            ? UiText.format(UiText.choose("%s，%s", "%s, %s"), stageName(stage), word)
+            ? UiText.format(UiText.choose("%s，%s", "%s, %s"), displayName, word)
             : UiText.format(
-                UiText.choose("%s，%s，%s", "%s, %s, %s"), stageName(stage), word, dSpoken));
+                UiText.choose("%s，%s，%s", "%s, %s, %s"), displayName, word, dSpoken));
     block.addView(header);
 
     LinearLayout body = new LinearLayout(context);
@@ -571,6 +591,7 @@ final class LaunchLogPanel {
       if (item.kind == StartupLogDigest.ItemKind.TIMING)
         maxTiming = Math.max(maxTiming, item.valueMs);
     for (int i = from; i < items.size(); i++) body.addView(itemRow(items.get(i), maxTiming));
+    if (overviewOnly) return;
     TextView link =
         text(
             UiText.format(

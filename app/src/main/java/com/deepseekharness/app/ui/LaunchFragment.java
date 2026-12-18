@@ -643,17 +643,11 @@ public class LaunchFragment extends Fragment {
                   "失败 %s/3，%s，查看恢复选项", failures, controller.config().getWebFailureStage()));
       if (start != null) {
         webReady = ready;
-        start.setText(
-            enteringWeb
-                ? com.deepseekharness.app.util.UiText.text("进入中…")
-                : ready
-                    ? com.deepseekharness.app.util.UiText.choose("进入工作台", "Open workspace")
-                    : getString(R.string.ui2_start));
-        // 已运行时主操作是导航（进入工作台），用箭头；未运行时才是启动进程的播放图标。
+        // 工作台由常驻本机标签打开；设置页保留未启动时的启动操作和通知入口。
+        start.setVisibility(ready ? View.GONE : View.VISIBLE);
+        start.setText(R.string.ui2_start);
         if (start instanceof MaterialButton)
-          ((MaterialButton) start)
-              .setIconResource(
-                  enteringWeb || ready ? R.drawable.ic_launch_open : R.drawable.ic_launch_start);
+          ((MaterialButton) start).setIconResource(R.drawable.ic_launch_start);
         start.setEnabled(!enteringWeb && !starting && !stopping && !restoring);
       }
       Button restart = root.findViewById(R.id.launch_open);

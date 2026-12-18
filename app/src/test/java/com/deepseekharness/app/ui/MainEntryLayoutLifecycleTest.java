@@ -47,6 +47,27 @@ public final class MainEntryLayoutLifecycleTest {
   public static final class Controller {
     static HarnessController value;
     static boolean unresolved;
+    static com.deepseekharness.app.util.PreviewPageSession.Identity identity;
+    static boolean restoring, readyEnvironment;
+
+    @Implementation protected long getWebGeneration() {
+      return identity == null ? 0 : identity.generation();
+    }
+
+    @Implementation protected boolean needsWebSessionRestore() { return restoring; }
+    @Implementation protected boolean isRestoringWebSession() { return restoring; }
+    @Implementation protected boolean isStopping() { return false; }
+    @Implementation protected boolean isUserStopped() { return false; }
+    @Implementation protected boolean isStarting() { return false; }
+    @Implementation protected com.deepseekharness.app.util.WebStartProtection webStartProtection() {
+      return new com.deepseekharness.app.util.WebStartProtection(
+          new com.deepseekharness.app.util.WebLifecycle(), android.os.SystemClock::elapsedRealtime);
+    }
+
+    @Implementation
+    protected com.deepseekharness.app.util.PreviewPageSession.Identity getReadyWebPageIdentity() {
+      return identity;
+    }
     static int stopRequests, startRequests;
     static final List<Runnable> checks = new ArrayList<>();
 
@@ -67,8 +88,13 @@ public final class MainEntryLayoutLifecycleTest {
     protected void removeReadyWebPageListener(Runnable ignored) {}
 
     @Implementation
+    protected ConfigStore config() {
+      return new ConfigStore(RuntimeEnvironment.getApplication());
+    }
+
+    @Implementation
     protected boolean isEnvironmentReady() {
-      return false;
+      return readyEnvironment;
     }
 
     @Implementation
@@ -139,6 +165,9 @@ public final class MainEntryLayoutLifecycleTest {
     assertEquals(installed, app.installationId());
     assertEquals(installed, com.deepseekharness.app.core.InstallationIdentity.loadOrCreate(app));
     Controller.value = org.robolectric.shadow.api.Shadow.newInstanceOf(HarnessController.class);
+    Controller.readyEnvironment = false;
+    Controller.restoring = false;
+    Controller.identity = null;
     Controller.unresolved = false;
     Controller.stopRequests = Controller.startRequests = 0;
     Controller.checks.clear();
@@ -316,6 +345,270 @@ public final class MainEntryLayoutLifecycleTest {
           restored.page,
           restored.main.getSupportFragmentManager().findFragmentById(R.id.fragment_container));
       assertSame(page, restored.page.requireView());
+    } finally {
+      restored.host.pause().stop().destroy();
+    }
+  }
+
+  @Test
+  public void bootAndReopenSelectLiveLocalWithoutStartButtonOrServiceCommands() {
+    Controller.identity = new com.deepseekharness.app.util.PreviewPageSession.Identity(
+        7, "boot-instance", "http://127.0.0.1:33277/");
+    for (int i = 0; i < 2; i++) {
+      var central = Robolectric.buildActivity(ClienteLauncherActivity.class).setup();
+      try {
+        ClienteLauncherActivity launcher = central.get();
+        org.robolectric.shadows.ShadowActivity shadow =
+            org.robolectric.shadow.api.Shadow.extract(launcher);
+        assertFalse("运行中的实例不应显示启动按钮", launcher.findViewById(R.id.sig_local_start).isShown());
+        Intent select = shadow.getNextStartedActivity();
+        assertNotNull("必须自动进入现有实例", select);
+        assertEquals(MainActivity.class.getName(), select.getComponent().getClassName());
+        var main = Robolectric.buildActivity(MainActivity.class).get();
+        assertEquals(com.deepseekharness.app.util.SigLocalFlow.Request.SELECT,
+            SigShell.consume(main, select).request());
+        assertNull(SigShell.consume(main, select));
+        assertNull(shadow.getNextStartedActivity());
+        assertTrue(shadow.getAllStartedServices().isEmpty());
+      } finally {
+        central.pause().stop().destroy();
+      }
+    }
+    assertEquals(0, Controller.startRequests);
+    assertEquals(0, Controller.stopRequests);
+  }
+
+  @Test
+  public void delayedAuthenticationCannotBringBackgroundLauncherToFront() {
+    Controller.restoring = true;
+    var central = Robolectric.buildActivity(ClienteLauncherActivity.class).setup();
+    org.robolectric.shadows.ShadowActivity shadow =
+        org.robolectric.shadow.api.Shadow.extract(central.get());
+    assertFalse(central.get().findViewById(R.id.sig_local_start).isShown());
+    assertEquals(1, Controller.checks.size());
+    central.pause().stop();
+    Controller.identity = new com.deepseekharness.app.util.PreviewPageSession.Identity(
+        9, "restored", "http://127.0.0.1:33091/");
+    Controller.restoring = false;
+    Controller.checks.get(0).run();
+    assertNull(shadow.getNextStartedActivity());
+    central.restart().start().resume();
+    assertEquals(MainActivity.class.getName(), shadow.getNextStartedActivity().getComponent().getClassName());
+    central.pause().stop().destroy();
+  }
+
+  @Test
+  public void finishingVerificationAfterSwitchingTabsCannotStealFocusOrStartDsh() {
+    Controller.restoring = true;
+    var central = Robolectric.buildActivity(ClienteLauncherActivity.class).setup();
+    try {
+      var launcher = central.get();
+      var tabs = SigShell.load(launcher);
+      assertTrue(tabs.add("Remote", "192.168.1.51:3080"));
+      SigShell.save(launcher, tabs);
+      String origin = tabs.tabs().get(0).url();
+      launcher.tabsChanged(origin);
+      Controller.identity = new com.deepseekharness.app.util.PreviewPageSession.Identity(
+          7, "boot", "http://127.0.0.1:33277/");
+      Controller.restoring = false;
+      Controller.checks.get(0).run();
+      org.robolectric.shadows.ShadowActivity shadow = org.robolectric.shadow.api.Shadow.extract(launcher);
+      assertEquals(origin, launcher.selectedTabKey());
+      assertNull(shadow.getNextStartedActivity());
+      assertTrue(shadow.getAllStartedServices().isEmpty());
+    } finally {
+      central.pause().stop().destroy();
+    }
+  }
+
+  @Test
+  public void bothReopenAndSettingsBackDispatchTheSameLiveIdentityOnceWithoutFade() throws Exception {
+    Controller.value = new HarnessController(RuntimeEnvironment.getApplication());
+    var central = Robolectric.buildActivity(ClienteLauncherActivity.class).setup();
+    var restored = restoreLaunch(false);
+    var main = restored.main;
+    try {
+      restored.host.visible().windowFocusChanged(true);
+      showMain(restored);
+      Controller.readyEnvironment = true;
+      Controller.identity = new com.deepseekharness.app.util.PreviewPageSession.Identity(
+          11, "manual", "http://127.0.0.1:33277/");
+      var source = central.get();
+      SigShell.local(source, com.deepseekharness.app.util.SigLocalFlow.Request.SELECT);
+      main.onNewIntent(nextActivity(main));
+      main.onWindowFocusChanged(true);
+      assertLiveBrowser(main);
+      SigShell.settings(source);
+      main.onNewIntent(nextActivity(main));
+      main.getOnBackPressedDispatcher().onBackPressed();
+      assertLiveBrowser(main);
+    } finally {
+      restored.host.pause().stop().destroy();
+      central.pause().stop().destroy();
+    }
+    assertEquals(0, Controller.startRequests);
+    assertEquals(0, Controller.stopRequests);
+  }
+
+  @Test
+  public void reenteringTaskAfterMainBackResumesRunningDshButDoesNotRestartStoppedDsh()
+      throws Exception {
+    Controller.value = new HarnessController(RuntimeEnvironment.getApplication());
+    var restored = restoreLaunch(false);
+    var main = restored.main;
+    try {
+      restored.host.visible().windowFocusChanged(true);
+      showMain(restored);
+      Controller.readyEnvironment = true;
+      Controller.identity = new com.deepseekharness.app.util.PreviewPageSession.Identity(
+          11, "manual", "http://127.0.0.1:33277/");
+      main.getOnBackPressedDispatcher().onBackPressed();
+      assertTrue(nextActivity(main).hasCategory(Intent.CATEGORY_HOME));
+      restored.host.pause().stop().restart().start().resume().windowFocusChanged(true);
+      assertLiveBrowser(main);
+      main.getOnBackPressedDispatcher().onBackPressed();
+      assertTrue(nextActivity(main).hasCategory(Intent.CATEGORY_HOME));
+      restored.host.pause().stop();
+      Controller.identity = null;
+      restored.host.restart().start().resume().windowFocusChanged(true);
+      Intent back = nextActivity(main);
+      assertNotNull(back);
+      assertEquals(ClienteLauncherActivity.class.getName(), back.getComponent().getClassName());
+      assertNull(nextActivity(main));
+    } finally {
+      restored.host.pause().stop().destroy();
+    }
+    assertEquals(0, Controller.startRequests);
+    assertEquals(0, Controller.stopRequests);
+  }
+
+  private static void assertLiveBrowser(MainActivity main) {
+    var browser = nextActivity(main);
+    assertNotNull(browser);
+    assertEquals(WebPreviewActivity.class.getName(), browser.getComponent().getClassName());
+    assertEquals(11, browser.getLongExtra(BrowserConversationRoute.GENERATION, -1));
+    assertEquals("manual", browser.getStringExtra(BrowserConversationRoute.INSTANCE));
+    assertFalse(browser.hasExtra("sig-tab-fade"));
+    assertTrue((browser.getFlags() & Intent.FLAG_ACTIVITY_REORDER_TO_FRONT) != 0);
+    main.onWindowFocusChanged(true);
+    assertNull(nextActivity(main));
+  }
+
+  private static android.webkit.WebView remotePage(View root) {
+    if (root instanceof android.webkit.WebView web) return web;
+    if (root instanceof ViewGroup parent) {
+      for (int i = 0; i < parent.getChildCount(); i++) {
+        var found = remotePage(parent.getChildAt(i));
+        if (found != null) return found;
+      }
+    }
+    return null;
+  }
+
+  @Test
+  public void settingsBackDuringChecksAfterRotationReturnsToStoppedLocalWithoutStart() {
+    var central = Robolectric.buildActivity(ClienteLauncherActivity.class).setup();
+    var launcher = central.get();
+    SigShell.settings(launcher);
+    org.robolectric.shadows.ShadowActivity source = org.robolectric.shadow.api.Shadow.extract(launcher);
+    var first = Robolectric.buildActivity(MainActivity.class, source.getNextStartedActivity())
+        .create().start().resume();
+    Bundle state = new Bundle();
+    first.pause().saveInstanceState(state).stop().destroy();
+    var restored = Robolectric.buildActivity(MainActivity.class).create(state).start().resume();
+    try {
+      var main = restored.get();
+      main.getOnBackPressedDispatcher().onBackPressed();
+      org.robolectric.shadows.ShadowActivity shadow = org.robolectric.shadow.api.Shadow.extract(main);
+      assertFalse(shadow.isTaskMovedToBack());
+      Intent back = nextActivity(main);
+      assertNotNull(back);
+      assertEquals(ClienteLauncherActivity.class.getName(), back.getComponent().getClassName());
+      assertEquals(SigShell.LOCAL, SigShell.centralKey(launcher, back));
+      assertNull(nextActivity(main));
+      assertEquals(0, Controller.startRequests);
+      assertEquals(0, Controller.stopRequests);
+    } finally {
+      restored.pause().stop().destroy();
+      central.pause().stop().destroy();
+    }
+  }
+
+  @Test
+  public void backFromSettingsReturnsToTheOriginalRemotePageInsteadOfHome() throws Exception {
+    var central = Robolectric.buildActivity(ClienteLauncherActivity.class).setup();
+    var restored = restoreLaunch(false);
+    showMain(restored);
+    var main = restored.main;
+    var tabs = new com.deepseekharness.app.util.RemoteClientTabs();
+    assertTrue(tabs.add("Remote", "192.168.1.51:3080"));
+    SigShell.save(main, tabs);
+    try {
+      var launcher = central.get();
+      String origin = tabs.tabs().get(0).url();
+      launcher.tabsChanged(origin);
+      var page = remotePage(launcher.getWindow().getDecorView());
+      assertNotNull(page);
+      page.scrollTo(0, 126);
+      SigShell.settings(launcher);
+      org.robolectric.shadows.ShadowActivity source = org.robolectric.shadow.api.Shadow.extract(launcher);
+      Intent settings = source.getNextStartedActivity();
+      assertNotNull(settings);
+      restored.host.newIntent(settings);
+      var nav = (com.google.android.material.bottomnavigation.BottomNavigationView)
+          main.findViewById(R.id.bottom_nav);
+      nav.setSelectedItemId(R.id.nav_settings);
+      main.getSupportFragmentManager().executePendingTransactions();
+      main.getOnBackPressedDispatcher().onBackPressed();
+      org.robolectric.shadows.ShadowActivity shadow = org.robolectric.shadow.api.Shadow.extract(main);
+      assertFalse("返回设置来源时不得退到桌面", shadow.isTaskMovedToBack());
+      Intent back = nextActivity(main);
+      assertNotNull(back);
+      assertEquals(ClienteLauncherActivity.class.getName(), back.getComponent().getClassName());
+      assertTrue((back.getFlags() & Intent.FLAG_ACTIVITY_REORDER_TO_FRONT) != 0);
+      launcher.tabsChanged(SigShell.LOCAL);
+      launcher.onNewIntent(back);
+      assertNull(SigShell.centralKey(launcher, back));
+      assertEquals(origin, SigShell.load(launcher).selectedKey());
+      assertSame(page, remotePage(launcher.getWindow().getDecorView()));
+      assertEquals(126, page.getScrollY());
+      assertNull(nextActivity(main));
+      assertEquals(0, Controller.startRequests);
+      assertEquals(0, Controller.stopRequests);
+    } finally {
+      central.pause().stop().destroy();
+      restored.host.pause().stop().destroy();
+    }
+  }
+
+  @Test
+  public void sigShellKeepsHeaderAcrossAllFourDestinationsAndRespectsRecovery() throws Exception {
+    var restored = restoreLaunch(false);
+    try {
+      showMain(restored);
+      var main = restored.main;
+      var fragments = main.getSupportFragmentManager();
+      var nav = (com.google.android.material.bottomnavigation.BottomNavigationView)
+          main.findViewById(R.id.bottom_nav);
+      var body = main.sigBody();
+      var header = ((SigShell) body.getParent()).getChildAt(0);
+      assertTrue(header instanceof SigTabBar);
+      assertTrue(fragments.findFragmentById(R.id.fragment_container) instanceof LaunchFragment);
+      nav.setSelectedItemId(R.id.nav_plugins);
+      fragments.executePendingTransactions();
+      assertTrue(fragments.findFragmentById(R.id.fragment_container) instanceof EnvironmentRecoveryFragment);
+      nav.setSelectedItemId(R.id.nav_settings);
+      fragments.executePendingTransactions();
+      assertTrue(fragments.findFragmentById(R.id.fragment_container) instanceof SettingsFragment);
+      nav.setSelectedItemId(R.id.nav_terminal);
+      assertEquals(StartupRecoveryActivity.class.getName(), nextActivity(main).getComponent().getClassName());
+      assertEquals(R.id.nav_settings, nav.getSelectedItemId());
+      nav.setSelectedItemId(R.id.nav_launch);
+      fragments.executePendingTransactions();
+      assertTrue(fragments.findFragmentById(R.id.fragment_container) instanceof LaunchFragment);
+      assertSame(header, ((SigShell) main.sigBody().getParent()).getChildAt(0));
+      assertEquals(View.VISIBLE, header.getVisibility());
+      assertEquals(0, Controller.startRequests);
     } finally {
       restored.host.pause().stop().destroy();
     }

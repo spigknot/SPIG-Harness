@@ -15,9 +15,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.FrameLayout;
-import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -53,16 +51,14 @@ import java.util.Map;
  * </ul>
  */
 public class ClienteLauncherActivity extends AppCompatActivity {
-  private static final String PREFS = "cliente_tabs";
-  private static final String KEY = "tabs";
-
-  private final RemoteClientTabs tabs = new RemoteClientTabs();
-  private LinearLayout labels;
+  private RemoteClientTabs tabs;
+  private SigShell shell;
   private FrameLayout pages;
   private final Map<String, RemotePage> open = new HashMap<>();
   private RemotePage current;
   private String currentKey = RemoteClientTabs.LOCAL_KEY;
   private View localPage;
+  private int localCheck;
   private RemoteClientDownloads downloads;
   private File pendingStaged;
   private String pendingName = "download.bin";
@@ -178,42 +174,31 @@ public class ClienteLauncherActivity extends AppCompatActivity {
   @Override
   protected void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
-    // A central nunca abre o Main sozinha: instalação limpa abre remoto sem instalar
-    // nada; onboarding continua dono do toque no Local (ver RemoteClientEntry).
+    // 只在可见的本机页检查既有会话。全新安装仍可直接打开远端标签。
     if (RemoteClientEntry.resolve(RemoteClientEntry.Trigger.CREATE)
         != RemoteClientEntry.Action.SHOW_CENTRAL) {
       finish();
       return;
     }
     downloads = new RemoteClientDownloads(this);
-    restore();
-    if (savedInstanceState != null)
-      currentKey = savedInstanceState.getString("cliente-selected", currentKey);
-
-    LinearLayout root = new LinearLayout(this);
-    root.setOrientation(LinearLayout.VERTICAL);
-
-    HorizontalScrollView strip = new HorizontalScrollView(this);
-    strip.setHorizontalScrollBarEnabled(false);
-    labels = new LinearLayout(this);
-    labels.setOrientation(LinearLayout.HORIZONTAL);
-    int pad = dp(8);
-    labels.setPadding(pad, pad, pad, pad);
-    strip.addView(labels);
-    root.addView(strip, new LinearLayout.LayoutParams(-1, dp(52)));
-
-    View divider = new View(this);
-    divider.setBackgroundColor(0xFF333333);
-    root.addView(divider, new LinearLayout.LayoutParams(-1, dp(1)));
-
+    tabs = SigShell.load(this);
+    String incoming = SigShell.centralKey(this, getIntent());
+    if (savedInstanceState != null) currentKey = savedInstanceState.getString("cliente-selected", currentKey);
     pages = new FrameLayout(this);
-    root.addView(pages, new LinearLayout.LayoutParams(-1, 0, 1f));
-    localPage = buildLocalPage();
+    localPage = new SigLocalPanel(this, () -> {
+      if (RemoteClientEntry.resolve(RemoteClientEntry.Trigger.LOCAL_TAP)
+          == RemoteClientEntry.Action.OPEN_MAIN)
+        SigShell.local(this, com.deepseekharness.app.util.SigLocalFlow.Request.START);
+    });
     pages.addView(localPage, new FrameLayout.LayoutParams(-1, -1));
-
-    setContentView(root);
-    rebuildLabels();
-    select(currentKey);
+    shell = new SigShell(this, pages, this::switchTab, () -> {
+      if (SigShell.settings(this)) localCheck++;
+    }, () -> {
+      if (current != null) current.reload();
+      else SigShell.confirmRestart(this);
+    });
+    setContentView(shell);
+    select(incoming == null ? currentKey : incoming);
 
     getOnBackPressedDispatcher()
         .addCallback(
@@ -229,11 +214,10 @@ public class ClienteLauncherActivity extends AppCompatActivity {
                   return;
                 }
                 if (!RemoteClientTabs.LOCAL_KEY.equals(currentKey)) {
-                  select(RemoteClientTabs.LOCAL_KEY);
+                  switchTab(SigShell.LOCAL);
                   return;
                 }
-                setEnabled(false);
-                getOnBackPressedDispatcher().onBackPressed();
+                moveTaskToBack(true);
               }
             });
   }
@@ -262,105 +246,65 @@ public class ClienteLauncherActivity extends AppCompatActivity {
     super.onDestroy();
   }
 
-  // ---------------------------------------------------------- origem local
-
-  private View buildLocalPage() {
-    LinearLayout box = new LinearLayout(this);
-    box.setOrientation(LinearLayout.VERTICAL);
-    box.setGravity(Gravity.CENTER);
-    int pad = dp(24);
-    box.setPadding(pad, pad, pad, pad);
-    TextView title = new TextView(this);
-    title.setText(RemoteClientText.get("本机 DSH", "Local DSH"));
-    title.setTextSize(20f);
-    title.setGravity(Gravity.CENTER);
-    box.addView(title);
-    TextView detail = new TextView(this);
-    detail.setText(
-        RemoteClientText.get(
-            "本机走现有入口与维护门禁；此页不启动、不解压任何环境。",
-            "Local uses the existing entry and maintenance gate; this screen never starts or extracts anything."));
-    detail.setGravity(Gravity.CENTER);
-    detail.setPadding(0, dp(10), 0, dp(18));
-    box.addView(detail);
-    Button open = new Button(this);
-    open.setText(RemoteClientText.get("打开本机（经 upstream 门禁）", "Open local (via upstream gate)"));
-    open.setOnClickListener(
-        v -> {
-          // Único caminho ao Main: onboarding, manutenção e start continuam lá.
-          if (RemoteClientEntry.resolve(RemoteClientEntry.Trigger.LOCAL_TAP)
-              == RemoteClientEntry.Action.OPEN_MAIN) startActivity(MainActivity.homeIntent(this));
-        });
-    box.addView(open, new LinearLayout.LayoutParams(-1, dp(52)));
-    TextView hint = new TextView(this);
-    hint.setText(
-        RemoteClientText.get(
-            "远程标签页在此切换，不会触动本机。", "Remote tabs switch here without touching the local runtime."));
-    hint.setGravity(Gravity.CENTER);
-    hint.setPadding(0, dp(14), 0, 0);
-    box.addView(hint);
-    return box;
+  @Override
+  protected void onNewIntent(Intent intent) {
+    super.onNewIntent(intent);
+    String incoming = SigShell.centralKey(this, intent);
+    if (incoming != null) tabsChanged(incoming);
   }
 
-  // ---------------------------------------------------------- abas remotas
+  @Override
+  protected void onResume() {
+    super.onResume();
+    if (shell == null) return;
+    tabsChanged(null);
+    if (SigShell.LOCAL.equals(currentKey)) resumeLocal();
+  }
 
-  private void rebuildLabels() {
-    labels.removeAllViews();
-    addLabel(RemoteClientTabs.LOCAL_KEY, RemoteClientText.get("本机", "Local"), false);
-    List<RemoteClientTabs.Tab> list = tabs.tabs();
-    for (int i = 0; i < list.size(); i++) {
-      addLabel(list.get(i).url(), list.get(i).label(), true);
+  @Override
+  protected void onPause() {
+    localCheck++;
+    super.onPause();
+  }
+
+  private void resumeLocal() {
+    int check = ++localCheck;
+    localPage.setVisibility(View.INVISIBLE);
+    SigLocalSession.checkExisting(this, active -> {
+      if (check != localCheck || !SigShell.LOCAL.equals(currentKey)
+          || isFinishing() || isDestroyed()) return;
+      if (!active || !SigShell.local(this, com.deepseekharness.app.util.SigLocalFlow.Request.SELECT))
+        localPage.setVisibility(View.VISIBLE);
+    });
+  }
+
+  String selectedTabKey() {
+    return currentKey;
+  }
+
+  void tabsChanged(String incoming) {
+    tabs = SigShell.load(this);
+    for (String key : new ArrayList<>(open.keySet())) {
+      if (tabs.tabs().stream().noneMatch(t -> key.equals(t.url()))) closePage(key);
     }
-    Button add = new Button(this);
-    add.setText("+");
-    add.setContentDescription(RemoteClientText.get("添加远程标签", "Add remote tab"));
-    final int index = -1;
-    add.setOnClickListener(v -> showEditDialog(index));
-    labels.addView(add);
-    styleLabels();
-  }
-
-  private void addLabel(String key, String text, boolean editable) {
-    Button label = new Button(this);
-    label.setText(text);
-    label.setSingleLine(true);
-    label.setMaxWidth(dp(180));
-    label.setMinWidth(dp(68));
-    label.setTag(key);
-    label.setOnClickListener(v -> select(key));
-    if (editable)
-      label.setOnLongClickListener(
-          v -> {
-            showEditDialog(indexOf(key));
-            return true;
-          });
-    labels.addView(label);
-  }
-
-  private int indexOf(String url) {
-    List<RemoteClientTabs.Tab> list = tabs.tabs();
-    for (int i = 0; i < list.size(); i++) if (list.get(i).url().equals(url)) return i;
-    return -1;
-  }
-
-  private void styleLabels() {
-    for (int i = 0; i < labels.getChildCount(); i++) {
-      View child = labels.getChildAt(i);
-      if (!(child instanceof Button) || child.getTag() == null) continue;
-      boolean active = child.getTag().equals(currentKey);
-      child.setAlpha(active ? 1f : 0.55f);
+    String target = incoming == null ? currentKey : incoming;
+    if (target.equals(currentKey) && (current != null || SigShell.LOCAL.equals(currentKey))) {
+      shell.refresh(currentKey);
+      return;
     }
+    select(target);
+  }
+
+  private void switchTab(String key) {
+    if (key.equals(currentKey)) return;
+    select(key);
+    if (SigShell.LOCAL.equals(currentKey)) resumeLocal();
   }
 
   private void select(String key) {
-    if (key == null) key = RemoteClientTabs.LOCAL_KEY;
-    if (!RemoteClientTabs.LOCAL_KEY.equals(key) && tabs.selectedTab() == null && indexOf(key) < 0) {
-      // Seleção salva pode apontar para aba removida: volta ao local.
-      key = RemoteClientTabs.LOCAL_KEY;
-    }
     tabs.select(key);
     currentKey = tabs.selectedKey();
-    persist();
+    SigShell.save(this, tabs);
     // Trocar de aba cancela picker/download pendente: página em background não conclui nada.
     cancelFileSelection();
     if (downloads != null) downloads.cancel();
@@ -379,79 +323,7 @@ public class ClienteLauncherActivity extends AppCompatActivity {
       current = page;
       current.root.setVisibility(View.VISIBLE);
     }
-    styleLabels();
-  }
-
-  private void showEditDialog(int index) {
-    LinearLayout form = new LinearLayout(this);
-    form.setOrientation(LinearLayout.VERTICAL);
-    int pad = dp(24);
-    form.setPadding(pad, dp(8), pad, 0);
-    EditText name = new EditText(this);
-    name.setHint(RemoteClientText.get("标签名", "Tab name"));
-    name.setSingleLine(true);
-    form.addView(name, new LinearLayout.LayoutParams(-1, -2));
-    EditText address = new EditText(this);
-    address.setHint(
-        RemoteClientText.get("地址（例：192.168.1.50:3080）", "Address (e.g. 192.168.1.50:3080)"));
-    address.setSingleLine(true);
-    form.addView(address, new LinearLayout.LayoutParams(-1, -2));
-    if (index >= 0) {
-      RemoteClientTabs.Tab tab = tabs.tabs().get(index);
-      name.setText(tab.label());
-      address.setText(tab.url());
-    }
-    DshaDialogBuilder builder = new DshaDialogBuilder(this);
-    builder.setTitle(
-        RemoteClientText.get(
-            index < 0 ? "添加远程标签" : "编辑远程标签", index < 0 ? "Add remote tab" : "Edit remote tab"));
-    builder.setView(form);
-    builder.setNegativeButton(android.R.string.cancel, null);
-    builder.setPositiveButton(android.R.string.ok, null);
-    if (index >= 0) builder.setNeutralButton(RemoteClientText.get("删除", "Remove"), null);
-    androidx.appcompat.app.AlertDialog dialog = builder.create();
-    dialog.show();
-    dialog
-        .getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)
-        .setOnClickListener(
-            v -> {
-              String title = name.getText().toString().trim();
-              if (title.isEmpty()) {
-                name.setError(RemoteClientText.get("请输入标签名", "Enter a tab name."));
-                return;
-              }
-              String url = RemoteOriginPolicy.normalizeAddress(address.getText().toString());
-              if (url == null) {
-                address.setError(
-                    RemoteClientText.get(
-                        "用 HTTP/HTTPS 并注明端口（例：192.168.1.50:3080）。",
-                        "Use HTTP/HTTPS with a port (e.g. 192.168.1.50:3080)."));
-                return;
-              }
-              boolean ok = index < 0 ? tabs.add(title, url) : tabs.update(index, title, url);
-              if (!ok) {
-                address.setError(
-                    RemoteClientText.get("地址无效或已存在", "Invalid or duplicated address."));
-                return;
-              }
-              persist();
-              rebuildLabels();
-              dialog.dismiss();
-              select(url);
-            });
-    if (index >= 0) {
-      dialog
-          .getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL)
-          .setOnClickListener(
-              v -> {
-                closePage(tabs.tabs().get(index).url());
-                tabs.remove(index);
-                persist();
-                rebuildLabels();
-                dialog.dismiss();
-                select(RemoteClientTabs.LOCAL_KEY);
-              });
-    }
+    shell.refresh(currentKey);
   }
 
   private void closePage(String url) {
@@ -471,15 +343,12 @@ public class ClienteLauncherActivity extends AppCompatActivity {
     }
   }
 
-  private void persist() {
-    getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY, tabs.serialize()).apply();
-  }
-
   /** Só a aba selecionada abre picker, recebe download e confirma resultado. */
   private boolean isCurrentPage(WebView view) {
     return view != null
         && current != null
         && current.web == view
+        && getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
         && !isFinishing()
         && !isDestroyed();
   }
@@ -491,13 +360,6 @@ public class ClienteLauncherActivity extends AppCompatActivity {
     }
     pendingUploadView = null;
     pendingUploadOrigin = "";
-  }
-
-  private void restore() {
-    tabs.restore(getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY, ""));
-    currentKey = tabs.selectedKey();
-    if (!RemoteClientTabs.LOCAL_KEY.equals(currentKey) && indexOf(currentKey) < 0)
-      currentKey = RemoteClientTabs.LOCAL_KEY;
   }
 
   private void toast(String message) {

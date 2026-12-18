@@ -70,22 +70,9 @@ public final class LanPortPolicy {
   public static java.util.List<ServerSocket> bindEach(int port, java.util.List<String> addresses)
       throws IOException {
     if (port < 1 || port > 65535) throw new IllegalArgumentException("LAN_PORT_RANGE");
-    java.util.List<ServerSocket> bound = new java.util.ArrayList<>();
-    BindException busy = null;
-    if (addresses != null) {
-      for (String ip : addresses) {
-        if (!LanAddressPolicy.numericIpLiteral(ip)) throw new IOException("LAN_NON_LITERAL: " + ip);
-        try {
-          bound.add(bindOnce(ip, port));
-        } catch (BindException occupied) {
-          busy = occupied;
-        }
-      }
-    }
-    if (bound.isEmpty()) {
-      if (busy != null) throw busy;
-      throw new BindException("LAN_SHARED_PORT_UNAVAILABLE: " + port);
-    }
+    java.util.List<ServerSocket> bound =
+        LanBindingBatch.acquire(addresses, ip -> bindOnce(ip, port));
+    if (bound.isEmpty()) throw new BindException("LAN_SHARED_PORT_UNAVAILABLE: " + port);
     return bound;
   }
 
@@ -95,7 +82,7 @@ public final class LanPortPolicy {
       socket.setReuseAddress(true);
       socket.bind(new InetSocketAddress(address, port));
       return socket;
-    } catch (IOException | RuntimeException error) {
+    } catch (IOException | RuntimeException | Error error) {
       try {
         socket.close();
       } catch (IOException closing) {

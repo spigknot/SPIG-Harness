@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "dshVersion": "0.2.2-rc.1",
+  "module": "@deepseek-ai/dsh-host-directory-picker-browse/lib/index.js",
+  "sourceSha256": "20d82ef343a4ee06f1ace8d56521b3e6c7cbbf52816acf056e9977839d31c54b",
+  "packageIntegrity": "sha512-qBOW8jMpOAEMEKF+9OPBzF/JcIFlHHEAe9q7cuCpodZrh901OiJOfPmr0lMCN9r5oBEc6sBjcRMbFteslILlSw==",
+  "reason": "Open the browse directory picker in DSHA_DEFAULT_WORKSPACE (/storage/emulated/0/Projetos = /sdcard/Projetos) by default on Android proot instead of /root.",
+  "patches": [
+    {
+      "before": "\tasync list(path, signal) {\n\t\tconst home = homedir();\n\t\tif (path !== void 0 && !fullyQualified(path)) throw new DirectoryPickerError(\"directory-unreadable\", path, `cannot list \"${path}\": not a fully qualified path`);\n\t\tconst target = resolve(path ?? home);",
+      "after": "\tasync list(path, signal) {\n\t\t/* DSHA_DIRECTORY_PICKER_DEFAULT_WORKSPACE_V1 */\n\t\tconst rawHome = homedir();\n\t\tconst home = process.platform === \"linux\" && rawHome === \"/root\" && typeof process.env.DSHA_DEFAULT_WORKSPACE === \"string\" && /^\\/[^\\0\\r\\n]*$/.test(process.env.DSHA_DEFAULT_WORKSPACE) && fullyQualified(process.env.DSHA_DEFAULT_WORKSPACE) ? resolve(process.env.DSHA_DEFAULT_WORKSPACE) : rawHome;\n\t\tif (path !== void 0 && !fullyQualified(path)) throw new DirectoryPickerError(\"directory-unreadable\", path, `cannot list \"${path}\": not a fully qualified path`);\n\t\tconst target = resolve(path ?? home);"
+    }
+  ]
+}

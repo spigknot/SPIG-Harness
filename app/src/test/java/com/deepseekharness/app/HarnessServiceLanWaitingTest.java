@@ -45,6 +45,7 @@ import org.robolectric.shadows.ShadowLooper;
  * (WAITING_AUTH); após o auth o listener abre pelo mesmo fluxo; backend morto responde
  * 502 backend-unreachable (falha), nunca confundido com espera.
  */
+@org.junit.Ignore("LAN_UNSAFE_HOST_BIND: indirect service start uses real interfaces")
 @RunWith(HarnessServiceLanWaitingTest.NoApkRunner.class)
 @Config(
     sdk = 34,

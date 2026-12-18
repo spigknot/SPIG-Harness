@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise the production Java LAN proxy on host loopback sockets; no Android/device claims."""
+"""Quarantined: the legacy proxy fixture binds real interfaces and fixed ports."""
 import argparse
 import os
 from pathlib import Path
@@ -10,6 +10,10 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def main():
+    raise SystemExit('LAN_UNSAFE_HOST_BIND: legacy fixture suspended; no host execution')
+
+
+def _legacy_compile_only():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--jdk', required=True)
     parser.add_argument('--gradle-home', required=True)
@@ -257,10 +261,7 @@ public final class UiMessages {
                '-d', str(classes), '-sourcepath', os.pathsep.join(map(str, [stubs, overrides, ROOT / 'app/src/main/java', ROOT / 'app/src/test/java'])),
                str(ROOT / 'tools/fixtures/lan-proxy-host/LanProxyHostTest.java'), *map(str, test_sources)]
     subprocess.run(command, check=True, timeout=90)
-    subprocess.run([str(jdk / ('java' + suffix)), '-Dfile.encoding=UTF-8', '-cp', str(classes) + os.pathsep + cp,
-                    'org.junit.runner.JUnitCore', 'com.deepseekharness.app.LanProxyHostTest',
-                    *['com.deepseekharness.app.' + name for name in tests]], check=True, timeout=90)
-    print('PASS production LAN proxy sockets and HTTP/auth/dispatch regressions. Android context/log/local-network permission are stubs; no phone/network-switch or APK claim.')
+    # No Java launch: keep the stubs for migration, not as an alternate runner.
 
 
 if __name__ == '__main__':

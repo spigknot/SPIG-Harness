@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "dshVersion": "0.2.2-rc.1",
+  "module": "@deepseek-ai/dsh-api-workspace-controller/lib/index.js",
+  "sourceSha256": "257848af0e4bacb15265660a3750c7909bb4002ab02a1c2a3188045f882ee39e",
+  "packageIntegrity": "sha512-X1Uvm8HTA1624di5CUAxZxz+4QLy46Q2SFajyU1tJt98wlfarrl3WwGYGXjmu/aF0mmUHekp56LXr2oXb7hEVg==",
+  "reason": "Honor explicit DSHA_DEFAULT_WORKSPACE env for first-use default workspace on Android proot (/storage/emulated/0/Projetos = /sdcard/Projetos) while preserving explicit documentsDirectory overrides and private fallback.",
+  "patches": [
+    {
+      "before": "\tdirectory = validateDocumentsDirectory(directory, platform);\n\tsignal.throwIfAborted();\n\treturn paths.join(directory, \"deepseek-harness\", DEFAULT_WORKSPACE_DIRECTORY);\n}",
+      "after": "\t/* DSHA_DEFAULT_WORKSPACE_ENV_V1 */\n\tif (documentsDirectory === void 0 && platform === \"linux\"\n\t\t&& (internals.home ?? homedir()) === \"/root\"\n\t\t&& typeof process.env.DSHA_DEFAULT_WORKSPACE === \"string\"\n\t\t&& /^\\/[^\\0\\r\\n]*$/.test(process.env.DSHA_DEFAULT_WORKSPACE)) {\n\t\tsignal.throwIfAborted();\n\t\treturn paths.normalize(process.env.DSHA_DEFAULT_WORKSPACE);\n\t}\n\tdirectory = validateDocumentsDirectory(directory, platform);\n\tsignal.throwIfAborted();\n\treturn paths.join(directory, \"deepseek-harness\", DEFAULT_WORKSPACE_DIRECTORY);\n}"
+    }
+  ]
+}

@@ -321,6 +321,36 @@ await check('explicit host directory creates and registers its own path',
       assert.equal(document.tables.workspaces[workspace.id].path, workspace.path);
     } finally { await state.close(); }
   }));
+await check('DSHA_DEFAULT_WORKSPACE selects /storage/emulated/0/Projetos directly on Android proot',
+  () => marked('/root/Documents', async () => {
+    const prev = process.env.DSHA_DEFAULT_WORKSPACE;
+    try {
+      process.env.DSHA_DEFAULT_WORKSPACE = '/storage/emulated/0/Projetos';
+      assert.equal(await policy(undefined, signal(),
+        { platform: 'linux', home: '/root', run: forbiddenLookup }), '/storage/emulated/0/Projetos');
+      // Explicit documentsDirectory still overrides env default.
+      assert.equal(await policy('/custom/Documents', signal(),
+        { platform: 'linux', home: '/root', run: forbiddenLookup }), '/custom/Documents/deepseek-harness/default-workspace');
+      // Relative or control-char values are ignored.
+      process.env.DSHA_DEFAULT_WORKSPACE = 'relative/Projetos';
+      assert.equal(await policy(undefined, signal(),
+        { platform: 'linux', home: '/root', run: forbiddenLookup }), privatePath);
+      process.env.DSHA_DEFAULT_WORKSPACE = '/storage/emulated/0/Projetos\nbad';
+      assert.equal(await policy(undefined, signal(),
+        { platform: 'linux', home: '/root', run: forbiddenLookup }), privatePath);
+    } finally {
+      if (prev === undefined) delete process.env.DSHA_DEFAULT_WORKSPACE;
+      else process.env.DSHA_DEFAULT_WORKSPACE = prev;
+    }
+  }));
+await check('directory-picker-default-root-patch applies cleanly to browse picker', async () => {
+  const pickerModule = '@deepseek-ai/dsh-host-directory-picker-browse/lib/index.js';
+  const pickerRaw = await readFile(path.join(runtime, 'node_modules', pickerModule), 'utf8');
+  const pickerBuilt = build(pickerRaw, pickerModule);
+  assert.equal(pickerBuilt.source.split('DSHA_DIRECTORY_PICKER_DEFAULT_WORKSPACE_V1').length - 1, 1);
+  assert(pickerBuilt.source.includes('resolve(process.env.DSHA_DEFAULT_WORKSPACE)'));
+  assert(pickerBuilt.source.includes('const target = resolve(path ?? home);'));
+});
 await writeFile(path.join(fixture, 'receipt.json'), JSON.stringify({
   schema: 1, exitCode: 0, cases: checks, passed: checks.length,
   runtime, rawModuleSha256: sha(canonical), testedModuleSha256: sha(testedSource),

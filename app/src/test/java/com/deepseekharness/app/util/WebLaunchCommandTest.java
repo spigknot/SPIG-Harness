@@ -34,6 +34,10 @@ public class WebLaunchCommandTest {
         result.contains(
             "[ -e '/storage/emulated/0/Projetos' ] || mkdir -m 0700 '/storage/emulated/0/Projetos' || { echo 'DSHA_WORKDIR_CREATE_FAILED"));
     assertTrue(
+        result.contains("export DSHA_DEFAULT_WORKSPACE='/storage/emulated/0/Projetos' && "));
+    assertTrue(
+        result.indexOf("DSHA_DEFAULT_WORKSPACE=") < result.indexOf(DshEntrypoint.exec()));
+    assertTrue(
         result.contains("cd '/storage/emulated/0/Projetos' || { echo 'DSHA_WORKDIR_CD_FAILED"));
     // Sem -p (não cria pais), sem fallback para /root, sem seguir link em silêncio.
     assertFalse(result.contains("mkdir -p"));
@@ -53,6 +57,7 @@ public class WebLaunchCommandTest {
       String canon = SigSharedWorkdir.canonicalize(shared);
       int gateAt = result.indexOf("[ \"${DSHA_SHARED_WORKDIR-}\" = 1 ]");
       int cdAt = result.indexOf("cd '" + canon + "'");
+      assertTrue(result.contains("export DSHA_DEFAULT_WORKSPACE='" + canon + "' && "));
       assertTrue("gate antes do cd para " + shared, gateAt >= 0 && cdAt > gateAt);
       assertTrue(result.contains("DSHA_WORKDIR_NEEDS_PERMISSION"));
       assertFalse("sem mkdir fora do canonico para " + shared, result.contains("mkdir"));
@@ -66,6 +71,7 @@ public class WebLaunchCommandTest {
     assertTrue(result.contains("cd '/root/meu' || { echo 'DSHA_WORKDIR_CD_FAILED"));
     assertFalse(result.contains("mkdir"));
     assertFalse(result.contains("DSHA_SHARED_WORKDIR"));
+    assertFalse(result.contains("DSHA_DEFAULT_WORKSPACE"));
   }
 
   @Test
@@ -73,6 +79,7 @@ public class WebLaunchCommandTest {
     String result = WebLaunchCommand.build(false, "zh", "web", 0, 42);
     assertTrue(result.contains("cd '/root' || { echo 'DSHA_WORKDIR_CD_FAILED"));
     assertFalse(result.contains("mkdir"));
+    assertFalse(result.contains("DSHA_DEFAULT_WORKSPACE"));
   }
 
   @Test

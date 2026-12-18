@@ -19,6 +19,13 @@ public final class LogScrollView extends ScrollView {
   private long gestureRevision;
   // 启动日志「展开」：放宽高度上限；页面整体可滚动，不再受剩余高度约束。
   private boolean tall;
+  private boolean wholePage;
+
+  /** 本机启动页没有嵌套日志框；只有整页超出窗口时才允许滚动。 */
+  void useWholePage() {
+    wholePage = true;
+    requestLayout();
+  }
 
   public LogScrollView(Context context, AttributeSet attrs) {
     super(context, attrs);
@@ -27,6 +34,10 @@ public final class LogScrollView extends ScrollView {
 
   @Override
   protected void onMeasure(int widthSpec, int heightSpec) {
+    if (wholePage) {
+      super.onMeasure(widthSpec, heightSpec);
+      return;
+    }
     // 短屏保留页面操作空间；大屏的长日志也不无限撑开页面。
     int screen = getResources().getConfiguration().screenHeightDp;
     int heightDp =

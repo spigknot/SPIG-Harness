@@ -1,0 +1,242 @@
+package offline;
+
+import static org.junit.Assert.*;
+
+import com.deepseekharness.app.util.LanAccessPresentation;
+import com.deepseekharness.app.util.LanAddressPolicy;
+import com.deepseekharness.app.util.LanNetworkState;
+import java.io.IOException;
+import java.util.List;
+import org.junit.Before;
+import org.junit.Test;
+
+/** 只记录启动请求；资源、观察结果与调度器均在内存中。仅供无网络的临时虚拟机。 */
+public final class LanLifecycleTest {
+  private boolean keepAliveRunning = true;
+  private final Controller c = new Controller();
+
+  private static final class Controller {
+    long generation = 7;
+    boolean enabled = true, stopped, blocked;
+    long getWebGeneration() { return generation; }
+    Controller config() { return this; }
+    boolean isLanMode() { return enabled; }
+    boolean isUserStopped() { return stopped; }
+    boolean isRestartBlocked() { return blocked; }
+    Controller proot() { return this; }
+    Controller getRootfsDir() { return this; }
+    String getAbsolutePath() { return "synthetic"; }
+    int getWebPort() { return 45678; }
+  }
+
+  // @harness-methods@
+
+  private static final class ServerSocket {
+    boolean closed, failTimeout;
+    void setSoTimeout(int ms) throws IOException {
+      if (failTimeout) throw new IOException("timeout setup");
+    }
+    boolean isClosed() { return closed; }
+    boolean isBound() { return !closed; }
+    int getLocalPort() { return 3080; }
+    void close() throws IOException { closed = true; }
+  }
+
+  // 禁止测试启动工作线程或进入轮询等待。
+  private static final class Thread {
+    Thread(Runnable action, String name) { throw new AssertionError(); }
+    static Thread currentThread() { throw new AssertionError(); }
+    static void sleep(long ms) throws InterruptedException { throw new AssertionError(); }
+    void interrupt() { throw new AssertionError(); }
+    void join() throws InterruptedException { throw new AssertionError(); }
+    void setDaemon(boolean value) { throw new AssertionError(); }
+    void start() { throw new AssertionError(); }
+  }
+
+  private static final class Network {
+    void poll() { throw new IllegalStateException("initial observation"); }
+    LanNetworkState.Action observe() { throw new AssertionError(); }
+  }
+
+  private static final class Dispatch {
+    boolean closed;
+    void close() { closed = true; }
+  }
+
+  private static final class ProxyRun {
+    final long epoch = 1;
+    final long generation;
+    boolean active = true, bound;
+    final List<ServerSocket> servers = new java.util.ArrayList<>();
+    final List<Thread> workers = new java.util.ArrayList<>();
+    Thread acceptThread;
+    final Network network = new Network();
+    final Dispatch dispatch = new Dispatch();
+    ProxyRun(long gen) { generation = gen; }
+  }
+
+  private static final class LanProxyService {
+    static ProxyRun activeRun;
+    static AuthState dshAuth;
+    static int attempts;
+    static long requested;
+    static boolean denied, failTimeout, replace;
+    static ServerSocket resource;
+    static String failure;
+    record AuthState(String cookie, long generation) {}
+    static void start(String root, Object context, int backend, long generation) {
+      assertEquals(45678, backend);
+      attempts++;
+      requested = generation;
+    }
+    static List<ServerSocket> bindRunAddresses(ProxyRun run) {
+      if (denied) throw new SecurityException("synthetic");
+      resource = new ServerSocket();
+      resource.failTimeout = failTimeout;
+      return List.of(resource);
+    }
+    static void log(String message) {
+      failure = message;
+      if (replace) activeRun = new ProxyRun(8);
+    }
+    static void logBoundSocket(ProxyRun run, ServerSocket ss) {}
+    static void acceptOn(ProxyRun run, ServerSocket ss) { throw new AssertionError(); }
+    static void rebindChangedAddresses(ProxyRun run, LanNetworkState.Action action) {
+      throw new AssertionError();
+    }
+    // @proxy-methods@
+  }
+
+  private static void authenticate(long generation) {
+    LanProxyService.dshAuth = new LanProxyService.AuthState("dsh-auth-test=example", generation);
+  }
+
+  @Before public void reset() {
+    LanProxyService.activeRun = null;
+    LanProxyService.dshAuth = null;
+    LanProxyService.resource = null;
+    LanProxyService.attempts = 0;
+    LanProxyService.requested = -1;
+    LanProxyService.denied = LanProxyService.failTimeout = LanProxyService.replace = false;
+    LanProxyService.failure = null;
+  }
+
+  private static ProxyRun serving(long generation) {
+    ProxyRun run = new ProxyRun(generation);
+    run.bound = true;
+    run.servers.add(new ServerSocket());
+    LanProxyService.activeRun = run;
+    return run;
+  }
+
+  private LanAccessPresentation presentation() {
+    List<String> held = List.of("192.0.2.17");
+    return LanAccessPresentation.capture(c.enabled, true, c.generation,
+        LanProxyService.hasDshAuth(c.generation), LanProxyService.port(c.generation),
+        new LanAddressPolicy.Discovery(held, List.of(), LanAddressPolicy.Failure.NONE), held);
+  }
+
+  @Test public void firstGenerationWaitsForItsOwnBackend() {
+    ensureLanListening();
+    assertEquals(0, LanProxyService.attempts);
+    assertEquals(LanAccessPresentation.State.WAITING_AUTH, presentation().state);
+    assertTrue(presentation().services.isEmpty());
+    authenticate(6);
+    ensureLanListening();
+    assertEquals(0, LanProxyService.attempts);
+    authenticate(7);
+    ensureLanListening();
+    assertEquals(1, LanProxyService.attempts);
+    assertEquals(7, LanProxyService.requested);
+    assertEquals(LanAccessPresentation.State.LISTENER_UNAVAILABLE, presentation().state);
+    serving(7);
+    ensureLanListening();
+    assertEquals(1, LanProxyService.attempts);
+    assertEquals(List.of("http://192.0.2.17:3080/"), presentation().services);
+  }
+
+  @Test public void preAuthBootDoesNotStrandTheNextGeneration() {
+    c.generation = 0;
+    ensureLanListening();
+    assertEquals(0, LanProxyService.requested);
+    serving(0);
+    ensureLanListening();
+    assertEquals(1, LanProxyService.attempts);
+    assertEquals(LanAccessPresentation.State.WAITING_AUTH, presentation().state);
+    c.generation = 7;
+    ensureLanListening();
+    assertEquals(1, LanProxyService.attempts);
+    authenticate(7);
+    ensureLanListening();
+    assertEquals(2, LanProxyService.attempts);
+    assertEquals(7, LanProxyService.requested);
+  }
+
+  @Test public void oldRunCannotAdvertiseAnUnauthenticatedNewGeneration() {
+    authenticate(6);
+    serving(6);
+    ensureLanListening();
+    assertEquals(0, LanProxyService.attempts);
+    assertEquals(3080, LanProxyService.port(6));
+    assertEquals(0, LanProxyService.port(7));
+    assertEquals(LanAccessPresentation.State.WAITING_AUTH, presentation().state);
+    assertTrue(presentation().services.isEmpty());
+  }
+
+  @Test public void eachOffSwitchIndependentlyVetoesAuthenticatedStart() {
+    authenticate(7);
+    for (int i = 0; i < 4; i++) {
+      keepAliveRunning = i != 0;
+      c.enabled = i != 1;
+      c.stopped = i == 2;
+      c.blocked = i == 3;
+      ensureLanListening();
+      assertEquals("gate " + i, 0, LanProxyService.attempts);
+    }
+  }
+
+  private ProxyRun fail(String reason) {
+    authenticate(7);
+    ProxyRun run = new ProxyRun(7);
+    LanProxyService.activeRun = run;
+    LanProxyService.acceptLoop(run);
+    assertNotNull(LanProxyService.failure);
+    assertTrue(LanProxyService.failure.contains(reason));
+    assertTrue(run.dispatch.closed);
+    assertTrue(run.servers.isEmpty());
+    assertFalse(run.bound);
+    assertNotSame(run, LanProxyService.activeRun);
+    assertTrue(LanProxyService.hasDshAuth(7));
+    assertEquals(0, LanProxyService.port(7));
+    return run;
+  }
+
+  @Test public void deniedAcquisitionRetiresRunAndPermitsRetry() {
+    LanProxyService.denied = true;
+    assertFalse(fail("SecurityException").active);
+    assertNull(LanProxyService.resource);
+    ensureLanListening();
+    assertEquals(7, LanProxyService.requested);
+  }
+
+  @Test public void timeoutSetupFailureClosesUnpublishedResource() {
+    LanProxyService.failTimeout = true;
+    assertFalse(fail("IOException").active);
+    assertTrue(LanProxyService.resource.closed);
+  }
+
+  @Test public void initialObservationFailureClosesPublishedResource() {
+    assertFalse(fail("IllegalStateException").active);
+    assertTrue(LanProxyService.resource.closed);
+    assertNull(LanProxyService.activeRun);
+  }
+
+  @Test public void oldFailureDoesNotRetireNewOwner() {
+    LanProxyService.replace = true;
+    fail("IllegalStateException");
+    assertTrue(LanProxyService.resource.closed);
+    assertEquals(8, LanProxyService.activeRun.generation);
+    assertTrue(LanProxyService.activeRun.active);
+    assertFalse(LanProxyService.activeRun.dispatch.closed);
+  }
+}

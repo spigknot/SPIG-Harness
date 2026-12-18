@@ -254,6 +254,7 @@ public final class WebFullscreenUi {
       canceled = false;
       int width = content.getWidth() - safe.left - safe.right;
       int height = content.getHeight() - safe.top - Math.max(safe.bottom, keyboard);
+      if (activity instanceof PictureInPictureActivity browser) height -= browser.tabHeaderHeight();
       if (width <= 0 || height <= 0) return;
       // Repeated insets can arrive before the renderer acknowledges the same geometry.
       // Keep the latest distinct frame, without adding an identical tail IPC/RAF. Do not

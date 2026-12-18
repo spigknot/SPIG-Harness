@@ -93,6 +93,7 @@
              que continua dono do Onboarding. -->
         <activity
             android:name=".ui.ClienteLauncherActivity"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
             android:exported="true"
             android:launchMode="singleTop"
             android:documentLaunchMode="never"
@@ -234,6 +235,7 @@
         <!-- 前台保活：dsh Web UI 后台常驻 + 看门狗自动重启 -->
         <service
             android:name=".HarnessService"
+            android:stopWithTask="false"
             android:exported="false"
             android:foregroundServiceType="specialUse|connectedDevice">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"

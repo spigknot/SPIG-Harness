@@ -30,6 +30,11 @@ import com.deepseekharness.app.util.PictureInPicturePolicy;
 /** 仅供两种 DSH 网页预览使用；原生启动、配置和终端 Activity 不继承此类。 */
 public abstract class PictureInPictureActivity extends AppCompatActivity {
   private PictureInPictureFrame pictureFrame;
+  private SigShell sigShell;
+
+  int tabHeaderHeight() {
+    return sigShell == null ? 0 : sigShell.headerHeight();
+  }
   private final com.deepseekharness.app.util.BrowserPresentationState presentation =
       new com.deepseekharness.app.util.BrowserPresentationState();
   private int browserThemeColor;
@@ -171,7 +176,9 @@ public abstract class PictureInPictureActivity extends AppCompatActivity {
     pictureFrame.setCompact(showing(this));
     android.view.View webpage = getLayoutInflater().inflate(layout, pictureFrame, false);
     pictureFrame.addView(webpage, new android.widget.FrameLayout.LayoutParams(-1, -1));
-    super.setContentView(pictureFrame);
+    sigShell = SigShell.nativePage(this, pictureFrame, () -> SigShell.settings(this));
+    sigShell.compact(showing(this));
+    super.setContentView(sigShell);
     if (restoredPresentation) updatePresentationLayout();
     else receivePresentationIntent();
     pictureFrame.addOnLayoutChangeListener(
@@ -413,6 +420,7 @@ public abstract class PictureInPictureActivity extends AppCompatActivity {
     presentation.picture(inPicture);
     updatePresentationLayout();
     if (pictureFrame != null) pictureFrame.setCompact(inPicture);
+    if (sigShell != null) sigShell.compact(inPicture);
     super.onPictureInPictureModeChanged(inPicture, config);
     WebFullscreenUi.applySystemBars(this);
     if (inPicture && pictureFrame != null) {
@@ -470,6 +478,10 @@ public abstract class PictureInPictureActivity extends AppCompatActivity {
   @Override
   protected void onResume() {
     super.onResume();
+    if (!isFinishing() && sigShell != null) {
+      sigShell.refresh(SigShell.LOCAL);
+      sigShell.fadeIn(getIntent());
+    }
     leavingForActivity = conversationHidden();
     synchronizePictureViewport();
     refreshPictureInPicture();

@@ -69,6 +69,27 @@ public final class WebStartProtectionTest {
   }
 
   @Test
+  public void confirmedLocalReloadUsesProtectedStartAndRetiresPriorGeneration() throws Exception {
+    Fixture fixture = new Fixture();
+    fixture.promote();
+    long old = fixture.admit();
+    assertTrue(fixture.owner.claimQueuedStart(fixture.ticket, old));
+    assertTrue(fixture.lifecycle.finishStart(old));
+    assertEquals(SigLocalFlow.Action.SUBMIT,
+        SigLocalFlow.decide(SigLocalFlow.Request.RESTART, true, false, false));
+    var next = fixture.owner.begin();
+    assertTrue(fixture.owner.promote(next.id(), fixture.service, fixture.serviceCurrent::get));
+    next.awaitPromotion();
+    long current = fixture.owner.beginStart(next, false);
+    assertTrue(current > old);
+    assertFalse(fixture.lifecycle.isCurrent(old));
+    assertTrue(fixture.owner.claimQueuedStart(next, current));
+    assertFalse(SigLocalFlow.canOpen(true, true, true, old, current));
+    assertTrue(fixture.lifecycle.finishStart(current));
+    assertTrue(SigLocalFlow.canOpen(true, true, false, old, current));
+  }
+
+  @Test
   public void preparationTimeoutOrCloseCannotCancelAnAdmittedRuntime() throws Exception {
     Fixture fixture = new Fixture();
     fixture.promote();

@@ -625,10 +625,8 @@ public final class RecoveredLanAuthTest {
         var after = new ByteArrayOutputStream();
         assertNull(proxy.write(after));
         assertEquals(0, after.size());
-        // HarnessService's watchdog requires hasDshAuth; the actual start also
-        // rejects this generation before creating a fixed-port listener.
-        LanProxyService.start(null, null, run.port, run.generation);
-        assertFalse(LanProxyService.isBound());
+        // 空上下文在鉴权前返回，不能用启动真实服务来验证这一代的鉴权。
+        assertFalse(LanProxyService.hasDshAuth(run.generation));
       }
     }
   }

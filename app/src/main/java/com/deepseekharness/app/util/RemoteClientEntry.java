@@ -3,9 +3,8 @@ package com.deepseekharness.app.util;
 /**
  * Decisão de entrada da central cliente: pura, sem Android.
  *
- * <p>A central nunca abre o Main sozinha — nem em instalação limpa, nem sem
- * boas-vindas, nem com aba remota selecionada. Só o toque explícito no Local
- * encaminha ao portão upstream (Main: onboarding, manutenção, start).
+ * <p>创建时只布置标签，不请求启动。恢复已在运行的本机会话属于可见性检查，
+ * 与用户显式点击启动分开；两者仍通过 Main 的入口门禁。
  */
 public final class RemoteClientEntry {
   private RemoteClientEntry() {}
