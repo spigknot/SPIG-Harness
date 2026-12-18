@@ -580,8 +580,9 @@ public class ConfigStore {
     var edit = prefs.edit().putBoolean(Constants.KEY_LAN_MODE, v);
     // An explicit activation records the current consent revision, so later
     // toggles and restarts preserve the option without asking again.
-    if (v) edit.putInt(Constants.KEY_LAN_CONSENT_REV,
-        com.deepseekharness.app.util.LanConsent.CURRENT_REVISION);
+    if (v)
+      edit.putInt(
+          Constants.KEY_LAN_CONSENT_REV, com.deepseekharness.app.util.LanConsent.CURRENT_REVISION);
     edit.apply();
   }
 
@@ -614,7 +615,8 @@ public class ConfigStore {
             || prefs.contains(Constants.KEY_LAN_PAIRINGS)
             || prefs.contains(Constants.KEY_LAN_IFACE_MODES)
             || prefs.contains(Constants.KEY_LAN_HOSTNAMES);
-    boolean priorUse = isWelcomed() || hasStoredApiKey() || hasCustomWorkdir() || installPredatesUse();
+    boolean priorUse =
+        isWelcomed() || hasStoredApiKey() || hasCustomWorkdir() || installPredatesUse();
     com.deepseekharness.app.util.LanForkDefaults.Decision decision =
         com.deepseekharness.app.util.LanForkDefaults.decide(false, lanKeyPresent, priorUse);
     if (decision == com.deepseekharness.app.util.LanForkDefaults.Decision.FRESH_APPLY) {
@@ -654,9 +656,7 @@ public class ConfigStore {
   private boolean installPredatesUse() {
     try {
       android.content.pm.PackageInfo info =
-          appContext
-              .getPackageManager()
-              .getPackageInfo(appContext.getPackageName(), 0);
+          appContext.getPackageManager().getPackageInfo(appContext.getPackageName(), 0);
       if (info == null) return true;
       if (info.firstInstallTime != info.lastUpdateTime) return true;
       long ageMs = System.currentTimeMillis() - info.firstInstallTime;
@@ -688,7 +688,10 @@ public class ConfigStore {
             && mode != com.deepseekharness.app.util.LanMode.OPEN)) {
       mode = com.deepseekharness.app.util.LanMode.PASSWORD;
     }
-    prefs.edit().putString(Constants.KEY_LAN_POLICY, mode.name().toLowerCase(java.util.Locale.ROOT)).apply();
+    prefs
+        .edit()
+        .putString(Constants.KEY_LAN_POLICY, mode.name().toLowerCase(java.util.Locale.ROOT))
+        .apply();
     com.deepseekharness.app.LanProxyService.stopLanListener();
   }
 

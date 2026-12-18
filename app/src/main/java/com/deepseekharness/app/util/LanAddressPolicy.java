@@ -61,8 +61,7 @@ public final class LanAddressPolicy {
     usable.sort(
         java.util.Comparator.comparingInt((Candidate c) -> priority(c.interfaceName()))
             .reversed()
-            .thenComparing(
-                c -> c.interfaceName() == null ? "" : c.interfaceName())
+            .thenComparing(c -> c.interfaceName() == null ? "" : c.interfaceName())
             .thenComparing(Candidate::address));
     List<String> addresses = new ArrayList<>();
     List<Candidate> entries = new ArrayList<>();

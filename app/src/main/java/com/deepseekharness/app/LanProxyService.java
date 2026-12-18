@@ -98,6 +98,7 @@ public final class LanProxyService {
     volatile LanPolicy policy;
 
     final SocketDispatch dispatch = new SocketDispatch("dsha-lan", 32, 8, 16, 8);
+
     /**
      * Permits for unknown-duration bodies served inline on short workers.
      * Framing never proves an end and an idle timeout cannot stop a
@@ -105,8 +106,8 @@ public final class LanProxyService {
      * overflow fails closed via the stream pool. Bounded API traffic always
      * retains the other half plus the full dispatch queue.
      */
-    final java.util.concurrent.Semaphore streamingShorts =
-        new java.util.concurrent.Semaphore(4);
+    final java.util.concurrent.Semaphore streamingShorts = new java.util.concurrent.Semaphore(4);
+
     final LanNetworkState network = new LanNetworkState();
     final LanLoginThrottle loginThrottle = new LanLoginThrottle();
     volatile boolean active = true;
@@ -680,8 +681,13 @@ public final class LanProxyService {
       var discovery = com.deepseekharness.app.util.LanAddressPolicy.currentDiscovery();
       var current = run.bindings;
       LanPolicy policy = run.policy;
-      var plan = com.deepseekharness.app.util.LanInterfacePolicy.reconcile(
-          discovery, policy.global, policy.exceptions, current, action == LanNetworkState.Action.RETRY);
+      var plan =
+          com.deepseekharness.app.util.LanInterfacePolicy.reconcile(
+              discovery,
+              policy.global,
+              policy.exceptions,
+              current,
+              action == LanNetworkState.Action.RETRY);
       if (plan == null || (plan.gone().isEmpty() && plan.fresh().isEmpty())) return;
       java.util.Iterator<ServerSocket> held = run.servers.iterator();
       while (held.hasNext()) {
@@ -1277,7 +1283,8 @@ public final class LanProxyService {
     }
 
     /** Hand an unbounded-or-overflow response to the stream pool; 503 if it is full. */
-    void handoffOrFail(HttpProtocol.Body body, String head, boolean persistent, boolean eventStream) {
+    void handoffOrFail(
+        HttpProtocol.Body body, String head, boolean persistent, boolean eventStream) {
       if (!client.run.dispatch.stream(
           client.owner, () -> transfer(body, head, persistent, eventStream)))
         client.fail(

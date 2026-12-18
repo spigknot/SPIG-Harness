@@ -220,8 +220,7 @@ public final class HarnessServiceLanWaitingTest {
   }
 
   private void ensureLanListening() throws Exception {
-    java.lang.reflect.Method m =
-        HarnessService.class.getDeclaredMethod("ensureLanListening");
+    java.lang.reflect.Method m = HarnessService.class.getDeclaredMethod("ensureLanListening");
     m.setAccessible(true);
     m.invoke(service.get());
   }
@@ -326,9 +325,7 @@ public final class HarnessServiceLanWaitingTest {
     int port = LanProxyService.port(generation);
     LanAddressPolicy.Discovery discovery =
         new LanAddressPolicy.Discovery(
-            List.of("192.168.7.7"),
-            java.util.List.of(),
-            LanAddressPolicy.Failure.NONE);
+            List.of("192.168.7.7"), java.util.List.of(), LanAddressPolicy.Failure.NONE);
     return LanAccessPresentation.capture(
         new ConfigStore(application).isLanMode(),
         permission,
@@ -359,14 +356,15 @@ public final class HarnessServiceLanWaitingTest {
         .edit()
         .putString(LanPassword.PREF_KEY, LanPassword.create("secret123"))
         .putBoolean(com.deepseekharness.app.util.Constants.KEY_BACKGROUND_START_ON_BOOT, true)
-        .putBoolean(
-            com.deepseekharness.app.util.Constants.KEY_BACKGROUND_BOOT_ARMED, true)
+        .putBoolean(com.deepseekharness.app.util.Constants.KEY_BACKGROUND_BOOT_ARMED, true)
         .commit();
     config().setLanMode(true);
     config().setWelcomed(true);
     service = Robolectric.buildService(HarnessService.class).create();
-    service.get().onStartCommand(
-        new Intent(app, HarnessService.class).setAction(HarnessService.ACTION_BOOT), 0, 1);
+    service
+        .get()
+        .onStartCommand(
+            new Intent(app, HarnessService.class).setAction(HarnessService.ACTION_BOOT), 0, 1);
   }
 
   @After
@@ -450,8 +448,7 @@ public final class HarnessServiceLanWaitingTest {
     // Cookie limpo no stop (como o stopWeb faz): apresentação volta a aguardar — sem
     // listener, sem alegar falha.
     LanProxyService.clearDshAuth(generation);
-    assertEquals(
-        LanAccessPresentation.State.WAITING_AUTH, lanAccess().state);
+    assertEquals(LanAccessPresentation.State.WAITING_AUTH, lanAccess().state);
   }
 
   @Test
@@ -482,8 +479,7 @@ public final class HarnessServiceLanWaitingTest {
     String response = lanGet(old, port, token);
     assertTrue(response.startsWith("HTTP/1.1 502"));
     assertTrue(response.contains("X-Dsha-Lan-Reason: backend-unreachable"));
-    assertEquals(
-        LanAccessPresentation.State.WAITING_AUTH, lanAccess().state);
+    assertEquals(LanAccessPresentation.State.WAITING_AUTH, lanAccess().state);
     Controller.lifecycle.finishStart(generation);
   }
 }

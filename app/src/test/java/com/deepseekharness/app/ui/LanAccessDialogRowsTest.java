@@ -222,8 +222,13 @@ public final class LanAccessDialogRowsTest {
     assertSame(shown.dialog, dialog);
     // Searching state while the background probe runs.
     LanAccessDialogs.fillSuggestions(
-        shown.suggestions, null, java.util.Collections.singletonList("office"),
-        java.util.Collections.emptyList(), true, "OPEN", tapped::set);
+        shown.suggestions,
+        null,
+        java.util.Collections.singletonList("office"),
+        java.util.Collections.emptyList(),
+        true,
+        "OPEN",
+        tapped::set);
     assertTrue(shown.suggestions.getChildCount() > 0);
     assertTrue(shown.suggestions.getChildAt(0) instanceof TextView);
     assertTrue(
@@ -292,23 +297,27 @@ public final class LanAccessDialogRowsTest {
     assertEquals(2, shown.suggestions.getChildCount());
     assertTrue(shown.suggestions.getChildAt(0) instanceof TextView);
     assertTrue(
-        ((TextView) shown.suggestions.getChildAt(0))
-            .getText().toString().contains("no password"));
+        ((TextView) shown.suggestions.getChildAt(0)).getText().toString().contains("no password"));
     assertTrue(
         ((TextView) shown.suggestions.getChildAt(0)).getText().toString().contains("oneplus15"));
     // A fresh name stays tappable; tapping appends and flips it to pending.
-    android.widget.Button fresh =
-        (android.widget.Button) shown.suggestions.getChildAt(1);
+    android.widget.Button fresh = (android.widget.Button) shown.suggestions.getChildAt(1);
     assertTrue(fresh.getText().toString().contains("phone.tailnet.ts.net"));
     assertTrue(fresh.performClick());
     assertEquals("phone.tailnet.ts.net", tapped.get());
     assertTrue(
-        ((TextView) shown.suggestions.getChildAt(1)).getText().toString().contains("save to apply"));
+        ((TextView) shown.suggestions.getChildAt(1))
+            .getText()
+            .toString()
+            .contains("save to apply"));
     // Manual edit to a pending name re-renders without any tap; clearing
     // offers the fresh button again.
     shown.input.setText("phone.tailnet.ts.net");
     assertTrue(
-        ((TextView) shown.suggestions.getChildAt(1)).getText().toString().contains("save to apply"));
+        ((TextView) shown.suggestions.getChildAt(1))
+            .getText()
+            .toString()
+            .contains("save to apply"));
     shown.input.setText("");
     assertTrue(shown.suggestions.getChildAt(1) instanceof android.widget.Button);
     // A persisted name on a non-serving interface is saved, not authorized.
@@ -361,7 +370,9 @@ public final class LanAccessDialogRowsTest {
     gated.showNames(Arrays.asList("oneplus15"));
     assertTrue(
         ((TextView) gated.suggestions.getChildAt(0))
-            .getText().toString().contains("password required"));
+            .getText()
+            .toString()
+            .contains("password required"));
     gatedDialog.dismiss();
     // Serving-configured but listener not bound yet: waiting, not released.
     LanAccessDialogs.SuggestShown waiting =
@@ -383,7 +394,9 @@ public final class LanAccessDialogRowsTest {
     waiting.showNames(Arrays.asList("oneplus15"));
     assertTrue(
         ((TextView) waiting.suggestions.getChildAt(0))
-            .getText().toString().contains("waiting for service"));
+            .getText()
+            .toString()
+            .contains("waiting for service"));
     waitingDialog.dismiss();
   }
 
@@ -417,12 +430,10 @@ public final class LanAccessDialogRowsTest {
     AlertDialog dialog = latest();
     shown.showNames(Arrays.asList("oneplus15.tailnet.ts.net", "oneplus15"));
     assertEquals(3, shown.suggestions.getChildCount());
-    android.widget.Button approve =
-        (android.widget.Button) shown.suggestions.getChildAt(0);
+    android.widget.Button approve = (android.widget.Button) shown.suggestions.getChildAt(0);
     assertTrue(approve.getText().toString().contains("oneplus15"));
     assertTrue(approve.performClick());
-    assertEquals(
-        Arrays.asList("oneplus15.tailnet.ts.net", "oneplus15"), approved.get());
+    assertEquals(Arrays.asList("oneplus15.tailnet.ts.net", "oneplus15"), approved.get());
     assertTrue(shown.input.getText().toString().contains("oneplus15.tailnet.ts.net"));
     // Both names are now covered: the approve row disappears.
     assertEquals(2, shown.suggestions.getChildCount());
@@ -439,8 +450,7 @@ public final class LanAccessDialogRowsTest {
     }
     shown.input.setText(
         android.text.TextUtils.join(
-            ", ",
-            com.deepseekharness.app.util.LanTailscaleNames.union(parts, pair)));
+            ", ", com.deepseekharness.app.util.LanTailscaleNames.union(parts, pair)));
   }
 
   private static void shownRefAppend(LanAccessDialogs.SuggestShown shown, String name) {

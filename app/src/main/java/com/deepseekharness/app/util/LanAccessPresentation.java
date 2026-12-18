@@ -58,7 +58,8 @@ public final class LanAccessPresentation {
       for (String address : bound) {
         if (!LanAddressPolicy.usableIpv4(address) && !LanAddressPolicy.usableIpv6(address))
           continue;
-        String service = "http://" + LanAddressPolicy.bracket(address) + ":" + currentListenerPort + "/";
+        String service =
+            "http://" + LanAddressPolicy.bracket(address) + ":" + currentListenerPort + "/";
         if (!services.contains(service)) services.add(service);
       }
       state = services.isEmpty() ? State.NO_ADDRESS : State.READY;

@@ -12,11 +12,9 @@ public final class LanForkDefaultsTest {
   @Test
   public void decidedMarkerNeverReinterprets() {
     assertEquals(
-        LanForkDefaults.Decision.ALREADY_DECIDED,
-        LanForkDefaults.decide(true, true, true));
+        LanForkDefaults.Decision.ALREADY_DECIDED, LanForkDefaults.decide(true, true, true));
     assertEquals(
-        LanForkDefaults.Decision.ALREADY_DECIDED,
-        LanForkDefaults.decide(true, false, false));
+        LanForkDefaults.Decision.ALREADY_DECIDED, LanForkDefaults.decide(true, false, false));
   }
 
   @Test
@@ -33,10 +31,9 @@ public final class LanForkDefaultsTest {
           "lan_paired_devices_v1",
           "lan_iface_modes",
           "lan_hostnames"
-        }) assertEquals(
-        key,
-        LanForkDefaults.Decision.LEGACY_KEPT,
-        LanForkDefaults.decide(false, true, false));
+        })
+      assertEquals(
+          key, LanForkDefaults.Decision.LEGACY_KEPT, LanForkDefaults.decide(false, true, false));
   }
 
   @Test
@@ -44,13 +41,11 @@ public final class LanForkDefaultsTest {
     // Onboarded before, API key kept, custom workdir, updated build, or an
     // install older than the freshness window: none of these may silently
     // become an open listener, including after backup restore or corruption.
-    assertEquals(
-        LanForkDefaults.Decision.LEGACY_KEPT, LanForkDefaults.decide(false, false, true));
+    assertEquals(LanForkDefaults.Decision.LEGACY_KEPT, LanForkDefaults.decide(false, false, true));
   }
 
   @Test
   public void cleanFirstRunAppliesForkDefault() {
-    assertEquals(
-        LanForkDefaults.Decision.FRESH_APPLY, LanForkDefaults.decide(false, false, false));
+    assertEquals(LanForkDefaults.Decision.FRESH_APPLY, LanForkDefaults.decide(false, false, false));
   }
 }

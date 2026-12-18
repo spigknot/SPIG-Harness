@@ -31,8 +31,7 @@ public final class LanHealthSnapshotTest {
             Map.of(),
             List.of());
     assertEquals(LanHealthSnapshot.State.ENUM_UNAVAILABLE, interfaces.state());
-    var missing =
-        LanHealthSnapshot.capture(null, LanMode.PASSWORD, Map.of(), List.of());
+    var missing = LanHealthSnapshot.capture(null, LanMode.PASSWORD, Map.of(), List.of());
     assertEquals(LanHealthSnapshot.State.ENUM_UNAVAILABLE, missing.state());
   }
 
@@ -81,8 +80,7 @@ public final class LanHealthSnapshotTest {
         LanAddressPolicy.discover(
             List.of(candidate("wlan0", "192.168.1.2"), candidate("tun0", "100.114.88.45")));
     var partial =
-        LanHealthSnapshot.capture(
-            discovery, LanMode.PASSWORD, Map.of(), List.of("192.168.1.2"));
+        LanHealthSnapshot.capture(discovery, LanMode.PASSWORD, Map.of(), List.of("192.168.1.2"));
     assertEquals(LanHealthSnapshot.State.PARTIAL, partial.state());
     assertEquals(2, partial.wanted());
     assertEquals(1, partial.held());

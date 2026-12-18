@@ -8,9 +8,7 @@ import org.junit.Test;
 public final class LanAccessPresentationTest {
   private static final LanAddressPolicy.Discovery ADDRESSES =
       new LanAddressPolicy.Discovery(
-          List.of("192.168.1.2", "10.2.0.2"),
-          List.of(),
-          LanAddressPolicy.Failure.NONE);
+          List.of("192.168.1.2", "10.2.0.2"), List.of(), LanAddressPolicy.Failure.NONE);
 
   private static LanAccessPresentation capture(
       boolean enabled,
@@ -20,7 +18,8 @@ public final class LanAccessPresentationTest {
       int port,
       LanAddressPolicy.Discovery discovery,
       List<String> bound) {
-    return LanAccessPresentation.capture(enabled, permission, generation, auth, port, discovery, bound);
+    return LanAccessPresentation.capture(
+        enabled, permission, generation, auth, port, discovery, bound);
   }
 
   @Test
@@ -78,8 +77,7 @@ public final class LanAccessPresentationTest {
   @Test
   public void unboundDiscoveryAddressesAreNeverOfferedAsUrls() {
     // Even when discovery sees addresses, only held listener addresses publish.
-    var waiting =
-        capture(true, true, 7, true, 49231, ADDRESSES, List.of());
+    var waiting = capture(true, true, 7, true, 49231, ADDRESSES, List.of());
     assertEquals(LanAccessPresentation.State.NO_ADDRESS, waiting.state);
     assertTrue(waiting.services.isEmpty());
   }
@@ -146,8 +144,7 @@ public final class LanAccessPresentationTest {
                 "2001:db8::2",
                 "not-a-literal"));
     assertEquals(
-        List.of("http://192.168.1.2:49231/", "http://[2001:db8::2]:49231/"),
-        snapshot.services);
+        List.of("http://192.168.1.2:49231/", "http://[2001:db8::2]:49231/"), snapshot.services);
     assertFalse(snapshot.services.toString().contains("token"));
   }
 
@@ -158,8 +155,7 @@ public final class LanAccessPresentationTest {
         capture(false, true, 7, true, 3082, ADDRESSES, List.of("192.168.1.2")).stillOffers(7, old));
     assertFalse(
         capture(true, false, 7, true, 3082, ADDRESSES, List.of("192.168.1.2")).stillOffers(7, old));
-    assertFalse(
-        capture(true, true, 7, true, 0, ADDRESSES, List.of()).stillOffers(7, old));
+    assertFalse(capture(true, true, 7, true, 0, ADDRESSES, List.of()).stillOffers(7, old));
     assertFalse(
         capture(
                 true,

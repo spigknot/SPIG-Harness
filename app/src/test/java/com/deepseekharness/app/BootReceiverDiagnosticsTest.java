@@ -50,8 +50,7 @@ public final class BootReceiverDiagnosticsTest {
 
     @Override
     public Object getSystemService(String name) {
-      if (JobScheduler.class.getName().equals(name)
-          || Context.JOB_SCHEDULER_SERVICE.equals(name)) {
+      if (JobScheduler.class.getName().equals(name) || Context.JOB_SCHEDULER_SERVICE.equals(name)) {
         throw new RuntimeException("SIMULATED_SCHEDULER");
       }
       return super.getSystemService(name);
@@ -84,8 +83,7 @@ public final class BootReceiverDiagnosticsTest {
   }
 
   private void receive(String action) {
-    new BootReceiver()
-        .onReceive(app, new Intent(action == null ? "com.example.NONE" : action));
+    new BootReceiver().onReceive(app, new Intent(action == null ? "com.example.NONE" : action));
   }
 
   @Test
@@ -164,8 +162,7 @@ public final class BootReceiverDiagnosticsTest {
     config.setBackgroundStartOnBoot(true);
     config.setWelcomed(true);
     new BootReceiver()
-        .onReceive(
-            new ThrowingSchedulerContext(app), new Intent(Intent.ACTION_BOOT_COMPLETED));
+        .onReceive(new ThrowingSchedulerContext(app), new Intent(Intent.ACTION_BOOT_COMPLETED));
     List<String> lines = bootLines();
     assertEquals("lines=" + lines, 2, lines.size());
     assertTrue(lines.get(0).startsWith("BOOT_RECEIVE ENTRY kind=BOOT"));
@@ -187,8 +184,7 @@ public final class BootReceiverDiagnosticsTest {
       assertFalse("line=" + line, line.contains("/"));
       assertFalse("line=" + line, line.contains("ACTION_"));
       assertFalse("line=" + line, line.contains("com.example"));
-      assertTrue(
-          "line=" + line, line.matches("BOOT_RECEIVE [A-Z]+ [a-z]+=\\S+( [a-z]+=\\S+)*"));
+      assertTrue("line=" + line, line.matches("BOOT_RECEIVE [A-Z]+ [a-z]+=\\S+( [a-z]+=\\S+)*"));
     }
   }
 }

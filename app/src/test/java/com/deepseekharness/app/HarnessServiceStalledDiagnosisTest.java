@@ -237,8 +237,7 @@ public final class HarnessServiceStalledDiagnosisTest {
   /** Linhas BACKGROUND_START_STALLED no arquivo bruto (sem compactação de display). */
   private int countStalledMarks() {
     int count = 0;
-    for (String entry : Log.entries)
-      if (entry.contains("BACKGROUND_START_STALLED")) count++;
+    for (String entry : Log.entries) if (entry.contains("BACKGROUND_START_STALLED")) count++;
     return count;
   }
 

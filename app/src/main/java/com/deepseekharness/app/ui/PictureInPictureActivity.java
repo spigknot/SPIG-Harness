@@ -35,6 +35,7 @@ public abstract class PictureInPictureActivity extends AppCompatActivity {
   int tabHeaderHeight() {
     return sigShell == null ? 0 : sigShell.headerHeight();
   }
+
   private final com.deepseekharness.app.util.BrowserPresentationState presentation =
       new com.deepseekharness.app.util.BrowserPresentationState();
   private int browserThemeColor;

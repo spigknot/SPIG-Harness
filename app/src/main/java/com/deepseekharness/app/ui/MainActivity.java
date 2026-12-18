@@ -47,12 +47,16 @@ public class MainActivity extends AppCompatActivity {
 
   private void installShell() {
     var page = getLayoutInflater().inflate(R.layout.activity_main, null, false);
-    sigShell = SigShell.nativePage(this, page, () -> {
-      if (settingsOrigin == null) settingsOrigin = SigShell.LOCAL;
-      showSettings();
-      BottomNavigationView nav = findViewById(R.id.bottom_nav);
-      if (mainReady && nav != null) nav.setSelectedItemId(R.id.nav_launch);
-    });
+    sigShell =
+        SigShell.nativePage(
+            this,
+            page,
+            () -> {
+              if (settingsOrigin == null) settingsOrigin = SigShell.LOCAL;
+              showSettings();
+              BottomNavigationView nav = findViewById(R.id.bottom_nav);
+              if (mainReady && nav != null) nav.setSelectedItemId(R.id.nav_launch);
+            });
     setContentView(sigShell);
   }
 
@@ -77,7 +81,8 @@ public class MainActivity extends AppCompatActivity {
   /** 设置只覆盖标签。返回时复用原页面，不重发启动或重启请求。 */
   private void returnToTab() {
     String origin = settingsOrigin;
-    if (SigShell.LOCAL.equals(origin) && SigLocalSession.hasLocalContent(HarnessController.get(this))) {
+    if (SigShell.LOCAL.equals(origin)
+        && SigLocalSession.hasLocalContent(HarnessController.get(this))) {
       selectLocal(Request.SELECT);
       return;
     }
@@ -89,7 +94,11 @@ public class MainActivity extends AppCompatActivity {
   }
 
   private void dispatchLocal() {
-    if (!mainReady || localSession == null || isFinishing() || isDestroyed() || !hasWindowFocus()
+    if (!mainReady
+        || localSession == null
+        || isFinishing()
+        || isDestroyed()
+        || !hasWindowFocus()
         || !getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED))
       return;
     if (pendingLocal != null) {
@@ -247,7 +256,9 @@ public class MainActivity extends AppCompatActivity {
             });
 
     readNavigation(getIntent());
-    if (pendingLocal == null && settingsOrigin == null && savedInstanceState != null
+    if (pendingLocal == null
+        && settingsOrigin == null
+        && savedInstanceState != null
         && PROCESS_TOKEN.equals(savedInstanceState.getString("sig-local-owner"))) {
       settingsOrigin = savedInstanceState.getString("sig-settings-origin");
       restoreWatch = savedInstanceState.getBoolean("sig-watching");
@@ -1247,7 +1258,8 @@ public class MainActivity extends AppCompatActivity {
     super.onResume();
     if (discardedLauncherEntry) return;
     leavingUi = false;
-    if (sigShell != null) sigShell.refresh(settingsOrigin == null ? SigShell.LOCAL : settingsOrigin);
+    if (sigShell != null)
+      sigShell.refresh(settingsOrigin == null ? SigShell.LOCAL : settingsOrigin);
     BrowserTasks.entry("RESUME", getIntent());
     // 已核验的同代网页先恢复，避免入口检查完成后遗漏唯一一次 onResume。
     boolean returning = BrowserTasks.resumeBackground(this);
@@ -1595,7 +1607,8 @@ public class MainActivity extends AppCompatActivity {
     if (pendingLocal != null) state.putString("sig-pending-local", pendingLocal.name());
     if (restoreWatch || localSession != null && localSession.watching()) {
       state.putBoolean("sig-watching", true);
-      state.putLong("sig-previous-generation",
+      state.putLong(
+          "sig-previous-generation",
           restoreWatch ? restorePrevious : localSession.previousGeneration());
     }
     state.putString("opened_startup_recovery", openedRecovery);

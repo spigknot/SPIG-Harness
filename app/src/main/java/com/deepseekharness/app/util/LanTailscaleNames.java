@@ -39,8 +39,7 @@ public final class LanTailscaleNames {
     return NameState.FRESH;
   }
 
-  private static boolean containsNormalized(
-      java.util.Collection<String> names, String normalized) {
+  private static boolean containsNormalized(java.util.Collection<String> names, String normalized) {
     if (names == null) return false;
     for (String name : names) {
       if (name == null) continue;

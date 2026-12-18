@@ -1223,8 +1223,7 @@ public class ConfigFragment extends Fragment {
               }
               shownRef[0].input.setText(
                   android.text.TextUtils.join(
-                      ", ",
-                      com.deepseekharness.app.util.LanTailscaleNames.union(pairParts, pair)));
+                      ", ", com.deepseekharness.app.util.LanTailscaleNames.union(pairParts, pair)));
             });
     shownRef[0] = shown;
     probeTailscaleSuggestions(context, config, ifName, shown);
@@ -1238,8 +1237,7 @@ public class ConfigFragment extends Fragment {
       long gen = HarnessController.get(context).getWebGeneration();
       java.util.Map<String, String> ifaces =
           com.deepseekharness.app.LanProxyService.boundInterfaces(gen);
-      java.util.Map<String, String> modes =
-          com.deepseekharness.app.LanProxyService.boundModes(gen);
+      java.util.Map<String, String> modes = com.deepseekharness.app.LanProxyService.boundModes(gen);
       for (java.util.Map.Entry<String, String> entry : ifaces.entrySet()) {
         String mode = modes.get(entry.getKey());
         if (entry.getValue() != null && mode != null) out.put(entry.getValue(), mode);
@@ -1273,10 +1271,7 @@ public class ConfigFragment extends Fragment {
    * after a swap is dropped.
    */
   private void probeTailscaleSuggestions(
-      Context context,
-      ConfigStore config,
-      String ifName,
-      LanAccessDialogs.SuggestShown shown) {
+      Context context, ConfigStore config, String ifName, LanAccessDialogs.SuggestShown shown) {
     com.deepseekharness.app.LanVpnNetworks.VpnInfo vpn = null;
     try {
       vpn = com.deepseekharness.app.LanVpnNetworks.current(context);
@@ -1336,9 +1331,8 @@ public class ConfigFragment extends Fragment {
                         } catch (RuntimeException unavailable) {
                           now = null;
                         }
-                        if (now == null
-                            || now.network == null
-                            || !now.network.equals(selfNet)) return;
+                        if (now == null || now.network == null || !now.network.equals(selfNet))
+                          return;
                         java.util.List<String> live;
                         try {
                           live =
@@ -1351,12 +1345,7 @@ public class ConfigFragment extends Fragment {
                         }
                         if (!live.contains(selfIp)) return;
                         com.deepseekharness.app.util.LanTailnetSuggester.adopt(
-                            ifName,
-                            selfIp,
-                            landed,
-                            System.currentTimeMillis(),
-                            live,
-                            selfNet);
+                            ifName, selfIp, landed, System.currentTimeMillis(), live, selfNet);
                         shown.showNames(
                             com.deepseekharness.app.util.LanTailnetSuggester.peek(
                                 ifName, selfIp, selfNet, System.currentTimeMillis()));

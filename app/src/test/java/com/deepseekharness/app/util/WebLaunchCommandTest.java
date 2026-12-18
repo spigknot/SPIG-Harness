@@ -33,10 +33,8 @@ public class WebLaunchCommandTest {
     assertTrue(
         result.contains(
             "[ -e '/storage/emulated/0/Projetos' ] || mkdir -m 0700 '/storage/emulated/0/Projetos' || { echo 'DSHA_WORKDIR_CREATE_FAILED"));
-    assertTrue(
-        result.contains("export DSHA_DEFAULT_WORKSPACE='/storage/emulated/0/Projetos' && "));
-    assertTrue(
-        result.indexOf("DSHA_DEFAULT_WORKSPACE=") < result.indexOf(DshEntrypoint.exec()));
+    assertTrue(result.contains("export DSHA_DEFAULT_WORKSPACE='/storage/emulated/0/Projetos' && "));
+    assertTrue(result.indexOf("DSHA_DEFAULT_WORKSPACE=") < result.indexOf(DshEntrypoint.exec()));
     assertTrue(
         result.contains("cd '/storage/emulated/0/Projetos' || { echo 'DSHA_WORKDIR_CD_FAILED"));
     // Sem -p (não cria pais), sem fallback para /root, sem seguir link em silêncio.

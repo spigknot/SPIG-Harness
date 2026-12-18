@@ -31,11 +31,16 @@ public final class LanPortPolicyTest {
     for (String bad : Arrays.asList("phone.local", null, "", " 192.0.2.1")) {
       List<String> attempted = new ArrayList<>();
       List<String> closed = new ArrayList<>();
-      IOException failure = assertThrows(IOException.class, () ->
-          LanBindingBatch.acquire(Arrays.asList(WIFI, bad, VPN), ip -> {
-            attempted.add(ip);
-            return () -> closed.add(ip);
-          }));
+      IOException failure =
+          assertThrows(
+              IOException.class,
+              () ->
+                  LanBindingBatch.acquire(
+                      Arrays.asList(WIFI, bad, VPN),
+                      ip -> {
+                        attempted.add(ip);
+                        return () -> closed.add(ip);
+                      }));
       assertTrue(failure.getMessage().contains("LAN_NON_LITERAL"));
       assertEquals(List.of(WIFI), attempted);
       assertEquals(List.of(WIFI), closed);
@@ -45,7 +50,8 @@ public final class LanPortPolicyTest {
   @Test
   public void allSuccessfulLeasesRemainWithCallerInAddressOrder() throws IOException {
     List<String> closed = new ArrayList<>();
-    List<Closeable> acquired = LanBindingBatch.acquire(List.of(WIFI, VPN), ip -> () -> closed.add(ip));
+    List<Closeable> acquired =
+        LanBindingBatch.acquire(List.of(WIFI, VPN), ip -> () -> closed.add(ip));
     assertEquals(2, acquired.size());
     assertTrue(closed.isEmpty());
     for (Closeable lease : acquired) lease.close();
@@ -56,11 +62,14 @@ public final class LanPortPolicyTest {
   public void busyFirstAddressDoesNotPreventAcquiringTheNext() throws IOException {
     List<String> attempted = new ArrayList<>();
     List<String> closed = new ArrayList<>();
-    List<Closeable> acquired = LanBindingBatch.acquire(List.of(WIFI, VPN), ip -> {
-      attempted.add(ip);
-      if (WIFI.equals(ip)) throw new BindException("busy");
-      return () -> closed.add(ip);
-    });
+    List<Closeable> acquired =
+        LanBindingBatch.acquire(
+            List.of(WIFI, VPN),
+            ip -> {
+              attempted.add(ip);
+              if (WIFI.equals(ip)) throw new BindException("busy");
+              return () -> closed.add(ip);
+            });
     assertEquals(List.of(WIFI, VPN), attempted);
     assertEquals(1, acquired.size());
     assertTrue(closed.isEmpty());
@@ -71,10 +80,15 @@ public final class LanPortPolicyTest {
   @Test
   public void allBusyFailsVisiblyWithoutTryingAnotherAddress() {
     List<String> attempted = new ArrayList<>();
-    assertThrows(BindException.class, () -> LanBindingBatch.acquire(List.of(WIFI, VPN), ip -> {
-      attempted.add(ip);
-      throw new BindException("busy");
-    }));
+    assertThrows(
+        BindException.class,
+        () ->
+            LanBindingBatch.acquire(
+                List.of(WIFI, VPN),
+                ip -> {
+                  attempted.add(ip);
+                  throw new BindException("busy");
+                }));
     assertEquals(List.of(WIFI, VPN), attempted);
   }
 }

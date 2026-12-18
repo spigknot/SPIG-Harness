@@ -205,8 +205,7 @@ final class LanAccessDialogs {
       lastNames =
           names == null
               ? null
-              : java.util.Collections.unmodifiableList(
-                  new java.util.ArrayList<>(names));
+              : java.util.Collections.unmodifiableList(new java.util.ArrayList<>(names));
       refresh();
     }
 
@@ -225,8 +224,7 @@ final class LanAccessDialogs {
       } catch (RuntimeException unavailable) {
         liveMode = null;
       }
-      fillSuggestions(
-          suggestions, lastNames, field, persisted, serving, liveMode, this::onTap);
+      fillSuggestions(suggestions, lastNames, field, persisted, serving, liveMode, this::onTap);
       renderPairButton(field);
     }
 
@@ -333,8 +331,7 @@ final class LanAccessDialogs {
             suggestions,
             persistedNames == null
                 ? java.util.Collections.emptyList()
-                : java.util.Collections.unmodifiableList(
-                    new java.util.ArrayList<>(persistedNames)),
+                : java.util.Collections.unmodifiableList(new java.util.ArrayList<>(persistedNames)),
             serving,
             onAdopt,
             ifName,
@@ -394,16 +391,14 @@ final class LanAccessDialogs {
       com.deepseekharness.app.util.LanTailscaleNames.NameState state =
           com.deepseekharness.app.util.LanTailscaleNames.classify(
               name, persistedNames, fieldNames, serving);
-      if (state
-          == com.deepseekharness.app.util.LanTailscaleNames.NameState.AUTHORIZED) {
+      if (state == com.deepseekharness.app.util.LanTailscaleNames.NameState.AUTHORIZED) {
         // Faithful effective state, never a bare "released": live open names
         // serve directly, live password-gated names still require auth, and
         // anything not currently bound is merely saved.
         String suffix;
         if ("OPEN".equals(liveMode)) {
           suffix =
-              com.deepseekharness.app.util.UiText.choose(
-                  "（生效中，无密码）", " (active — no password)");
+              com.deepseekharness.app.util.UiText.choose("（生效中，无密码）", " (active — no password)");
         } else if ("PASSWORD".equals(liveMode)) {
           suffix =
               com.deepseekharness.app.util.UiText.choose(

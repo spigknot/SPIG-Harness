@@ -18,8 +18,7 @@ public final class LanRefusalThrottleTest {
   @Test
   public void firstEventEmitsImmediatelyWithExactLine() {
     String line = LanRefusalThrottle.evaluate(503, "PROXY_BUSY", "stream", 1_000_000L);
-    assertEquals(
-        "status=503 reason=PROXY_BUSY branch=stream total=1 suppressed=0", line);
+    assertEquals("status=503 reason=PROXY_BUSY branch=stream total=1 suppressed=0", line);
   }
 
   @Test
@@ -27,10 +26,8 @@ public final class LanRefusalThrottleTest {
     assertNotNull(LanRefusalThrottle.evaluate(503, "PROXY_BUSY", "stream", 2_000_000L));
     assertNull(LanRefusalThrottle.evaluate(503, "PROXY_BUSY", "stream", 2_001_000L));
     assertNull(LanRefusalThrottle.evaluate(503, "PROXY_BUSY", "stream", 2_002_000L));
-    String summary =
-        LanRefusalThrottle.evaluate(503, "PROXY_BUSY", "stream", 2_000_000L + 5_000L);
-    assertEquals(
-        "status=503 reason=PROXY_BUSY branch=stream total=4 suppressed=2", summary);
+    String summary = LanRefusalThrottle.evaluate(503, "PROXY_BUSY", "stream", 2_000_000L + 5_000L);
+    assertEquals("status=503 reason=PROXY_BUSY branch=stream total=4 suppressed=2", summary);
   }
 
   @Test

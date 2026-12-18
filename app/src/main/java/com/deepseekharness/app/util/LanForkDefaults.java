@@ -27,8 +27,7 @@ public final class LanForkDefaults {
    *     (onboarding done, API key kept, custom workdir, updated or stale
    *     install): backups and corruption must fail closed, never authorize.
    */
-  public static Decision decide(
-      boolean markerPresent, boolean lanKeyPresent, boolean priorUse) {
+  public static Decision decide(boolean markerPresent, boolean lanKeyPresent, boolean priorUse) {
     if (markerPresent) return Decision.ALREADY_DECIDED;
     if (lanKeyPresent) return Decision.LEGACY_KEPT;
     if (priorUse) return Decision.LEGACY_KEPT;

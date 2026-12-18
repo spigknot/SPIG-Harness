@@ -260,8 +260,10 @@ public final class HarnessServiceColdRestartDiagnosticsTest {
   @Test
   public void bootIntentDeliveryIsLogged() {
     service = Robolectric.buildService(HarnessService.class).create();
-    service.get().onStartCommand(
-        new Intent(app, HarnessService.class).setAction(HarnessService.ACTION_BOOT), 0, 3);
+    service
+        .get()
+        .onStartCommand(
+            new Intent(app, HarnessService.class).setAction(HarnessService.ACTION_BOOT), 0, 3);
     List<String> lines = coldRestartLines();
     assertEquals(1, lines.size());
     assertTrue(lines.get(0).startsWith("COLD_RESTART_DELIVERY kind=BOOT"));
@@ -272,8 +274,7 @@ public final class HarnessServiceColdRestartDiagnosticsTest {
   public void otherIntentDeliveryOmitsArbitraryAction() {
     service = Robolectric.buildService(HarnessService.class).create();
     String action = HarnessService.ACTION_START;
-    service.get().onStartCommand(
-        new Intent(app, HarnessService.class).setAction(action), 0, 5);
+    service.get().onStartCommand(new Intent(app, HarnessService.class).setAction(action), 0, 5);
     List<String> lines = coldRestartLines();
     assertEquals(1, lines.size());
     assertTrue(lines.get(0).startsWith("COLD_RESTART_DELIVERY kind=OTHER"));
@@ -323,7 +324,8 @@ public final class HarnessServiceColdRestartDiagnosticsTest {
       assertFalse("line=" + line, line.contains("Cookie"));
       assertFalse("line=" + line, line.contains("/root"));
       assertFalse("line=" + line, line.contains("ACTION_"));
-      assertTrue("line=" + line, line.matches("COLD_RESTART_[A-Z]+ [a-zA-Z]+=\\S+( [a-zA-Z]+=\\S+)*"));
+      assertTrue(
+          "line=" + line, line.matches("COLD_RESTART_[A-Z]+ [a-zA-Z]+=\\S+( [a-zA-Z]+=\\S+)*"));
     }
     assertFalse("lines=" + coldRestartLines(), coldRestartLines().isEmpty());
   }

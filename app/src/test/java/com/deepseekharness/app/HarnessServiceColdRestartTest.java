@@ -241,8 +241,7 @@ public final class HarnessServiceColdRestartTest {
     assertEquals(0, Controller.restartAttempts);
     assertEquals(0, config().getBackgroundWatchdogAttempts());
     assertEquals(0L, config().getBackgroundWatchdogLastRestart());
-    assertTrue(
-        Log.entries.stream().anyMatch(line -> line.startsWith("SERVICE_RETIRE_IDLE ")));
+    assertTrue(Log.entries.stream().anyMatch(line -> line.startsWith("SERVICE_RETIRE_IDLE ")));
   }
 
   @Test
@@ -256,10 +255,10 @@ public final class HarnessServiceColdRestartTest {
     assertEquals(0, Controller.restartAttempts);
     assertEquals(0, config().getBackgroundWatchdogAttempts());
     assertFalse(Log.entries.stream().anyMatch(line -> line.startsWith("SERVICE_RETIRE_IDLE ")));
-    assertTrue(WebHealthProbe.probe("", Controller.webPort, () -> true, 3000).state
-        == WebHealthProbe.State.UNCONFIGURED);
-    assertFalse(
-        WebHealthProbe.probe("", Controller.webPort, () -> true, 3000).restartCandidate());
+    assertTrue(
+        WebHealthProbe.probe("", Controller.webPort, () -> true, 3000).state
+            == WebHealthProbe.State.UNCONFIGURED);
+    assertFalse(WebHealthProbe.probe("", Controller.webPort, () -> true, 3000).restartCandidate());
   }
 
   @Test

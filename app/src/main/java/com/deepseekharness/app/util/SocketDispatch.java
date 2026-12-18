@@ -121,8 +121,7 @@ public final class SocketDispatch implements AutoCloseable {
     return execute(streamPool, owner, work, rejectedStream);
   }
 
-  private boolean execute(
-      ThreadPoolExecutor pool, Ticket owner, Runnable work, AtomicLong cause) {
+  private boolean execute(ThreadPoolExecutor pool, Ticket owner, Runnable work, AtomicLong cause) {
     if (owner.ended()) return false;
     try {
       pool.execute(

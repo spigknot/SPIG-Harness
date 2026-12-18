@@ -52,8 +52,8 @@ public final class LanListenerFailureTest {
   @Implements(value = LanPortPolicy.class, isInAndroidSdk = false)
   public static final class Port {
     @Implementation
-    protected static java.util.List<ServerSocket> bindEach(int port, java.util.List<String> addresses)
-        throws IOException {
+    protected static java.util.List<ServerSocket> bindEach(
+        int port, java.util.List<String> addresses) throws IOException {
       if (failBind) {
         markWorker();
         throw new SecurityException("private address must not appear in diagnostics");

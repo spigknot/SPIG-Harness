@@ -2,9 +2,23 @@ package com.deepseekharness.app.util;
 
 /** 本机入口与已确认的重启分开；切页只观察或复用。 */
 public final class SigLocalFlow {
-  public enum Request { SELECT, START, RESTART }
-  public enum Action { LANDING, OPEN, REUSE, WATCH, SUBMIT, SETTINGS }
+  public enum Request {
+    SELECT,
+    START,
+    RESTART
+  }
+
+  public enum Action {
+    LANDING,
+    OPEN,
+    REUSE,
+    WATCH,
+    SUBMIT,
+    SETTINGS
+  }
+
   public static final long HALF_FADE_MS = 1000;
+
   private SigLocalFlow() {}
 
   public static Action decide(Request request, boolean ready, boolean starting, boolean blocked) {
