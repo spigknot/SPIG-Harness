@@ -16,7 +16,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
-/** Lab SIG-DSHA：sem canal de atualização APK — padrão é não consultar a rede. */
+/** SPIG-Harness: sem canal de atualização APK — padrão é não consultar a rede. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, manifest = Config.NONE, application = android.app.Application.class)
 public final class ConfigStoreCheckUpdateTest {

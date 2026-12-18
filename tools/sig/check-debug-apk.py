@@ -1,4 +1,4 @@
-"""Verify a SIG debug APK, including identity, providers, signature and offline payloads.
+"""Verify a SPIG-Harness debug APK, including identity, providers, signature and offline payloads.
 
 Usage: python tools/sig/check-debug-apk.py app.apk path/to/android-sdk/build-tools/36.0.0
 Run only on the finished, signed artifact, not an intermediate manifest.
@@ -21,8 +21,8 @@ def check(apk, build_tools):
     info = output(aapt, 'dump', 'badging', str(apk))
     if not re.search(r"^package: name='dsh\.android\.client\.sig'", info, re.M):
         raise ValueError('Expected the isolated default SIG package')
-    if "application-label:'SIG Harness Lab'" not in info or 'application-debuggable' not in info:
-        raise ValueError('Not the labeled SIG debug variant')
+    if "application-label:'SPIG-Harness'" not in info or 'application-debuggable' not in info:
+        raise ValueError('Not the labeled SPIG-Harness debug variant')
     manifest = output(aapt, 'dump', 'xmltree', str(apk), 'AndroidManifest.xml')
     for authority in ('documents', 'shizuku', 'updates'):
         if f'"dsh.android.client.sig.{authority}"' not in manifest:
@@ -32,7 +32,7 @@ def check(apk, build_tools):
         for name in ('assets/offline-rootfs.bin', 'assets/dsh-runtime.bin', 'assets/ubuntu-tools.bin'):
             if archive.getinfo(name).file_size < 1:
                 raise ValueError('Missing offline payload: ' + name)
-    print('PASS: SIG debug identity, label, providers, APK signature, offline payload presence')
+    print('PASS: SPIG-Harness debug identity, label, providers, APK signature, offline payload presence')
 
 
 if __name__ == '__main__':

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lab sem canal (spigknot/SIG-DSHA)：atualizador APK não consulta a rede；usuário é informado。
+"""SPIG-Harness sem canal (spigknot/SPIG-Harness)：atualizador APK não consulta a rede；usuário é informado。
 
 Trava de regressão de FONTE — não é prova de comportamento. O comportamento real é
 coberto pela suíte JVM (UpdateEngineNoChannelTest, ConfigStoreCheckUpdateTest e a
@@ -8,7 +8,7 @@ não executada nesta rodada (sem Gradle simultâneo)；ver docs/design/dsh-updat
 
 Travas aqui:
 1. 受管 DSH 只能随 APK 来（stage 只读 getPackageCodePath）；DSH 更新链无 @latest/网络安装。
-2. Lab por padrão não consulta: ConfigStore default false；UpdateEngine.get() fixa NO_FEED；
+2. SPIG-Harness por padrão não consulta: ConfigStore default false；UpdateEngine.get() fixa NO_FEED；
    check() com feed vazio retorna mensagem com link do fork e abre zero conexões。
 3. REPOSITORY_URL aponta para o fork。
 Ausência registrada corretamente: não existe canal independente de DSH
@@ -18,7 +18,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-FORK_URL = 'https://github.com/spigknot/SIG-DSHA'
+FORK_URL = 'https://github.com/spigknot/SPIG-Harness'
 
 
 def read(rel):

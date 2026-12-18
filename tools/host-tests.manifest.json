@@ -251,7 +251,7 @@
     {
       "path": "tools/test-lab-update-no-channel.py",
       "stage": "fast",
-      "reason": "Lab sem canal: atualizador APK não consulta a rede por padrão (flag desligada, feed vazio informa com link do fork); DSH só via APK (stage só-APK, sem @latest); trava de fonte, comportamento real na suíte JVM",
+      "reason": "SPIG-Harness sem canal: atualizador APK não consulta a rede por padrão (flag desligada, feed vazio informa com link do fork); DSH só via APK (stage só-APK, sem @latest); trava de fonte, comportamento real na suíte JVM",
       "args": [],
       "timeoutSeconds": 60,
       "requires": [

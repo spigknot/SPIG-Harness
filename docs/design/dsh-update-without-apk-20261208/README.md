@@ -1,6 +1,6 @@
-# Lab sem canal: atualizador APK não consulta o upstream + DSH sem APK novo
+# SPIG-Harness sem canal: atualizador APK não consulta o upstream + DSH sem APK novo
 
-> Branch `sig/atualizacoes` · fork Lab spigknot/SIG-DSHA · 2026-12-08 (v2: implementado em código).
+> Branch `sig/atualizacoes` · fork SPIG-Harness spigknot/SPIG-Harness · 2026-12-08 (v2: implementado em código).
 > Sem mudar `app/build.gradle`, sem tocar dados do aparelho, sem Gradle simultâneo, sem push.
 > Comportamento real: suíte JVM (`UpdateEngineNoChannelTest`, `ConfigStoreCheckUpdateTest`,
 > upstream intacta via DI) — **não executada nesta rodada** (proibição de Gradle simultâneo vigente;
@@ -11,12 +11,12 @@
 
 ## 1. Implementado neste fork (código, não só análise)
 
-| Exigência do Lab | Implementação | Teste de comportamento |
+| Exigência do SPIG-Harness | Implementação | Teste de comportamento |
 |---|---|---|
 | Por padrão, sem consulta ao upstream | `ConfigStore.isCheckUpdate()` default `true`→`false`; `MainActivity:630` já só auto-checa sob a flag; `showStartupUpdate:766` já exige flag + `startupNotice()` | `ConfigStoreCheckUpdateTest` (default off + escolha explícita sobrevive reload) |
 | Manual sem canal: informar, sem rede | `UpdateEngine.NO_FEED=""` + `setFeedOverride/activeFeed` (DI); `get()` fixa `NO_FEED`; `check()` com feed vazio retorna `noChannelMessage()` **antes** de `transport.open` (zero conexões); `download()` sem candidato já era no-op | `UpdateEngineNoChannelTest` (4 casos: manual informa + 0 opens; startup silencioso + `startupNotice()==null`; override null preserva `FEED`; override custom é usado) |
 | Suíte upstream preservada | Nenhuma assinatura existente mudou: `new UpdateEngine(app, transport)` sem override segue `FEED` (`UpdateEngineCheckTest:249` continua válido); `UpdateLocations/UpdatePolicy/UpdateManifest` intocados | `nullOverrideKeepsUpstreamFeedUntouched` trava o default via DI |
-| Links para o fork | `Constants.REPOSITORY_URL` → `https://github.com/spigknot/SIG-DSHA` (cobre About, Config e fallback `/releases` do UpdateActivity) | trava de fonte `repository_points_to_fork` |
+| Links para o fork | `Constants.REPOSITORY_URL` → `https://github.com/spigknot/SPIG-Harness` (cobre About, Config e fallback `/releases` do UpdateActivity) | trava de fonte `repository_points_to_fork` |
 
 **Identidade do runtime regenerada**: `core/ConfigStore.java` é `launcherSources`
 (`managed-runtime-inputs.json:658`); o default `false` muda seu hash, logo o `runtimeId`
@@ -73,7 +73,7 @@ Proteção em duas camadas, coberta pela suíte upstream (não duplicada aqui co
 - Sem dispositivo, sem instalação, sem push; `app/build.gradle` e dados do aparelho intocados.
 - `UpdateLocations.FEED/PAGE` upstream mantidos (nunca alcançados com `NO_FEED`; defesa em profundidade
   se um dia `setFeedOverride(forkFeed)` for ligado a um canal real do fork).
-- `docs/update.md`/`docs/en/update.md` seguem válidos para o upstream; este README documenta o desvio Lab.
+- `docs/update.md`/`docs/en/update.md` seguem válidos para o upstream; este README documenta o desvio SPIG-Harness.
 
 ## 6. Entregas
 

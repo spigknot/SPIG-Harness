@@ -40,7 +40,7 @@ public final class UpdateEngine {
   public static synchronized UpdateEngine get(android.content.Context context) {
     if (instance == null) {
       instance = new UpdateEngine(context.getApplicationContext());
-      // Lab SIG-DSHA (spigknot/SIG-DSHA)：sem canal de atualização APK — nem auto nem manual
+      // SPIG-Harness (spigknot/SPIG-Harness)：sem canal de atualização APK — nem auto nem manual
       // consulta a rede.
       instance.feedOverride = NO_FEED;
     }
@@ -50,7 +50,7 @@ public final class UpdateEngine {
   public static final String FEED = com.deepseekharness.app.util.UpdateLocations.FEED;
 
   /**
-   * Lab sem canal (spigknot/SIG-DSHA)：feed vazio desativa qualquer consulta de rede do
+   * SPIG-Harness sem canal (spigknot/SPIG-Harness)：feed vazio desativa qualquer consulta de rede do
    * atualizador；check() informa o usuário em vez de tocar na rede. null = segue {@link
    * #FEED}（padrão upstream, preservado para a suíte via DI）.
    */
@@ -62,7 +62,7 @@ public final class UpdateEngine {
   private volatile HttpURLConnection connection;
   private volatile String channel;
 
-  /** null = segue {@link #FEED}；vazio = sem canal, nenhuma rede. Lab define via {@link #get}. */
+  /** null = segue {@link #FEED}；vazio = sem canal, nenhuma rede. SPIG-Harness define via {@link #get}. */
   private volatile String feedOverride;
 
   // 预览通道也可选中稳定版，来源必须记录所选通道，不能从 release.channel 推断。
@@ -142,7 +142,7 @@ public final class UpdateEngine {
 
   /**
    * Troca o feed consultado por check(). null restaura {@link #FEED} (upstream)；
-   * {@link #NO_FEED} desativa a rede e faz check() apenas informar o usuário (Lab sem canal).
+   * {@link #NO_FEED} desativa a rede e faz check() apenas informar o usuário (SPIG-Harness sem canal).
    * Visibilidade de pacote: somente produção do mesmo pacote e testes.
    */
   void setFeedOverride(String feed) {
@@ -157,8 +157,8 @@ public final class UpdateEngine {
   private String noChannelMessage() {
     return com.deepseekharness.app.util.UiText.format(
         com.deepseekharness.app.util.UiText.choose(
-            "本 Lab 未配置 APK 更新通道，不会联网检查；新版本请到 fork 仓库查看：%s",
-            "This Lab has no APK update channel and performs no network check; see the fork repository for releases: %s"),
+            "SPIG-Harness 未配置 APK 更新通道，不会联网检查；新版本请到仓库查看：%s",
+            "SPIG-Harness has no APK update channel and performs no network check; see the repository for releases: %s"),
         com.deepseekharness.app.util.Constants.REPOSITORY_URL);
   }
 

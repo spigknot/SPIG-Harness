@@ -1,6 +1,6 @@
 # Tradução EN do app — cobertura, limites e resíduos (2026-12-09, worktree sig/traducao-en sobre d6c80986)
 
-Objetivo do usuário: todo o texto visível do SIG Harness Lab em inglês, sem quebrar o chinês explícito nem o i18n existente.
+Objetivo do usuário: todo o texto visível do SPIG-Harness em inglês, sem quebrar o chinês explícito nem o i18n existente.
 
 ## O que foi feito
 

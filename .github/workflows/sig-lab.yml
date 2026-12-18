@@ -1,4 +1,4 @@
-name: SIG Harness Lab (debug, sem release)
+name: SPIG-Harness (debug, sem release)
 on:
   workflow_dispatch:
   push:
@@ -6,11 +6,11 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: sig-lab-${{ github.ref }}
+  group: spig-harness-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   debug:
-    if: github.repository == 'spigknot/SIG-DSHA'
+    if: github.repository == 'spigknot/SPIG-Harness'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -37,14 +37,14 @@ jobs:
           set -euo pipefail
           python3 -B -m unittest discover -s tools/sig
           bash gradlew :app:assembleStandardDebug --max-workers=2 --no-daemon
-          mkdir -p "$RUNNER_TEMP/sig-apk"
-          cp app/build/outputs/apk/standard/debug/*.apk "$RUNNER_TEMP/sig-apk/SIG-Harness-Lab.apk"
-          python3 tools/sig/check-debug-apk.py "$RUNNER_TEMP/sig-apk/SIG-Harness-Lab.apk" "$ANDROID_HOME/build-tools/36.0.0"
-          (cd "$RUNNER_TEMP/sig-apk" && sha256sum SIG-Harness-Lab.apk > SHA256SUMS)
+          mkdir -p "$RUNNER_TEMP/spig-apk"
+          cp app/build/outputs/apk/standard/debug/*.apk "$RUNNER_TEMP/spig-apk/SPIG-Harness.apk"
+          python3 tools/sig/check-debug-apk.py "$RUNNER_TEMP/spig-apk/SPIG-Harness.apk" "$ANDROID_HOME/build-tools/36.0.0"
+          (cd "$RUNNER_TEMP/spig-apk" && sha256sum SPIG-Harness.apk > SHA256SUMS)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: sig-harness-lab-debug
-          path: ${{ runner.temp }}/sig-apk/
+          name: spig-harness-debug
+          path: ${{ runner.temp }}/spig-apk/
           if-no-files-found: error
           retention-days: 7
           compression-level: 0

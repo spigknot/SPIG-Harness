@@ -153,7 +153,7 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix '.sig'
-            resValue 'string', 'app_name', 'SIG Harness Lab'
+            resValue 'string', 'app_name', 'SPIG-Harness'
             debuggable true
             if (debugPackage) {
                 // 可调试的共存包：包名 .debug；CI 用测试证书签名，产物仅用于开发环境。

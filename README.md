@@ -1,6 +1,10 @@
-# SIG Harness Lab · Android
+# SPIG-Harness · Android
 
-Fork experimental do [DSHA](https://github.com/DSH-APP/DSHA) para rodar o DeepSeek Harness no Android e acessar outros servidores. Consulte o [design do SIG e roteiro de validação](docs/sig-harness.md). **As releases, assinaturas, evidências históricas e links de download na documentação abaixo pertencem ao upstream; não são builds deste fork.** Não instale o upstream esperando estas alterações.
+Fork experimental do [DSHA](https://github.com/DSH-APP/DSHA) para rodar o DeepSeek Harness no Android e acessar outros servidores. Repositório do fork: [spigknot/SPIG-Harness](https://github.com/spigknot/SPIG-Harness). Consulte o [design e roteiro de validação](docs/sig-harness.md). **As releases, assinaturas, evidências históricas e links de download na documentação abaixo pertencem ao upstream; não são builds deste fork.** Este fork só compila a variante debug; o applicationId do build debug continua `dsh.android.client.sig` e não há canal de atualização de APK. Não instale o upstream esperando estas alterações.
+
+## Insumos de build (fork)
+
+O workflow de debug (`.github/workflows/sig-lab.yml`) restaura os insumos fixados e prepara o runtime/descritor antes de compilar. O bundle de assets do upstream pode trazer um `dsh-runtime.bin` de geração anterior, e a verificação falha com `CI_ASSET_SOURCE_MISMATCH: dsh-runtime.bin`; é divergência de insumo, não de identidade. Não desative as verificações de integridade: valide com insumos locais preparados e verificados. Os passos estão no próprio workflow (`tools/ci-assets.py`, `tools/prepare-dsh-runtime.py`, `tools/prepare-backup-assets.py`, `tools/prepare-runtime-descriptor.py`).
 
 ---
 

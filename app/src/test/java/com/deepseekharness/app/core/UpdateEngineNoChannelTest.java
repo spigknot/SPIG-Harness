@@ -30,7 +30,7 @@ import org.robolectric.shadow.api.Shadow;
 import org.robolectric.shadows.ShadowSigningInfo;
 
 /**
- * Lab sem canal (spigknot/SIG-DSHA)：nenhuma verificação toca a rede e o usuário é informado.
+ * SPIG-Harness sem canal (spigknot/SPIG-Harness)：nenhuma verificação toca a rede e o usuário é informado.
  * Comportamento real via DI (Transport injetado)；override null preserva o FEED upstream.
  */
 @RunWith(UpdateEngineNoChannelTest.NoApkRunner.class)
