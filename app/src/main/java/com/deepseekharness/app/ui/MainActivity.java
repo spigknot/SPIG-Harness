@@ -13,6 +13,7 @@ import com.deepseekharness.app.R;
 import com.deepseekharness.app.core.ConfigStore;
 import com.deepseekharness.app.core.HarnessController;
 import com.deepseekharness.app.util.PowerModePolicy;
+import com.deepseekharness.app.util.SigLocalFlow.Request;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 /**
@@ -36,6 +37,80 @@ public class MainActivity extends AppCompatActivity {
   private boolean mainReady;
   private Bundle pendingMainState;
   private BootScreen bootScreen;
+  private SigShell sigShell;
+  private SigLocalSession localSession;
+  private Request pendingLocal;
+  private String settingsOrigin;
+  private long restorePrevious = -1;
+  private boolean restoreWatch;
+  private boolean gateBlocked;
+
+  private void installShell() {
+    var page = getLayoutInflater().inflate(R.layout.activity_main, null, false);
+    sigShell = SigShell.nativePage(this, page, () -> {
+      if (settingsOrigin == null) settingsOrigin = SigShell.LOCAL;
+      showSettings();
+      BottomNavigationView nav = findViewById(R.id.bottom_nav);
+      if (mainReady && nav != null) nav.setSelectedItemId(R.id.nav_launch);
+    });
+    setContentView(sigShell);
+  }
+
+  android.widget.FrameLayout sigBody() {
+    return sigShell == null ? null : sigShell.body;
+  }
+
+  private void readNavigation(Intent intent) {
+    var nav = SigShell.consume(this, intent);
+    pendingLocal = nav == null ? null : nav.request();
+    if (nav != null || BrowserTasks.nativeDestination(intent))
+      settingsOrigin = nav != null && pendingLocal == null ? nav.key() : null;
+  }
+
+  void selectLocal(Request request) {
+    settingsOrigin = null;
+    if (sigShell != null) sigShell.refresh(SigShell.LOCAL);
+    pendingLocal = request;
+    dispatchLocal();
+  }
+
+  /** 设置只覆盖标签。返回时复用原页面，不重发启动或重启请求。 */
+  private void returnToTab() {
+    String origin = settingsOrigin;
+    if (SigShell.LOCAL.equals(origin) && SigLocalSession.hasLocalContent(HarnessController.get(this))) {
+      selectLocal(Request.SELECT);
+      return;
+    }
+    if (SigShell.central(this, origin)) {
+      settingsOrigin = null;
+      leavingUi = true;
+      entryGate.cancel();
+    }
+  }
+
+  private void dispatchLocal() {
+    if (!mainReady || localSession == null || isFinishing() || isDestroyed() || !hasWindowFocus()
+        || !getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED))
+      return;
+    if (pendingLocal != null) {
+      Request request = pendingLocal;
+      pendingLocal = null;
+      boolean watching = restoreWatch && request == Request.SELECT;
+      restoreWatch = false;
+      if (gateBlocked) return; // 不缓存启动授权；环境修复后须重新点击。
+      if (watching) localSession.restore(restorePrevious);
+      else localSession.enter(request);
+    } else localSession.resume();
+  }
+
+  private void showSettings() {
+    pendingLocal = null;
+    restoreWatch = false;
+    if (directWeb != null) directWeb.abandon();
+    directWebArmed = false;
+    dropWebCover();
+    if (localSession != null) localSession.close();
+  }
 
   /** 本进程是否已播放过开机开场动画（只在冷启动首个入口播放一次）。 */
   private static boolean bootIntroPlayed;
@@ -143,6 +218,10 @@ public class MainActivity extends AppCompatActivity {
             new androidx.activity.OnBackPressedCallback(true) {
               @Override
               public void handleOnBackPressed() {
+                if (localSession != null && localSession.active()) {
+                  showSettings();
+                  return;
+                }
                 var fragments = getSupportFragmentManager();
                 // 方案 A 双栏：设置详情窗格里的下一级页面先返回到详情首页，再走主返回栈。
                 Fragment current = fragments.findFragmentById(R.id.fragment_container);
@@ -152,16 +231,32 @@ public class MainActivity extends AppCompatActivity {
                         fragments.getBackStackEntryCount(), fragments.isStateSaved())
                     == com.deepseekharness.app.util.TaskNavigationPolicy.Back.POP_PAGE) {
                   fragments.popBackStackImmediate();
+                } else if (settingsOrigin != null) {
+                  returnToTab();
                 } else {
                   // Back from Main leaves the UI. A retained browser and the user's
                   // running environment remain in place; neither becomes another home.
+                  // 系统可能直接恢复当前任务，不再创建启动器。只重选，不重放旧启动请求。
                   leavingUi = true;
+                  pendingLocal = Request.SELECT;
+                  restoreWatch = false;
                   entryGate.cancel();
                   BrowserTasks.exitMain(MainActivity.this);
                 }
               }
             });
 
+    readNavigation(getIntent());
+    if (pendingLocal == null && settingsOrigin == null && savedInstanceState != null
+        && PROCESS_TOKEN.equals(savedInstanceState.getString("sig-local-owner"))) {
+      settingsOrigin = savedInstanceState.getString("sig-settings-origin");
+      restoreWatch = savedInstanceState.getBoolean("sig-watching");
+      restorePrevious = savedInstanceState.getLong("sig-previous-generation", -1);
+      String request = savedInstanceState.getString("sig-pending-local");
+      if (request != null) pendingLocal = Request.valueOf(request);
+      else if (restoreWatch) pendingLocal = Request.SELECT;
+      gateBlocked = savedInstanceState.getBoolean("sig-gate-blocked");
+    }
     BrowserTasks.entry("CREATE", getIntent());
     if (resumeBackground(getIntent())) {
       discardedLauncherEntry = true;
@@ -197,11 +292,11 @@ public class MainActivity extends AppCompatActivity {
         PROCESS_TOKEN,
         savedInstanceState != null)) {
       android.util.Log.i("DSHA", "MAIN_ENTRY_GATE recreate=same-process");
-      setContentView(R.layout.activity_main);
+      installShell();
       showMain(savedInstanceState, config, HarnessController.get(this));
       return;
     }
-    directWebArmed = armDirectWeb(savedInstanceState, config);
+    directWebArmed = pendingLocal == null && armDirectWeb(savedInstanceState, config);
     showEntryCheck(savedInstanceState != null);
     if (savedInstanceState != null) {
       var hold = getSupportFragmentManager().beginTransaction();
@@ -256,15 +351,17 @@ public class MainActivity extends AppCompatActivity {
   private void showEntryCheck(boolean restored) {
     // FragmentManager可能先于后台磁盘检查恢复页面。首次就保留真实容器，
     // 后面只移除覆盖层，避免替换整个布局后恢复视图无法重新附着。
-    setContentView(R.layout.activity_main);
+    installShell();
     // 开机加载页：主界面路径用 shell 主题色；直启 Web 时衔接最近一次网页背景色。
     com.deepseekharness.app.util.BootPalette palette = bootPalette(directWebArmed);
     // 开场只在进程冷启动的首次入口播放；换主题 / 语言重建或系统回收后恢复都直接静态显示。
     boolean intro = !bootIntroPlayed && !restored;
     bootIntroPlayed = true;
     bootScreen = new BootScreen(this, palette, intro);
-    bootScreen.setStatus(
-        com.deepseekharness.app.util.UiText.choose("正在检查运行环境…", "Checking the runtime…"));
+    if (pendingLocal == null)
+      bootScreen.setStatus(
+          com.deepseekharness.app.util.UiText.choose("正在检查运行环境…", "Checking the runtime…"));
+    else bootScreen.logoOnly();
     bootScreen.attach();
     // 加载页可见期间，ADB 后台探活有界避让，不与入口检查和 Web 启动争环境租约（T25，实验性）。
     entryWindow = com.deepseekharness.app.DeviceBridgeService.entryCheckBegan();
@@ -412,6 +509,7 @@ public class MainActivity extends AppCompatActivity {
                   + restoring
                   + " restored="
                   + (saved != null));
+          gateBlocked = failed || maintenance;
           if (com.deepseekharness.app.util.RuntimeUpgradeState.openMaintenancePage(
               failed, maintenance, restoring)) {
             // 覆盖更新与中断恢复都走整屏维护页：自动开始仍只按同一候选一次的规则。
@@ -470,6 +568,7 @@ public class MainActivity extends AppCompatActivity {
       Bundle savedInstanceState, ConfigStore config, HarnessController controller) {
     if (mainReady || isFinishing() || isDestroyed()) return;
     mainReady = true;
+    localSession = new SigLocalSession(this, sigShell);
     dismissEntryOverlay();
     if (webCover == null
         && getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED))
@@ -632,6 +731,7 @@ public class MainActivity extends AppCompatActivity {
     recoveryHandler.removeCallbacks(refreshRecovery);
     recoveryHandler.post(refreshRecovery);
     maybePromptExternalRestore();
+    dispatchLocal();
   }
 
   // ---------------------------------------------------------------- 顶栏部署胶囊
@@ -804,6 +904,7 @@ public class MainActivity extends AppCompatActivity {
   @Override
   protected void onPostResume() {
     super.onPostResume();
+    dispatchLocal();
     if (mainReady && getIntent().getBooleanExtra(FirstRunWebStart.EXTRA, false))
       scheduleFirstRunWeb();
     showStartupUpdate();
@@ -812,11 +913,15 @@ public class MainActivity extends AppCompatActivity {
   @Override
   public void onWindowFocusChanged(boolean hasFocus) {
     super.onWindowFocusChanged(hasFocus);
-    if (hasFocus) showStartupUpdate();
+    if (hasFocus) {
+      if (pendingLocal != null || localSession != null && localSession.active()) dispatchLocal();
+      showStartupUpdate();
+    } else if (localSession != null) localSession.pause();
   }
 
   @Override
   protected void onPause() {
+    if (localSession != null) localSession.pause();
     if (!mainReady) entryGate.cancel();
     if (quickActions != null) {
       quickActions.dismiss();
@@ -836,6 +941,9 @@ public class MainActivity extends AppCompatActivity {
     super.onNewIntent(intent);
     leavingUi = false;
     setIntent(intent);
+    readNavigation(intent);
+    if (pendingLocal != null || BrowserTasks.nativeDestination(intent)) restoreWatch = false;
+    if (mainReady && pendingLocal == null && BrowserTasks.nativeDestination(intent)) showSettings();
     BrowserTasks.entry("NEW_INTENT", intent);
     if (resumeBackground(intent)) return;
     if (!mainReady) {
@@ -1109,6 +1217,7 @@ public class MainActivity extends AppCompatActivity {
 
   private boolean coverBeforeWeb(Intent intent) {
     if (!mainReady
+        || intent != null && (intent.getFlags() & Intent.FLAG_ACTIVITY_NO_ANIMATION) != 0
         || webCover != null
         || bootScreen != null
         || isFinishing()
@@ -1138,6 +1247,7 @@ public class MainActivity extends AppCompatActivity {
     super.onResume();
     if (discardedLauncherEntry) return;
     leavingUi = false;
+    if (sigShell != null) sigShell.refresh(settingsOrigin == null ? SigShell.LOCAL : settingsOrigin);
     BrowserTasks.entry("RESUME", getIntent());
     // 已核验的同代网页先恢复，避免入口检查完成后遗漏唯一一次 onResume。
     boolean returning = BrowserTasks.resumeBackground(this);
@@ -1169,7 +1279,7 @@ public class MainActivity extends AppCompatActivity {
         && !com.deepseekharness.app.DeviceBridgeService.isRunning()) {
       com.deepseekharness.app.DeviceBridgeService.apply(this);
     }
-    consumeBackgroundBootArm();
+    if (pendingLocal == null || pendingLocal == Request.SELECT) consumeBackgroundBootArm();
     maybePromptExternalRestore();
   }
 
@@ -1479,6 +1589,15 @@ public class MainActivity extends AppCompatActivity {
 
   @Override
   protected void onSaveInstanceState(Bundle state) {
+    state.putString("sig-local-owner", PROCESS_TOKEN);
+    if (settingsOrigin != null) state.putString("sig-settings-origin", settingsOrigin);
+    state.putBoolean("sig-gate-blocked", gateBlocked);
+    if (pendingLocal != null) state.putString("sig-pending-local", pendingLocal.name());
+    if (restoreWatch || localSession != null && localSession.watching()) {
+      state.putBoolean("sig-watching", true);
+      state.putLong("sig-previous-generation",
+          restoreWatch ? restorePrevious : localSession.previousGeneration());
+    }
     state.putString("opened_startup_recovery", openedRecovery);
     state.putBoolean("terminal_page_in_flight", terminalPageInFlight);
     // 只有已放行的主界面才登记本进程令牌；加载中旋转仍按原流程重新检查。
@@ -1489,6 +1608,7 @@ public class MainActivity extends AppCompatActivity {
 
   @Override
   protected void onDestroy() {
+    if (localSession != null) localSession.close();
     entryGate.cancel();
     endEntryWindow();
     // 只停止加载页的等待；已提交的 Web 启动由运行时继续负责。

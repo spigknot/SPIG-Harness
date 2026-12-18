@@ -1,0 +1,8 @@
+package com.deepseekharness.app.core;
+
+/** 测试替身不写日志；未预期的启动异常必须使测试失败。 */
+public final class DiagnosticLog {
+  public static void record(Object ignored, String event, String reason) {
+    throw new AssertionError(event + ": " + reason);
+  }
+}

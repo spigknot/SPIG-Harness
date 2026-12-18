@@ -79,7 +79,8 @@ public final class LanAddressPolicy {
     try {
       List<Candidate> candidates = new ArrayList<>();
       var interfaces = NetworkInterface.getNetworkInterfaces();
-      while (interfaces != null && interfaces.hasMoreElements()) {
+      if (interfaces == null) return new Discovery(List.of(), List.of(), Failure.INTERFACES);
+      while (interfaces.hasMoreElements()) {
         var network = interfaces.nextElement();
         boolean up = network.isUp(),
             loopback = network.isLoopback(),

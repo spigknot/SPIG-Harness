@@ -321,6 +321,20 @@
       "markers": [
         "DSHA_FIRST_CONNECT_SILENT_V1"
       ]
+    },
+    {
+      "asset": "workspace-default-projects-patch.json",
+      "module": "@deepseek-ai/dsh-api-workspace-controller/lib/index.js",
+      "markers": [
+        "DSHA_DEFAULT_WORKSPACE_ENV_V1"
+      ]
+    },
+    {
+      "asset": "directory-picker-default-root-patch.json",
+      "module": "@deepseek-ai/dsh-host-directory-picker-browse/lib/index.js",
+      "markers": [
+        "DSHA_DIRECTORY_PICKER_DEFAULT_WORKSPACE_V1"
+      ]
     }
   ],
   "specialized": [

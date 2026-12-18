@@ -36,6 +36,7 @@
     "app/src/main/assets/deepseek-native-oauth-patch.json": "1e0148cc044ef7280068ce4c717eed7260c435e5474e25452e911848ee70f7c0",
     "app/src/main/assets/deepseek-stream-cancel-patch.json": "ca81e66e73484228c7bc089dc765bca9b5ad189578244b82c72db7264599fb51",
     "app/src/main/assets/deepseek-web-search-headers-patch.json": "ee38323865f2b747d2ed46f376e0ba665158bce0770f061848d95207b77901f7",
+    "app/src/main/assets/directory-picker-default-root-patch.json": "4f97d937ef3278d6eb1b90d4f344577585c919a3a105696f6ce066b14e0c9502",
     "app/src/main/assets/directory-picker-service-patch.json": "27a33ae9ce86182c2ebcfbfbcbd9839edef436bd7fb0b7d28c21368fc48f7981",
     "app/src/main/assets/dsha-layout-recovery.js": "9cda73a589ff19872e07af8e47c4707cf9a1e35391e1551620189441eb70bf13",
     "app/src/main/assets/file-deliverables-patch.json": "a9d45b09dd6c3b41a66295cff42c9dacb3552abe06dd6e963f75a97f6510f026",
@@ -72,7 +73,7 @@
     "app/src/main/assets/retire-guarded-preset-patch.json": "7a5b0361c97bc745a72388ee5cc9873f8eb9044d40e3758f2bdf8f51dd7ae33e",
     "app/src/main/assets/retired-market-catalog-patch.json": "49d2aef262c86bf3e74bd0d1014a3e38b5d33ae44dd862ccc7e73ae57be0ab14",
     "app/src/main/assets/retired-market-optional-patch.json": "1ee36d857b05b811cb60ed4ba80e1a4b472cc0642dc9a8f3ebca4d0a26774599",
-    "app/src/main/assets/runtime-patches.json": "625fcf127e30b993932dc2f31248cc0fa9cc8b565eb1d0dfbbedb19c4f59177e",
+    "app/src/main/assets/runtime-patches.json": "f91932dad98d61b0c93d6c612020230bce9cdf5d97862753a4668982bdfad7f0",
     "app/src/main/assets/session-interaction-patch.json": "27880ee94d3952ab697cc7d75cab69bae074d9c1d74fe6ce9e36de51432ff687",
     "app/src/main/assets/sidebar-layout-recovery-patch.json": "4e9c1d996a5f457e465288af5488dcadae60c20695a208334e52af940682d8af",
     "app/src/main/assets/startup-mcp-timing-patch.json": "6b4e85c89b6a78e037eb9687c1ff1f9661088e73a4822b133e201eafb47865f0",
@@ -90,8 +91,9 @@
     "app/src/main/assets/web-integration/permission-full-access.js": "af9961be02886c71d477a11d927a5c1e0ff4cb9839d146e75ac7fd0ad90b3d65",
     "app/src/main/assets/web-integration/session-interaction.js": "6dac58b61d0523376aa514d17019344f56e25da62e7b2530c40b45b02b50a280",
     "app/src/main/assets/welcome-notice-patch.json": "d81ac1acbb44c6628df88887d8d87fa0fb36982972bfda82e59630df0e8d5126",
+    "app/src/main/assets/workspace-default-projects-patch.json": "46ca003effff095ce90bd92eeabfbd61f2f6447c5d30b418db6dee9f4b814432",
     "tools/runtime_stable_patches.py": "a3f8a612f433cc024e6495bb180bbff8d7206482019c5710065f3c4cdc175873",
     "tools/runtime_input_contract.py": "1924d38cc7c6e7a26cbaeee1cab66d36f983a82588a7408b2acb17b25eebe3aa"
   },
-  "archive_sha256": "c1bd68330a10776f304a92a19d8f82c184c1abf523275a9e28dbb2c2e764e4fe"
+  "archive_sha256": "e8d16b34a4536efe1e8f09de9c8be2e0ad995a0119ae394441f64554cce0873f"
 }

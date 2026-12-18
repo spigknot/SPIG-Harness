@@ -254,8 +254,16 @@ final class BootScreen {
     return button;
   }
 
+  void logoOnly() {
+    hint.setVisibility(View.GONE);
+    spinner.setVisibility(View.GONE);
+    wordmark.setVisibility(View.GONE);
+  }
+
   void attach() {
-    activity.addContentView(root, new ViewGroup.LayoutParams(-1, -1));
+    if (activity instanceof MainActivity main && main.sigBody() != null)
+      main.sigBody().addView(root, new ViewGroup.LayoutParams(-1, -1));
+    else activity.addContentView(root, new ViewGroup.LayoutParams(-1, -1));
     ViewCompat.requestApplyInsets(root);
     root.postDelayed(revealDiagnostics, DIAGNOSTICS_DELAY_MS);
     shownAt = android.os.SystemClock.uptimeMillis();

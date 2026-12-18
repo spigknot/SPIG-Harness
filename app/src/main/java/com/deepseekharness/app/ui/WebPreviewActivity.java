@@ -841,6 +841,7 @@ public class WebPreviewActivity extends PictureInPictureActivity implements WebF
               .putExtra(EXTRA_COOKIE, (String) null)
               .putExtra(BrowserConversationRoute.GENERATION, current.generation())
               .putExtra(BrowserConversationRoute.INSTANCE, current.instanceId());
+      if (fullRequest) SigShell.forwardFade(original, handoff);
       if (original != null
           && original.getLongExtra(BrowserConversationRoute.GENERATION, -1) == current.generation()
           && current

@@ -19,14 +19,35 @@ public final class LanNetworkState {
     this.source = Objects.requireNonNull(source);
   }
 
-  /** Unknown observations preserve the last known state and do not cause churn. */
-  public synchronized boolean poll() {
+  // 首次观察建立基线；稳定网络每五个有效周期补查一次，不能因此中断已有连接。
+  private static final int RETRY_POLLS = 5;
+  private int stablePolls;
+
+  public enum Action {
+    IDLE,
+    RETRY,
+    CHANGED
+  }
+
+  public synchronized Action observe() {
     Set<String> current = source.get();
-    if (current == null) return false;
+    if (current == null) return Action.IDLE;
     current = Set.copyOf(current);
-    boolean changed = previous != null && !previous.equals(current);
+    Set<String> last = previous;
     previous = current;
-    return changed;
+    if (last == null) return Action.IDLE;
+    if (!last.equals(current)) {
+      stablePolls = 0;
+      return Action.CHANGED;
+    }
+    if (++stablePolls < RETRY_POLLS) return Action.IDLE;
+    stablePolls = 0;
+    return Action.RETRY;
+  }
+
+  /** 只报告真实网络变化；周期补查不触发连接回收。 */
+  public boolean poll() {
+    return observe() == Action.CHANGED;
   }
 
   private static Set<String> capture() {

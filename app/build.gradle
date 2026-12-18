@@ -322,7 +322,16 @@ def verifyWebLanguages = tasks.register('verifyWebLanguages', Exec) {
 
 tasks.named('preBuild').configure { dependsOn(verifyWebLanguages) }
 
+// 在任何测试 JVM 启动之前拒绝已知危险入口；不依赖 Robolectric 的类加载器。
+def verifyLanTestIsolation = tasks.register('verifyLanTestIsolation', Exec) {
+    commandLine(System.getenv('DSHA_PYTHON') ?: 'python3', '-B',
+            rootProject.file('tools/check-lan-test-isolation.py').absolutePath)
+}
+
 tasks.withType(Test).configureEach {
+    dependsOn(verifyLanTestIsolation)
+    exclude '**/LanListenerFailureTest*.class', '**/HarnessServiceLanWaitingTest*.class',
+            '**/LanPortPolicyTest*.class', '**/LanRebindRetryTest*.class'
     systemProperty 'dsha.assetsDir', file('src/main/assets').absolutePath
     systemProperty 'dsha.sourceOnlyTests', sourceOnlyTests
     // 切换到完整测试时不得复用 source-only 的跳过结果。

@@ -149,6 +149,30 @@ public final class LanInterfacePolicy {
 
   public static Rebind diff(
       java.util.List<Binding> desired, java.util.Collection<String> bound) {
+    return compare(desired, bound, null);
+  }
+
+  /** 定期补查失败时保持原状；已确认网络变更后沿用原有的失败关闭策略。 */
+  public static Rebind reconcile(
+      LanAddressPolicy.Discovery discovery,
+      LanMode global,
+      java.util.Map<String, LanMode> exceptions,
+      java.util.Map<String, Binding> current,
+      boolean retry) {
+    if (retry && discovery.failure() != LanAddressPolicy.Failure.NONE) return null;
+    return diffBindings(resolve(discovery.entries(), global, exceptions), current);
+  }
+
+  /** 相同 IP 更换接口或模式时必须先撤销旧策略，再按新策略绑定。 */
+  public static Rebind diffBindings(
+      java.util.List<Binding> desired, java.util.Map<String, Binding> current) {
+    return compare(desired, current.keySet(), current);
+  }
+
+  private static Rebind compare(
+      java.util.List<Binding> desired,
+      java.util.Collection<String> bound,
+      java.util.Map<String, Binding> current) {
     java.util.List<Binding> keep = new java.util.ArrayList<>();
     java.util.List<Binding> fresh = new java.util.ArrayList<>();
     java.util.Set<String> held = new java.util.HashSet<>();
@@ -156,18 +180,14 @@ public final class LanInterfacePolicy {
     if (desired != null) {
       for (Binding binding : desired) {
         if (binding == null || binding.ip() == null) continue;
-        if (held.contains(binding.ip())) keep.add(binding);
-        else fresh.add(binding);
+        if (held.contains(binding.ip())
+            && (current == null || binding.equals(current.get(binding.ip())))) {
+          keep.add(binding);
+          held.remove(binding.ip());
+        } else fresh.add(binding);
       }
     }
-    java.util.Set<String> wanted = new java.util.HashSet<>();
-    if (desired != null) {
-      for (Binding binding : desired) {
-        if (binding != null && binding.ip() != null) wanted.add(binding.ip());
-      }
-    }
-    java.util.List<String> gone = new java.util.ArrayList<>();
-    for (String ip : held) if (!wanted.contains(ip)) gone.add(ip);
+    java.util.List<String> gone = new java.util.ArrayList<>(held);
     java.util.Collections.sort(gone);
     return new Rebind(
         java.util.Collections.unmodifiableList(keep),

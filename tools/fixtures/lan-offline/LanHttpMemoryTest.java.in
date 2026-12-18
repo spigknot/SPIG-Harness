@@ -1,0 +1,212 @@
+package com.deepseekharness.app;
+
+import static org.junit.Assert.*;
+
+import com.deepseekharness.app.util.*;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import org.junit.Before;
+import org.junit.Test;
+
+/** 仅在断网虚拟机运行。所有字节均在内存中传递，不创建线程、系统套接字或真实地址。 */
+public final class LanHttpMemoryTest {
+  private static final String VPN = "100.80.0.7", WIFI = "192.0.2.8";
+  private static final String SHORT = "lab-device", FULL = SHORT + ".testnet.ts.net";
+  private static final String OK = "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nOK";
+  private static String reply, logKey;
+  private static boolean unavailable, rotate;
+  private static final LanTokenState LAN_TOKEN = new LanTokenState();
+  private static ProxyRun activeRun;
+  private static AuthState dshAuth;
+  private static final class LanProxyService {}
+  private static final class LanRefusalLog {
+    static void record(int status, String reason, String branch) {
+      assertNull(logKey);
+      logKey = status + "_" + reason + "_" + branch;
+    }
+  }
+  private static boolean shouldLogConn(String ip) { return false; }
+  private static void log(String ignored) { throw new AssertionError(); }
+  private static String pairDeviceLocked(ProxyRun run) { throw new AssertionError(); }
+  private record Address(String getHostAddress) {}
+  private record InetSocketAddress(String host, int port) {}
+
+  public static final class Socket {
+    private final String ip;
+    private final ByteArrayInputStream input;
+    private final ByteArrayOutputStream output = new ByteArrayOutputStream();
+    Socket() { this(null, reply); }
+    Socket(String ip, String text) {
+      this.ip = ip;
+      input = new ByteArrayInputStream(text.getBytes(StandardCharsets.ISO_8859_1));
+    }
+    public void setSoTimeout(int ms) { assertTrue(ms >= 0); }
+    int getLocalPort() { return 3080; }
+    Address getLocalAddress() { return new Address(ip); }
+    Address getInetAddress() { return new Address("192.0.2.22"); }
+    InputStream getInputStream() { return input; }
+    OutputStream getOutputStream() { return output; }
+    String sent() { return output.toString(StandardCharsets.ISO_8859_1); }
+    void connect(InetSocketAddress target, int timeout) throws IOException {
+      assertNull(ip);
+      assertEquals(new InetSocketAddress("127.0.0.1", 45678), target);
+      if (unavailable) throw new IOException("synthetic");
+      if (rotate) dshAuth = new AuthState("dsh-auth-lab=changed", 7);
+    }
+  }
+
+  private static final class SocketDispatch {
+    private static final class Ticket {
+      final long acceptedAt = System.nanoTime();
+      final Socket socket;
+      Socket backend;
+      boolean ended;
+      Ticket(Socket socket) { this.socket = socket; }
+      boolean ended() { return ended; }
+      void close() { ended = true; }
+      void attach(Socket s) { assertNull(backend); backend = s; }
+      void detach(Socket s) { assertSame(backend, s); }
+    }
+    boolean busy;
+    boolean read(Ticket owner, Runnable action) { throw new AssertionError(); }
+    boolean request(Ticket owner, Runnable action) {
+      if (busy) return false;
+      action.run();
+      return true;
+    }
+    boolean stream(Ticket owner, Runnable action) { return false; }
+  }
+
+  private static final class ProxyRun {
+    final long generation = 7;
+    final int backendPort = 45678;
+    final boolean active = true, rememberDevices = false;
+    final String passwordVerifier = "";
+    final Map<String, LanDevicePairing.Device> pairings = Map.of();
+    final LanLoginThrottle loginThrottle = new LanLoginThrottle();
+    final SocketDispatch dispatch = new SocketDispatch();
+    final java.util.concurrent.Semaphore streamingShorts = new java.util.concurrent.Semaphore(1);
+    final Map<String, LanInterfacePolicy.Binding> bindings = new HashMap<>();
+    final LanPolicy policy = new LanPolicy(LanMode.OPEN, Map.of("wlan0", LanMode.PASSWORD),
+        Map.of("tun0", List.of(SHORT, FULL, "manual.example")));
+    ProxyRun() {
+      var usable = List.of(new LanAddressPolicy.Candidate("tun0", VPN, true, false, true),
+          new LanAddressPolicy.Candidate("wlan0", WIFI, true, false, false));
+      for (var b : LanInterfacePolicy.resolve(usable, policy.global, policy.exceptions))
+        bindings.put(b.ip(), b);
+    }
+  }
+
+  // @http-members@
+
+  @Before public void reset() {
+    reply = OK;
+    unavailable = rotate = false;
+    LAN_TOKEN.ensure(() -> "A".repeat(43));
+    activeRun = new ProxyRun();
+    dshAuth = new AuthState("dsh-auth-lab=synthetic", 7);
+  }
+
+  private SocketDispatch.Ticket owner;
+  private String send(String ip, String host, String method, String headers, int status, String key)
+      throws IOException {
+    logKey = null;
+    var before = new TreeMap<>(LanRefusalCounters.snapshot());
+    String text = method + " / HTTP/1.1\r\nHost: " + host + ":3080\r\nConnection: close\r\n" + headers;
+    owner = new SocketDispatch.Ticket(new Socket(ip, text));
+    new LanConnection(owner, activeRun).read(Long.MAX_VALUE, true);
+    assertTrue(owner.ended());
+    String response = owner.socket.sent();
+    assertTrue(response.startsWith("HTTP/1.1 " + status + " "));
+    assertEquals(key, logKey);
+    if (key != null) before.merge(key, 1L, Long::sum);
+    assertEquals(before, LanRefusalCounters.snapshot());
+    assertFalse(response.contains("synthetic"));
+    return response;
+  }
+
+  @Test public void allowedNamesAndIpNeedNoBrowserLogin() throws IOException {
+    for (String host : List.of(VPN, SHORT, FULL, "manual.example")) {
+      String wire = send(VPN, host, "GET", "\r\n", 200, null);
+      assertTrue(wire.endsWith("\r\n\r\nOK"));
+      assertFalse(wire.contains("Set-Cookie:"));
+      assertFalse(wire.contains("WWW-Authenticate:"));
+      assertTrue(owner.backend.sent().contains("Cookie: dsh-auth-lab=synthetic\r\n"));
+    }
+  }
+
+  @Test public void suggestionIsNotPermissionAndVpnNameIsNotGlobal() throws IOException {
+    send(VPN, "suggestion.testnet.ts.net", "GET", "\r\n", 403, "403_BAD_REQUEST_refusal");
+    assertNull(owner.backend);
+    send(WIFI, FULL, "GET", "\r\n", 403, "403_BAD_REQUEST_refusal");
+    assertNull(owner.backend);
+  }
+
+  @Test public void wifiExceptionStillChallengesTheBrowser() throws IOException {
+    String wire = send(WIFI, WIFI, "GET", "\r\n", 401, "401_TOKEN_INVALID_refusal");
+    assertTrue(wire.contains("WWW-Authenticate: Basic "));
+    assertNull(owner.backend);
+  }
+
+  @Test public void missingBindingFailsClosed() throws IOException {
+    activeRun.bindings.clear();
+    send(VPN, VPN, "GET", "\r\n", 503, "503_TOKEN_UNAVAILABLE_refusal");
+    assertNull(owner.backend);
+  }
+
+  @Test public void notReadyIsNotAChallengeOrAnUnreachableBackend() throws IOException {
+    dshAuth = null;
+    String wire = send(VPN, FULL, "HEAD", "\r\n", 503, "503_BACKEND_AUTH_NOT_READY_refusal");
+    assertTrue(wire.contains("X-Dsha-Lan-Reason: backend-auth-not-ready\r\n"));
+    assertTrue(wire.endsWith("\r\n\r\n"));
+    assertFalse(wire.contains("WWW-Authenticate:"));
+    assertNull(owner.backend);
+  }
+
+  @Test public void rotatedBackendAuthStopsForwarding() throws IOException {
+    rotate = true;
+    send(VPN, SHORT, "GET", "\r\n", 503, "503_BACKEND_AUTH_NOT_READY_refusal");
+    assertEquals("", owner.backend.sent());
+  }
+
+  @Test public void unavailableBackendYields502AndCanRecover() throws IOException {
+    unavailable = true;
+    String wire = send(VPN, VPN, "GET", "\r\n", 502, "502_BACKEND_UNREACHABLE_refusal");
+    assertTrue(wire.contains("X-Dsha-Lan-Reason: backend-unreachable\r\n"));
+    unavailable = false;
+    send(VPN, VPN, "GET", "\r\n", 200, null);
+  }
+
+  @Test public void busyBranchesHaveDistinctCounters() throws IOException {
+    activeRun.dispatch.busy = true;
+    send(VPN, VPN, "GET", "\r\n", 503, "503_PROXY_BUSY_request");
+    assertNull(owner.backend);
+    activeRun.dispatch.busy = false;
+    send(VPN, VPN, "GET", "Accept: text/event-stream\r\n\r\n", 503, "503_PROXY_BUSY_stream");
+    assertNull(owner.backend);
+    reply = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\n\r\n";
+    send(VPN, VPN, "GET", "\r\n", 503, "503_PROXY_BUSY_handoff");
+    assertNotNull(owner.backend);
+  }
+
+  @Test public void postPreservesBodyAndKeepsCookiesPrivate() throws IOException {
+    reply = "HTTP/1.1 200 OK\r\nSet-Cookie: private=synthetic\r\nContent-Length: 2\r\n\r\nOK";
+    String wire = send(VPN, FULL, "POST", "Origin: http://" + FULL + ":3080\r\n"
+        + "Cookie: browser=external\r\nContent-Length: 4\r\n\r\nbody", 200, null);
+    assertFalse(wire.contains("Set-Cookie:"));
+    String forwarded = owner.backend.sent();
+    assertTrue(forwarded.contains("Origin: http://127.0.0.1:45678\r\n"));
+    assertFalse(forwarded.contains("external"));
+    assertTrue(forwarded.endsWith("\r\n\r\nbody"));
+  }
+
+  @Test public void routeDenialIsNotProxyRefusal() throws IOException {
+    reply = "HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n";
+    String wire = send(VPN, SHORT, "GET", "\r\n", 403, null);
+    assertFalse(wire.contains("X-Dsha-Lan-Reason:"));
+    assertNotNull(owner.backend);
+    reply = OK;
+    send(VPN, SHORT, "GET", "\r\n", 200, null);
+  }
+}

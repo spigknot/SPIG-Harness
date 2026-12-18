@@ -12,6 +12,7 @@ import org.junit.After;
 import org.junit.Test;
 
 /** Host sockets execute the actual proxy. All credentials are generated fixture values. */
+@org.junit.Ignore("LAN_UNSAFE_HOST_BIND: fixed ports and production LAN discovery")
 public class LanProxyHostTest {
   static final String COOKIE = "dsh-auth-fixture=v1.host.signature";
   static final String PASSWORD = "fixture密码123";
@@ -856,6 +857,11 @@ public class LanProxyHostTest {
   }
 
   @Test public void discoveryAloneNeverTouchesAllowlistNorPrefs() throws Exception {
+    // 隔离其他测试留下的 403 限流窗口，保留真实计数器增量断言。
+    java.lang.reflect.Method reset = com.deepseekharness.app.util.LanRefusalThrottle.class
+        .getDeclaredMethod("resetForTests");
+    reset.setAccessible(true);
+    reset.invoke(null);
     // Full suggestion flow against a fake VPN DNS: even a successful
     // confirmation must not alter the Host allowlist, prefs, serving or logs.
     // A merely suggested name stays 403 until the operator adopts it.

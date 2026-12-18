@@ -155,6 +155,41 @@ public final class LanInterfacePolicyTest {
   }
 
   @Test
+  public void addressReusedByAnotherInterfaceMustNotKeepOldPolicy() {
+    String ip = "192.0.2.7";
+    var old = new LanInterfacePolicy.Binding(ip, "wifi", LanMode.OPEN);
+    var held = Map.of(ip, old);
+    for (var mode : List.of(LanMode.OPEN, LanMode.PASSWORD, LanMode.OFF)) {
+      var desired = LanInterfacePolicy.resolve(
+          List.of(candidate("vpn", ip)), LanMode.OPEN, Map.of("vpn", mode));
+      var plan = LanInterfacePolicy.diffBindings(desired, held);
+      assertTrue("an IP alone does not identify its interface", plan.keep().isEmpty());
+      assertEquals(List.of(ip), plan.gone());
+      assertEquals(desired, plan.fresh());
+      if (mode == LanMode.OFF) assertTrue(plan.fresh().isEmpty());
+      else assertEquals(new LanInterfacePolicy.Binding(ip, "vpn", mode), plan.fresh().get(0));
+    }
+  }
+
+  @Test
+  public void retryReconcilesACompleteSnapshotButNeverTreatsUnknownAsEmpty() {
+    var old = new LanInterfacePolicy.Binding("192.0.2.1", "wifi", LanMode.OPEN);
+    var held = Map.of(old.ip(), old);
+    var vpn = candidate("vpn", "198.51.100.2");
+    var current = LanAddressPolicy.discover(List.of(vpn));
+    var exceptions = Map.of("vpn", LanMode.PASSWORD);
+    for (var failure : List.of(LanAddressPolicy.Failure.PERMISSION, LanAddressPolicy.Failure.INTERFACES)) {
+      var denied = new LanAddressPolicy.Discovery(List.of(), List.of(), failure);
+      assertNull(LanInterfacePolicy.reconcile(denied, LanMode.OPEN, exceptions, held, true));
+    }
+    var plan = LanInterfacePolicy.reconcile(current, LanMode.OPEN, exceptions, held, true);
+    assertNotNull("known replacement must not wait for another network event", plan);
+    assertEquals(List.of(old.ip()), plan.gone());
+    assertEquals(List.of(new LanInterfacePolicy.Binding(vpn.address(), "vpn", LanMode.PASSWORD)),
+        plan.fresh());
+  }
+
+  @Test
   public void hostnameTablesRoundTripAndSkipGarbage() {
     java.util.Map<String, java.util.List<String>> table = new java.util.LinkedHashMap<>();
     table.put("wlan0", java.util.List.of("OnePlus15", "oneplus15.", "phone.tailnet.ts.net"));

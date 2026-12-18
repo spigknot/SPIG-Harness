@@ -1,126 +1,80 @@
 package com.deepseekharness.app.util;
 
 import static org.junit.Assert.*;
-import java.net.*;
+
+import java.io.Closeable;
+import java.io.IOException;
+import java.net.BindException;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import org.junit.Test;
 
+/** 仅验证端口选择与内存资源批次，不探测空闲端口；旧字节码仍在宿主隔离名单内。 */
 public final class LanPortPolicyTest {
+  private static final String WIFI = "192.0.2.1";
+  private static final String VPN = "100.64.0.9";
+
   @Test
   public void currentPreferenceLeavesTheLegacyOnlyPortAvailable() {
     assertEquals(3081, LanPortPolicy.preferred("com.dsh.client"));
-    // The current app shares the fixed local port number 3080 on its usable
-    // addresses (per-address sockets, never a wildcard conflicting with the
-    // 127.0.0.1:3080 backend). 3082 stays reserved but is no longer preferred.
     assertEquals(3080, LanPortPolicy.preferred("io.github.sunsetrne.dsha"));
+    assertEquals(3080, LanPortPolicy.preferred("dsh.android.client.sig"));
     assertEquals(3080, LanPortPolicy.SHARED_PORT);
+    assertFalse(LanPortPolicy.reserved(3080));
+    assertTrue(LanPortPolicy.reserved(3081));
+    assertTrue(LanPortPolicy.reserved(3082));
   }
 
   @Test
-  public void bindEachRefusesHostnamesBeforeAnySocketOpens() throws Exception {
-    int port = freeFixedPort();
-    try {
-      LanPortPolicy.bindEach(port, java.util.List.of("127.0.0.1", "phone.local"));
-      fail("a hostname must fail closed without a DNS lookup, not be skipped");
-    } catch (java.io.IOException expected) {
-      assertTrue(expected.getMessage().contains("LAN_NON_LITERAL"));
-    }
-    try {
-      LanPortPolicy.bindEach(port, java.util.Arrays.asList("127.0.0.1", null));
-      fail("a null candidate must fail closed");
-    } catch (java.io.IOException expected) {
-      assertTrue(expected.getMessage().contains("LAN_NON_LITERAL"));
-    }
-  }
-
-  @Test
-  public void eachIntendedAddressHoldsTheSamePortSimultaneously() throws Exception {
-    int port = freeFixedPort();
-    java.util.List<ServerSocket> bound = null;
-    try {
-      bound = LanPortPolicy.bindEach(port, java.util.List.of("127.0.0.1", "127.0.0.2"));
-      assertEquals(2, bound.size());
-      for (ServerSocket ss : bound) {
-        assertTrue(ss.isBound());
-        assertEquals(port, ss.getLocalPort());
-      }
-      assertEquals("127.0.0.1", bound.get(0).getInetAddress().getHostAddress());
-      assertEquals("127.0.0.2", bound.get(1).getInetAddress().getHostAddress());
-    } finally {
-      closeQuietly(bound);
+  public void invalidCandidatesCannotReachTheOpener() {
+    for (String bad : Arrays.asList("phone.local", null, "", " 192.0.2.1")) {
+      List<String> attempted = new ArrayList<>();
+      List<String> closed = new ArrayList<>();
+      IOException failure = assertThrows(IOException.class, () ->
+          LanBindingBatch.acquire(Arrays.asList(WIFI, bad, VPN), ip -> {
+            attempted.add(ip);
+            return () -> closed.add(ip);
+          }));
+      assertTrue(failure.getMessage().contains("LAN_NON_LITERAL"));
+      assertEquals(List.of(WIFI), attempted);
+      assertEquals(List.of(WIFI), closed);
     }
   }
 
   @Test
-  public void busyAddressIsSkippedWhileOthersStillBind() throws Exception {
-    int port = freeFixedPort();
-    ServerSocket owner = null;
-    java.util.List<ServerSocket> bound = null;
-    try {
-      owner = new ServerSocket();
-      owner.setReuseAddress(true);
-      owner.bind(new InetSocketAddress("127.0.0.1", port));
-      bound = LanPortPolicy.bindEach(port, java.util.List.of("127.0.0.1", "127.0.0.2"));
-      assertEquals(1, bound.size());
-      assertEquals("127.0.0.2", bound.get(0).getInetAddress().getHostAddress());
-      assertFalse(owner.isClosed());
-    } finally {
-      closeQuietly(bound);
-      closeQuietly(owner);
-    }
+  public void allSuccessfulLeasesRemainWithCallerInAddressOrder() throws IOException {
+    List<String> closed = new ArrayList<>();
+    List<Closeable> acquired = LanBindingBatch.acquire(List.of(WIFI, VPN), ip -> () -> closed.add(ip));
+    assertEquals(2, acquired.size());
+    assertTrue(closed.isEmpty());
+    for (Closeable lease : acquired) lease.close();
+    assertEquals(List.of(WIFI, VPN), closed);
   }
 
   @Test
-  public void perAddressSharedPortBindFailsVisiblyWithoutKillingOrFallingBack() throws Exception {
-    int port = freeFixedPort();
-    try (ServerSocket owner = new ServerSocket()) {
-      owner.setReuseAddress(true);
-      owner.bind(new InetSocketAddress("127.0.0.1", port));
-      try {
-        LanPortPolicy.bindEach(port, java.util.List.of("127.0.0.1"));
-        fail("occupied shared port must fail visibly");
-      } catch (java.net.BindException expected) {
-        // Visible failure carries the port; the owner stays alive.
-      }
-      assertFalse(owner.isClosed());
-    }
-    // Distinct-address same-port bind works: per-address sockets share the
-    // numeric port without conflicting with each other.
-    java.util.List<ServerSocket> bound = null;
-    try {
-      bound = LanPortPolicy.bindEach(port, java.util.List.of("127.0.0.1"));
-      assertTrue(bound.get(0).isBound());
-      assertEquals(port, bound.get(0).getLocalPort());
-      assertEquals("127.0.0.1", bound.get(0).getInetAddress().getHostAddress());
-    } finally {
-      closeQuietly(bound);
-    }
+  public void busyFirstAddressDoesNotPreventAcquiringTheNext() throws IOException {
+    List<String> attempted = new ArrayList<>();
+    List<String> closed = new ArrayList<>();
+    List<Closeable> acquired = LanBindingBatch.acquire(List.of(WIFI, VPN), ip -> {
+      attempted.add(ip);
+      if (WIFI.equals(ip)) throw new BindException("busy");
+      return () -> closed.add(ip);
+    });
+    assertEquals(List.of(WIFI, VPN), attempted);
+    assertEquals(1, acquired.size());
+    assertTrue(closed.isEmpty());
+    acquired.get(0).close();
+    assertEquals(List.of(VPN), closed);
   }
 
-  /** 从固定候选段取一个当前空闲端口；监听套接字关闭后不会留下 TIME_WAIT。 */
-  private static int freeFixedPort() throws Exception {
-    for (int port = 20100; port <= 20199; port++) {
-      try (ServerSocket candidate = new ServerSocket()) {
-        candidate.setReuseAddress(true);
-        candidate.bind(new InetSocketAddress("0.0.0.0", port));
-        return port;
-      } catch (BindException busy) {
-        // 候选端口被占用，继续试下一个。
-      }
-    }
-    throw new IllegalStateException("NO_FIXED_TEST_PORT");
-  }
-
-  private static void closeQuietly(ServerSocket socket) {
-    if (socket == null) return;
-    try {
-      socket.close();
-    } catch (Exception ignored) {
-      // 测试清理失败不应掩盖断言结果。
-    }
-  }
-
-  private static void closeQuietly(java.util.List<ServerSocket> sockets) {
-    if (sockets == null) return;
-    for (ServerSocket socket : sockets) closeQuietly(socket);
+  @Test
+  public void allBusyFailsVisiblyWithoutTryingAnotherAddress() {
+    List<String> attempted = new ArrayList<>();
+    assertThrows(BindException.class, () -> LanBindingBatch.acquire(List.of(WIFI, VPN), ip -> {
+      attempted.add(ip);
+      throw new BindException("busy");
+    }));
+    assertEquals(List.of(WIFI, VPN), attempted);
   }
 }

@@ -178,7 +178,8 @@ public class TerminalActivity extends AppCompatActivity implements TerminalPane.
     if (android.os.Build.VERSION.SDK_INT >= 29) root.setForceDarkAllowed(false);
     column = new LinearLayout(this);
     column.setOrientation(LinearLayout.VERTICAL);
-    root.addView(column, new FrameLayout.LayoutParams(-1, -1));
+    SigShell shell = SigShell.nativePage(this, column, () -> SigShell.settings(this));
+    root.addView(shell, new FrameLayout.LayoutParams(-1, -1));
     // 工作台浅色时状态栏背后也是面板色；极简模式仍是黑底输出。窗口 inset 决定高度。
     root.setClipToPadding(false); // inset 遮罩用负 margin 覆盖到根 padding 之外的状态栏区域。
     statusBarScrim = new View(this);

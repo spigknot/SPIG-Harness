@@ -208,8 +208,23 @@ public final class RuntimeToolsRegistryAndroidTest {
     Context context = apkAssets(Map.of());
     JSONObject registry = RuntimeTools.readPatchRegistry(context);
     var groups = RuntimeTools.readPatchChains(context, registry, Constants.DSH_VERSION);
-    assertEquals(46, groups.size());
-    assertEquals(61, groups.values().stream().mapToInt(java.util.List::size).sum());
+    assertEquals(47, groups.size());
+    assertEquals(63, groups.values().stream().mapToInt(java.util.List::size).sum());
+    assertTrue(
+        groups.get("@deepseek-ai/dsh-api-workspace-controller/lib/index.js").stream()
+            .anyMatch(
+                recipe ->
+                    recipe.id().equals("workspace-default-projects-patch.json")
+                        && recipe
+                            .markers()
+                            .equals(java.util.List.of("DSHA_DEFAULT_WORKSPACE_ENV_V1"))));
+    var pickerDefault =
+        groups.get("@deepseek-ai/dsh-host-directory-picker-browse/lib/index.js");
+    assertEquals(1, pickerDefault.size());
+    assertEquals("directory-picker-default-root-patch.json", pickerDefault.get(0).id());
+    assertEquals(
+        java.util.List.of("DSHA_DIRECTORY_PICKER_DEFAULT_WORKSPACE_V1"),
+        pickerDefault.get(0).markers());
     assertEquals(
         "web-fetch-http-surrogate-patch.json",
         groups.get("@deepseek-ai/dsh-web-fetch-http/lib/index.js").get(0).id());
@@ -345,11 +360,14 @@ public final class RuntimeToolsRegistryAndroidTest {
     assertEquals(java.util.List.of("DSHA_ACCOUNT_CLIENT_DIAGNOSTIC_V1"), oauth.get(1).markers());
     var directory = groups.get("@deepseek-ai/dsh-api-workspace-controller/lib/index.js");
     assertNotNull(directory);
-    assertEquals(1, directory.size());
+    assertEquals(2, directory.size());
     assertEquals("directory-picker-service-patch.json", directory.get(0).id());
     assertEquals(
         java.util.List.of("DSHA_DIRECTORY_PICKER_INDEPENDENT_LIFETIME_V1"),
         directory.get(0).markers());
+    assertEquals("workspace-default-projects-patch.json", directory.get(1).id());
+    assertEquals(
+        java.util.List.of("DSHA_DEFAULT_WORKSPACE_ENV_V1"), directory.get(1).markers());
     var upload = groups.get("@deepseek-ai/dsh-client-file-upload/lib/index.js");
     assertNotNull(upload);
     // 0.2.2-rc.1 上游自带稳定的 resolver 数据对象，resolver-lifecycle 配方已退休。
