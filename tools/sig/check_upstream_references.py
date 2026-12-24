@@ -77,9 +77,13 @@ def problems(root=ROOT):
     for path in sorted((root / 'app/src/main/res').glob('layout*/*.xml')):
         if UPSTREAM_ART.search(path.read_text(encoding='utf-8')):
             found.append('ICONE: ' + path.relative_to(root).as_posix())
+    # O leitor aceita pastas antigas, mas a tela de backup deve anunciar o destino atual.
+    backup_labels = {'m0058', 'm0219', 'm0377', 'x1970429', 'data248w02'}
     for base in ('messages', 'messages-extra'):
         for row in json.loads(text(f'tools/i18n/{base}.json')):
             for key in ('zh', 'en'):
+                if row['id'] in backup_labels and '/SPIG-Harness' not in row[key]:
+                    found.append(f'BACKUP: {row["id"]}.{key}')
                 if BRAND.search(allowed(row[key])):
                     found.append(f'MARCA: tools/i18n/{base}.json {row["id"]}.{key}')
     for name in ENTRY_DOCS:

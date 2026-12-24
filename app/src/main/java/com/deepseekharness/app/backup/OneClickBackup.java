@@ -247,7 +247,9 @@ public final class OneClickBackup extends AndroidViewModel {
                 if (next == job && !preparing.get())
                   destination =
                       uri.startsWith("content://media/")
-                          ? "Download/DSHA/" + name
+                          ? com.deepseekharness.app.util.DownloadFolders.receiptPath(
+                                  value.get("relativePath"))
+                              + name
                           : uri + "\n" + name;
               }
             } catch (IOException ignored) {

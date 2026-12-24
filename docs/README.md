@@ -1,6 +1,6 @@
 # 文档入口
 
-- [SPIG Harness（本 fork）](https://github.com/spigknot/SPIG-Harness)：[README](../README.md)、[设计](sig-harness.md)、[rc.5 候选](spig-rc5.md)、[build 359 说明](releases/build359-changes.zh.md)。本目录多数指南继承自上游 DSHA；当前 fork 身份以这些入口和各页顶部的范围说明为准。
+- [SPIG Harness（本 fork）](https://github.com/spigknot/SPIG-Harness)：[README](../README.md)、[设计](sig-harness.md)、[rc.5 候选](spig-rc5.md)、[build 360 说明](releases/build360-changes.zh.md)。本目录多数指南继承自上游 DSHA；当前 fork 身份以这些入口和各页顶部的范围说明为准。
 - [中文文档总索引](documentation-index.md)：现行架构、运行指南、权限与历史范围。
 - [English documentation index](en/index.md)：英文专题与相同的验证边界。
 - [更新记录](../CHANGELOG.md)：各版本改动与验证边界。

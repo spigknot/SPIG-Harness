@@ -19,7 +19,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.UUID;
 
-/** Download/DSHA 导出：校验已写入的实际 URI，成功后再发布。 */
+/** Download/SPIG-Harness 导出：校验已写入的实际 URI，成功后再发布。 */
 public final class DownloadsExport {
   private DownloadsExport() {}
 
@@ -77,7 +77,8 @@ public final class DownloadsExport {
     values.put(
         MediaStore.MediaColumns.MIME_TYPE,
         com.deepseekharness.app.util.BackupFileNames.exportMimeType(name));
-    values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/DSHA/");
+    values.put(
+        MediaStore.MediaColumns.RELATIVE_PATH, com.deepseekharness.app.util.DownloadFolders.RELATIVE_PATH);
     values.put(MediaStore.MediaColumns.IS_PENDING, 1);
     Uri uri =
         context.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
@@ -131,8 +132,8 @@ public final class DownloadsExport {
         Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
             .getCanonicalFile();
     if (!fs.stat(downloads).type.equals("DIRECTORY"))
-      throw new IOException(com.deepseekharness.app.util.UiText.text("无法创建 Download/DSHA，请检查存储权限"));
-    File dir = fs.child(downloads, "DSHA");
+      throw new IOException(com.deepseekharness.app.util.UiText.text("无法创建 Download/SPIG-Harness，请检查存储权限"));
+    File dir = fs.child(downloads, com.deepseekharness.app.util.DownloadFolders.CURRENT);
     if (fs.stat(dir).type.equals("MISSING")) fs.directory(dir);
     if (!fs.stat(dir).type.equals("DIRECTORY")) throw new IOException("EXPORT_DIRECTORY_TYPE");
     File target = fs.child(dir, name);

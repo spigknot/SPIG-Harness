@@ -6,7 +6,7 @@
 
 ## APK 更新
 
-本 fork 没有应用内 APK 更新通道：`UpdateEngine.get()` 固定 `NO_FEED`，启动或手动检查都不访问网络，不会请求 `https://dsha.cc/api/updates.json`，不会保存候选，也不会下载或安装 APK。新版本手动从 [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases) 获取（当前预发布 `v0.2.2-spig.359`，包 `dsh.android.client.sig.debug`）。本 fork 只构建 debug（`dsh.android.client.sig`；并行 `.sig.debug`），没有 release 变体 APK；不要按上游的稳定/预览通道、DSH-APP/DSHA Release 或 E7E3/Mod 证书安装本 fork 的包。手动核验见[下载校验](download-verification.md)。
+本 fork 没有应用内 APK 更新通道：`UpdateEngine.get()` 固定 `NO_FEED`，启动或手动检查都不访问网络，不会请求 `https://dsha.cc/api/updates.json`，不会保存候选，也不会下载或安装 APK。新版本手动从 [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases) 获取（当前预发布 `v0.2.2-spig.360`，包 `dsh.android.client.sig.debug`）。本 fork 只构建 debug（`dsh.android.client.sig`；并行 `.sig.debug`），没有 release 变体 APK；不要按上游的稳定/预览通道、DSH-APP/DSHA Release 或 E7E3/Mod 证书安装本 fork 的包。手动核验见[下载校验](download-verification.md)。
 
 ## Ubuntu 内受管更新
 

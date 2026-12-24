@@ -70,7 +70,7 @@ public class WorkspaceFragment extends Fragment {
     label(v, R.id.workspace_stat_manual_label, UiText.choose("最近手动备份", "Last manual backup"));
     label(v, R.id.workspace_stat_auto_label, UiText.text("自动备份"));
     label(v, R.id.workspace_stat_place_label, UiText.text("保存位置"));
-    label(v, R.id.workspace_stat_place_value, UiText.choose("下载/DSHA", "Download/DSHA"));
+    label(v, R.id.workspace_stat_place_value, UiText.choose("下载/SPIG-Harness", "Download/SPIG-Harness"));
     ((Button) v.findViewById(R.id.workspace_restore)).setText(UiText.text("从备份恢复"));
     ((Button) v.findViewById(android.R.id.button2)).setText(UiText.text("取消备份"));
     v.findViewById(android.R.id.button2).setOnClickListener(x -> oneClick.cancel());
@@ -255,7 +255,7 @@ public class WorkspaceFragment extends Fragment {
             "Native API key (available in Custom export); external workspaces, back them up separately"),
         false);
     LinearLayout place = page.card();
-    page.kv(place, UiText.text("保存位置"), UiText.choose("下载/DSHA", "Download/DSHA"));
+    page.kv(place, UiText.text("保存位置"), UiText.choose("下载/SPIG-Harness", "Download/SPIG-Harness"));
     TextView notice =
         page.text(
             UiText.choose(

@@ -1123,6 +1123,8 @@ public final class NativeBackupJobs {
                   exported.uri.toString(),
                   "name",
                   exported.displayName,
+                  "relativePath",
+                  com.deepseekharness.app.util.DownloadFolders.RELATIVE_PATH,
                   "sha256",
                   outerHash),
               16384));

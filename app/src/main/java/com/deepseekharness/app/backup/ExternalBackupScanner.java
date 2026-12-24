@@ -12,18 +12,21 @@ import android.provider.MediaStore;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.List;
 
 /**
- * 只读扫描 Download/DSHA 应用备份及旧版 tar 备份。
+ * 只读扫描 Download/SPIG-Harness 与旧 Download/DSHA 中的备份及旧版 tar 备份。
  *
- * <p>Android 11+ 卸载重装后，旧 MediaStore 行可能不再归属于当前安装，
- * 因此「查不到」不能直接等同于「没有备份」。调用方用 {@link #canSeeAllFiles()}
- * 区分这两种情况，并始终给用户留下 SAF 手动选择入口。</p>
+ * <p>只枚举这两个目录下的直接文件，不移动或删除任何文件。Android 11+ 卸载重装后，
+ * 旧 MediaStore 行可能不再归属于当前安装，因此「查不到」不能直接等同于「没有备份」。
+ * 调用方用 {@link #canSeeAllFiles()} 区分这两种情况，并始终给用户留下 SAF 手动选择入口。</p>
  */
 public final class ExternalBackupScanner {
+  private static final String[] FOLDERS = {
+    com.deepseekharness.app.util.DownloadFolders.CURRENT,
+    com.deepseekharness.app.util.DownloadFolders.LEGACY
+  };
+
   private ExternalBackupScanner() {}
 
   public static final class Candidate {
@@ -86,58 +89,13 @@ public final class ExternalBackupScanner {
 
   public static Scan scan(Context context) {
     Context app = context.getApplicationContext();
-    File directory =
-        new File(
-            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "DSHA");
+    File downloads =
+        Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
     LinkedHashMap<String, Candidate> found = new LinkedHashMap<>();
-    if (Build.VERSION.SDK_INT >= 29) {
-      try {
-        Uri collection = MediaStore.Downloads.EXTERNAL_CONTENT_URI;
-        String path = Environment.DIRECTORY_DOWNLOADS;
-        String selection =
-            MediaStore.MediaColumns.RELATIVE_PATH
-                + "=? OR "
-                + MediaStore.MediaColumns.RELATIVE_PATH
-                + "=?";
-        String[] args = {path + "/DSHA/", path + "/DSHA"};
-        ContentResolver resolver = app.getContentResolver();
-        try (Cursor cursor =
-            resolver.query(
-                collection,
-                new String[] {
-                  MediaStore.MediaColumns._ID,
-                  MediaStore.MediaColumns.DISPLAY_NAME,
-                  MediaStore.MediaColumns.DATE_MODIFIED,
-                  MediaStore.MediaColumns.SIZE
-                },
-                selection,
-                args,
-                null)) {
-          if (cursor != null)
-            while (cursor.moveToNext()) {
-              String name = cursor.getString(1);
-              if (!looksLikeBackupName(name)) continue;
-              Uri uri = ContentUris.withAppendedId(collection, cursor.getLong(0));
-              long modified = cursor.isNull(2) ? 0L : cursor.getLong(2) * 1000L;
-              long bytes = cursor.isNull(3) ? 0L : cursor.getLong(3);
-              found.put(name, new Candidate(name, uri, new File(directory, name), modified, bytes));
-            }
-        }
-      } catch (Throwable ignored) {
-      }
-    }
-    try {
-      File[] files = directory.listFiles();
-      if (files != null)
-        for (File file : files) {
-          if (!file.isFile()
-              || !looksLikeBackupName(file.getName())
-              || found.containsKey(file.getName())) continue;
-          found.put(
-              file.getName(),
-              new Candidate(file.getName(), null, file, file.lastModified(), file.length()));
-        }
-    } catch (Throwable ignored) {
+    for (String folder : FOLDERS) {
+      File directory = new File(downloads, folder);
+      if (Build.VERSION.SDK_INT >= 29) scanMediaStore(app, folder, directory, found);
+      scanDirectory(directory, folder, found);
     }
 
     Candidate best = null;
@@ -150,6 +108,73 @@ public final class ExternalBackupScanner {
       } else unreadable++;
     }
     return new Scan(best, readable, unreadable);
+  }
+
+  @android.annotation.TargetApi(Build.VERSION_CODES.Q)
+  private static void scanMediaStore(
+      Context app, String folder, File directory, LinkedHashMap<String, Candidate> found) {
+    try {
+      Uri collection = MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+      String path = Environment.DIRECTORY_DOWNLOADS;
+      String selection =
+          MediaStore.MediaColumns.RELATIVE_PATH
+              + "=? OR "
+              + MediaStore.MediaColumns.RELATIVE_PATH
+              + "=?";
+      String[] args = {path + "/" + folder + "/", path + "/" + folder};
+      ContentResolver resolver = app.getContentResolver();
+      try (Cursor cursor =
+          resolver.query(
+              collection,
+              new String[] {
+                MediaStore.MediaColumns._ID,
+                MediaStore.MediaColumns.DISPLAY_NAME,
+                MediaStore.MediaColumns.DATE_MODIFIED,
+                MediaStore.MediaColumns.SIZE
+              },
+              selection,
+              args,
+              null)) {
+        if (cursor != null)
+          while (cursor.moveToNext()) {
+            String name = cursor.getString(1);
+            if (!looksLikeBackupName(name)) continue;
+            Uri uri = ContentUris.withAppendedId(collection, cursor.getLong(0));
+            long modified = cursor.isNull(2) ? 0L : cursor.getLong(2) * 1000L;
+            long bytes = cursor.isNull(3) ? 0L : cursor.getLong(3);
+            addIfAbsent(
+                found,
+                folder,
+                name,
+                new Candidate(name, uri, new File(directory, name), modified, bytes));
+          }
+      }
+    } catch (Throwable ignored) {
+    }
+  }
+
+  private static void scanDirectory(
+      File directory, String folder, LinkedHashMap<String, Candidate> found) {
+    try {
+      File[] files = directory.listFiles();
+      if (files != null)
+        for (File file : files) {
+          if (!file.isFile() || !looksLikeBackupName(file.getName())) continue;
+          addIfAbsent(
+              found,
+              folder,
+              file.getName(),
+              new Candidate(
+                  file.getName(), null, file, file.lastModified(), file.length()));
+        }
+    } catch (Throwable ignored) {
+    }
+  }
+
+  /** 同一目录内同名文件只保留一条；不同目录的同名文件仍各自保留。 */
+  private static void addIfAbsent(
+      LinkedHashMap<String, Candidate> found, String folder, String name, Candidate candidate) {
+    found.putIfAbsent(folder + "/" + name, candidate);
   }
 
   private static boolean canOpen(Context context, Candidate candidate) {

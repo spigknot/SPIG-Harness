@@ -58,6 +58,9 @@ class UpstreamReferences(unittest.TestCase):
             with self.subTest(link=link):
                 self.assertCaught('README.md', fork, link, 'DOCUMENTO (' + code)
 
+    def test_backup_destination_cannot_revert_to_the_legacy_folder(self):
+        self.assertCaught('tools/i18n/messages-extra.json', '下载/SPIG-Harness', '下载/DSHA', 'BACKUP')
+
     def test_technical_names_and_credit_stay_allowed(self):
         for text in ('"DSHA_HOME"', '"DSHA-data-v5"', '"Download/DSHA/%s"', 'Log.w("DSHA", error)'):
             self.assertFalse(any(gate.BRAND.search(m[1]) for m in gate.LITERAL.finditer(gate.allowed(text))), text)

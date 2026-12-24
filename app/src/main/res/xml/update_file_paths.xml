@@ -8,5 +8,6 @@
     <cache-path name="bridge_shares" path="bridge-shares/" />
     <cache-path name="bridge_installs" path="bridge-installs/" />
     <files-path name="transfers" path="transfers/share/" />
+    <external-path name="spig_download_logs" path="Download/SPIG-Harness/" />
     <external-path name="download_logs" path="Download/DSHA/" />
 </paths>

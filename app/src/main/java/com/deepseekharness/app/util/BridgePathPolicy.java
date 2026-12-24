@@ -12,7 +12,7 @@ import java.util.Locale;
  * <pre>
  *   插件/agent 执行一行 curl
  *     → /app/export?path=/root/.dsh/.bridge_token
- *     → 文件落到 /sdcard/Download/DSHA/（公共目录，任何 App 可读）
+ *     → 文件落到 /sdcard/Download/SPIG-Harness/（公共目录，任何 App 可读）
  *     → 同一台手机的任意应用拿到桥 token
  *     → 完全接管 3090 桥（读屏、点按、输入、执行设备命令）
  * </pre>

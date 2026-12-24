@@ -155,7 +155,7 @@ public final class ErrorLogRepository extends AndroidViewModel {
                     false,
                     com.deepseekharness.app.util.UiText.format(
                         destination == null
-                            ? "已保存：Download/DSHA/%s\n点按此处查看日志"
+                            ? "已保存：Download/SPIG-Harness/%s\n点按此处查看日志"
                             : "已保存到所选位置：%s\n点按此处查看日志",
                         name),
                     uri));

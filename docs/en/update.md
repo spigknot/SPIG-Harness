@@ -6,7 +6,7 @@ The APK-update material that previously appeared here (`https://dsha.cc/api/upda
 
 ## APK updates
 
-This fork has no in-app APK update channel: `UpdateEngine.get()` is pinned to `NO_FEED`, so neither startup nor a manual check touches the network, requests `https://dsha.cc/api/updates.json`, saves a candidate, downloads or installs an APK. New versions are downloaded manually from [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases) (currently the prerelease `v0.2.2-spig.359`, package `dsh.android.client.sig.debug`). This fork builds debug only (`dsh.android.client.sig`; parallel `.sig.debug`) and has no release-variant APK; do not install this fork's package via upstream stable/preview channels, DSH-APP/DSHA Releases or E7E3/Mod certificates. See [download verification](download-verification.md) for manual checks.
+This fork has no in-app APK update channel: `UpdateEngine.get()` is pinned to `NO_FEED`, so neither startup nor a manual check touches the network, requests `https://dsha.cc/api/updates.json`, saves a candidate, downloads or installs an APK. New versions are downloaded manually from [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases) (currently the prerelease `v0.2.2-spig.360`, package `dsh.android.client.sig.debug`). This fork builds debug only (`dsh.android.client.sig`; parallel `.sig.debug`) and has no release-variant APK; do not install this fork's package via upstream stable/preview channels, DSH-APP/DSHA Releases or E7E3/Mod certificates. See [download verification](download-verification.md) for manual checks.
 
 ## Managed updates inside Ubuntu
 

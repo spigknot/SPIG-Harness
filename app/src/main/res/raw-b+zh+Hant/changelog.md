@@ -1,3 +1,5 @@
-# SPIG Harness 0.2.2-20261224.1700-dsh0.2.2-rc.5 / build359
+# SPIG Harness 0.2.2-20261224.1800-dsh0.2.2-rc.5 / build360
 
-智慧代理現在知道如何用 adb-shell 使用 Root、Shizuku 或 ADB。Android 13 以上的語音輸入不再被鎖定為應用程式語言。訊息、圖示和連結現在標明 SPIG Harness，而不是原版 DSHA。未使用的更新通道控制項已隱藏，新版本在 GitHub 發布。僅供測試。
+本機 DSH 已關閉工作階段遙測，提交意見時也不會透過遙測上傳歷史。模型請求不受影響。
+
+DSH_TELEMETRY_DISABLED=1

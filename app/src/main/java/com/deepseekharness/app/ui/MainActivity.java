@@ -1403,7 +1403,7 @@ public class MainActivity extends AppCompatActivity {
                                     "是否需要恢复以前的备份？", "Restore an older backup?"))
                             .setMessage(
                                 com.deepseekharness.app.util.UiText.choose(
-                                    "当前环境没有用户数据。系统暂时无法枚举卸载前的 Download/DSHA 文件；可用文件选择器直接选择备份，不需要开启所有文件访问。",
+                                    "当前环境没有用户数据。系统暂时无法枚举卸载前的 Download/SPIG-Harness 文件；可用文件选择器直接选择备份，不需要开启所有文件访问。",
                                     "This environment has no user data. Android cannot enumerate backups from the previous installation, but the file picker can open one without all-files access."))
                             .setPositiveButton(
                                 com.deepseekharness.app.util.UiText.choose("手动选择", "Choose backup"),

@@ -151,7 +151,7 @@ public final class BackupDownloadsPublicationTest {
     assertArrayEquals(
         Files.readAllBytes(source.toPath()), Files.readAllBytes(provider.file.toPath()));
     assertEquals(
-        "Download/DSHA/", provider.inserted.getAsString(MediaStore.MediaColumns.RELATIVE_PATH));
+        "Download/SPIG-Harness/", provider.inserted.getAsString(MediaStore.MediaColumns.RELATIVE_PATH));
     assertEquals(1, provider.inserted.getAsInteger(MediaStore.MediaColumns.IS_PENDING).intValue());
     assertEquals(1, provider.publishes);
     assertEquals(0, provider.deletes);

@@ -19,7 +19,7 @@ The in-app workspace, other private projects, and external workspaces are differ
 
 ## Save and confirm completion
 
-On API29+, one-click backup creates a new file in system `Download/DSHA` through MediaStore, without all-files access. Low on API23–28 asks for a SAF directory once and retains the grant for reuse; select again if the grant is lost. Provider cancellation and stream I/O run in the background.
+Starting with build 360, one-click backup creates a new file in `Download/SPIG-Harness` through MediaStore, without all-files access. Restore also checks `Download/DSHA` for older backups. Existing files are not moved or deleted. Provider cancellation and stream I/O run in the background.
 
 A new export is `DSHA-data-v5-<UUID>.tar.gz`, password-free, with a standard tar/gzip shell, `portable.dshbak`, and a readme. Each export uses a new UUID rather than overwriting an existing file. The archive provides integrity checks, not confidentiality. Conversations, projects, `.env`, and plugin configuration may contain secrets, so select a trusted location even when the native API key is excluded.
 

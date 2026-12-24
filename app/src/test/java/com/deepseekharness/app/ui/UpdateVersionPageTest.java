@@ -133,7 +133,7 @@ public final class UpdateVersionPageTest {
       assertCurrentNotesShown(activity, shown);
       for (String language : UiLanguagePreference.LANGUAGES)
         bundledNotes(inLanguage(activity, language));
-      assertTrue(shown.contains("adb-shell"));
+      assertTrue(shown.contains("DSH_TELEMETRY_DISABLED"));
       assertFalse(shown.contains("版本码提升为 356"));
       assertFalse(shown.contains("版本码提升为 355"));
       assertFalse(shown.contains("版本码提升为 354"));
@@ -424,7 +424,7 @@ public final class UpdateVersionPageTest {
           "English notes must resolve a localized body rather than the default Chinese resource",
           body(bundledNotes(inLanguage(controller.get(), "zh"))),
           englishBody);
-      assertTrue(shown.contains("adb-shell"));
+      assertTrue(shown.contains("DSH_TELEMETRY_DISABLED"));
       assertFalse(shown.contains("versionCode raised to 356"));
       assertFalse(shown.contains("versionCode raised to 355"));
       assertFalse(shown.contains("versionCode raised to 354"));

@@ -19,7 +19,7 @@
 
 ## 保存和确认完成
 
-API29+ 一键保存到系统 `Download/DSHA`，使用 MediaStore 创建新文件，无需所有文件访问权限。Low 在 API23–28 首次选择 SAF 目录并保存授权，后续复用；授权失效时重新选择。Provider 取消和流读写在后台处理。
+从 build 360 起，一键备份使用 MediaStore 在 `Download/SPIG-Harness` 创建新文件，无需所有文件访问权限。恢复时也会查找 `Download/DSHA` 中的旧备份，不移动或删除已有文件。Provider 取消和流读写在后台处理。
 
 新导出名为 `DSHA-data-v5-<UUID>.tar.gz`，无密码，包含标准 tar/gzip 外壳、`portable.dshbak` 和说明。每次使用新 UUID，不覆盖已有导出。无密码归档只提供完整性校验，不提供保密性；对话、项目、`.env` 和插件配置可能包含秘密，即使未勾原生 API Key 也须由用户选择可信保存位置。
 
