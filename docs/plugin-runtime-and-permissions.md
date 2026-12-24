@@ -1,8 +1,8 @@
 # 内置插件、协议、权限与变更生效
 
-> **SPIG Harness（本 fork）：** build 358 / DSH `0.2.2-rc.5` / `dsh.android.client.sig`（debug；并行 `.sig.debug`），无应用内自动更新（新版本见 [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)）。下面的 DSHA 版本、包名、证书和 Release/CI 引用属于上游基线；本 fork 当前构建与身份以 README / spig-rc5 为准。
+> **SPIG Harness（本 fork）：** build 359 / DSH `0.2.2-rc.5` / `dsh.android.client.sig`（debug；并行 `.sig.debug`），无应用内自动更新（新版本见 [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)）。下面的 DSHA 版本、包名、证书和 Release/CI 引用属于上游基线；本 fork 当前构建与身份以 README / spig-rc5 为准。
 
-> 核验基线：2026-10-21（原于 build190/F12 源码核对注册表、生成器、插件入口与宿主读取链）。当前发布身份为 build 358 / DSH 0.2.2-rc.5 / `dsh.android.client.sig`（debug；并行 `.sig.debug`）/ 单一 Standard；F10–F13 记录属于历史，不代表本版。最终身份、软件与 APK 结果见 [README](../README-zh.md) 与本轮 CI / Release 回执。本页不新增设备验收结论；上游热加载结论需要绑定随包输入及实际运行证据，不能用本页或旧审计推断 Android 已经验证。
+> 核验基线：2026-10-21（原于 build190/F12 源码核对注册表、生成器、插件入口与宿主读取链）。当前发布身份为 build 359 / DSH 0.2.2-rc.5 / `dsh.android.client.sig`（debug；并行 `.sig.debug`）/ 单一 Standard；F10–F13 记录属于历史，不代表本版。最终身份、软件与 APK 结果见 [README](../README-zh.md) 与本轮 CI / Release 回执。本页不新增设备验收结论；上游热加载结论需要绑定随包输入及实际运行证据，不能用本页或旧审计推断 Android 已经验证。
 
 ## 7个可选项、8个签名项与策略源
 

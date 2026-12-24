@@ -1,6 +1,6 @@
 # Runtime environment, data, and plugin mechanisms
 
-> **SPIG Harness (this fork):** build 358 / DSH `0.2.2-rc.5` / `dsh.android.client.sig` (debug; parallel `.sig.debug`), with no in-app auto-update (new versions are published in [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)). The DSHA versions, package, certificate, Release and CI references below are upstream baseline; the current fork build and identity follow the README / spig-rc5.
+> **SPIG Harness (this fork):** build 359 / DSH `0.2.2-rc.5` / `dsh.android.client.sig` (debug; parallel `.sig.debug`), with no in-app auto-update (new versions are published in [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)). The DSHA versions, package, certificate, Release and CI references below are upstream baseline; the current fork build and identity follow the README / spig-rc5.
 
 > Translation baseline: 2026-11-05 (S1 runtime switch and fixed-input review). The S1 runtime identity is single Standard with Ubuntu base10, official DSH `0.2.2-rc.5`, Node 24, and bundled pnpm `10.34.5`; the APK release version/versionCode remain owned by the release commit and [English README](../../README.md). F10–F13 and build190 records are historical, not this build's evidence. This is source navigation, not a new build, device acceptance, real-account test, or proof for every historical dataset.
 

@@ -1,6 +1,6 @@
 # DSHA security model
 
-> **SPIG Harness (this fork):** build 358 / DSH `0.2.2-rc.5` / `dsh.android.client.sig` (debug; parallel `.sig.debug`), with no in-app auto-update (new versions are published in [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)). The DSHA versions, package, certificate, Release and CI references below are upstream baseline; the current fork build and identity follow the README / spig-rc5.
+> **SPIG Harness (this fork):** build 359 / DSH `0.2.2-rc.5` / `dsh.android.client.sig` (debug; parallel `.sig.debug`), with no in-app auto-update (new versions are published in [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)). The DSHA versions, package, certificate, Release and CI references below are upstream baseline; the current fork build and identity follow the README / spig-rc5.
 
 Original verification date: 2026-10-21, using the Chinese security model and published F10 `087724c` as references. The Root boundary supplement dated 2026-10-22 compares maintenance source `140c7ba277fc2a91a9b8fd8cb5a24bc35a5c41c5` and the pinned upstream files listed in references and provenance. Historical documents remain under `tools/history` and do not define current authorization boundaries. Formal terminals and third-party plugins are open under the current user policy; the independent recovery runtime retains five controlled tools and native write confirmation. The [threat-model ADR0002](adr/0002-current-threat-model.md) records the assets, actors, and scope of individual controls.
 

@@ -1,6 +1,6 @@
 # Taking over DSHA: builds, data boundaries, and validation entry points
 
-> **SPIG Harness (this fork):** build 358 / DSH `0.2.2-rc.5` / debug `dsh.android.client.sig` (parallel `.sig.debug`), with no in-app auto-update; new versions are published in [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases). This page is the fork's contributor handoff; upstream DSHA release identities, certificates and repositories below are historical reference only.
+> **SPIG Harness (this fork):** build 359 / DSH `0.2.2-rc.5` / debug `dsh.android.client.sig` (parallel `.sig.debug`), with no in-app auto-update; new versions are published in [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases). This page is the fork's contributor handoff; upstream DSHA release identities, certificates and repositories below are historical reference only.
 
 Use the [project handbook](project-architecture-handbook.md) and [documentation index](index.md) for the complete feature, permission, and change map, and [runtime engines](runtime-engines.md) for lower-level details.
 
@@ -10,7 +10,7 @@ The old handoff guide's exact bytes are preserved in the [historical original](.
 
 ## Runtime structure
 
-The APK extracts a complete Ubuntu base into the application's private directory and runs Node 24, locked pnpm, and `@deepseek-ai/dsh` **0.2.2-rc.5** inside proot/proroot. The native application uses Java 17, Material3, and a single `:app` module, without Kotlin. There is one debug build line: package `dsh.android.client.sig` (parallel `.sig.debug`), versionCode 358, API 30 minimum, arm64-v8a, system WebView. The Low/GeckoView line was removed in build209; Android 10 and below are not supported. There is no release-variant APK; public prerelease APKs are published at [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases).
+The APK extracts a complete Ubuntu base into the application's private directory and runs Node 24, locked pnpm, and `@deepseek-ai/dsh` **0.2.2-rc.5** inside proot/proroot. The native application uses Java 17, Material3, and a single `:app` module, without Kotlin. There is one debug build line: package `dsh.android.client.sig` (parallel `.sig.debug`), versionCode 359, API 30 minimum, arm64-v8a, system WebView. The Low/GeckoView line was removed in build209; Android 10 and below are not supported. There is no release-variant APK; public prerelease APKs are published at [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases).
 
 Web uses an automatically allocated port by default (`--port 0`); startup may reuse an actual local port that is still available. Only an explicit manual setting requests a fixed port. Backup port memory does not migrate to another device, and the actual port is confirmed by the current authenticated startup output. The 3090 host bridge and default 3081 LAN entry have different roles; see [ports](ports-and-networking.md) and [DNS](dns-configuration.md). Never infer a PID from a port.
 

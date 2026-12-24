@@ -1,8 +1,8 @@
 # 安装、组件检查与环境维护
 
-> **SPIG Harness（本 fork）：** build 358 / DSH `0.2.2-rc.5` / `dsh.android.client.sig`（debug；并行 `.sig.debug`），无应用内自动更新（新版本见 [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)）。下面的 DSHA 版本、包名、证书和 Release/CI 引用属于上游基线；本 fork 当前构建与身份以 README / spig-rc5 为准。
+> **SPIG Harness（本 fork）：** build 359 / DSH `0.2.2-rc.5` / `dsh.android.client.sig`（debug；并行 `.sig.debug`），无应用内自动更新（新版本见 [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)）。下面的 DSHA 版本、包名、证书和 Release/CI 引用属于上游基线；本 fork 当前构建与身份以 README / spig-rc5 为准。
 
-> 核验日期：2026-10-31。行为按当前 build 358 / DSH 0.2.2-rc.5 源码核对；F10–F13、build190 等记录保留各自历史归属。本页更新未执行设备或长时验收；最终身份、软件与 APK 结果见 [README](../README-zh.md) 与本轮 CI / Release 回执，历史结果不随本文转记。
+> 核验日期：2026-10-31。行为按当前 build 359 / DSH 0.2.2-rc.5 源码核对；F10–F13、build190 等记录保留各自历史归属。本页更新未执行设备或长时验收；最终身份、软件与 APK 结果见 [README](../README-zh.md) 与本轮 CI / Release 回执，历史结果不随本文转记。
 
 安装解决“离线环境是否可运行”，组件检查解决“某个工具是否响应”，环境维护解决“受管文件或环境是否需要事务修复”。三者的成功条件不同。入口总览见[环境、数据与插件机制](runtime-data-plugin-architecture.md)，启动后的状态见[启动与诊断](startup-and-diagnostics.md)。
 

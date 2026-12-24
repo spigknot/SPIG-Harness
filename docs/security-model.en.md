@@ -2,7 +2,7 @@
 
 > Maintained English entry: [Security model](en/security-model.md). See the [complete English index](en/index.md) and [current delivery scope](en/release-introduction.md). Historical examples below retain their original identity.
 
-> **SPIG Harness (this fork):** build 358 / DSH `0.2.2-rc.5` / `dsh.android.client.sig` (debug; parallel `.sig.debug`), with no in-app auto-update (new versions are published in [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)). The DSHA versions, package, certificate, Release and CI references below are upstream baseline; the current fork build and identity follow the README / spig-rc5.
+> **SPIG Harness (this fork):** build 359 / DSH `0.2.2-rc.5` / `dsh.android.client.sig` (debug; parallel `.sig.debug`), with no in-app auto-update (new versions are published in [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)). The DSHA versions, package, certificate, Release and CI references below are upstream baseline; the current fork build and identity follow the README / spig-rc5.
 
 This page describes current source policy. Historical documentation is preserved under tools/history. Formal terminals and third-party plugins are open under the current user policy; the independent recovery runtime retains five controlled tools and native write confirmation. The [threat-model ADR 0002](en/adr/0002-current-threat-model.md) records the assets, actors and scope of individual controls.
 

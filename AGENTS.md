@@ -3,7 +3,7 @@
 > **SPIG-Harness (este fork):** a linha de trabalho é `main` em `spigknot/SPIG-Harness`. O build suportado aqui é `:app:assembleStandardDebug`, nome `SPIG-Harness`, pacote `dsh.android.client.sig`; a variante release está desativada e não há canal de atualização de APK. As referências abaixo a assinaturas, publicações e pacotes oficiais referem-se ao DSHA upstream.
 > **Quarentena LAN:** não execute suítes ou fixtures que abram sockets no host de desenvolvimento. Consulte [os limites do fixture offline](tools/fixtures/lan-offline/README.md). Mantenha `entregas-locais/` fora do Git.
 
-> **当前状态（SPIG-Harness fork）**：`0.2.2-20261218.1200-dsh0.2.2-rc.5` / build 358 / `dsh.android.client.sig`（debug；`-Pdsha.debugPackage=true` 为 `.sig.debug`）/ 单一 Standard debug；主运行时 DSH 0.2.2-rc.5，独立应急运行时 0.2.2-rc.1。
+> **当前状态（SPIG-Harness fork）**：`0.2.2-20261224.1700-dsh0.2.2-rc.5` / build 359 / `dsh.android.client.sig`（debug；`-Pdsha.debugPackage=true` 为 `.sig.debug`）/ 单一 Standard debug；主运行时 DSH 0.2.2-rc.5，独立应急运行时 0.2.2-rc.1。
 > 主线分支 `main`；Android 11+（API 30）/ arm64；proot 默认、proroot 可选。
 > 上岛能力已并入应用；旧 low/GeckoView 兼容线与独立上岛包已删除；release 变体禁用，应用内无自动更新，新版本见 [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)；只使用 debug/测试签名，E7E3/A4B0 只属于上游/历史身份（见 BUILD.md）。
 
@@ -115,7 +115,7 @@ bash build.sh :app:testStandardDebugUnitTest   # 全量单测
 
 ### 版本与构建
 
-- **本 fork 的状态以 `app/build.gradle` 和 [docs/spig-rc5.md](docs/spig-rc5.md) 为准**：build 358 / 主运行时 DSH 0.2.2-rc.5（独立应急仍为 0.2.2-rc.1）/ 默认 debug 包 `dsh.android.client.sig`（并行 `.sig.debug`）/ 单一 Standard debug；release 变体禁用，应用内无自动更新，新版本见 [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)。`ci/release-identity.upstream.json` 仍是默认基础身份（debug 加 `.sig`）；`ci/release-identity.json` 是工具仍读取的 Mod 兼容入口；E7E3/A4B0 只用于上游/历史验证。
+- **本 fork 的状态以 `app/build.gradle` 和 [docs/spig-rc5.md](docs/spig-rc5.md) 为准**：build 359 / 主运行时 DSH 0.2.2-rc.5（独立应急仍为 0.2.2-rc.1）/ 默认 debug 包 `dsh.android.client.sig`（并行 `.sig.debug`）/ 单一 Standard debug；release 变体禁用，应用内无自动更新，新版本见 [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)。`ci/release-identity.upstream.json` 仍是默认基础身份（debug 加 `.sig`）；`ci/release-identity.json` 是工具仍读取的 Mod 兼容入口；E7E3/A4B0 只用于上游/历史验证。
 - `standard`：minSdk 30（Android 11+），系统 WebView，arm64-v8a；本 fork 的任务是 `:app:assembleStandardDebug` 与其单测。`assembleStandardRelease`/`lintStandardRelease` 已禁用；low/GeckoView 兼容线已删除，不再声明 Android 10 及以下可用；`.test`/`.dev` 仅用于历史身份验证。
 - 离线 rootfs（`assets/offline-rootfs.bin`）**不提交**，由准备脚本生成；APK 用 `offline-rootfs.layout=split-runtime-v1` 标记 Ubuntu 与 `dsh-runtime.bin` 分包，构建核验两份摘要。
 - 新 dsh 依赖由 `tools/dsh-runtime/package-lock.json` 锁定；`tools/prepare-runtime-descriptor.py` 生成独立受管契约描述，APK 版本仅作诊断来源。相同基础版本更新受管树，个人数据保持原位；**不因 UI-only APK 更新替换环境，不因普通 dsh 更新递增 Ubuntu 基础环境版本**。

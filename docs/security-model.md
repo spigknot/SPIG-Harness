@@ -1,6 +1,6 @@
 # DSHA 安全模型
 
-> **SPIG Harness（本 fork）：** build 358 / DSH `0.2.2-rc.5` / `dsh.android.client.sig`（debug；并行 `.sig.debug`），无应用内自动更新（新版本见 [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)）。下面的 DSHA 版本、包名、证书和 Release/CI 引用属于上游基线；本 fork 当前构建与身份以 README / spig-rc5 为准。
+> **SPIG Harness（本 fork）：** build 359 / DSH `0.2.2-rc.5` / `dsh.android.client.sig`（debug；并行 `.sig.debug`），无应用内自动更新（新版本见 [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)）。下面的 DSHA 版本、包名、证书和 Release/CI 引用属于上游基线；本 fork 当前构建与身份以 README / spig-rc5 为准。
 
 本页描述现行源码策略；历史说明保留在 tools/history，不能作为当前授权边界。当前终端与第三方插件按用户要求开放；独立应急的五工具和原生确认仍保留。具体资产、主体与控制适用范围见[威胁模型 ADR 0002](adr/0002-current-threat-model.md)。
 

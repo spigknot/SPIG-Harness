@@ -1,12 +1,12 @@
 # 应用更新与受管运行时更新
 
-> 核验基线：fork SPIG Harness build 358 / DSH `0.2.2-rc.5` / `dsh.android.client.sig`（debug；并行 `.sig.debug`）。
+> 核验基线：fork SPIG Harness build 359 / DSH `0.2.2-rc.5` / `dsh.android.client.sig`（debug；并行 `.sig.debug`）。
 
 本页原先关于 `https://dsha.cc/api/updates.json`、DSH-APP/DSHA Release、稳定/预览通道、手动下载、签名校验和系统安装的说明属于上游 DSHA，不是本 fork 的行为，已移除；需要了解上游机制请看上游仓库。
 
 ## APK 更新
 
-本 fork 没有应用内 APK 更新通道：`UpdateEngine.get()` 固定 `NO_FEED`，启动或手动检查都不访问网络，不会请求 `https://dsha.cc/api/updates.json`，不会保存候选，也不会下载或安装 APK。新版本手动从 [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases) 获取（当前预发布 `v0.2.2-spig.358`，包 `dsh.android.client.sig.debug`）。本 fork 只构建 debug（`dsh.android.client.sig`；并行 `.sig.debug`），没有 release 变体 APK；不要按上游的稳定/预览通道、DSH-APP/DSHA Release 或 E7E3/Mod 证书安装本 fork 的包。手动核验见[下载校验](download-verification.md)。
+本 fork 没有应用内 APK 更新通道：`UpdateEngine.get()` 固定 `NO_FEED`，启动或手动检查都不访问网络，不会请求 `https://dsha.cc/api/updates.json`，不会保存候选，也不会下载或安装 APK。新版本手动从 [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases) 获取（当前预发布 `v0.2.2-spig.359`，包 `dsh.android.client.sig.debug`）。本 fork 只构建 debug（`dsh.android.client.sig`；并行 `.sig.debug`），没有 release 变体 APK；不要按上游的稳定/预览通道、DSH-APP/DSHA Release 或 E7E3/Mod 证书安装本 fork 的包。手动核验见[下载校验](download-verification.md)。
 
 ## Ubuntu 内受管更新
 

@@ -1,6 +1,6 @@
 # Current delivery and historical evidence
 
-> **SPIG Harness fork scope:** this fork is build 358 / DSH `0.2.2-rc.5` / debug package `dsh.android.client.sig` (parallel `.sig.debug`), with no in-app auto-update; new versions are published in [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases). This page preserves the upstream DSHA/DSH-A-Su build356 delivery record; its versions, package, Mod-owned certificate, release and CI statements are not this fork's current delivery. See the [build 358 notes](../releases/build358-changes.en.md).
+> **SPIG Harness fork scope:** this fork is build 359 / DSH `0.2.2-rc.5` / debug package `dsh.android.client.sig` (parallel `.sig.debug`), with no in-app auto-update; new versions are published in [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases). This page preserves the upstream DSHA/DSH-A-Su build356 delivery record; its versions, package, Mod-owned certificate, release and CI statements are not this fork's current delivery. See the [build 359 notes](../releases/build359-changes.en.md).
 
 Updated: 2026-11-10. This English entry preserves the upstream DSHA build356 record and links historical records separately. It is not a remote-publication receipt.
 

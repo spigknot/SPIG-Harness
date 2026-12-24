@@ -1,6 +1,6 @@
 # Build, validate, and submit
 
-> Current fork status: SPIG-Harness (UI brand SPIG Harness) / build 358 / default debug package `dsh.android.client.sig` (parallel test package `dsh.android.client.sig.debug`) / single Standard debug; release variant disabled; no automatic in-app update, and new versions are published in [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases). `app/build.gradle` and [docs/spig-rc5.md](docs/spig-rc5.md) are authoritative; E7E3/A4B0, release workflows and historical Mod identities are not used by this fork.
+> Current fork status: SPIG-Harness (UI brand SPIG Harness) / build 359 / default debug package `dsh.android.client.sig` (parallel test package `dsh.android.client.sig.debug`) / single Standard debug; release variant disabled; no automatic in-app update, and new versions are published in [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases). `app/build.gradle` and [docs/spig-rc5.md](docs/spig-rc5.md) are authoritative; E7E3/A4B0, release workflows and historical Mod identities are not used by this fork.
 
 Read [README](README.md), [AGENTS](AGENTS.en.md), [BUILD](BUILD.en.md) and the [documentation index](docs/en/index.md) first. F10–F13 and build190 records describe only their own source, APK, tests and device state at that time; they neither override current requirements nor prove this build.
 

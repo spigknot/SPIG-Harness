@@ -133,7 +133,7 @@ public final class UpdateVersionPageTest {
       assertCurrentNotesShown(activity, shown);
       for (String language : UiLanguagePreference.LANGUAGES)
         bundledNotes(inLanguage(activity, language));
-      assertTrue(shown.contains("spig-dsh-toolkit"));
+      assertTrue(shown.contains("adb-shell"));
       assertFalse(shown.contains("版本码提升为 356"));
       assertFalse(shown.contains("版本码提升为 355"));
       assertFalse(shown.contains("版本码提升为 354"));
@@ -173,7 +173,6 @@ public final class UpdateVersionPageTest {
       assertFalse(shown.contains("ShellChannelStatusPill"));
       assertFalse(shown.contains("RecentsPrivacyGuard"));
       assertFalse(shown.contains("28dc573a"));
-      assertFalse(shown.contains("Android 13"));
       assertFalse(shown.contains("系统文件选择器"));
       assertFalse(shown.contains("严格模式"));
       assertFalse(shown.contains("SheetGeometry"));
@@ -425,7 +424,7 @@ public final class UpdateVersionPageTest {
           "English notes must resolve a localized body rather than the default Chinese resource",
           body(bundledNotes(inLanguage(controller.get(), "zh"))),
           englishBody);
-      assertTrue(shown.contains("spig-dsh-toolkit"));
+      assertTrue(shown.contains("adb-shell"));
       assertFalse(shown.contains("versionCode raised to 356"));
       assertFalse(shown.contains("versionCode raised to 355"));
       assertFalse(shown.contains("versionCode raised to 354"));
@@ -465,7 +464,6 @@ public final class UpdateVersionPageTest {
       assertFalse(shown.contains("ShellChannelStatusPill"));
       assertFalse(shown.contains("RecentsPrivacyGuard"));
       assertFalse(shown.contains("28dc573a"));
-      assertFalse(shown.contains("Android 13"));
       assertFalse(shown.contains("system file picker"));
       assertFalse(shown.contains("strict mode"));
       assertFalse(shown.contains("SheetGeometry"));

@@ -1,3 +1,3 @@
-# SPIG Harness 0.2.2-20261218.1200-dsh0.2.2-rc.5 / build358
+# SPIG Harness 0.2.2-20261224.1700-dsh0.2.2-rc.5 / build359
 
-The start button now names DSH. About links to the SPIG Harness repository and issue tracker. New installations include one optional bundle, spig-dsh-toolkit, which provides the mobile interface. Test build only. Do not reopen new sessions with the older runtime.
+The agent now knows how to use adb-shell to reach Root, Shizuku or ADB. Voice typing is no longer locked to the app language on Android 13 and later. Messages, icons and links now identify SPIG Harness instead of the original DSHA. The unused update-channel controls are hidden; new versions are published on GitHub. Test build only.

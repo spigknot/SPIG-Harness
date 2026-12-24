@@ -1,6 +1,6 @@
 # Ubuntu, proot and proroot on Android
 
-> **SPIG Harness (this fork):** build 358 / DSH `0.2.2-rc.5` / `dsh.android.client.sig` (debug; parallel `.sig.debug`), with no in-app auto-update (new versions are published in [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)). The DSHA versions, package, certificate, Release and CI references below are upstream baseline; the current fork build and identity follow the README / spig-rc5.
+> **SPIG Harness (this fork):** build 359 / DSH `0.2.2-rc.5` / `dsh.android.client.sig` (debug; parallel `.sig.debug`), with no in-app auto-update (new versions are published in [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)). The DSHA versions, package, certificate, Release and CI references below are upstream baseline; the current fork build and identity follow the README / spig-rc5.
 
 > Build191 entry-point review (2026-10-23): legacy plugin CAS-link compatibility runs `python3 -u /root/.dsh/materialize-cas-links.py` under fixed proot, independently of the main Web's proroot preference. The lightweight entry, FD scan and timing do not change transaction execution domains or exit barriers. See [current scope and pending checks](releases/v0.2.1-rc.2-build191-startup-20261023.md). Interpret link2symlink per entry: main Web uses actual hard-link probing; the CAS install path does not run that same probe and its default LaunchSpec may still select link2symlink.
 

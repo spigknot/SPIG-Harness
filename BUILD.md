@@ -1,6 +1,6 @@
 # SPIG-Harness 现行构建说明（fork）
 
-> 当前状态（SPIG-Harness fork）：build 358 / 默认包 `dsh.android.client.sig`（debug；`-Pdsha.debugPackage=true` 为并行 `.sig.debug`）/ 单一 Standard debug；主运行时 DSH 0.2.2-rc.5，独立应急运行时 0.2.2-rc.1。release 变体禁用，应用内无自动更新；新版本见 [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)。
+> 当前状态（SPIG-Harness fork）：build 359 / 默认包 `dsh.android.client.sig`（debug；`-Pdsha.debugPackage=true` 为并行 `.sig.debug`）/ 单一 Standard debug；主运行时 DSH 0.2.2-rc.5，独立应急运行时 0.2.2-rc.1。release 变体禁用，应用内无自动更新；新版本见 [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)。
 > Android 11+（API 30）/ arm64-v8a、系统 WebView；签名使用 debug/测试证书，不是分发证书；E7E3/A4B0 属于上游/历史身份。
 > 固定构建输入：公开仓库预发布 Release 资产，SHA-256 锁定；流程见 [docs/fixed-build-inputs.md](docs/fixed-build-inputs.md)。
 > 历史构建回执与旧身份数字保留在 [CHANGELOG.md](CHANGELOG.md) 与 [docs/releases/](docs/releases/)，不作为当前构建或签名输入。

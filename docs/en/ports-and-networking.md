@@ -1,6 +1,6 @@
 # Ports and networking maintenance
 
-> **SPIG Harness (this fork):** build 358 / DSH `0.2.2-rc.5` / `dsh.android.client.sig` (debug; parallel `.sig.debug`), with no in-app auto-update (new versions are published in [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)). The DSHA versions, package, certificate, Release and CI references below are upstream baseline; the current fork build and identity follow the README / spig-rc5.
+> **SPIG Harness (this fork):** build 359 / DSH `0.2.2-rc.5` / `dsh.android.client.sig` (debug; parallel `.sig.debug`), with no in-app auto-update (new versions are published in [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)). The DSHA versions, package, certificate, Release and CI references below are upstream baseline; the current fork build and identity follow the README / spig-rc5.
 
 > Build191/1640 merge revision: the device bridge prefers3090 and, only on address-in-use, tries3091–3099. This installation's `.bridge_port`/environment discovery selects its current port while token and generation/port fences remain required. Web dynamic ports, LAN3081 and the independent recovery broker are separate services. The [current checks and unverified scope](releases/v0.2.1-rc.2-build191-sunset-merge-20261023.md) supersedes build190's fixed-bridge description below, without transferring old device evidence.
 

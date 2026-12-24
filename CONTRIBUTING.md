@@ -1,6 +1,6 @@
 # 构建、验证与提交
 
-> 当前 fork 状态：SPIG-Harness（界面 SPIG Harness）/ build 358 / 默认 debug 包 `dsh.android.client.sig`（并行测试包 `dsh.android.client.sig.debug`）/ 单一 Standard debug；release 变体禁用，应用内无自动更新，新版本见 [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)。以 `app/build.gradle` 和 [docs/spig-rc5.md](docs/spig-rc5.md) 为准；E7E3/A4B0、发布工作流和历史 Mod 身份不用于本 fork。
+> 当前 fork 状态：SPIG-Harness（界面 SPIG Harness）/ build 359 / 默认 debug 包 `dsh.android.client.sig`（并行测试包 `dsh.android.client.sig.debug`）/ 单一 Standard debug；release 变体禁用，应用内无自动更新，新版本见 [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)。以 `app/build.gradle` 和 [docs/spig-rc5.md](docs/spig-rc5.md) 为准；E7E3/A4B0、发布工作流和历史 Mod 身份不用于本 fork。
 
 先读 [README](README-zh.md)、[AGENTS](AGENTS.md)、[BUILD](BUILD.md) 与[文档总索引](docs/documentation-index.md)。F10–F13、build190 等记录只描述各自当时的源码、APK、测试与设备状态，不能覆盖当前要求，也不能当作本版证据。
 

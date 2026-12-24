@@ -1,8 +1,8 @@
 # 资料依据、上游来源与可验证范围
 
-> **SPIG Harness（本 fork）：** build 358 / DSH `0.2.2-rc.5` / `dsh.android.client.sig`（debug；并行 `.sig.debug`），无应用内自动更新（新版本见 [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)）。下面的 DSHA 版本、包名、证书和 Release/CI 引用属于上游基线；本 fork 当前构建与身份以 README / spig-rc5 为准。
+> **SPIG Harness（本 fork）：** build 359 / DSH `0.2.2-rc.5` / `dsh.android.client.sig`（debug；并行 `.sig.debug`），无应用内自动更新（新版本见 [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)）。下面的 DSHA 版本、包名、证书和 Release/CI 引用属于上游基线；本 fork 当前构建与身份以 README / spig-rc5 为准。
 
-本文是 SPIG Harness（本 fork）build 358 的事实索引，覆盖当前发布身份、上游来源与固定输入；F10/F11/build190 等历史记录按原文保留，不能作为本版证据。
+本文是 SPIG Harness（本 fork）build 359 的事实索引，覆盖当前发布身份、上游来源与固定输入；F10/F11/build190 等历史记录按原文保留，不能作为本版证据。
 用途是让维护者找到原始资料、版本锁和校验入口，不是官方背书或安全认证。
 文档更正本身不重跑构建、不操作 su 设备或发布流程；本 fork 的公开预发布 APK 与摘要以 GitHub Releases 为准，上游 DSHA 的 CI run 与 Release 回执仅作历史参考。
 
@@ -10,7 +10,7 @@
 
 | 项目 | 本分支中的角色与依据 | 不能据此声称 |
 |---|---|---|
-| [spigknot/SPIG-Harness](https://github.com/spigknot/SPIG-Harness) | 当前 fork 仓库；build 358 / DSH 0.2.2-rc.5 / 仅 debug | DeepSeek 官方 Android 客户端或官方认证分支 |
+| [spigknot/SPIG-Harness](https://github.com/spigknot/SPIG-Harness) | 当前 fork 仓库；build 359 / DSH 0.2.2-rc.5 / 仅 debug | DeepSeek 官方 Android 客户端或官方认证分支 |
 | [SunsetRNE/DSHA-Sunset-mod](https://github.com/SunsetRNE/DSHA-Sunset-mod) | fork 之前的公开维护与预发布分发仓库（历史）；原 `DSHA-Sunset-mod-3090-Q` 已合并删除 | DeepSeek 官方 Android 客户端或官方认证分支 |
 | [DSH-APP/DSHA](https://github.com/DSH-APP/DSHA) | DSHA 工程来源；本地 AGENTS 记录本轮从 build170 基座迁入后续改动 | 当前维护分支与该仓库每个分支、Release 或网站内容完全相同 |
 | [deepseek-ai/deepseek-harness](https://github.com/deepseek-ai/deepseek-harness) | DeepSeek 官方 Harness 上游；本项目将其 npm 运行时装入 Android 内的 Linux 环境 | 上游维护或批准了 DSHA 原生壳、授权策略、容器补丁或本地 APK |
@@ -49,7 +49,7 @@ F11当时暂停设备验收，不应把历史包或软件结果转记为F11手�
 | 受管环境 | Ubuntu 24.04 arm64；DSHA `baseVersion=10` | [runtime-descriptor.json](../app/src/main/assets/runtime-descriptor.json)、[Ubuntu 包锁](../tools/ubuntu-tools/packages.lock.json) |
 | 运行时工具 | pnpm `10.34.5`，certifi `2026.7.22` | [runtime-tools.lock.json](../tools/runtime-tools.lock.json) |
 | 默认 / 可选引擎 | proot / proroot；后者本地声明 v1.2.8 | [AGENTS](../AGENTS.md)、[THIRD_PARTY_NOTICES](../THIRD_PARTY_NOTICES.md) |
-| Android 身份 | `dsh.android.client.sig`（debug；并行 `.sig.debug`），versionCode `358` | [app/build.gradle](../app/build.gradle)、[release-identity](../ci/release-identity.json) |
+| Android 身份 | `dsh.android.client.sig`（debug；并行 `.sig.debug`），versionCode `359` | [app/build.gradle](../app/build.gradle)、[release-identity](../ci/release-identity.json) |
 | 独立应急环境 | DSH `0.2.2-rc.1` / base `10`，独立归档摘要 | [recovery-runtime/lock.json](../tools/recovery-runtime/lock.json) |
 
 ### DSH 包来源

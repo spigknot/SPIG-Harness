@@ -1,6 +1,6 @@
 # SPIG-Harness build and signing instructions (fork)
 
-> Current status (SPIG-Harness fork): build 358 / default package `dsh.android.client.sig` (debug; `-Pdsha.debugPackage=true` builds the parallel `.sig.debug`) / single Standard debug; main runtime DSH 0.2.2-rc.5, independent recovery runtime 0.2.2-rc.1. Release variant disabled; there is no automatic in-app update, and new versions are published in [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases).
+> Current status (SPIG-Harness fork): build 359 / default package `dsh.android.client.sig` (debug; `-Pdsha.debugPackage=true` builds the parallel `.sig.debug`) / single Standard debug; main runtime DSH 0.2.2-rc.5, independent recovery runtime 0.2.2-rc.1. Release variant disabled; there is no automatic in-app update, and new versions are published in [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases).
 > Android 11+ (API 30) / arm64-v8a, system WebView; debug/test signing, not a distribution certificate; E7E3/A4B0 belong to upstream/historical identities.
 > Fixed build inputs: published as a public pre-release Release asset and pinned by SHA-256; see [docs/fixed-build-inputs.md](docs/fixed-build-inputs.md).
 > Historical build receipts and old identity numbers remain in [CHANGELOG.md](CHANGELOG.md) and [docs/releases/](docs/releases/); they are not inputs for the current build or signing identity.

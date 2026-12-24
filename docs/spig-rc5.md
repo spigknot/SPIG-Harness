@@ -9,6 +9,11 @@ Base: `40303af6`. A marca do aplicativo na UI é **SPIG Harness** e o motor inic
 3. Separar o núcleo obrigatório (integração Android, base e Web) do único opcional pré-instalado (toolkit). Não montar dois adaptadores Mobile, reativar escolhas desativadas ou apagar plugins e configurações do usuário. A retirada dos opcionais também retira suas ferramentas específicas; o toolkit não as substitui integralmente. Exceção obrigatória: a instrução de uso do `adb-shell` fica em `dsh-app-integration`, porque sem ela o agente não encontra os canais nativos (Root, Shizuku ou ADB). O build falha em `verifyDeviceShellGuide` se ela deixar de ser embarcada. O modo oficial puro não carrega essa integração e, portanto, não recebe a instrução.
 4. Usar identidade debug paralela, sem canal de atualização. Conferir manifesto, assinatura, payload e instalação limpa com dados sintéticos. Testar inicialização, reabertura, seleção de modelo, Mobile e transferência de arquivos no Android antes de considerar uso pessoal. Não executar fixtures de rede no host. A exportação sem senha não é autorizada como meio de migração de credenciais.
 
+## Builds publicados
+
+- **359** (24/12/2026): instrução do `adb-shell` embarcada, idioma automático do teclado e remoção das referências que apresentavam o fork como DSHA. Mesmo motor e mesma base do 358; hash e APK em [Releases](https://github.com/spigknot/SPIG-Harness/releases).
+- **358**: primeira pré-release. Os registros abaixo são dele.
+
 ## Candidato verificado em 18/12/2026
 
 - Standard debug, Android 11+ ARM64, `dsh.android.client.sig.debug`, build 358. Compilação offline com `:app:assembleStandardDebug -Pdsha.debugPackage=true`. Assinatura de depuração, não de distribuição. O launcher tem o mesmo rótulo da variante `.sig`; diferencie pelo pacote. Não instale sobre um `.sig.debug` existente com dados importantes.

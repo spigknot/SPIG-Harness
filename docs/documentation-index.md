@@ -1,7 +1,7 @@
 # 文档总索引与维护规则
 
 
-> **SPIG Harness（本 fork，`spigknot/SPIG-Harness`）：** build 358 / DSH `0.2.2-rc.5` / `dsh.android.client.sig`（debug；并行变体 `.sig.debug`），应用内没有自动更新，新版本见 [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)。以下记录的是上游 DSHA/DSH-A-Su 的 build356 状态；身份、版本、包名、证书、下载、CI、issue 与站点链接均属于上游，不是本 fork 的交付。本 fork 入口：[README](../README.md)、[设计](sig-harness.md)、[rc.5 候选](spig-rc5.md)、[build 358 说明](releases/build358-changes.zh.md)。
+> **SPIG Harness（本 fork，`spigknot/SPIG-Harness`）：** build 359 / DSH `0.2.2-rc.5` / `dsh.android.client.sig`（debug；并行变体 `.sig.debug`），应用内没有自动更新，新版本见 [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)。以下记录的是上游 DSHA/DSH-A-Su 的 build356 状态；身份、版本、包名、证书、下载、CI、issue 与站点链接均属于上游，不是本 fork 的交付。本 fork 入口：[README](../README.md)、[设计](sig-harness.md)、[rc.5 候选](spig-rc5.md)、[build 359 说明](releases/build359-changes.zh.md)。
 
 上游基线（build356，历史）：`0.2.1-rc.5-20261110.1700-dsh0.2.2-rc.1` / build356 / `io.github.sunsetrne.dsha` / DSH-A-Su（`main`）。本版是 build355 之后的布局 hotfix：build355 正式包内实际是 T143 首版布局（单卡片并排、设置页旧间距），本版改成用户在 353 `.debug` 预览包上确认的 v3——设置页去掉页内「设置」大标题后顶部空白同样收紧（容器 `paddingTop` 改为 `shell_section_margin` 10dp，首组不再叠 24dp），插件页「导入插件包 / 导出插件」改为两个独立圆角包裹框（各自 `ShellCard` 背景与 `selectableItemBackground` 按压前景，间隔 12dp），不再是单卡片并排；副标题与箭头保持移除，点击行为不变。改动只涉及 `fragment_settings.xml` 与 `plugin_list_footer.xml` 两个布局。受管运行时不变，`runtimeId` 仍为 **`8e54085c`**（205 个输入），fixed-inputs 冻结沿用锁定 20261105e，内置 `dsh-web-mobile` 3.3.5 与默认启用不变。**build356 尚未真机验收**：v3 形态已在 353 `.debug` 预览包由用户确认，平板横竖屏、短屏与 1.3× 字体仍待核对；验收项是 354→356 覆盖安装成功、数据完好、READY。宿主 contracts 整组、全量单测、lint 与全树格式 / 文档检查由本轮发布准备执行（结果见工作树声明）。改动说明见 [build356 更新说明](releases/build356-changes.zh.md)。
 
