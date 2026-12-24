@@ -287,6 +287,11 @@ def verifyDeviceShellGuide = tasks.register('verifyDeviceShellGuide', Exec) {
     commandLine(System.getenv('DSHA_PYTHON') ?: 'python3', '-B',
             rootProject.file('tools/sig/check_device_shell_guide.py').absolutePath)
 }
+// 主环境和独立应急环境都必须关闭 DSH 会话遥测。
+def verifyTelemetryOptOut = tasks.register('verifyTelemetryOptOut', Exec) {
+    commandLine(System.getenv('DSHA_PYTHON') ?: 'python3', '-B',
+            rootProject.file('tools/sig/check_telemetry.py').absolutePath)
+}
 // Textos, links e ícones do DSHA original não podem voltar a se passar por este fork.
 def verifyForkReferences = tasks.register('verifyForkReferences', Exec) {
     inputs.files(rootProject.files('tools/sig/check_upstream_references.py', 'tools/i18n/messages.json',
@@ -327,7 +332,7 @@ def verifyCurrentChangelog = tasks.register('verifyCurrentChangelog', Exec) {
             rootProject.file('tools/generate-changelog.py').absolutePath, '--check')
 }
 
-tasks.named('preBuild').configure { dependsOn(verifyBundledIdentities, verifyBuiltinRegistry, verifyDeviceShellGuide, verifyForkReferences, verifyCredentialRegistry, verifyBundledDshVersion, verifyProrootCompat, verifyCurrentChangelog) }
+tasks.named('preBuild').configure { dependsOn(verifyBundledIdentities, verifyBuiltinRegistry, verifyDeviceShellGuide, verifyTelemetryOptOut, verifyForkReferences, verifyCredentialRegistry, verifyBundledDshVersion, verifyProrootCompat, verifyCurrentChangelog) }
 
 def verifyWebLanguages = tasks.register('verifyWebLanguages', Exec) {
     inputs.files(rootProject.files('tools/prepare-web-languages.py', 'tools/web_language_catalog.py',

@@ -21,6 +21,7 @@ public class TerminalRuntimeTest {
     assertArrayEquals(
         new String[] {"fixture-runtime", root.getPath(), "/bin/bash", "-l"}, result.argv());
     assertTrue(Arrays.asList(result.environment()).contains("FIXTURE_RUNTIME=1"));
+    assertTrue(Arrays.asList(result.environment()).contains("DSH_TELEMETRY_DISABLED=1"));
     assertTrue(Arrays.asList(result.environment()).contains("DSHA_DNS_MODE=ipv4"));
     assertTrue(Arrays.asList(result.environment()).contains("LANG=C.UTF-8"));
     assertTrue(Arrays.asList(result.environment()).contains("DSHA_PLUGIN_UNLOCKED=1"));

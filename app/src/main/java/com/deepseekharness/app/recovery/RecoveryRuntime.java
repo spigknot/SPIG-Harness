@@ -544,6 +544,7 @@ public final class RecoveryRuntime {
     env.put("PATH", "/usr/local/bin:/usr/bin:/bin");
     env.put("HOME", "/root");
     env.put("DSH_HOME", "/root/.dsh");
+    env.put("DSH_TELEMETRY_DISABLED", "1");
     env.put("DSHA_UI_LANGUAGE", UiText.language());
     env.put("LANG", "C.UTF-8");
     env.put("TMPDIR", "/tmp");

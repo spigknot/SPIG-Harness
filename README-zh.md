@@ -27,6 +27,8 @@ SPIG Harness 在 Android 上通过内置 Linux 环境运行 [DeepSeek Harness](h
 
 ## 安全
 
+**隐私（build 359 之后）：** 应用启动本地 DSH（Web、CLI 和应急环境）时设置 `DSH_TELEMETRY_DISABLED=1`，即使提交反馈也不通过会话遥测上传历史。这不阻止对模型提供商的请求，也不控制第三方插件或远程服务器。
+
 Linux 环境**不是安全沙箱**，它以应用自身的权限运行。Root、Shizuku 与 ADB 通道默认关闭。在完全访问且策略为 Relaxed 时，root 命令可能不经应用确认直接执行。开启这些通道前请先阅读[安全模型](docs/security-model.md)。
 
 ## 构建

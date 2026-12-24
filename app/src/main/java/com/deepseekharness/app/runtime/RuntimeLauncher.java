@@ -96,6 +96,8 @@ final class RuntimeLauncher {
       com.deepseekharness.app.util.ColdInstallPlan.applyEnvironment(
           builder.environment(), spec.coldMode);
     builder.environment().putAll(spec.environment);
+    // 在调用方覆盖之后关闭会话遥测，避免空值重新启用反馈上传。
+    builder.environment().put("DSH_TELEMETRY_DISABLED", "1");
     // Classification evidence comes from this APK, never a guest-writable JSON
     // or caller-supplied environment. Native backup independently reads the APK.
     builder.environment().remove("DSHA_MANAGED_PACKAGE_PROOFS_SHA256");

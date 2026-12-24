@@ -78,6 +78,17 @@ public class RuntimeLauncherTest {
   }
 
   @Test
+  public void launchOverridesCannotClearSessionTelemetryOptOut() throws Exception {
+    File root = temporary.newFolder();
+    var launcher = new RuntimeLauncher(null, root, root, root, root, ports);
+    var spec = LaunchSpec.runtime(fake()).environment(Map.of("DSH_TELEMETRY_DISABLED", "")).build();
+    for (String command : List.of("exec dsh web", "exec dsh")) {
+      var builder = launcher.builder(command, spec);
+      assertEquals("1", builder.environment().get("DSH_TELEMETRY_DISABLED"));
+    }
+  }
+
+  @Test
   public void launchSpecPreservesNamedChoicesAndRejectsMalformedEnvironment() {
     var spec =
         LaunchSpec.runtime(fake())

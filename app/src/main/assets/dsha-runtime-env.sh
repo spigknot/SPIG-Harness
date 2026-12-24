@@ -21,4 +21,4 @@ export NODE_EXTRA_CA_CERTS="${NODE_EXTRA_CA_CERTS:-$SSL_CERT_FILE}"
 export npm_config_cafile="${npm_config_cafile:-$SSL_CERT_FILE}"
 export npm_config_prefix="${npm_config_prefix:-/usr/local}"
 export NARB_DISABLE_NATIVE_CACHE="${NARB_DISABLE_NATIVE_CACHE:-1}"
-export NARB_DISABLE_NATIVE_CACHE="${NARB_DISABLE_NATIVE_CACHE:-1}"
+export DSH_TELEMETRY_DISABLED=1

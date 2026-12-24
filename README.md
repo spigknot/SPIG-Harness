@@ -27,6 +27,8 @@ O restante vem do DSHA. A documentação técnica herdada em `docs/` pode citar 
 
 ## Segurança
 
+**Privacidade (após o build 359):** o app inicia o DSH local (Web, CLI e recuperação) com `DSH_TELEMETRY_DISABLED=1` para impedir o envio do histórico de sessão por telemetria, inclusive ao avaliar uma resposta. Isso não bloqueia as chamadas ao provedor de IA nem controla plugins de terceiros ou servidores remotos.
+
 O ambiente Linux **não é um isolamento de segurança**: ele roda com as permissões do app. Os canais Root, Shizuku e ADB vêm desligados. Com acesso total e política Relaxed, comandos root podem ser executados sem confirmação do app. Leia o [modelo de segurança](docs/security-model.md) antes de ligar esses canais.
 
 ## Compilar
