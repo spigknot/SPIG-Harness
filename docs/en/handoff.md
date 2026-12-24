@@ -1,5 +1,7 @@
 # Taking over DSHA: builds, data boundaries, and validation entry points
 
+> **SPIG Harness (this fork):** build 358 / DSH `0.2.2-rc.5` / debug `dsh.android.client.sig` (parallel `.sig.debug`), with no in-app auto-update; new versions are published in [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases). This page is the fork's contributor handoff; upstream DSHA release identities, certificates and repositories below are historical reference only.
+
 Use the [project handbook](project-architecture-handbook.md) and [documentation index](index.md) for the complete feature, permission, and change map, and [runtime engines](runtime-engines.md) for lower-level details.
 
 First read [README](../../README.md), [AGENTS](../../AGENTS.en.md), [CONTRIBUTING](../../CONTRIBUTING.en.md), and the [engineering standard](engineering-standard.md). This page describes the maintained source entry points. Complete delivery status comes from the current audit and release records linked by README; source configuration cannot prove phone upgrade installation or publication.
@@ -8,7 +10,7 @@ The old handoff guide's exact bytes are preserved in the [historical original](.
 
 ## Runtime structure
 
-The APK extracts a complete Ubuntu base into the application's private directory and runs Node 24, locked pnpm, and `@deepseek-ai/dsh` **0.2.1-rc.5** inside proot/proroot. The native application uses Java 17, Material3, and a single `:app` module, without Kotlin. There is one Standard variant: API 30 minimum, arm64-v8a, system WebView, package `io.github.sunsetrne.dsha` (test variant `.test`). The Low/GeckoView line was removed in build209.
+The APK extracts a complete Ubuntu base into the application's private directory and runs Node 24, locked pnpm, and `@deepseek-ai/dsh` **0.2.2-rc.5** inside proot/proroot. The native application uses Java 17, Material3, and a single `:app` module, without Kotlin. There is one debug build line: package `dsh.android.client.sig` (parallel `.sig.debug`), versionCode 358, API 30 minimum, arm64-v8a, system WebView. The Low/GeckoView line was removed in build209; Android 10 and below are not supported. There is no release-variant APK; public prerelease APKs are published at [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases).
 
 Web uses an automatically allocated port by default (`--port 0`); startup may reuse an actual local port that is still available. Only an explicit manual setting requests a fixed port. Backup port memory does not migrate to another device, and the actual port is confirmed by the current authenticated startup output. The 3090 host bridge and default 3081 LAN entry have different roles; see [ports](ports-and-networking.md) and [DNS](dns-configuration.md). Never infer a PID from a port.
 
@@ -25,7 +27,7 @@ Web uses an automatically allocated port by default (`--port 0`); startup may re
 | Managed content and generator inputs | `managed-runtime-inputs.json`, generated runtime descriptor |
 | Independent emergency archives | `tools/recovery-runtime/lock.json` |
 | Host-test entry points | `tools/host-tests.manifest.json` |
-| Mod release identity and certificate | `ci/release-identity.json` |
+| Upstream DSHA/mod release identity and certificate files (historical; not used for this fork's debug signing) | `ci/release-identity.json`, `ci/release-identity.mod.json`, `ci/release-identity.upstream.json` |
 
 The Ubuntu base retains an independent identity. Ordinary DSH or UI updates must not increment it. `offline-rootfs.bin` and `dsh-runtime.bin` use `split-runtime-v1`: cold installation reads both, and managed updates read the DSH overlay. Do not package the same large archive twice. Offline archives and large generated output are not committed; use CONTRIBUTING, BUILD, and current CI tools for generation and verification order.
 
@@ -65,16 +67,8 @@ Stop and commit require this invocation's birth identity, session, and exit evid
 
 The independent emergency runtime has its own root, HOME, and workspace and does not depend on the main rootfs. Five tools are controlled; repair writes still need native confirmation. Without model credentials, diagnose first and enter a temporary key for conversation. An open production terminal does not relax emergency writes or unknown-process constraints.
 
-## Release artifacts and evidence
+## Build, artifacts, and evidence
 
-Release APKs use the original package name, historical E7E3 certificate, an increasing versionCode, `debuggable=false`, and v1/v2/v3 signing. Passwords must be supplied explicitly. Do not substitute a temporary, A3, or debug certificate.
+This fork builds debug only and has no release-variant APK or in-app auto-update; its public prerelease APK is published at [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases). The supported build is `:app:assembleStandardDebug` (use `-Pdsha.debugPackage=true` for the parallel `.sig.debug` variant), signed with a debug certificate. Do not run `assembleStandardRelease`, configure or use E7E3/A4B0 release certificates/passwords, or publish to `DSH-APP/DSHA` or `SunsetRNE/DSHA-Sunset-mod` for this fork; those release workflows and identities belong to upstream DSHA and its Mod line. The fork's lab build is `.github/workflows/sig-lab.yml`. Verify an APK against the build receipt, the `apksigner` result and the Release `.sha256`; bind source commit, build receipt and debug signing identity to the final bytes.
 
-```bash
-./gradlew :app:assembleStandardRelease
-```
-
-After the relevant software, asset, plugin, emergency, ELF, and signature gates, publish the signed APK through the current `release-production.yml` flow: the Release attaches the APK, evidence ZIP, `build-info.json` and `SHA256SUMS`, and — unless `test_packages=none` — the co-installable `.debug` / `.dev` test APKs and their public test certificate; `dry_run=true` builds and verifies everything, including those test packages, without creating the tag or Release. The delivery scope is Standard only; Low historical bytes remain archival and are never republished. Bind source commit, run, APK and verification records to the final bytes.
-
-Phone operations are paused. Do not generate extra debug/audit APKs or inject failures into production data. If future device acceptance is authorized, use only the same-signature release APK for an in-place upgrade and retain user data. Android 6/7, real 16 KiB devices, FUSE, vendor `/proc` restrictions, and external model services require their own real evidence.
-
-Current CI separates source checks, unsigned complete packages, and protected signed release entry points. A workflow file does not prove that it ran online or that publication succeeded. Unsigned packages are for software checks; do not install them on phones or put them in release. Unless explicitly requested, do not upload to GitHub or deploy the website.
+Device acceptance remains a separate record; test with the parallel `.sig.debug` variant and do not overwrite personal data or important existing `.sig.debug` data. Do not upload to GitHub or deploy the website without explicit request.

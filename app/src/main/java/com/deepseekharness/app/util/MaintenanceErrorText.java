@@ -11,8 +11,8 @@ public final class MaintenanceErrorText {
     if (value == null || value.isEmpty()) return value == null ? "" : value;
     if (value.trim().equalsIgnoreCase("Permission denied"))
       return UiText.choose(
-          "当前步骤被系统拒绝访问，尚不能判断是文件权限还是进程核验失败。请保持 DSHA 在前台，先点「恢复中断维护」重试；应用会保留原件，不会把失败显示成已恢复。\nPermission denied",
-          "The system denied access during this step. Keep DSHA in the foreground and retry Recover interrupted maintenance; originals stay protected and a failed recovery is never shown as complete.\nPermission denied");
+          "当前步骤被系统拒绝访问，尚不能判断是文件权限还是进程核验失败。请保持 SPIG Harness 在前台，先点「恢复中断维护」重试；应用会保留原件，不会把失败显示成已恢复。\nPermission denied",
+          "The system denied access during this step. Keep SPIG Harness in the foreground and retry Recover interrupted maintenance; originals stay protected and a failed recovery is never shown as complete.\nPermission denied");
     String code = value.matches("[A-Z_0-9]{2,100}") ? value : "";
     if (code.isEmpty()) {
       String rendered = UiStateText.render(value);
@@ -42,8 +42,8 @@ public final class MaintenanceErrorText {
                   "Stop DSH, terminals, and active data jobs first. Originals were not changed; retry shortly.");
           case "WEB_PROCESS_SIGNAL_DENIED" ->
               UiText.choose(
-                  "系统拒绝了旧 Web 进程信号。应用会保留原环境；请保持 DSHA 前台并再次点「恢复中断维护」，系统将只对本次已登记的 Web 启动器执行优雅退出。",
-                  "The system denied the signal to the old Web process. The original environment is retained. Keep DSHA in the foreground and retry Recover interrupted maintenance; only this run's registered Web launcher will be asked to exit gracefully.");
+                  "系统拒绝了旧 Web 进程信号。应用会保留原环境；请保持 SPIG Harness 前台并再次点「恢复中断维护」，系统将只对本次已登记的 Web 启动器执行优雅退出。",
+                  "The system denied the signal to the old Web process. The original environment is retained. Keep SPIG Harness in the foreground and retry Recover interrupted maintenance; only this run's registered Web launcher will be asked to exit gracefully.");
           case "RUNTIME_HEALTH_INCOMPLETE",
                   "TRIAL_PROCESS_UNCONFIRMED",
                   "TRIAL_RENDERER_FAILED",

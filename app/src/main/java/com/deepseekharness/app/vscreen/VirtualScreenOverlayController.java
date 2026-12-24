@@ -79,8 +79,8 @@ public final class VirtualScreenOverlayController {
       Toast.makeText(
               from,
               UiText.choose(
-                  "请允许 DSHA 显示在其他应用上层，返回后悬浮预览会自动出现。",
-                  "Allow DSHA over other apps; the floating preview appears on return."),
+                  "请允许 SPIG Harness 显示在其他应用上层，返回后悬浮预览会自动出现。",
+                  "Allow SPIG Harness over other apps; the floating preview appears on return."),
               Toast.LENGTH_LONG)
           .show();
       try {

@@ -58,7 +58,7 @@ class ADBVirtualScreenBridgeTest(unittest.TestCase):
 
     def test_start_policy_rejections_have_safe_specific_codes(self):
         for output, code in (('虚拟屏启动许可无效、过期或已使用 token=secret', 'TICKET_REJECTED'),
-                             ('无法核验 DSHA 安装包路径 /private/secret', 'PATH_UNVERIFIED'),
+                             ('无法核验 SPIG Harness 安装包路径 /private/secret', 'PATH_UNVERIFIED'),
                              ('ADB 通道不可用 token=secret', 'CHANNEL_UNAVAILABLE'),
                              ('token=secret arbitrary error', 'PLAN_REJECTED')):
             self.assertEqual('ADB_START_BRIDGE_' + code, adb.vscreen_start_rejection({'state': 'completed', 'output': output}))

@@ -138,7 +138,7 @@ public final class DataProtectionService extends Service {
             ? new Notification.Builder(this, CHANNEL)
             : new Notification.Builder(this);
     notification
-        .setSmallIcon(R.mipmap.ic_launcher)
+        .setSmallIcon(R.mipmap.spig_ic_launcher)
         .setContentTitle(UiText.choose("SPIG Harness 数据保护", "SPIG Harness data protection"))
         .setContentText(text)
         .setOngoing(true)

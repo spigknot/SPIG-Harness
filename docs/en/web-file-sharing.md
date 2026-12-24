@@ -24,4 +24,4 @@ Blob/Data downloads from `a[download]` in the current top-level same-origin page
 
 The interface is injected only into the current production DSH top-level page in a system WebView that supports WebMessageListener. It is bound to the actual loopback port and runtime instance. Ordinary browsers and Gecko should detect it first, then fall back to Web Share or their own download capabilities. The interface accepts existing file bytes from the page, not local paths. Sharing uses a content URI in the application's cache and temporary read permission. The share cache remains available for recipient applications to read; the next share cleans up temporary files created by this API that are older than 24 hours.
 
-Related: [issue99](https://github.com/DSH-APP/DSHA/issues/99).
+Related upstream discussion: [DSH-APP/DSHA#99](https://github.com/DSH-APP/DSHA/issues/99).

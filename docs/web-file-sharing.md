@@ -24,4 +24,4 @@ if (window.DSHA?.canShareFile(file)) {
 
 接口只在支持 WebMessageListener 的系统 WebView、当前正式 DSH 顶层页面中注入，绑定本机实际端口与运行实例。普通浏览器和 Gecko 应先检测接口，再沿用 Web Share 或自身下载能力。接口接收网页已有的文件字节，不接收本机路径；分享使用应用缓存中的内容 URI和临时读取授权。分享缓存保留供接收应用读取，下次分享时清理超过24小时的本接口临时文件。
 
-关联：[issue99](https://github.com/DSH-APP/DSHA/issues/99)。
+关联：[上游 DSHA 议题 #99](https://github.com/DSH-APP/DSHA/issues/99)。

@@ -3,13 +3,13 @@
 > **SPIG-Harness (este fork):** a linha de trabalho é `main` em `spigknot/SPIG-Harness`. O build suportado aqui é `:app:assembleStandardDebug`, nome `SPIG-Harness`, pacote `dsh.android.client.sig`; a variante release está desativada e não há canal de atualização de APK. As referências abaixo a assinaturas, publicações e pacotes oficiais referem-se ao DSHA upstream.
 > **Quarentena LAN:** não execute suítes ou fixtures que abram sockets no host de desenvolvimento. Consulte [os limites do fixture offline](tools/fixtures/lan-offline/README.md). Mantenha `entregas-locais/` fora do Git.
 
-> **当前状态**：`0.2.2-20261111.0200-dsh0.2.2-rc.1` / build357 / `dsh.android.client` / DSHA / 单一 Standard。
-> 主线分支 `main`；Android 11+（API 30）/ arm64；proot 默认、proroot 可选；内置 DSH 0.2.2-rc.1。
-> 上岛能力已并入正式包；旧 low/GeckoView 兼容线与独立上岛包已删除；签名使用历史 E7E3 发布证书（见 BUILD.md）。
+> **当前状态（SPIG-Harness fork）**：`0.2.2-20261218.1200-dsh0.2.2-rc.5` / build 358 / `dsh.android.client.sig`（debug；`-Pdsha.debugPackage=true` 为 `.sig.debug`）/ 单一 Standard debug；主运行时 DSH 0.2.2-rc.5，独立应急运行时 0.2.2-rc.1。
+> 主线分支 `main`；Android 11+（API 30）/ arm64；proot 默认、proroot 可选。
+> 上岛能力已并入应用；旧 low/GeckoView 兼容线与独立上岛包已删除；release 变体禁用，应用内无自动更新，新版本见 [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)；只使用 debug/测试签名，E7E3/A4B0 只属于上游/历史身份（见 BUILD.md）。
 
-DSHA 的 AI / 新贡献者入口。本文让你不扫全库就能上手 —— 读它之前先读 [README-zh.md](README-zh.md)。
+SPIG-Harness 的 AI / 新贡献者入口。本文让你不扫全库就能上手 —— 读它之前先读 [README-zh.md](README-zh.md)。
 
-**仓库事实**：Java 17 / `:app` / arm64；移动 UI 3.3.5；proot 默认 + proroot 可选；固定离线输入由
+**仓库事实**：Java 17 / `:app` / arm64；可选 spig-dsh-toolkit 2.4.0-rc.1；proot 默认 + proroot 可选；固定离线输入由
 `tools/ci-assets.py` 还原。构建、签名与门禁见 [BUILD.md](BUILD.md) 与 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 维护入口：[文档总索引](docs/documentation-index.md)、[固定构建输入](docs/fixed-build-inputs.md)、[文案长度政策](docs/i18n-length-policy.md)、[项目总手册](docs/project-architecture-handbook.md)、
@@ -104,7 +104,7 @@ bash build.sh :app:testStandardDebugUnitTest   # 全量单测
 
 - **设备命令白名单始终开启**（`util/DeviceShellPolicy`）：格式化 / 分区 / SELinux / 系统属性写入直接拒绝；不认识的命令不放行；拦截返回 `[POLICY_BLOCKED]` + 退出码 126，**没有「仍然允许」按钮**。Root / Shizuku / ADB 三通道同一套策略。
 - **桥的凭据护栏**（`util/BridgePathPolicy`）：`/app/export`、`/app/readfile` 拒绝 `.dsh` / `.ssh` / `.android` 等凭据区；字符串判据 + `getCanonicalPath()` 双重核验，堵软链接绕法。
-- **最小权限默认**：所有敏感能力（ADB、Root、短信、传感器、位置、悬浮窗、LAN）默认关闭、可撤销；最小配置下 DSHA 照常跑 dsh。
+- **最小权限默认**：所有敏感能力（ADB、Root、短信、传感器、位置、悬浮窗、LAN）默认关闭、可撤销；最小配置下 SPIG-Harness 照常跑 dsh。
 - **备份凭据排除**：桥 token 整文件排除；`.credentials.yaml` 字段级剔除本机密钥、保留用户 API key。
 - **这不是内核沙箱**：容器、插件、终端都在 App 的 Android UID 下运行。白名单保护随包入口，不约束任意自写代码 —— 别在文档里宣称「安全隔离」。
 - 已知弱点（含 `danger-full-access`、历史明文备份、签名密钥待轮换）直接写在安全模型文档里，别删。
@@ -115,8 +115,8 @@ bash build.sh :app:testStandardDebugUnitTest   # 全量单测
 
 ### 版本与构建
 
-- **当前身份以 `app/build.gradle`、`ci/release-identity.json` 与 [CHANGELOG.md](CHANGELOG.md) 为准**：build357 / DSHA 修订 `0.2.2`（内置 DSH 0.2.2-rc.1）/ `dsh.android.client` / DSHA / 单一 Standard；`-Pdsha.identity=upstream`（默认）为官方发行身份，`mod`（`io.github.sunsetrne.dsha` / Mod 证书）仅保留用于历史包与共存验证。
-- `standard`：minSdk 30（Android 11+），系统 WebView，arm64-v8a，是唯一构建线，任务为 `assembleStandardRelease`。`low`/GeckoView 兼容线已整体删除（含 `assembleLowRelease`、legacy proot/loader），**不再声明 Android 10 及以下可用**；测试变体通过 `-Pdsha.sunsetTest=true`（`.test`）、`-Pdsha.debugPackage=true`（`.debug`，debuggable 的 debug 构建）或 `-Pdsha.devPackage=true`（`.dev`，release 构建）生成，三者互斥，且必须用 `-Pdsha.unsignedPackage=true` 由测试证书签名。
+- **本 fork 的状态以 `app/build.gradle` 和 [docs/spig-rc5.md](docs/spig-rc5.md) 为准**：build 358 / 主运行时 DSH 0.2.2-rc.5（独立应急仍为 0.2.2-rc.1）/ 默认 debug 包 `dsh.android.client.sig`（并行 `.sig.debug`）/ 单一 Standard debug；release 变体禁用，应用内无自动更新，新版本见 [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)。`ci/release-identity.upstream.json` 仍是默认基础身份（debug 加 `.sig`）；`ci/release-identity.json` 是工具仍读取的 Mod 兼容入口；E7E3/A4B0 只用于上游/历史验证。
+- `standard`：minSdk 30（Android 11+），系统 WebView，arm64-v8a；本 fork 的任务是 `:app:assembleStandardDebug` 与其单测。`assembleStandardRelease`/`lintStandardRelease` 已禁用；low/GeckoView 兼容线已删除，不再声明 Android 10 及以下可用；`.test`/`.dev` 仅用于历史身份验证。
 - 离线 rootfs（`assets/offline-rootfs.bin`）**不提交**，由准备脚本生成；APK 用 `offline-rootfs.layout=split-runtime-v1` 标记 Ubuntu 与 `dsh-runtime.bin` 分包，构建核验两份摘要。
 - 新 dsh 依赖由 `tools/dsh-runtime/package-lock.json` 锁定；`tools/prepare-runtime-descriptor.py` 生成独立受管契约描述，APK 版本仅作诊断来源。相同基础版本更新受管树，个人数据保持原位；**不因 UI-only APK 更新替换环境，不因普通 dsh 更新递增 Ubuntu 基础环境版本**。
 - 离线 curl / git / 证书由 `tools/ubuntu-tools/packages.lock.json` 锁定（`tools/prepare-ubuntu-tools.py` 生成 `ubuntu-tools.bin`）；网页 ES 兼容依赖锁在 `tools/web-compat/`（`node tools/prepare-web-compat.mjs`）。生成文件不提交，构建核验摘要。
@@ -159,7 +159,7 @@ bash build.sh :app:testStandardDebugUnitTest   # 全量单测
 - **麦克风**：清单同时声明 `RECORD_AUDIO` 与 `MODIFY_AUDIO_SETTINGS`；由 `BrowserMicrophone` 按网页请求申请，不能在普通启动时预授权；只放行当前本机页面的纯音频请求，摄像头 / 屏幕音频拒绝；旧回调不能批准新页。
 - **设备验收经验**：`uiautomator dump` 会抑制其他无障碍服务；截图授权绑定 DSH generation，停止 / 断连 / 撤销后失效；截图存应用私有 Pictures/DSHA，无需所有文件访问；PiP 可能盖住底部控件，自动化必须核对实际可见区域与屏幕方向；截图 / 读屏不可将敏感值写入公开取证文件。
 - Shizuku 必须注册 `rikka.shizuku.ShizukuProvider`；标准版 13.1.5 / 兼容版 12.2.0（不用 overrideLibrary 掩盖 minSdk 24）。回调严格核对管理器 UID、Binder 描述符、单次请求与超时。
-- 内置移动插件 `dsh-web-mobile` 为 3.3.5（适配宿主 0.2.2），固定上游 main `646fe837440f9939228bdba0024d407eaac01128`（2026-11-08；发布标签 v3.3.5 = `14ecfccf5a6acb69e3a84229dee328d31801306f`，标签后还有 README 与插件页交还宿主排版 3 个修复提交）；**完全追随上游**，`tools/apply-mobile-client-patches.mjs` 只保留宿主集成必需的最小集（服务端鉴权 / 安全区 / `DSHA_GEAR_FIT_V1`）与文件传输、多语言；会话输入 V4、手机搜索、快捷键弹层可见带、字体族行、遮罩按压染色等 UI/行为补丁已删除，不要重新套回；build336 起默认启用（真机覆盖升级验收待补）。
+- 历史记录（build336；build 358 已不适用）：内置移动插件 `dsh-web-mobile` 为 3.3.5（适配宿主 0.2.2），固定上游 main `646fe837440f9939228bdba0024d407eaac01128`（2026-11-08；发布标签 v3.3.5 = `14ecfccf5a6acb69e3a84229dee328d31801306f`，标签后还有 README 与插件页交还宿主排版 3 个修复提交）；**完全追随上游**，`tools/apply-mobile-client-patches.mjs` 只保留宿主集成必需的最小集（服务端鉴权 / 安全区 / `DSHA_GEAR_FIT_V1`）与文件传输、多语言；会话输入 V4、手机搜索、快捷键弹层可见带、字体族行、遮罩按压染色等 UI/行为补丁已删除，不要重新套回；build336 起默认启用（真机覆盖升级验收待补）。build 358 中 `dsh-web-mobile` 已 RETIRED，不再内置/默认启用；唯一预装可选插件是 `spig-dsh-toolkit` 2.4.0-rc.1（旧移动客户端仅作为第三方源码保留）。
 
 ---
 
@@ -180,7 +180,7 @@ bash build.sh :app:testStandardDebugUnitTest   # 全量单测
 
 - **停止靠 pid 文件 + 出生身份，不靠端口反查**：`/proc/net/tcp` 非 root 读不到（静默空），`/proc` 有 hidepid。启动时 `echo $$ > /root/.dsha-web.pid` 再 `exec node`；停止先写哨兵 `/root/.dsha-stopped`（看门狗见到就退出，否则「秒复活」）。旧 PID 复用按内核 `kill(pid,0)` + 出生身份二次核验，不得按裸 PID / 端口 / 名称强杀。
 - **app 私有目录禁 `link(2)`**（SELinux）：proot 必须带 `--link2symlink`；`PROOT_L2S_DIR` 在 rootfs 内的 `.l2s` 必须绑定到相同宿主绝对路径，否则 dpkg 安装对硬链接 chown/stat 会报文件不存在。
-- **签名身份分开管理**：官方正式 APK 用历史 E7E3 发布证书（`ci/release-identity.upstream.json`，由 `verifyPublishCertificate` 强制核对），覆盖升级沿用原包名 `dsh.android.client`；Mod 包 `io.github.sunsetrne.dsha` 的 A4B0 证书只服务历史共存包，增量更新清单若启用则用独立 keystore，绝不混用。
+- **签名身份分开管理（上游/历史）**：E7E3 与 A4B0 只用于上游/历史身份和共存验证，绝不混用；本 fork 仅构建 debug（`.sig`/`.sig.debug`），release 禁用，应用内无自动更新，新版本见 [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)。
 - Android 的 `FileInputStream(FileDescriptor)` 不接管传入描述符：宿主备份通过 `ParcelFileDescriptor` 自动关闭流明确转移所有权。
 - 数据维护先关闭 PTY 与简易终端再取 `RuntimeTasks` 屏障；proroot 终端按本次独立会话核验并回收 guest，不能只结束启动器就释放工作锁。
 - 维护成功文案不能代替就绪检查；未就绪时留在原生页，不自动跳回循环。维护页忙状态不使用插件查询 / 终端等通用锁冒充数据维护。
@@ -256,7 +256,7 @@ bash build.sh :app:testStandardDebugUnitTest   # 全量单测
 
 | 文档 | 内容 |
 |---|---|
-| [BUILD.md](BUILD.md) | 环境（JDK 17 / SDK 37 / NDK 26 / Python 3.9+）、构建、签名与发布交付流程 |
+| [BUILD.md](BUILD.md) | 环境（JDK 17 / SDK 37 / NDK 26 / Python 3.9+）、构建与调试签名（本 fork 无发布工作流） |
 | [docs/security-model.md](docs/security-model.md) | 安全模型与已知弱点 |
 | [docs/plugins.md](docs/plugins.md) | 插件安装、打包契约与验证范围 |
 | [docs/releases/](docs/releases/) | 各版本发布说明与真机验收记录（新版本验收写这里） |

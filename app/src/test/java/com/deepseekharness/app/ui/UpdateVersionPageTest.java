@@ -133,9 +133,8 @@ public final class UpdateVersionPageTest {
       assertCurrentNotesShown(activity, shown);
       for (String language : UiLanguagePreference.LANGUAGES)
         bundledNotes(inLanguage(activity, language));
-      assertTrue(shown.contains("dsh-web-mobile"));
-      assertTrue(shown.contains("3.3.5"));
-      assertTrue(shown.contains("版本码提升为 356"));
+      assertTrue(shown.contains("spig-dsh-toolkit"));
+      assertFalse(shown.contains("版本码提升为 356"));
       assertFalse(shown.contains("版本码提升为 355"));
       assertFalse(shown.contains("版本码提升为 354"));
       assertFalse(shown.contains("版本码提升为 353"));
@@ -186,7 +185,7 @@ public final class UpdateVersionPageTest {
       assertFalse(shown.contains("5ff08d58"));
       assertFalse(shown.contains("6f31f111"));
       assertFalse(shown.contains("b8c59df9"));
-      assertTrue(shown.contains("8e54085c"));
+      assertFalse(shown.contains("8e54085c"));
       assertFalse(shown.contains("Auto review"));
       assertFalse(shown.contains("0.72"));
       assertFalse(shown.contains("语义色"));
@@ -221,13 +220,13 @@ public final class UpdateVersionPageTest {
       assertFalse(shown.contains("ScreenOperationFragment"));
       assertFalse(shown.contains("GrantSummary"));
       assertFalse(shown.contains("SettingsPanes"));
-      assertTrue(shown.contains("T143"));
-      assertTrue(shown.contains("d3c07b4f8"));
-      assertTrue(shown.contains("ShellCard"));
-      assertTrue(shown.contains("selectableItemBackground"));
-      assertTrue(shown.contains("shell_section_margin"));
-      assertTrue(shown.contains("fragment_settings"));
-      assertTrue(shown.contains("plugin_list_footer"));
+      assertFalse(shown.contains("T143"));
+      assertFalse(shown.contains("d3c07b4f8"));
+      assertFalse(shown.contains("ShellCard"));
+      assertFalse(shown.contains("selectableItemBackground"));
+      assertFalse(shown.contains("shell_section_margin"));
+      assertFalse(shown.contains("fragment_settings"));
+      assertFalse(shown.contains("plugin_list_footer"));
       assertFalse(shown.contains("dry_run"));
       assertFalse(shown.contains("test_packages"));
       assertFalse(shown.contains("DeterminateProgress"));
@@ -426,9 +425,8 @@ public final class UpdateVersionPageTest {
           "English notes must resolve a localized body rather than the default Chinese resource",
           body(bundledNotes(inLanguage(controller.get(), "zh"))),
           englishBody);
-      assertTrue(shown.contains("dsh-web-mobile"));
-      assertTrue(shown.contains("3.3.5"));
-      assertTrue(shown.contains("versionCode raised to 356"));
+      assertTrue(shown.contains("spig-dsh-toolkit"));
+      assertFalse(shown.contains("versionCode raised to 356"));
       assertFalse(shown.contains("versionCode raised to 355"));
       assertFalse(shown.contains("versionCode raised to 354"));
       assertFalse(shown.contains("versionCode raised to 353"));
@@ -479,7 +477,7 @@ public final class UpdateVersionPageTest {
       assertFalse(shown.contains("5ff08d58"));
       assertFalse(shown.contains("6f31f111"));
       assertFalse(shown.contains("b8c59df9"));
-      assertTrue(shown.contains("8e54085c"));
+      assertFalse(shown.contains("8e54085c"));
       assertFalse(shown.contains("Auto review"));
       assertFalse(shown.contains("0.72"));
       assertFalse(shown.contains("semantic-color badges"));
@@ -514,13 +512,13 @@ public final class UpdateVersionPageTest {
       assertFalse(shown.contains("ScreenOperationFragment"));
       assertFalse(shown.contains("GrantSummary"));
       assertFalse(shown.contains("SettingsPanes"));
-      assertTrue(shown.contains("T143"));
-      assertTrue(shown.contains("d3c07b4f8"));
-      assertTrue(shown.contains("ShellCard"));
-      assertTrue(shown.contains("selectableItemBackground"));
-      assertTrue(shown.contains("shell_section_margin"));
-      assertTrue(shown.contains("fragment_settings"));
-      assertTrue(shown.contains("plugin_list_footer"));
+      assertFalse(shown.contains("T143"));
+      assertFalse(shown.contains("d3c07b4f8"));
+      assertFalse(shown.contains("ShellCard"));
+      assertFalse(shown.contains("selectableItemBackground"));
+      assertFalse(shown.contains("shell_section_margin"));
+      assertFalse(shown.contains("fragment_settings"));
+      assertFalse(shown.contains("plugin_list_footer"));
       assertFalse(shown.contains("dry_run"));
       assertFalse(shown.contains("test_packages"));
       assertFalse(shown.contains("DeterminateProgress"));

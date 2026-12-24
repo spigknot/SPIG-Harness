@@ -1353,7 +1353,7 @@ def main():
         # Network owns SSL initialization; local commands need no TLS stack.
         import ssl
         if isinstance(error.reason, ssl.SSLCertVerificationError):
-            result("error", "HTTPS 证书校验失败。请更新 DSHA 并重新进入插件页，检查设备日期及网络代理；未关闭证书校验。")
+            result("error", "HTTPS 证书校验失败。请更新 SPIG Harness 并重新进入插件页，检查设备日期及网络代理；未关闭证书校验。")
         else:
             result("error", "网络连接失败：" + str(error.reason))
     except Exception as error:

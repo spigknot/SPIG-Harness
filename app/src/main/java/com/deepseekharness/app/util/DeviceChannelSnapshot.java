@@ -108,7 +108,7 @@ public final class DeviceChannelSnapshot {
   public static String render(
       String trigger, long epochMillis, Map<String, String> state, String processes) {
     StringBuilder out = new StringBuilder();
-    out.append("DSHA device channel snapshot\n");
+    out.append("SPIG Harness device channel snapshot\n");
     out.append("trigger=").append(oneLine(trigger)).append('\n');
     out.append("utc=").append(fileName(epochMillis, 0), PREFIX.length(), PREFIX.length() + 16);
     out.append('\n');

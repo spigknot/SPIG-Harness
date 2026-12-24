@@ -42,7 +42,7 @@ public final class UpdateEngine {
       instance = new UpdateEngine(context.getApplicationContext());
       // SPIG-Harness (spigknot/SPIG-Harness)：sem canal de atualização APK — nem auto nem manual
       // consulta a rede.
-      instance.feedOverride = NO_FEED;
+      instance.disableChannel();
     }
     return instance;
   }
@@ -147,6 +147,20 @@ public final class UpdateEngine {
    */
   void setFeedOverride(String feed) {
     feedOverride = feed;
+  }
+
+  /** Sem canal, um candidato salvo por uma versão antiga também não pode ser baixado nem retomado. */
+  void disableChannel() {
+    feedOverride = NO_FEED;
+    if (candidate == null) return;
+    candidate = null;
+    candidateChannel = null;
+    verifiedApk = null;
+    phase = "";
+    State cleared =
+        new State(com.deepseekharness.app.util.UiText.text("尚未检查更新"), false, 0, 0, null, null);
+    if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) state.setValue(cleared);
+    else state.postValue(cleared);
   }
 
   String activeFeed() {
@@ -709,7 +723,7 @@ public final class UpdateEngine {
     PackageInfo next = pm.getPackageArchiveInfo(apk.getAbsolutePath(), flags);
     PackageInfo installed = pm.getPackageInfo(context.getPackageName(), flags);
     if (next == null || !installed.packageName.equals(next.packageName))
-      throw new IOException(com.deepseekharness.app.util.UiText.text("安装包不是 DSHA"));
+      throw new IOException(com.deepseekharness.app.util.UiText.text("安装包不是 SPIG Harness"));
     if (next.applicationInfo == null
         || (next.applicationInfo.flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0)
       throw new IOException(com.deepseekharness.app.util.UiText.text("安装包不是正式非调试版本"));
@@ -760,7 +774,7 @@ public final class UpdateEngine {
     return com.deepseekharness.app.util.UpdateRedirects.open(
         target,
         offset,
-        "DSHA/" + BuildConfig.VERSION_NAME,
+        "SPIG-Harness/" + BuildConfig.VERSION_NAME,
         address -> {
           HttpURLConnection conn = (HttpURLConnection) new URL(address).openConnection();
           connection = conn;

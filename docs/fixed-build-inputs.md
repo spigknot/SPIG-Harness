@@ -103,6 +103,8 @@ python3 tools/ci-assets.py --archive dsha-a-su-fixed-inputs-20261105e.zip \
 > 随后匿名直链实测 HTTP 200。直链由 tag + 资产文件名确定，不依赖 asset id；若后续在同 tag 内 `--clobber` 替换资产，文件名不变但内容与 SHA-256 会变，必须同步更新锁。
 > 重打包可复现性：同一输入集合重跑 `--pack` 必须得到同一 SHA-256（build328 已实测；`--pack` 前会按 pin 逐项校验）。
 
+> **仅限上游维护：** 本 fork 只使用已锁定的下载 URL；以下创建/上传/替换预发布资产的命令属于上游 `SunsetRNE/DSHA-Sunset-mod`，不要为本 fork 执行。本 fork 如需新输入，需由维护者决定是否发布到 `spigknot/SPIG-Harness` 并同步改锁。
+
 ## 升级流程（新预发布资产）
 
 1. 输入或 pin 变化后重新打包（STORED，成员集合由 `ci-assets.py` 的 `allowed()` 决定）：

@@ -12,7 +12,7 @@ import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 
-REPO = os.environ.get("STAR_REPO", "DSH-APP/DSHA")
+REPO = os.environ.get("STAR_REPO", "spigknot/SPIG-Harness")
 OUT_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs")
 W, H = 820, 420
 PAD_L, PAD_R, PAD_T, PAD_B = 62, 24, 44, 52
@@ -22,7 +22,7 @@ def api(url, token, accept="application/vnd.github+json"):
     req = urllib.request.Request(url, headers={
         "Authorization": "token " + token,
         "Accept": accept,
-        "User-Agent": "DSHA-star-history",
+        "User-Agent": "SPIG-Harness-star-history",
     })
     with urllib.request.urlopen(req, timeout=60) as r:
         return json.load(r), r.headers.get("Link", "")

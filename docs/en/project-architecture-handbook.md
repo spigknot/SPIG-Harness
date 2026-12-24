@@ -1,6 +1,8 @@
 # DSHA project architecture and feature-maintenance handbook
 
-> Translation baseline: build356. This English handbook mirrors the current Chinese maintenance handbook, production call chain and current package identity; F10/F11/build190 records remain historical and cannot serve as evidence for this build. It is a feature/code map, not an acceptance report. Final identity and software/APK/asset scope are in the [English README](../../README.md), [release introduction](release-introduction.md), [app/build.gradle](../../app/build.gradle), and this build's CI/Release receipt; no final test total is prefilled here. Device, ADB, real-account/model-conversation and long-duration work require their own records; host tests are not phone-performance measurements.
+> **SPIG Harness (this fork):** build 358 / DSH `0.2.2-rc.5` / `dsh.android.client.sig` (debug; parallel `.sig.debug`), with no in-app auto-update (new versions are published in [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)). The DSHA versions, package, certificate, Release and CI references below are upstream baseline; the current fork build and identity follow the README / spig-rc5.
+
+> Translation baseline: build 358. This English handbook mirrors the current Chinese maintenance handbook, production call chain and current package identity; F10/F11/build190 records remain historical and cannot serve as evidence for this build. It is a feature/code map, not an acceptance report. Final identity and software/APK/asset scope are in the [English README](../../README.md), [release introduction](release-introduction.md), [app/build.gradle](../../app/build.gradle), and this build's CI/Release receipt; no final test total is prefilled here. Device, ADB, real-account/model-conversation and long-duration work require their own records; host tests are not phone-performance measurements.
 
 ## 1. Reading order, project provenance, and current boundaries
 
@@ -21,16 +23,16 @@ Read the [README](../../README.md) first, then choose references for the area yo
 | [Module map](module-map.md) | State ownership and collaborators across layers |
 | [Security model](security-model.md) | Actual same-UID, plugin, bridge, and authorization boundaries |
 
-DSHA is an Android host and adaptation project. It embeds upstream DSH and adds installation, lifecycle, device bridges, and data protection. [DeepSeek's deepseek-harness](https://github.com/deepseek-ai/deepseek-harness) is upstream; this maintenance branch, its public prerelease repository, and its Android changes do not represent an official DeepSeek release or certification. The DSHA project originates from [DSH-APP/DSHA](https://github.com/DSH-APP/DSHA), with current maintenance/distribution in [DSHA-Sunset-mod](https://github.com/SunsetRNE/DSHA-Sunset-mod).
+DSHA is an Android host and adaptation project. It embeds upstream DSH and adds installation, lifecycle, device bridges, and data protection. [DeepSeek's deepseek-harness](https://github.com/deepseek-ai/deepseek-harness) is upstream; this maintenance branch, its public prerelease repository, and its Android changes do not represent an official DeepSeek release or certification. The DSHA project originates from [DSH-APP/DSHA](https://github.com/DSH-APP/DSHA). This fork's current maintenance/distribution is [SPIG-Harness](https://github.com/spigknot/SPIG-Harness); [DSHA-Sunset-mod](https://github.com/SunsetRNE/DSHA-Sunset-mod) is the preceding maintenance line, retained for historical attribution.
 
 Read the [npm manifest](../../tools/dsh-runtime/package.json) and [complete lock](../../tools/dsh-runtime/package-lock.json) to establish the embedded DSH version; do not infer it from the upstream default branch. The mobile UI is the third-party [dsh-web-mobile](https://github.com/mexiaosqwq/dsh-web-mobile) plugin. Its 3.3.1 source is pinned to upstream main `4e71eb67` (upstream renumbered the host-0.2.2 3.4.0 content as 3.3.1), but the packaged bytes carry local patches and are not an unmodified copy of that tag; see the [upstream lock](../../tools/mobile-plugin-upstream.lock.json). Local patches, fixed archives, licenses, and reproducibility scope have separate records. “Open source” does not imply every vendor binary can be rebuilt.
 
 | Production choice in the source | Maintenance implication |
 |---|---|
 | Java 17, Material3, single `:app` module | Native UI/platform bridges use Java; no new Kotlin bypass |
-| `io.github.sunsetrne.dsha`, Mod-owned certificate (see `ci/release-identity.json`), non-debuggable release | Actual package/certificate checks establish upgrade compatibility; changing signatures is not an upgrade |
+| `dsh.android.client.sig` (debug; parallel `.sig.debug`), no release variant, debug signing | Actual package/certificate checks establish upgrade compatibility; changing signatures is not an upgrade |
 | Standard: minSdk 30, system WebView, arm64 | The only build line; the Low/GeckoView line was removed and Android 10 or below is no longer supported. System WebView still depends on the device |
-| Ubuntu base10, DSH 0.2.1-rc.5 | Base environment, DSH, APK, and data format have separate identities |
+| Ubuntu base10, DSH 0.2.2-rc.5 | Base environment, DSH, APK, and data format have separate identities |
 | proot default, proroot explicit option | No production bxroot execution; old branch constraints do not override this choice |
 | PiP off by default | System picture-in-picture is permitted only after explicit user enablement |
 | Models and API keys configured in Web | Native model wizard, configuration-page model editing, and production routes are removed |

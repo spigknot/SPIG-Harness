@@ -9,6 +9,9 @@ public class BackupTaskKindsTest {
     assertEquals(BackupTaskKinds.REBUILD, BackupTaskKinds.normalize("Rebuild environment"));
     assertEquals(BackupTaskKinds.REBUILD, BackupTaskKinds.normalize("重建环境"));
     assertTrue(BackupTaskKinds.is(BackupTaskKinds.FACTORY_RESET, "Format DSHA"));
+    assertTrue(BackupTaskKinds.is(BackupTaskKinds.FACTORY_RESET, "格式化 DSHA"));
+    assertEquals(
+        "Format SPIG Harness", BackupTaskKinds.display(BackupTaskKinds.FACTORY_RESET, true));
     assertEquals("Rebuild environment", BackupTaskKinds.display(BackupTaskKinds.REBUILD, true));
     assertEquals("重建环境", BackupTaskKinds.display(BackupTaskKinds.REBUILD, false));
     assertEquals("unknown user text", BackupTaskKinds.normalize("unknown user text"));

@@ -1,12 +1,11 @@
-# DSH-A-Su build and signing instructions
+# SPIG-Harness build and signing instructions (fork)
 
-> Current identity (build356): `DSH-A-Su` / `io.github.sunsetrne.dsha` / `0.2.1-rc.5-20261110.1700-dsh0.2.2-rc.1` / versionCode 356.
-> Single Standard variant: minSdk 30 (Android 11+), arm64-v8a, system WebView. The old `low`/GeckoView line and the separate island package are gone.
-> Signing: a newly created Mod release certificate (SHA-256 `a4b0413c67fa46dd30dc7e2bce3ad56151ed8bfde2a3315fff685baf786b5d5d`); the original E7E3 key is no longer used.
+> Current status (SPIG-Harness fork): build 358 / default package `dsh.android.client.sig` (debug; `-Pdsha.debugPackage=true` builds the parallel `.sig.debug`) / single Standard debug; main runtime DSH 0.2.2-rc.5, independent recovery runtime 0.2.2-rc.1. Release variant disabled; there is no automatic in-app update, and new versions are published in [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases).
+> Android 11+ (API 30) / arm64-v8a, system WebView; debug/test signing, not a distribution certificate; E7E3/A4B0 belong to upstream/historical identities.
 > Fixed build inputs: published as a public pre-release Release asset and pinned by SHA-256; see [docs/fixed-build-inputs.md](docs/fixed-build-inputs.md).
 > Historical build receipts and old identity numbers remain in [CHANGELOG.md](CHANGELOG.md) and [docs/releases/](docs/releases/); they are not inputs for the current build or signing identity.
 
-Read [README](README.md), [AGENTS](AGENTS.en.md) and [CONTRIBUTING](CONTRIBUTING.en.md) first. `app/build.gradle`, `ci/release-identity.json` and `ci/sunset-inputs.lock.json` are the three authoritative sources for the current build identity.
+Read [README](README.md), [AGENTS](AGENTS.en.md) and [CONTRIBUTING](CONTRIBUTING.en.md) first. The current version comes from `app/build.gradle`, pinned inputs from `ci/sunset-inputs.lock.json`; `ci/release-identity.upstream.json` is the default base identity (debug adds `.sig`), and `ci/release-identity.json` is the Mod-compatible entry tools still read, not the current identity.
 
 ## Environment and variants
 
@@ -19,7 +18,7 @@ Read [README](README.md), [AGENTS](AGENTS.en.md) and [CONTRIBUTING](CONTRIBUTING
 | Python / Node | Python 3.9+ for generators (`DSHA_PYTHON`); Node 24; CI pins in `ci/toolchain.lock.json` |
 | Standard | minSdk 30, system WebView, arm64-v8a (the only variant) |
 
-There is one Standard build line. The test variant only changes package/version via `-Pdsha.sunsetTest=true` (`io.github.sunsetrne.dsha.test`); it coexists with the release package and has isolated data. The original `dsh.android.client` and the older `com.dsh.client` are separate packages that this Mod does not overwrite.
+This fork supports Standard debug only: `:app:assembleStandardDebug` produces `dsh.android.client.sig`, and `-Pdsha.debugPackage=true` produces the parallel `dsh.android.client.sig.debug` test package. The release variant is disabled; `.test`/`.dev` test variants and E7E3/A4B0 certificates belong to upstream/historical identities and are no longer build entry points for this fork.
 
 Set `sdk.dir` in local `local.properties`, and point `JAVA_HOME`, `ANDROID_SDK_ROOT` (or `ANDROID_HOME`) and `DSHA_PYTHON` at real tools. Do not copy another developer's absolute toolchain paths. `app/build.gradle` defines `versionCode`, `versionName` and `dshaApkNameVersion`; this page does not maintain a competing set of numbers.
 
@@ -45,24 +44,22 @@ python3 tools/check-source-hygiene.py
 python3 tools/check-ui-i18n.py
 python3 tools/localize-android-ui.py --resources-only --check
 python3 tools/generate-changelog.py --check
-./gradlew :app:testStandardDebugUnitTest :app:lintStandardRelease
+./gradlew :app:testStandardDebugUnitTest :app:assembleStandardDebug
 python3 tools/run-host-tests.py --stage runtime
 python3 tools/verify-stability.py --stage software
 ```
 
 `preBuild` in `app/build.gradle` also runs managed-asset, built-in plugin, credential-rule, proroot, language and changelog gates; do not bypass a failing gate to produce a package. On Windows use `gradlew.bat`. When AGP/aapt2 is unavailable, `tools/run-unit-tests.py` is a pure-logic fallback, not a replacement for full Android compilation, APK checks or resource gates.
 
-## Release packaging and signing
+## Lab build and signing
 
-Explicitly supply `DSHA_KEYSTORE`, `DSHA_KEYSTORE_PASSWORD` and `DSHA_KEY_PASSWORD`; the alias defaults to `dsha-a-su` and can be overridden with `DSHA_KEY_ALIAS`. `ci/release-identity.json` is authoritative: `packageName = io.github.sunsetrne.dsha`, `certificateSha256 = a4b0413c67fa46dd30dc7e2bce3ad56151ed8bfde2a3315fff685baf786b5d5d`.
+This fork does not use a release workflow: the release variant is disabled in `app/build.gradle`; there is no automatic in-app update, and new versions are published in [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases). Do not run `assembleStandardRelease` / `lintStandardRelease`, and do not sign with E7E3/A4B0. `DSHA_KEYSTORE*`, the release-identity switch (`-Pdsha.identity`), `verifyPublishCertificate`, historical Mod/upstream certificates and release workflows belong to upstream/historical release flows and are not the current build entry points for this fork.
 
-Before `assembleStandardRelease`, `packageStandardRelease` and `validateSigningStandardRelease`, `verifyPublishCertificate` checks the keystore certificate and the applicationId against that record and stops packaging on any mismatch. Historical E7E3 or a debug certificate can no longer produce a release package. Private keys are never committed; rotating the key prevents over-the-top upgrades of already installed Mod builds.
+Debug builds use debug/test signing, not a distribution certificate. Optionally pass `-Pdsha.debugPackage=true` to build the parallel `dsh.android.client.sig.debug` test package; do not mix it with release or over-the-top install flows. Private keys, user data, device screenshots and logs never enter the repository; compute digests from actual files and verify them, and never present intermediate or unsigned packages as deliverables.
 
-```bash
-./gradlew :app:assembleStandardRelease
-```
+## CI build
 
-The artifact is `app/build/outputs/apk/standard/release/dsha-<dshaApkNameVersion>.apk` and must ship with a `.sha256` computed from the actual file. Verify the real APK's package name, versionCode/versionName, `debuggable=false`, arm64 ABI, certificate SHA-256 and managed-asset/recovery-archive digests. Intermediate `app/build` packages and unsigned CI packages (`-Pdsha.unsignedPackage=true`) are never presented as releases.
+Actions are currently disabled in this repository; when enabled, [`.github/workflows/sig-lab.yml`](.github/workflows/sig-lab.yml) is the build flow: it restores fixed inputs, prepares the current managed runtime, runs `tools/sig` checks, executes `:app:assembleStandardDebug`, verifies the APK and uploads the `spig-harness-debug` artifact; it creates no tag or Release. Upstream `release-production.yml` and `release-official.yml` run only in upstream repositories and are not part of this fork.
 
 ## Phones and historical scope
 

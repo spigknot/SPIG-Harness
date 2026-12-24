@@ -1,12 +1,14 @@
 # Mod 身份、包名与签名（build209 起；双身份见第 1 节）
 
+> **仅限上游发布身份（本 fork 不适用）：** SPIG Harness（本 fork）只编译 debug（`dsh.android.client.sig`；并行 `.sig.debug`），没有 release 变体、release 证书或应用内更新通道；公开的 debug 预发布 APK 见 [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)。不要为本 fork 执行 `release-production.yml` / `release-official.yml`、配置 `DSHA_*` Secrets、使用 E7E3/A4B0 证书，或向 `SunsetRNE/DSHA-Sunset-mod` / `DSH-APP/DSHA` 发布；这些工作流的仓库守卫只在各自上游仓库运行。本 fork 的实验室构建走 `.github/workflows/sig-lab.yml`。以下发布身份/发布流程仅描述上游历史；构建与验证以当前源码和 README 为准。
+
 本文记录 DSH-A-Su（Sunset Mod）与原版 DSHA 的身份分离方案、可切换的双身份构建，以及 `verifyPublishCertificate` 的校验来源。历史 E7E3 证书的来历见 [BUILD.md](../BUILD.md) 顶部说明与 `docs/releases/` 历史回执。
 
-## 1. 双身份：mod（默认）与 upstream
+## 1. 双身份：mod（显式指定）与 upstream（默认）
 
-同一份源码可以按两套互斥的发布身份构建，用 `-Pdsha.identity=mod|upstream` 选择，默认 `mod`。未知值直接让 Gradle 配置失败，不回退到任何一方。两套身份的包名、显示名、测试后缀、默认 key alias 与 `verifyPublishCertificate` 核对的证书都从对应身份文件读取；versionCode / versionName 只写在 `app/build.gradle`，两种身份共用。
+同一份源码可以按两套互斥的发布身份构建，用 `-Pdsha.identity=mod|upstream` 选择，默认 `upstream`。未知值直接让 Gradle 配置失败，不回退到任何一方。两套身份的包名、显示名、测试后缀、默认 key alias 与 `verifyPublishCertificate` 核对的证书都从对应身份文件读取；versionCode / versionName 只写在 `app/build.gradle`，两种身份共用。
 
-| 项 | mod（默认） | upstream |
+| 项 | mod（显式指定） | upstream（默认） |
 |---|---|---|
 | 身份文件 | `ci/release-identity.mod.json` | `ci/release-identity.upstream.json` |
 | 应用显示名 | `DSH-A-Su` | `DSHA` |
@@ -23,7 +25,7 @@
 
 | 共用项 | 当前值 | 权威来源 |
 |---|---|---|
-| versionCode / versionName | `356` / `0.2.1-rc.5-20261110.1700-dsh0.2.2-rc.1` | `app/build.gradle` |
+| versionCode / versionName | `358` / `0.2.2-20261218.1200-dsh0.2.2-rc.5` | `app/build.gradle` |
 | 签名方案 | v1 + v2 + v3 | 身份文件 `schemes`（兼容入口 `ci/release-identity.json` 一致） |
 | 最低系统 | Android 11（API 30）/ arm64-v8a | `app/build.gradle` `minSdk` / `abiFilters` |
 

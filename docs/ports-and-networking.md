@@ -1,5 +1,7 @@
 # 端口与网络维护
 
+> **SPIG Harness（本 fork）：** build 358 / DSH `0.2.2-rc.5` / `dsh.android.client.sig`（debug；并行 `.sig.debug`），无应用内自动更新（新版本见 [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)）。下面的 DSHA 版本、包名、证书和 Release/CI 引用属于上游基线；本 fork 当前构建与身份以 README / spig-rc5 为准。
+
 > 固定 3080 修订（sig/portas）：本机 Web 固定监听 `127.0.0.1:3080`（默认 `fixed`，
 > 旧 3080/缺失/非法配置迁移为 `fixed`，保留端口仍回 `auto`），占满时可见失败，
 > 不杀占用者、不静默转动态端口。LAN 可选，与本机 Web **同号 3080**，但按 LAN
@@ -11,7 +13,7 @@
 > 端口发现 fail-closed：guest 侧所有桥客户端（`bridge-port.cjs` 及其插件副本、`adb-shell.py`、`dns-compat.cjs`）只认本安装发布的 `/root/.dsh/.bridge_port` 或显式 `DSHA_BRIDGE_PORT`。两者都读不到（桥停止、绑定失败或尚未发布）时报 `BRIDGE_PORT_UNAVAILABLE`，不发送请求和 token，也不回退 3090。3090–3099 中任何一个都可能属于同机另一个 DSHA 安装，猜端口等于把本安装凭据交给别的应用。设备 shell 返回 `[POLICY_BLOCKED]`，虚拟屏和手机工具按“未发送”报告，提示词中的端口显示为 `<PORT>`，并附“设备桥未就绪”说明。
 
 本文对应 build190 的实际源码，供使用、排查和修改端口逻辑时查阅；F10 基线与 F12 新增行为分别标注。
-当前应用运行 DSH 0.2.1-rc.5；运行引擎另见[运行引擎](runtime-engines.md)。
+当前应用运行 DSH 0.2.2-rc.5；运行引擎另见[运行引擎](runtime-engines.md)。
 DNS 策略另见 [DNS 配置](dns-configuration.md)。
 端口、鉴权凭据、Web 运行代次是三个不同字段，不能用其中一个推断另外两个。
 

@@ -27,7 +27,7 @@ public final class DeviceShellExecutor {
     // UserService 不持有 App 的授权记录；短信必须先经过原生授权桥再走 ADB。
     if (plan.kind == DeviceShellPolicy.Kind.SENSITIVE_READ)
       return com.deepseekharness.app.util.UiText.text(
-          "[POLICY_BLOCKED] 短信读取请使用 ADB 通道，并在 DSHA 授权\n[EXIT=126]");
+          "[POLICY_BLOCKED] 短信读取请使用 ADB 通道，并在 SPIG Harness 授权\n[EXIT=126]");
     try {
       int uid = android.os.Process.myUid();
       if (uid == 0 || uid == 2000) validateRootReadPaths(plan);

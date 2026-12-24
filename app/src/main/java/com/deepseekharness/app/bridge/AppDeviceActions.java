@@ -136,14 +136,14 @@ public final class AppDeviceActions {
                 if (cm == null) return "NO_SERVICE";
                 if (write) {
                   cm.setPrimaryClip(
-                      com.deepseekharness.app.bridge.SensitiveClipboard.text("DSHA", text));
+                      com.deepseekharness.app.bridge.SensitiveClipboard.text("SPIG Harness", text));
                   return com.deepseekharness.app.util.UiText.format(
                       "OK: 已写入剪贴板（%s 字）", text.length());
                 }
                 // 读取时复核真正前台窗口，WebView/Gecko 同样属于前台应用。
                 if (!ForegroundActivity.isResumed(ForegroundActivity.current()))
                   return com.deepseekharness.app.util.UiText.text(
-                      "[APP_BACKGROUND] 系统限制：只有 App 在前台时才能读剪贴板，可先用 /app/notify 提醒用户打开 DSHA");
+                      "[APP_BACKGROUND] 系统限制：只有 App 在前台时才能读剪贴板，可先用 /app/notify 提醒用户打开 SPIG Harness");
                 android.content.ClipData cd = cm.getPrimaryClip();
                 if (cd == null || cd.getItemCount() == 0)
                   return com.deepseekharness.app.util.UiText.text("（剪贴板为空）");

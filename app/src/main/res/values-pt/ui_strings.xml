@@ -78,7 +78,7 @@
     <string name="ui2_backup_restore_sub" formatted="false">"Exportar, importar e backups"</string>
     <string name="ui2_base" formatted="false">"Base Ubuntu"</string>
     <string name="ui2_check_all" formatted="false">"Verificar componentes"</string>
-    <string name="ui2_community" formatted="false">"Plugins da comunidade"</string>
+    <string name="ui2_community" formatted="false">"Site de plugins do DSHA (externo)"</string>
     <string name="ui2_community_sub" formatted="false">"Explorar plugins e origens de instalação"</string>
     <string name="ui2_component1" formatted="false">"Ambiente Ubuntu"</string>
     <string name="ui2_component2" formatted="false">"Ferramentas offline"</string>

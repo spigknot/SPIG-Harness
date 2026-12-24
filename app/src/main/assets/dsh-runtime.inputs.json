@@ -6,7 +6,7 @@
     "tools/dsh-runtime/package.json": "e916eb33fba38d1e95e3ea1d7888bfe8aaab46b13e08882d31103f4f6e75a795",
     "tools/dsh-runtime/package-lock.json": "f9caac72f3383ba60b2533b4125a95fa07efe820884d045117c7cea799a3c619",
     "app/src/main/assets/destructive-policy/package.json": "217d0f036224d8faa766d166a1a38df1c03f7da2a8a7ad8a0454ae595372395c",
-    "app/src/main/assets/destructive-policy/index.js": "c94f390cb21491a348909133e51b76b3eabed3942fc82a069f73ad566b56ac93",
+    "app/src/main/assets/destructive-policy/index.js": "139d279660e4eaf0a37c95f454bc466a77497a9bb25b83b36a88d594b31bb06a",
     "app/src/main/assets/destructive-policy/destructive.js": "a57dc469a7e7da32bd0b55ddd18cd68bb65f709b5389f2475093eafb098c8726",
     "app/src/main/assets/destructive-policy/workdir.js": "a401d96b87f2b1cc566ebb1b55b8a827f67f08c2418d1e739e870fa775b55861",
     "app/src/main/assets/managed-runtime-inputs.json": "189c8cd6292a642b46917ef062d0396cc2674e8dacaa2a763a4d7c6c7aba3834",

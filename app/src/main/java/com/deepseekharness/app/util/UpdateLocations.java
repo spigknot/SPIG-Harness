@@ -6,7 +6,8 @@ import java.util.Locale;
 /** Current official metadata, release-page and artifact origins; APK identity is verified separately. */
 public final class UpdateLocations {
   public static final String FEED = "https://dsha.cc/api/updates.json";
-  public static final String DEFAULT_PAGE = "https://dsha.cc/download/";
+  public static final String DEFAULT_PAGE =
+      Constants.REPOSITORY_URL + "/releases";
 
   private UpdateLocations() {}
 
@@ -48,6 +49,7 @@ public final class UpdateLocations {
   }
 
   public static boolean page(String value) {
+    if (DEFAULT_PAGE.equals(value)) return true;
     URI uri = parse(value);
     if (uri == null || uri.getRawQuery() != null) return false;
     String path = uri.getPath();

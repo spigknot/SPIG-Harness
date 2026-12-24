@@ -29,7 +29,7 @@ GH_INSTALL_LOCK="${DSHA_GH_BOOTSTRAP_LOCK:-${TMPDIR:-/tmp}/dsha-gh-bootstrap.loc
 GH_BOOTSTRAP="${DSHA_GH_BOOTSTRAP:-1}"
 
 if [ "${DSHA_GH_IDENTITY_NOTICE:-1}" = "1" ]; then
-    echo "gh: requests use the SunsetRNE GitHub identity configured in this DSHA environment" >&2
+    echo "gh: requests use the GitHub identity configured in this SPIG Harness environment" >&2
 fi
 
 proxy_alive() {

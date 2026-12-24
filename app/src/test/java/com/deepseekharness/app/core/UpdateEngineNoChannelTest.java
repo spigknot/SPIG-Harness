@@ -131,6 +131,31 @@ public final class UpdateEngineNoChannelTest {
   }
 
   @Test
+  public void disablingChannelDropsCandidateSavedByAnOlderBuild() throws Exception {
+    String release =
+        "{\"code\":999999,\"version\":\"9.9.9\",\"channel\":\"stable\",\"flavor\":\"standard\","
+            + "\"minSdk\":30,\"abi\":\"arm64-v8a\",\"url\":\"https://dsha.cc/downloads/a.apk\","
+            + "\"sha256\":\""
+            + "a".repeat(64)
+            + "\",\"bytes\":1024,\"notes\":\"\",\"pageUrl\":\"https://dsha.cc/download/\","
+            + "\"checkedChannel\":\"preview\"}";
+    app.getSharedPreferences("dsha-updates", 0)
+        .edit()
+        .putString("task", release)
+        .putString("phase", "downloading")
+        .commit();
+    CountingTransport source = new CountingTransport(200, feed("[]"));
+    UpdateEngine engine = new UpdateEngine(app, source);
+    assertTrue("o cenário precisa restaurar o candidato", engine.shouldResume());
+    engine.disableChannel();
+    assertFalse(engine.hasTask());
+    assertFalse(engine.shouldResume());
+    engine.download();
+    assertNull(engine.state().getValue().release);
+    assertEquals(0, source.opened.get());
+  }
+
+  @Test
   public void nullOverrideKeepsUpstreamFeedUntouched() throws Exception {
     CountingTransport source = new CountingTransport(404, feed("[]"));
     UpdateEngine engine = new UpdateEngine(app, source);

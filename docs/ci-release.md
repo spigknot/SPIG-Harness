@@ -1,5 +1,7 @@
 # CI 构建与发布（公开仓库正式成品）
 
+> **仅限上游发布身份（本 fork 不适用）：** SPIG Harness（本 fork）只编译 debug（`dsh.android.client.sig`；并行 `.sig.debug`），没有 release 变体、release 证书或应用内更新通道；公开的 debug 预发布 APK 见 [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)。不要为本 fork 执行 `release-production.yml` / `release-official.yml`、配置 `DSHA_*` Secrets、使用 E7E3/A4B0 证书，或向 `SunsetRNE/DSHA-Sunset-mod` / `DSH-APP/DSHA` 发布；这些工作流的仓库守卫只在各自上游仓库运行。本 fork 的实验室构建走 `.github/workflows/sig-lab.yml`。以下发布身份/发布流程仅描述上游历史；构建与验证以当前源码和 README 为准。
+
 更新：2026-11-11 / T141（build-unsigned / sign-verify 拆分 + 测试包两段式 + 证据包瘦身）。工作流：[`.github/workflows/release-production.yml`](../.github/workflows/release-production.yml)、[`.github/workflows/_node-test-packages.yml`](../.github/workflows/_node-test-packages.yml)；设计、实测基线与收益见 [发布流水线耗时压缩（T141）](design/t141-release-pipeline-speed-20261110.md)。
 目标仓库：`SunsetRNE/DSHA-Sunset-mod`（`main` 分支）。本文说明如何用 GitHub Actions 产出并发布
 **正式签名成品**（`io.github.sunsetrne.dsha`），以及需要哪些仓库 Secrets、产物如何核验。

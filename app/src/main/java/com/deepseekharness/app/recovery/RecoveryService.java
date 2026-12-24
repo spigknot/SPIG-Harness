@@ -52,7 +52,7 @@ public final class RecoveryService extends Service {
             ? new Notification.Builder(this, CHANNEL)
             : new Notification.Builder(this);
     builder
-        .setSmallIcon(R.mipmap.ic_launcher)
+        .setSmallIcon(R.mipmap.spig_ic_launcher)
         .setContentTitle(UiText.choose("SPIG Harness 应急 DSH", "SPIG Harness emergency DSH"))
         .setContentText(text)
         .setContentIntent(content)

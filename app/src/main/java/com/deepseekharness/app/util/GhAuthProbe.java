@@ -153,7 +153,7 @@ public final class GhAuthProbe {
     for (int index = lines.length - 1; index >= 0; index--) {
       String stripped = lines[index].strip();
       if (stripped.isEmpty()) continue;
-      if (stripped.contains("requests use the SunsetRNE GitHub identity")) continue;
+      if (stripped.contains("requests use the GitHub identity configured in this")) continue;
       if (stripped.startsWith("* ")) continue;
       return stripped;
     }

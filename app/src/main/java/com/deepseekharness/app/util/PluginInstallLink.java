@@ -64,7 +64,7 @@ public final class PluginInstallLink {
       return link;
     } catch (Exception e) {
       throw new IllegalArgumentException(
-          com.deepseekharness.app.util.UiText.text("安装链接无效，请从 dsha.cc 重新选择插件，或在插件页粘贴下载链接"));
+          com.deepseekharness.app.util.UiText.text("安装链接无效，请在插件页粘贴下载链接"));
     }
   }
 

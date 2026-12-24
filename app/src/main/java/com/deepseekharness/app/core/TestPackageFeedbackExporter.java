@@ -88,7 +88,7 @@ public final class TestPackageFeedbackExporter {
     capture.addText(
         "README",
         "README.txt",
-        "DSHA 测试包反馈与诊断导出\n"
+        "SPIG Harness 测试包反馈与诊断导出\n"
             + "这不是数据备份，也没有自动上传；文件由本机生成，是否发送由你决定。\n\n"
             + "包含：本进程 logcat（仅自己的 pid）、本应用与 DSH 日志尾部、最近启动记录、"
             + "维护与运行时健康记录、插件安装事务记录、设备与运行环境信息。\n"

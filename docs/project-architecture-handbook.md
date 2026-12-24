@@ -1,6 +1,8 @@
 # DSHA 项目架构与功能维护总手册
 
-核验日期：2026-10-31。本文面向需要理解、修改和验证 DSHA 的维护者，按当前 build356 / DSH 0.2.2-rc.1 工作树维护。
+> **SPIG Harness（本 fork）：** build 358 / DSH `0.2.2-rc.5` / `dsh.android.client.sig`（debug；并行 `.sig.debug`），无应用内自动更新（新版本见 [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)）。下面的 DSHA 版本、包名、证书和 Release/CI 引用属于上游基线；本 fork 当前构建与身份以 README / spig-rc5 为准。
+
+核验日期：2026-10-31。本文面向需要理解、修改和验证 DSHA 的维护者，按当前 build 358 / DSH 0.2.2-rc.5 工作树维护。
 F10–F13、build190 等记录保留各自历史归属，不是本版交付证据；最终诊断身份、软件、APK 与附件范围见 [README](../README-zh.md) 与本轮 CI / Release 回执，本页不预填测试总数。
 版本最终以 [app/build.gradle](../app/build.gradle) 和对应产物回执为准。
 本文是功能与代码地图，不是新的验收报告，也不改变运行权限、数据格式或 APK。
@@ -28,8 +30,7 @@ F10–F13、build190 等记录保留各自历史归属，不是本版交付证�
 DSHA 是 Android 宿主与适配项目，内置上游 DSH，并增加安装、生命周期、设备桥和数据保护。
 [DeepSeek 官方 deepseek-harness](https://github.com/deepseek-ai/deepseek-harness) 是上游项目；
 当前维护分支、公开预发布仓库及其 Android 修改，不代表 DeepSeek 官方发布或认证。
-DSHA 工程来源为 [DSH-APP/DSHA](https://github.com/DSH-APP/DSHA)，当前维护/分发在
-[DSHA-Sunset-mod](https://github.com/SunsetRNE/DSHA-Sunset-mod)。
+DSHA 工程来源为 [DSH-APP/DSHA](https://github.com/DSH-APP/DSHA)。本 fork 的当前维护/分发在 [spigknot/SPIG-Harness](https://github.com/spigknot/SPIG-Harness)；[DSHA-Sunset-mod](https://github.com/SunsetRNE/DSHA-Sunset-mod) 是 fork 之前的维护线，保留为历史归属。
 当前使用哪个 DSH 版本，应读 [npm manifest](../tools/dsh-runtime/package.json) 与
 [完整 lock](../tools/dsh-runtime/package-lock.json)，不能根据上游默认分支推断。
 移动 UI 是 [dsh-web-mobile](https://github.com/mexiaosqwq/dsh-web-mobile) 第三方插件；
@@ -39,9 +40,9 @@ DSHA 工程来源为 [DSH-APP/DSHA](https://github.com/DSH-APP/DSHA)，当前维
 | 当前生产选择 | 维护含义 |
 |---|---|
 | Java 17、Material3、单 `:app` 模块 | 原生页面与平台桥使用 Java，不新增 Kotlin 旁路 |
-| `io.github.sunsetrne.dsha`、Mod 自有证书（见 `ci/release-identity.json`）、非调试正式包 | 实际包名 / 证书检查决定升级兼容性；换签名不是升级 |
+| `dsh.android.client.sig`（debug；并行 `.sig.debug`），无 release 变体、使用调试签名 | 实际包名 / 证书检查决定升级兼容性；换签名不是升级 |
 | Standard：minSdk 30、系统 WebView、arm64 | 唯一构建线；Low/GeckoView 已整体删除，不再声明 Android 10 及以下可用。系统 WebView 版本仍受设备影响 |
-| Ubuntu base10、DSH 0.2.1-rc.5 | 基础环境、DSH、APK 与数据格式是不同身份 |
+| Ubuntu base10、DSH 0.2.2-rc.5 | 基础环境、DSH、APK 与数据格式是不同身份 |
 | proot 默认、proroot 显式可选 | 当前不执行 bxroot；旧分支约束不能覆盖当前选择 |
 | PiP 默认关闭 | 只有用户明确开启，才允许进入系统画中画 |
 | 模型与 API Key 在 Web 设置 | 原生模型向导、配置页模型编辑及其生产路由已移除 |

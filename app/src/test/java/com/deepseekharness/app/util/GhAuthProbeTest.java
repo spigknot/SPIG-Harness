@@ -36,7 +36,7 @@ public final class GhAuthProbeTest {
   @Test
   public void tlsFailureIsDistinguishedFromInvalidToken() {
     String output =
-        "gh: requests use the SunsetRNE GitHub identity configured in this DSHA environment\n"
+        "gh: requests use the GitHub identity configured in this SPIG Harness environment\n"
             + "Get \"https://api.github.com/user\": tls: failed to verify certificate: "
             + "x509: certificate signed by unknown authority\n";
     GhAuthProbe.Result result = classify(1, false, output);

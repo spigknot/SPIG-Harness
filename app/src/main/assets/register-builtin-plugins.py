@@ -492,7 +492,7 @@ def operation_lock(check_cancel=None, timeout=120, timing=None):
             if timing:
                 timing('data-lock-wait', time.monotonic() - started)
             if os.path.isfile(os.path.join(data_root, ".dsha-restore-journal.json")):
-                raise RuntimeError("恢复事务尚未完成，请先启动 DSHA 完成恢复后再操作插件")
+                raise RuntimeError("恢复事务尚未完成，请先启动 SPIG Harness 完成恢复后再操作插件")
             with profile_writer_lock(check_cancel, timeout, timing):
                 yield
         finally:
@@ -1187,7 +1187,7 @@ def use_official_profile():
     if failed:
         print("PROFILE_MODE_OFFICIAL_FAIL: %s" % ", ".join(failed))
         return 1
-    print("PROFILE_MODE_OFFICIAL_OK: 已切官方 profile（%d 个 DSHA 项已禁用，可逆）"
+    print("PROFILE_MODE_OFFICIAL_OK: 已切官方 profile（%d 个 SPIG Harness 项已禁用，可逆）"
           % len(dsha_bulk_names(_bulk_selected())))
     return 0
 
@@ -1256,7 +1256,7 @@ def use_dsha_profile():
     if failed:
         print("PROFILE_MODE_DSHA_FAIL: %s" % ", ".join(failed))
         return 1
-    print("PROFILE_MODE_DSHA_OK: 已切 DSHA profile（%d 个 DSHA 项已启用）"
+    print("PROFILE_MODE_DSHA_OK: 已切 SPIG Harness profile（%d 个 SPIG Harness 项已启用）"
           % len(dsha_bulk_names(_bulk_selected())))
     return 0
 

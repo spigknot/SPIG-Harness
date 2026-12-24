@@ -118,7 +118,7 @@ public final class DocumentPaths {
           linked = normalize(base, absolute.getPath().substring(base.getPath().length()), false);
         else if (within(base, canonical)) linked = canonical;
         else if (within(guest, next)) linked = normalize(guest, target, true);
-        else throw new IOException(com.deepseekharness.app.util.UiText.text("软链接目标超出 DSHA 目录"));
+        else throw new IOException(com.deepseekharness.app.util.UiText.text("软链接目标超出 SPIG Harness 目录"));
       } else {
         File boundary = within(guest, next) ? guest : base;
         String prefix = current.getPath().substring(boundary.getPath().length());

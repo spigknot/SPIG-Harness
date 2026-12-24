@@ -1595,7 +1595,7 @@ public final class ExternalDeviceHost {
     if (!enabled()) throw new IOException("[DISABLED] 外接设备能力已关闭");
     if (!RootShell.enabled(context))
       throw new IOException("[NO_PERMISSION] 请到设置 → 设备能力授权开启 Root Shell");
-    if (!rootVerified()) throw new IOException("[NO_PERMISSION] su 未授予 DSHA root；请在 Root 管理器中授权");
+    if (!rootVerified()) throw new IOException("[NO_PERMISSION] su 未授予 SPIG Harness root；请在 Root 管理器中授权");
     toolchain();
   }
 

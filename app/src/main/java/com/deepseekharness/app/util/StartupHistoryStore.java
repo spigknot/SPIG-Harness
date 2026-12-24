@@ -74,7 +74,7 @@ public final class StartupHistoryStore {
     p.setProperty("zhLog", zh.log);
     p.setProperty("enLog", en.log);
     ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-    p.store(bytes, "DSHA startup diagnostics");
+    p.store(bytes, "SPIG Harness startup diagnostics");
     fs.atomic(directory, id + ".properties", bytes.toByteArray());
     List<Entry> records = list("zh");
     for (int i = 5; i < records.size(); i++) {

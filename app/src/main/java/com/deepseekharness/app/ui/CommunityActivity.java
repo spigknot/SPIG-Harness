@@ -36,7 +36,7 @@ public final class CommunityActivity extends AppCompatActivity {
     back.setTextColor(getColor(R.color.primary));
     bar.addView(back);
     TextView title = new TextView(this);
-    title.setText(UiText.choose("社区插件生态", "Community plugins"));
+    title.setText(UiText.choose("DSHA 插件站（外部网站）", "DSHA plugin site (external)"));
     title.setTextSize(19);
     title.setTextColor(getColor(R.color.text));
     bar.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
@@ -108,7 +108,7 @@ public final class CommunityActivity extends AppCompatActivity {
             if (view != browser) return;
             pageFailed = false;
             status.setVisibility(android.view.View.VISIBLE);
-            status.setText(UiText.choose("正在连接社区…", "Connecting to the community…"));
+            status.setText(UiText.choose("正在连接 DSHA 外部网站…", "Connecting to the external DSHA site…"));
           }
 
           @Override

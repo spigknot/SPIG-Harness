@@ -1,4 +1,4 @@
-name: Test package variants (on demand)
+name: "[upstream DSHA] Test package variants (on demand)"
 
 # 同一 run 内拆成独立 job、各自带 Gradle 缓存的三个产物（不创建 tag/Release，不接触正式签名私钥）：
 #   prod-unsigned：正式包名 io.github.sunsetrne.dsha（/ upstream dsh.android.client）的 unsigned 验证包，
@@ -276,6 +276,7 @@ jobs:
       && inputs.publish
       && needs.package-tests.result == 'success'
       && github.ref == 'refs/heads/main'
+      && github.repository != 'spigknot/SPIG-Harness'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:

@@ -78,7 +78,7 @@
     <string name="ui2_backup_restore_sub" formatted="false">"匯出、匯入和自動備份"</string>
     <string name="ui2_base" formatted="false">"Ubuntu 基礎環境"</string>
     <string name="ui2_check_all" formatted="false">"檢查全部元件"</string>
-    <string name="ui2_community" formatted="false">"社群外掛生態"</string>
+    <string name="ui2_community" formatted="false">"DSHA 外掛站（外部網站）"</string>
     <string name="ui2_community_sub" formatted="false">"發現社群外掛，檢視介紹與安裝來源"</string>
     <string name="ui2_component1" formatted="false">"Ubuntu 環境"</string>
     <string name="ui2_component2" formatted="false">"離線基礎工具"</string>

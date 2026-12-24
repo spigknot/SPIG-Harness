@@ -1,4 +1,4 @@
-name: DSHA Android SDK
+name: SPIG Harness Android SDK
 description: 按 ci/toolchain.lock.json 安装 platform / build-tools（可选 NDK）；镜像已预装时跳过下载。
 inputs:
   ndk:

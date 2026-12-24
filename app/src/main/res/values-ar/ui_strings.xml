@@ -78,7 +78,7 @@
     <string name="ui2_backup_restore_sub" formatted="false">"تصدير واستيراد ونسخ تلقائي"</string>
     <string name="ui2_base" formatted="false">"قاعدة Ubuntu"</string>
     <string name="ui2_check_all" formatted="false">"فحص جميع المكوّنات"</string>
-    <string name="ui2_community" formatted="false">"إضافات المجتمع"</string>
+    <string name="ui2_community" formatted="false">"موقع إضافات DSHA (خارجي)"</string>
     <string name="ui2_community_sub" formatted="false">"استكشاف الإضافات ومصادر التثبيت"</string>
     <string name="ui2_component1" formatted="false">"بيئة Ubuntu"</string>
     <string name="ui2_component2" formatted="false">"أدوات العمل دون اتصال"</string>

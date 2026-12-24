@@ -80,7 +80,7 @@ async function harness(command,outcome='allowed-once',mutate,approval='ask',exec
  const agent={session:session('/root/work'),ctx};
  let asks=0,bodies=0;const definition={name:'bash',description:'Memory counter only; no shell is started.',parameters:{},output:{schema:{type:'object'},render:()=>[{type:'text',text:'counter'}]},execute(args,exec){rt.policy.preparedEnvironment(exec);bodies++;return {};}};
  const dispose=ctx.tools.register(definition);
- ctx.on('approval/request',async request=>{asks++;assert(request.displayReason.en.includes('DSHA'));if(executor==='ptc')assert(request.callId.endsWith(':ptc:1'));if(mutate)await mutate({ctx,agent,dispose,definition,request});return outcome;});
+ ctx.on('approval/request',async request=>{asks++;assert(request.displayReason.en.includes('SPIG Harness'));if(executor==='ptc')assert(request.callId.endsWith(':ptc:1'));if(mutate)await mutate({ctx,agent,dispose,definition,request});return outcome;});
  const result=executor==='ptc'?await call(ctx,agent,'run_code',{code:'await tools.bash({command:"x"})',description:'memory runtime invoking real transport binding'}):await call(ctx,agent,'bash',{command});
  await ctx.fiber.dispose();return {asks,bodies,collects,result};
 }

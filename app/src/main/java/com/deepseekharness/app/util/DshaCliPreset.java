@@ -42,8 +42,8 @@ public final class DshaCliPreset {
                 : "For one-shot tasks use dsh --profile headless \"<task>\"; headless does not read GUI-saved credentials by default, so provide env vars or .env yourself."),
         say(
             chinese
-                ? "不要在终端启动 dsh web，也不要对 Web 正在使用的 profile 执行 dsh plugin --profile web ...；Web 由 DSHA 管理。"
-                : "Do not start dsh web here, and do not run dsh plugin --profile web ... against the profile Web is using; DSHA manages Web."),
+                ? "不要在终端启动 dsh web，也不要对 Web 正在使用的 profile 执行 dsh plugin --profile web ...；Web 由 SPIG Harness 管理。"
+                : "Do not start dsh web here, and do not run dsh plugin --profile web ... against the profile Web is using; SPIG Harness manages Web."),
         say(
             chinese
                 ? "可先用 dsh --help 查看启动器命令。"

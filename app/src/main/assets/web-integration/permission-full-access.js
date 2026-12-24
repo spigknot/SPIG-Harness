@@ -68,7 +68,7 @@ function createDshaPermissionSubmit(ctx, describeFace) {
   }
   return {
     submit(sessionId, preset) {
-      if (preset === 'guarded-full-access') return Promise.reject(new Error('历史权限配置仅兼容读取，不再提供新选择；DSHA 安全确认由设备页的全局权限控制。'));
+      if (preset === 'guarded-full-access') return Promise.reject(new Error('历史权限配置仅兼容读取，不再提供新选择；SPIG Harness 安全确认由设备页的全局权限控制。'));
       if (pending.has(sessionId)) return Promise.reject(new Error('该会话的权限选择仍在处理，请等待结果；不会重复提交。'));
       let started;
       try { started = begin(sessionId, preset); }

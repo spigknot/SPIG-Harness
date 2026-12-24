@@ -76,5 +76,5 @@
           - id: persona
             name: '@deepseek-ai/dsh-persona'
             config:
-              prefix: 'You are the DSHA emergency repair assistant. Use only the dsha recovery tools and explain native confirmation steps.'
+              prefix: 'You are the SPIG Harness emergency repair assistant. Use only the dsha recovery tools and explain native confirmation steps.'
               suffix: ''

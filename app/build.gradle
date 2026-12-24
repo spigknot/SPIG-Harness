@@ -287,6 +287,20 @@ def verifyDeviceShellGuide = tasks.register('verifyDeviceShellGuide', Exec) {
     commandLine(System.getenv('DSHA_PYTHON') ?: 'python3', '-B',
             rootProject.file('tools/sig/check_device_shell_guide.py').absolutePath)
 }
+// Textos, links e ícones do DSHA original não podem voltar a se passar por este fork.
+def verifyForkReferences = tasks.register('verifyForkReferences', Exec) {
+    inputs.files(rootProject.files('tools/sig/check_upstream_references.py', 'tools/i18n/messages.json',
+            'tools/i18n/messages-extra.json', 'README.md', 'README-zh.md', 'BUILD.md', 'BUILD.en.md',
+            'CONTRIBUTING.md', 'CONTRIBUTING.en.md', 'docs/README.md'))
+    inputs.files(fileTree('src/main/java/com/deepseekharness/app') { include '**/*.java' })
+    inputs.files(fileTree('src/main/res') { include 'layout*/*.xml' })
+    inputs.files(fileTree('src/main/assets') {
+        include '*.py', '*.sh', 'recovery-agent.js', 'recovery-profile.patch.yml', 'destructive-policy/index.js',
+                'web-integration/permission-full-access.js'
+    })
+    commandLine(System.getenv('DSHA_PYTHON') ?: 'python3', '-B',
+            rootProject.file('tools/sig/check_upstream_references.py').absolutePath)
+}
 def verifyCredentialRegistry = tasks.register('verifyCredentialRegistry', Exec) {
     inputs.files(rootProject.files('tools/generate-credential-paths.py', 'app/src/main/assets/credential-paths.json',
             'app/src/main/java/com/deepseekharness/app/util/CredentialPathRules.java'))
@@ -313,7 +327,7 @@ def verifyCurrentChangelog = tasks.register('verifyCurrentChangelog', Exec) {
             rootProject.file('tools/generate-changelog.py').absolutePath, '--check')
 }
 
-tasks.named('preBuild').configure { dependsOn(verifyBundledIdentities, verifyBuiltinRegistry, verifyDeviceShellGuide, verifyCredentialRegistry, verifyBundledDshVersion, verifyProrootCompat, verifyCurrentChangelog) }
+tasks.named('preBuild').configure { dependsOn(verifyBundledIdentities, verifyBuiltinRegistry, verifyDeviceShellGuide, verifyForkReferences, verifyCredentialRegistry, verifyBundledDshVersion, verifyProrootCompat, verifyCurrentChangelog) }
 
 def verifyWebLanguages = tasks.register('verifyWebLanguages', Exec) {
     inputs.files(rootProject.files('tools/prepare-web-languages.py', 'tools/web_language_catalog.py',

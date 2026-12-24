@@ -78,7 +78,7 @@
     <string name="ui2_backup_restore_sub" formatted="false">"Exporta, importa, serva"</string>
     <string name="ui2_base" formatted="false">"Fundamentum Ubuntu"</string>
     <string name="ui2_check_all" formatted="false">"Omnes partes verifica"</string>
-    <string name="ui2_community" formatted="false">"Additamenta communitatis"</string>
+    <string name="ui2_community" formatted="false">"Situs additamentorum DSHA (externus)"</string>
     <string name="ui2_community_sub" formatted="false">"Additamenta et fontes installationis explora"</string>
     <string name="ui2_component1" formatted="false">"Ambitus Ubuntu"</string>
     <string name="ui2_component2" formatted="false">"Instrumenta sine rete"</string>

@@ -109,6 +109,8 @@ everything passes. Any failure leaves existing inputs untouched and never execut
 > The direct URL is determined by the tag plus the asset filename and does not depend on the asset id. A same-tag `--clobber` replacement keeps the filename
 > but changes the content and SHA-256, so the lock must be updated.
 
+> **Upstream maintenance only:** this fork only consumes the already-pinned download URL; the commands below that create/upload/replace prerelease assets belong to upstream `SunsetRNE/DSHA-Sunset-mod` and must not be run for this fork. If this fork needs new inputs, the maintainers must decide whether to publish them to `spigknot/SPIG-Harness` and update the lock.
+
 ## Upgrade flow (new prerelease asset)
 
 1. After inputs or pins change, repack (STORED; the member set is defined by `allowed()` in `ci-assets.py`):

@@ -119,8 +119,7 @@
                         <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/config_picture_in_picture" style="@style/ConfigSwitch" android:layout_width="wrap_content" android:layout_height="wrap_content" />
                     </LinearLayout>
                     <View style="@style/ShellDivider" android:layout_marginStart="0dp" />
-                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/config_check_update" style="@style/ConfigSwitchRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/ui_m0089" />
-                    <View style="@style/ShellDivider" android:layout_marginStart="0dp" />
+                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/config_check_update" style="@style/ConfigSwitchRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/ui_m0089" android:visibility="gone" />
                     <!-- 悬浮条：开关 + 外观与行为 -->
                     <LinearLayout android:id="@+id/config_overlay_row" style="@style/ConfigRow" android:layout_width="match_parent" android:layout_height="wrap_content">
                         <LinearLayout android:id="@+id/config_overlay_text" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:importantForAccessibility="noHideDescendants">

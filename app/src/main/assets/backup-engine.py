@@ -305,7 +305,7 @@ def make_backup(root, output, scope, app_version="unknown", app_code=0,
                 workdir="deepseek-harness", native_config=None, allow_empty_data=False):
     root, output = Path(root), Path(output)
     if (root / ".dsha-restore-journal.json").exists():
-        raise ValueError("上次恢复尚未完成，请先启动 DSHA 完成事务恢复")
+        raise ValueError("上次恢复尚未完成，请先启动 SPIG Harness 完成事务恢复")
     absent = not os.path.lexists(root / ".dsh")
     if not (root / ".dsh").is_dir() and not (allow_empty_data and absent and scope == "full" and native_config):
         raise ValueError("NO_DSH_DIR：尚无可备份的环境数据")
@@ -483,7 +483,7 @@ def inspect_archive(archive, stage, filename_scope="full"):
     if filename_scope != "full" and scope != filename_scope:
         raise ValueError("备份文件名与清单范围不符，请核对文件")
     if manifest and manifest.get("formatVersion", 1) > 4:
-        raise ValueError("备份格式较新，请更新 DSHA 后恢复")
+        raise ValueError("备份格式较新，请更新 SPIG Harness 后恢复")
     if manifest and manifest.get("formatVersion") in (3, 4):
         if links or manifest.get("inventory") != inventory(stage):
             raise ValueError("备份内容与 SHA-256 清单不符，现有数据未覆盖")

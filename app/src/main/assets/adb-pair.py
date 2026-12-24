@@ -94,7 +94,7 @@ def main():
     ap.add_argument('--connect-port', type=int, default=0, help='连接端口，0=重新发现')
     ap.add_argument('--genkey', action='store_true')
     ap.add_argument('--verify-only', action='store_true', help='仅验证已有配对连接，不再配对')
-    ap.add_argument('--grant-keepalive', action='store_true', help='配对设置专用：仅授予 DSHA 自身的保活权限')
+    ap.add_argument('--grant-keepalive', action='store_true', help='配对设置专用：仅授予 SPIG Harness 自身的保活权限')
     a = ap.parse_args()
     if not 0 <= a.port <= 65535 or not 0 <= a.connect_port <= 65535:
         print('INVALID_PORT: 端口必须在 1—65535，自动发现请留空')

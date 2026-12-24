@@ -40,7 +40,7 @@ public final class RootShell {
             com.deepseekharness.app.util.UiText.format("su：%s\nroot 通道已响应 · 设备命令仍受策略保护", current);
         case TIMED_OUT ->
             com.deepseekharness.app.util.UiText.format(
-                "su：%s\nroot 授权或执行超时，请在 root 管理器查看 DSHA 授权", current);
+                "su：%s\nroot 授权或执行超时，请在 root 管理器查看 SPIG Harness 授权", current);
         case FAILED ->
             com.deepseekharness.app.util.UiText.format("su：%s\nroot 授权或执行失败：%s", current, detail);
         case WAITING -> throw new IllegalStateException("ROOT_STATUS_WAITING");
@@ -138,7 +138,7 @@ public final class RootShell {
         return com.deepseekharness.app.util.UiText.text("[POLICY_BLOCKED] 虚拟屏启动参数无法核验\n[EXIT=126]");
     } catch (Exception invalid) {
       return com.deepseekharness.app.util.UiText.text(
-          "[POLICY_BLOCKED] 无法核验 DSHA 安装包路径\n[EXIT=126]");
+          "[POLICY_BLOCKED] 无法核验 SPIG Harness 安装包路径\n[EXIT=126]");
     }
     return runPrivileged(ctx, command, -1, "virtual-screen-start");
   }
@@ -479,7 +479,7 @@ public final class RootShell {
         + " 个进程未结束（其中 "
         + slots.lingering
         + " 个已超时仍在运行），本次命令未发送，可稍后重试；"
-        + "长时间不恢复请在 root 管理器中结束 DSHA 的 root 进程或重启 DSHA。\n[EXIT=124]";
+        + "长时间不恢复请在 root 管理器中结束 SPIG Harness 的 root 进程或重启 SPIG Harness。\n[EXIT=124]";
   }
 
   /** 交给 helper 的自退依据：发起方进程身份与截止时长（见 RootHelperWatchdog）。 */

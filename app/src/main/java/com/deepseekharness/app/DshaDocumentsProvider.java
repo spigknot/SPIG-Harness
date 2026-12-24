@@ -203,7 +203,7 @@ public class DshaDocumentsProvider extends DocumentsProvider {
                   | DocumentsContract.Root.FLAG_SUPPORTS_SEARCH;
           break;
         case "icon":
-          value = R.mipmap.ic_launcher;
+          value = R.mipmap.spig_ic_launcher;
           break;
         default:
           value = null;

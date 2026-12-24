@@ -78,7 +78,7 @@
     <string name="ui2_backup_restore_sub" formatted="false">"내보내기, 가져오기 및 자동 백업"</string>
     <string name="ui2_base" formatted="false">"Ubuntu 기반 환경"</string>
     <string name="ui2_check_all" formatted="false">"모든 구성요소 검사"</string>
-    <string name="ui2_community" formatted="false">"커뮤니티 플러그인"</string>
+    <string name="ui2_community" formatted="false">"DSHA 플러그인 사이트(외부)"</string>
     <string name="ui2_community_sub" formatted="false">"플러그인 및 설치 소스 탐색"</string>
     <string name="ui2_component1" formatted="false">"Ubuntu 환경"</string>
     <string name="ui2_component2" formatted="false">"오프라인 도구"</string>

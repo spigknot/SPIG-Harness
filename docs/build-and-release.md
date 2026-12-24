@@ -1,6 +1,8 @@
 # 构建、签名、源码分发与证据
 
-核验日期：2026-11-01。当前为 build356 / `0.2.1-rc.5-20261110.1700-dsh0.2.2-rc.1` / `io.github.sunsetrne.dsha` / 单一 Standard（android-low 历史记录保留在 releases 归档）。可执行构建步骤以 [BUILD](../BUILD.md) 为入口；身份与签名细节见 [Mod 身份、包名与签名](mod-identity-and-signing.md)；固定输入见 [fixed-build-inputs](fixed-build-inputs.md)。本轮测试与实际 APK 结果以仓库回执与 Release 为准，不把历史记录当作本轮证据。
+> **仅限上游发布身份（本 fork 不适用）：** SPIG Harness（本 fork）只编译 debug（`dsh.android.client.sig`；并行 `.sig.debug`），没有 release 变体、release 证书或应用内更新通道；公开的 debug 预发布 APK 见 [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)。下文涉及 `build356`、`io.github.sunsetrne.dsha`、E7E3、A4B0、`release-production.yml`/`release-official.yml` 和 Release 交付的内容属于上游 DSHA/mod 资料；不要为本 fork 执行这些发布步骤、配置 `DSHA_*` Secrets 或向 `SunsetRNE/DSHA-Sunset-mod` / `DSH-APP/DSHA` 发布。本 fork 的实验室构建走 `.github/workflows/sig-lab.yml`；构建与验证命令仍以当前源码和 README 为准。
+
+核验日期：2026-11-01。上游 DSHA/Mod 上次正式发布身份（build356，历史）为 `0.2.1-rc.5-20261110.1700-dsh0.2.2-rc.1` / `io.github.sunsetrne.dsha` / 单一 Standard（android-low 历史记录保留在 releases 归档）。可执行构建步骤以 [BUILD](../BUILD.md) 为入口；身份与签名细节见 [Mod 身份、包名与签名](mod-identity-and-signing.md)；固定输入见 [fixed-build-inputs](fixed-build-inputs.md)。本轮测试与实际 APK 结果以仓库回执与 Release 为准，不把历史记录当作本轮证据。
 
 ## 身份分别来自哪里
 

@@ -643,7 +643,7 @@ public class LanProxyHostTest {
                 + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
             String reply = new String(probe.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
             residual = reply.contains("dsha_lan=") || reply.contains("dsha_pair=")
-                || reply.contains("X-Dsha-Lan-Reason") || reply.contains("DSHA LAN")
+                || reply.contains("X-Dsha-Lan-Reason") || reply.contains("SPIG Harness LAN")
                 || reply.endsWith("open-again");
           } catch (java.io.IOException expected) {
             // Refused: nothing listens on the disabled address. Clean.

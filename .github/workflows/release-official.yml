@@ -1,4 +1,4 @@
-name: DSHA official release
+name: "[upstream DSHA] DSHA official release"
 
 # 官方仓库（DSH-APP/DSHA）的正式成品发布：只在 main 上、显式 workflow_dispatch、绑定精确 commit。
 # 用仓库 Secrets 里的历史 E7E3 发布证书签名 dsh.android.client 正式包，核验证书后创建 tag + prerelease，

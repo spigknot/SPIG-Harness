@@ -92,13 +92,13 @@ public final class DeviceSense {
   static String location(Context ctx, boolean fresh) {
     if (!locationAllowed(ctx)) {
       return com.deepseekharness.app.util.UiText.text(
-          "DISABLED 位置能力未开启：请到 DSHA「设备能力授权」页勾选「允许 agent 读取位置」");
+          "DISABLED 位置能力未开启：请到 SPIG Harness「设备能力授权」页勾选「允许 agent 读取位置」");
     }
     boolean fine = granted(ctx, Manifest.permission.ACCESS_FINE_LOCATION);
     boolean coarse = granted(ctx, Manifest.permission.ACCESS_COARSE_LOCATION);
     if (!fine && !coarse) {
       return com.deepseekharness.app.util.UiText.text(
-          "NO_PERMISSION 未授予定位权限：到 DSHA「设备能力授权」页点一下开关会引导授权");
+          "NO_PERMISSION 未授予定位权限：到 SPIG Harness「设备能力授权」页点一下开关会引导授权");
     }
     LocationManager lm = (LocationManager) ctx.getSystemService(Context.LOCATION_SERVICE);
     if (lm == null) return "NO_SERVICE";

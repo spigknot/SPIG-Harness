@@ -71,7 +71,7 @@ function availableConsent(reading) {
     const status = Number.isInteger(reading.httpStatus) ? ' HTTP ' + reading.httpStatus : '';
     if (reading.reason === 'UNAUTHORIZED')
       consentFailure('DSHA_NATIVE_CONSENT_UNAUTHORIZED',
-        'The bridge rejected this installation token; it may belong to another DSHA instance.', reading.cause);
+        'The bridge rejected this installation token; it may belong to another SPIG Harness instance.', reading.cause);
     if (reading.reason === 'PORT_CHANGED')
       consentFailure('DSHA_NATIVE_CONSENT_PORT_CHANGED',
         'The bridge port changed while native consent was being verified.', reading.cause);
@@ -191,7 +191,7 @@ export async function prepareOperation(runtime, exec) {
   record.fullAccess = initialFullAccess;
   check(record, exec);
   await captureConsent(record, exec);
-  if (analysis.requiresApproval && !exempt(record)) await approve(record, exec, 'DSHA ' + analysis.classification + ': ' + (analysis.opaqueReason || analysis.findings.map(row=>row.kind).join(', ')) + '; workdir=' + record.workdir.dir + '; targets=' + (analysis.unknownTargets ? 'unknown; count unknown' : analysis.targets.join(', ')) + '. Verify the original command; allow this call once.', facts);
+  if (analysis.requiresApproval && !exempt(record)) await approve(record, exec, 'SPIG Harness ' + analysis.classification + ': ' + (analysis.opaqueReason || analysis.findings.map(row=>row.kind).join(', ')) + '; workdir=' + record.workdir.dir + '; targets=' + (analysis.unknownTargets ? 'unknown; count unknown' : analysis.targets.join(', ')) + '. Verify the original command; allow this call once.', facts);
 }
 async function captureConsent(record, exec) {
   record.requiresConsent = true;
@@ -229,7 +229,7 @@ export async function guardIntent(ctx, exec, target, intent, operation) {
   const version=intent?.version ?? info.version;
   if (encoded(version)!==encoded(info.version)) fail('Target changed after the observed intent.');
   const facts=encoded([target.targetKey,target.displayPath,version,operation,record.arguments]);
-  if (!exempt(record)) await approve(record,exec,'DSHA overwrite: '+target.displayPath+'; one existing file. Verify the proposed edit; allow this call once.',facts);
+  if (!exempt(record)) await approve(record,exec,'SPIG Harness overwrite: '+target.displayPath+'; one existing file. Verify the proposed edit; allow this call once.',facts);
   const latest = await fs.stat(target,exec.signal); await checkConsent(record,exec);
   if (serviceIdentity(ctx.fs)!==serviceIdentity(fs) || encoded(latest?.version)!==encoded(version)) fail('Filesystem service or target changed during approval.');
   if (!exempt(record)) consumeLease(record, facts);

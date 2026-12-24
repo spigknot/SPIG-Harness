@@ -102,7 +102,7 @@ public final class LanFailureResponse {
             + reason.header
             + "\r\n"
             + (status == 401
-                ? "WWW-Authenticate: Basic realm=\"DSHA LAN (username: dsha)\", charset=\"UTF-8\"\r\nSet-Cookie: dsha_lan=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict\r\n"
+                ? "WWW-Authenticate: Basic realm=\"SPIG Harness LAN (username: dsha)\", charset=\"UTF-8\"\r\nSet-Cookie: dsha_lan=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict\r\n"
                 : "")
             + (status == 429 ? "Retry-After: 60\r\n" : "")
             + "Content-Length: "

@@ -14,7 +14,7 @@ public class LanFailureResponseTest {
     assertTrue(response.startsWith("HTTP/1.1 401 Unauthorized\r\n"));
     assertTrue(
         response.contains(
-            "WWW-Authenticate: Basic realm=\"DSHA LAN (username: dsha)\", charset=\"UTF-8\""));
+            "WWW-Authenticate: Basic realm=\"SPIG Harness LAN (username: dsha)\", charset=\"UTF-8\""));
     assertTrue(response.contains("X-Dsha-Lan-Reason: token-invalid"));
     assertTrue(response.contains("Set-Cookie: dsha_lan=; Path=/; Max-Age=0"));
     assertTrue(response.contains("局域网密码") || response.contains("LAN password"));

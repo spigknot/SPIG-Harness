@@ -1,4 +1,4 @@
-name: Test package (on demand)
+name: "[upstream DSHA] Test package (on demand)"
 
 # 手动构建可安装的测试包，用于真机核对；不创建 tag/Release，不使用任何正式证书。
 # 本工作流保留历史 .test 变体；.debug / .dev 共存变体见 test-package-variants.yml。

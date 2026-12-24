@@ -321,9 +321,9 @@ class CatalogCoverage(unittest.TestCase):
     def test_plugin_notification_strings_stay_translated(self):
         # 官方插件 dsh-task-notifier 硬编码中文，经 3090 桥进入通知，必须有译文
         zh = {item['zh']: item.get('en', '') for item in self.messages}
-        for needed in ['DSHA · 任务完成', '智能体已结束任务，点击查看结果',
-                       'DSHA · 已达到输出上限', 'DSHA · 任务已停止',
-                       'DSHA · 任务需要处理']:
+        for needed in ['SPIG Harness · 任务完成', '智能体已结束任务，点击查看结果',
+                       'SPIG Harness · 已达到输出上限', 'SPIG Harness · 任务已停止',
+                       'SPIG Harness · 任务需要处理']:
             self.assertTrue(zh.get(needed), "插件通知文案缺少译文：" + needed)
 
     def test_ids_unique(self):

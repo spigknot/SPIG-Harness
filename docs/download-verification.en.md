@@ -2,17 +2,19 @@
 
 > Maintained English entry: [Download verification](en/download-verification.md). See the [complete English index](en/index.md) and [current delivery scope](en/release-introduction.md). Historical examples below retain their original identity.
 
+> **SPIG Harness fork scope:** this fork builds only the debug variant (`dsh.android.client.sig`; parallel `.sig.debug`), signed with a debug certificate, with no release-variant APK and no in-app auto-update; public prerelease APKs are published at [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases). The E7E3 certificate, #97 screenshot and v0.1.7-rc2 examples below belong to upstream DSHA and must not be used to verify this fork's APKs; check this fork's debug package against its published `.sha256`, local build record and `apksigner` result.
+
 A release's `.apk.sha256` contains the SHA-256 of **the entire APK file**. A signature checker displays the SHA-256 of **the signing certificate**. These are different hashes. Standard and Low APK files have different hashes and share the historical release certificate.
 
-The screenshot in [#97](https://github.com/DSH-APP/DSHA/issues/97) shows this certificate fingerprint:
+The screenshot in [upstream issue #97](https://github.com/DSH-APP/DSHA/issues/97) shows this certificate fingerprint:
 
 ```text
 e7e3a31a75946f2669194c972b3dd0c9aea3fc7c50a8b885d2dee710b22a53f5
 ```
 
-It matches the historical E7E3 release certificate. The screenshot does not show the whole-file APK hash, so it does not establish whether the download is complete.
+It matches upstream DSHA's historical E7E3 release certificate; this fork's debug APK cannot be verified with it. The screenshot does not show the whole-file APK hash, so it does not establish whether the download is complete.
 
-For [v0.1.7-rc2](https://github.com/DSH-APP/DSHA/releases/tag/v0.1.7-rc2):
+For the upstream historical [v0.1.7-rc2 release](https://github.com/DSH-APP/DSHA/releases/tag/v0.1.7-rc2) (not this fork):
 
 | File | Bytes | APK file SHA-256 |
 |---|---:|---|
@@ -29,4 +31,4 @@ Get-FileHash -LiteralPath '.\dsha-0.1.7-rc2.apk' -Algorithm SHA256
 
 On Linux, run `sha256sum -c dsha-0.1.7-rc2.apk.sha256` in the download directory. On macOS, use `shasum -a 256 -c dsha-0.1.7-rc2.apk.sha256`.
 
-If the APK file hash differs, download the APK and matching sidecar again from that release. File verification does not require uninstalling DSHA or clearing its data.
+If the APK file hash differs, download the APK and matching sidecar again from the corresponding upstream DSH-APP/DSHA Release. File verification does not require uninstalling DSHA or clearing its data.

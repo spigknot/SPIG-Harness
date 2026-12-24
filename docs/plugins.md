@@ -1,6 +1,8 @@
 # 插件安装、更新与分享
 
-> 核验基线：2026-10-21（原于 build190/F13 源码核对）。当前发布身份为 build356 / DSH `0.2.2-rc.1` / 单一 Standard；F10–F13、build190 记录属于历史，不代表本版。本文描述 DSH 0.2.2-rc.1 的 DSHA 入口；最终应用身份、软件与 APK 结果见 [README](../README-zh.md) 与本轮 CI / Release 回执，本文不预填测试总数或设备验收结论。
+> **SPIG Harness（本 fork）：** build 358 / DSH `0.2.2-rc.5` / `dsh.android.client.sig`（debug；并行 `.sig.debug`），无应用内自动更新（新版本见 [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)）。下面的 DSHA 版本、包名、证书和 Release/CI 引用属于上游基线；本 fork 当前构建与身份以 README / spig-rc5 为准。
+
+> 核验基线：2026-10-21（原于 build190/F13 源码核对）。当前发布身份为 build 358 / DSH `0.2.2-rc.5` / `dsh.android.client.sig`（debug；并行 `.sig.debug`）/ 单一 Standard；F10–F13、build190 记录属于历史，不代表本版。本文描述 DSHA 的插件入口（机制核对基线为 DSH 0.2.2-rc.1）；最终应用身份、软件与 APK 结果见 [README](../README-zh.md) 与本轮 CI / Release 回执，本文不预填测试总数或设备验收结论。
 
 在插件市场粘贴链接、从系统文件选择器导入本地包，或使用网站提供的 DSHA 唤起链接。应用解析实际包，核对格式、路径、包名/版本、实际依赖与摘要，再由插件事务提交并启用。现行正式插件无需原生审阅确认。网站浏览本身不会安装插件；只有用户主动打开安装入口才会继续安装。启停和更新后按应用提示重启 Web。
 

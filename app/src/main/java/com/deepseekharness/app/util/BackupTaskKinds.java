@@ -21,7 +21,7 @@ public final class BackupTaskKinds {
     {REBUILD, "重建环境", "Rebuild environment"},
     {UPDATE, "更新运行环境", "Update runtime environment"},
     {RECOVER, "恢复中断维护", "Resume interrupted maintenance"},
-    {FACTORY_RESET, "格式化 DSHA", "Format DSHA"},
+    {FACTORY_RESET, "格式化 SPIG Harness", "Format SPIG Harness", "格式化 DSHA", "Format DSHA"},
     {ROLLBACK, "回退兼容运行时", "Roll back compatible runtime"},
     {SELECT_HOME, "选择数据目录", "Select data directory"},
     {RESET, "重置配置", "Reset settings"},

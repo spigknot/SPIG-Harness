@@ -164,6 +164,7 @@ public class UpdatePolicyTest {
             "https://evil.example/");
     assertTrue(selected.valid());
     assertEquals(UpdateLocations.DEFAULT_PAGE, selected.pageUrl);
+    assertEquals("https://github.com/spigknot/SPIG-Harness/releases", selected.pageUrl);
     assertSame(
         selected, UpdatePolicy.select(Arrays.asList(selected), 112, "standard", 37, "stable"));
     assertEquals("<b>literal notes</b>", selected.notes);

@@ -28,7 +28,7 @@
     <string name="ui2_about">关于 SPIG Harness</string>
     <string name="ui2_about_sub">版本、开源许可与反馈</string>
 
-    <string name="ui2_community">社区插件生态</string>
+    <string name="ui2_community">DSHA 插件站（外部网站）</string>
     <string name="ui2_community_sub">发现社区插件，查看介绍与安装来源</string>
     <string name="ui2_from_link">从链接安装</string>
     <string name="ui2_plugin_link">仓库或下载链接</string>

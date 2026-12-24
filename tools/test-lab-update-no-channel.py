@@ -63,7 +63,8 @@ def test_lab_no_channel_never_touches_network():
     assert 'activeFeed' in engine, 'ACTIVE_FEED_MISSING'
     assert 'noChannelMessage' in engine, 'NO_CHANNEL_MESSAGE_MISSING'
     assert 'transport.open(feed' in engine, 'FEED_MUST_FLOW_THROUGH_OVERRIDE'
-    assert 'instance.feedOverride = NO_FEED' in engine, 'LAB_DEFAULT_WIRING_MISSING'
+    assert 'instance.disableChannel()' in engine, 'LAB_DEFAULT_WIRING_MISSING'
+    assert 'feedOverride = NO_FEED;' in engine, 'LAB_DEFAULT_WIRING_MISSING'
     assert 'return noChannelMessage()' in engine, 'NO_CHANNEL_EARLY_RETURN_MISSING'
 
 

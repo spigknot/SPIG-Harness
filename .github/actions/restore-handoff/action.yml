@@ -1,4 +1,4 @@
-name: DSHA input handoff
+name: SPIG Harness input handoff
 description: 下载同一 run 内 inputs 节点的交接 artifact，按清单与 commit 核验后写入工作区。
 inputs:
   artifact:

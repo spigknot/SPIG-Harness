@@ -1,6 +1,6 @@
 # 构建、验证与提交
 
-> 当前发布身份：`DSH-A-Su` / `io.github.sunsetrne.dsha` / `0.2.1-rc.5-20261110.1700-dsh0.2.2-rc.1` / versionCode 356 / 单一 Standard；使用 Mod 自有发布证书。完整身份与签名入口见 [README](README-zh.md)、[AGENTS](AGENTS.md) 与 [ci/release-identity.json](ci/release-identity.json)。
+> 当前 fork 状态：SPIG-Harness（界面 SPIG Harness）/ build 358 / 默认 debug 包 `dsh.android.client.sig`（并行测试包 `dsh.android.client.sig.debug`）/ 单一 Standard debug；release 变体禁用，应用内无自动更新，新版本见 [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)。以 `app/build.gradle` 和 [docs/spig-rc5.md](docs/spig-rc5.md) 为准；E7E3/A4B0、发布工作流和历史 Mod 身份不用于本 fork。
 
 先读 [README](README-zh.md)、[AGENTS](AGENTS.md)、[BUILD](BUILD.md) 与[文档总索引](docs/documentation-index.md)。F10–F13、build190 等记录只描述各自当时的源码、APK、测试与设备状态，不能覆盖当前要求，也不能当作本版证据。
 
@@ -10,7 +10,7 @@
 
 ## 源码与工具身份
 
-Java 17，单模块 `:app`。单一 Standard：系统 WebView、最低 API 30、arm64-v8a；包名 `io.github.sunsetrne.dsha`，测试变体 `io.github.sunsetrne.dsha.test`。Low/GeckoView 兼容线已删除，不再声明 Android 10 及以下可用。
+Java 17，单模块 `:app`。单一 Standard debug：系统 WebView、最低 API 30、arm64-v8a；默认包名 `dsh.android.client.sig`，并行测试包 `dsh.android.client.sig.debug`。Low/GeckoView 与 release 不再支持。
 
 - 应用版本及固定文件名规则：`app/build.gradle`。
 - DSH 版本及 npm 内容：`tools/dsh-runtime/package.json`、`package-lock.json`。
@@ -18,7 +18,7 @@ Java 17，单模块 `:app`。单一 Standard：系统 WebView、最低 API 30、
 - 内置插件：`app/src/main/assets/builtin-plugins.json`。
 - 运行期补丁 active/specialized/retired：`app/src/main/assets/runtime-patches.json`。
 - 独立应急归档：`tools/recovery-runtime/lock.json`。正式环境更新不能擅自替换独立应急锁。
-- CI 工具与 Mod 发布身份：`ci/toolchain.lock.json`、`ci/release-identity.json`。
+- CI 与构建身份：`ci/toolchain.lock.json`、`app/build.gradle`；`ci/release-identity.upstream.json` 是默认基础身份（debug 加 `.sig`），`ci/release-identity.json` 是 Mod 兼容入口；E7E3/A4B0 与发布工作流仅用于上游/历史。
 
 可规范化源码使用实际LF，19项必要小型二进制及历史原件保持原字节。`.gitattributes`列出的12项managed/canonical精确bytepin不做行尾转换；不要全库改写或通过忽略换行的哈希掩盖包内内容变化。生成的Java、描述符和证明由对应脚本生成，四处UUID调用补齐共享Ids依赖，保持历史UUID格式。
 
@@ -73,10 +73,10 @@ python3 tools/run-host-tests.py --stage fast
 python3 tools/check-source-hygiene.py
 ```
 
-完整输入准备后，运行当前正式源集的单测和 Release Lint：
+完整输入准备后，运行当前源集的单测和 debug 构建：
 
 ```bash
-./gradlew :app:testStandardDebugUnitTest :app:lintStandardRelease
+./gradlew :app:testStandardDebugUnitTest :app:assembleStandardDebug
 python3 tools/verify-stability.py --stage software
 python3 tools/run-host-tests.py --stage runtime
 ```
@@ -85,17 +85,11 @@ python3 tools/run-host-tests.py --stage runtime
 
 `ci-fast` 执行源码和协议检查。完整包 `ci-package` 需要核对过的二进制输入，并且只生成未签名包；不得用于安装。仓库保护、线上工作流完成和实际 Linux/Android 矩阵必须以真实运行证据记录，不由配置文件推导。
 
-## 正式打包
+## 实验室构建
 
-显式配置 `DSHA_KEYSTORE`、`DSHA_KEYSTORE_PASSWORD`、`DSHA_KEY_PASSWORD`，可另设 `DSHA_KEY_ALIAS`（默认 `dsha-a-su`）。缺少口令不再隐式使用缺省值。正式包只允许 `ci/release-identity.json` 记录的 Mod 发布证书，不使用 debug、E7E3 或临时证书。
+本 fork 不走发布工作流：不要运行 `assembleStandardRelease`/`lintStandardRelease`，也不要用 E7E3/A4B0 证书签名。正式身份、`DSHA_KEYSTORE*` 与发布工作流属于上游/历史流程，不用于本 fork。
 
-```bash
-./gradlew :app:assembleStandardRelease
-```
-
-当前只发布 Standard，实际包必须核对 `io.github.sunsetrne.dsha`、versionCode 219、`debuggable=false`、minSdk 30、arm64、资产、许可、ELF、插件与独立应急门禁。Low 已删除，不再构建、发布或声明 Android 10 及以下可用。
-
-正式 CI 发布走 [`.github/workflows/release-production.yml`](.github/workflows/release-production.yml)：`workflow_dispatch` 绑定精确 commit，从公开预发布资产还原固定输入，跑完整单测 / Java 格式 / Lint / 文档门禁，用仓库 Secrets 中的证书签名，并创建 tag + prerelease、上传 APK、证据 zip、`build-info.json` 与 `SHA256SUMS`；默认同 run 另附 `.debug` / `.dev` 共存测试包与公开测试证书（`test_packages=none` 时不附），`dry_run=true` 只构建校验、不建 tag/Release。触发参数与核验见 [CI 构建与发布](docs/ci-release.md)。
+当前仓库的 Actions 处于关闭状态；开启时 [`.github/workflows/sig-lab.yml`](.github/workflows/sig-lab.yml) 是构建流程：还原固定输入、准备当前受管运行时、运行 `tools/sig` 校验、执行 `:app:assembleStandardDebug`、核验 APK 并上传 `spig-harness-debug` artifact；不创建 tag 或 Release。
 
 不上传私钥、用户数据、设备截图或原日志；不安装、不注入故障、不生成额外审计 APK，除非当次任务明确授权。最终 APK、源码 commit、附件与证据必须精确绑定；检查选择器、缓存 / 增量、警告、跳过及未跑范围如实记录。没有实际 run、tag 与上传结果前不声称发布完成。
 

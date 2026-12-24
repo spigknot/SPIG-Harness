@@ -73,7 +73,7 @@ def bridge_port():
     raw = os.environ.get('DSHA_BRIDGE_PORT', '')
     if re.fullmatch(r'[0-9]{1,5}', raw) and 1 <= int(raw) <= 65535:
         return int(raw)
-    raise policy.Blocked('设备桥端口未发布（BRIDGE_PORT_UNAVAILABLE），命令未发送；请打开 DSHA 等设备桥就绪后重试')
+    raise policy.Blocked('设备桥端口未发布（BRIDGE_PORT_UNAVAILABLE），命令未发送；请打开 SPIG Harness 等设备桥就绪后重试')
 
 class ConnectFail(Exception):
     """命令尚未发送，允许重新发现地址。"""
@@ -251,7 +251,7 @@ def vscreen_start_rejection(value):
     output = value.get('output', '') if isinstance(value, dict) else ''
     if not isinstance(output, str): return 'ADB_START_BRIDGE_PLAN_REJECTED'
     if '虚拟屏启动许可无效、过期或已使用' in output: return 'ADB_START_BRIDGE_TICKET_REJECTED'
-    if '无法核验 DSHA 安装包路径' in output: return 'ADB_START_BRIDGE_PATH_UNVERIFIED'
+    if '无法核验 SPIG Harness 安装包路径' in output: return 'ADB_START_BRIDGE_PATH_UNVERIFIED'
     if 'ADB 通道不可用' in output: return 'ADB_START_BRIDGE_CHANNEL_UNAVAILABLE'
     return 'ADB_START_BRIDGE_PLAN_REJECTED'
 
@@ -390,7 +390,7 @@ def request_device_plan(cmd, use_su=False):
     except policy.Blocked:
         raise
     except Exception as error:
-        raise policy.Blocked('设备策略桥不可用，命令未发送；请打开或更新 DSHA（' + type(error).__name__ + '）') from error
+        raise policy.Blocked('设备策略桥不可用，命令未发送；请打开或更新 SPIG Harness（' + type(error).__name__ + '）') from error
 
 
 def request_native_vscreen_start(cmd, ticket):
@@ -475,7 +475,7 @@ def request_native_execution(cmd, use_su=False, force_adb=False):
         if not token:
             raise ValueError('missing token')
     except (OSError, ValueError) as error:
-        raise policy.Blocked('设备桥未准备好，请打开 DSHA 后重试') from error
+        raise policy.Blocked('设备桥未准备好，请打开 SPIG Harness 后重试') from error
     query = urllib.parse.urlencode({'cmd': cmd, 'su': '1' if use_su else '0', 'adb': '1' if force_adb else '0'})
     request = urllib.request.Request('http://127.0.0.1:%d/device/execute?' % bridge_port() + query, headers={'X-Token': token})
     try:

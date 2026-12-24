@@ -1,4 +1,4 @@
-name: DSHA toolchain
+name: SPIG Harness toolchain
 description: 核对源码锁定的工具链并安装对应 JDK 与 Node（调用前必须已 checkout）。
 inputs:
   gradle-cache:

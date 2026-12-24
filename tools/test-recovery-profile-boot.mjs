@@ -107,7 +107,7 @@ try{
       await login.getByRole('button',{name:/^(关闭|Close)$/i}).click();
       await login.waitFor({state:'hidden'});
     }
-    await page.getByText('DSHA Recovery',{exact:true}).first().waitFor({state:'visible'});
+    await page.getByText('SPIG Harness Recovery',{exact:true}).first().waitFor({state:'visible'});
     assert.equal(await page.getByText('选择一个工作区开始',{exact:true}).count(),0,'empty workspace screen cannot pass');
     await composer.waitFor({state:'visible'});await composer.click();
     const draft='DSHA 应急输入回归：只验证草稿，不发送模型请求。';

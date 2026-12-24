@@ -1,6 +1,6 @@
 # Build, validate, and submit
 
-> Current publication identity: `DSH-A-Su` / `io.github.sunsetrne.dsha` / `0.2.1-rc.5-20261110.1700-dsh0.2.2-rc.1` / versionCode 356 / single Standard; the Mod-owned release certificate. Full identity and signing entry points are in [README](README.md), [AGENTS](AGENTS.en.md) and [ci/release-identity.json](ci/release-identity.json).
+> Current fork status: SPIG-Harness (UI brand SPIG Harness) / build 358 / default debug package `dsh.android.client.sig` (parallel test package `dsh.android.client.sig.debug`) / single Standard debug; release variant disabled; no automatic in-app update, and new versions are published in [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases). `app/build.gradle` and [docs/spig-rc5.md](docs/spig-rc5.md) are authoritative; E7E3/A4B0, release workflows and historical Mod identities are not used by this fork.
 
 Read [README](README.md), [AGENTS](AGENTS.en.md), [BUILD](BUILD.en.md) and the [documentation index](docs/en/index.md) first. F10–F13 and build190 records describe only their own source, APK, tests and device state at that time; they neither override current requirements nor prove this build.
 
@@ -10,7 +10,7 @@ Use the [handoff guide](docs/en/handoff.md) for project-specific operations, the
 
 ## Source and tool identity
 
-Use Java 17 and a single `:app` module. There is one Standard variant: system WebView, API 30 minimum, arm64-v8a; package `io.github.sunsetrne.dsha`, test variant `io.github.sunsetrne.dsha.test`. The Low/GeckoView line has been removed, and Android 10 or below is no longer supported.
+Use Java 17 and a single `:app` module. There is one Standard debug variant: system WebView, API 30 minimum, arm64-v8a; default package `dsh.android.client.sig`, parallel test package `dsh.android.client.sig.debug`. The Low/GeckoView line and release are no longer supported.
 
 - Application version and fixed filename rules: `app/build.gradle`.
 - DSH version and npm content: `tools/dsh-runtime/package.json`, `package-lock.json`.
@@ -18,7 +18,7 @@ Use Java 17 and a single `:app` module. There is one Standard variant: system We
 - Built-in plugins: `app/src/main/assets/builtin-plugins.json`.
 - Active/specialized/retired runtime patches: `app/src/main/assets/runtime-patches.json`.
 - Independent emergency archives: `tools/recovery-runtime/lock.json`. Updating the main environment must not silently replace this lock.
-- CI tools and Mod release identity: `ci/toolchain.lock.json`, `ci/release-identity.json`.
+- CI and build identity: `ci/toolchain.lock.json`, `app/build.gradle`; `ci/release-identity.upstream.json` is the default base identity (debug adds `.sig`), `ci/release-identity.json` is the Mod-compatible entry; E7E3/A4B0 and release workflows are upstream/historical only.
 
 Normalizable source uses actual LF. Nineteen necessary small binaries and historical originals retain exact bytes. Do not transform line endings in the twelve managed/canonical bytepins listed by `.gitattributes`, rewrite the whole repository, or use newline-insensitive hashes to conceal packaged-content changes. Corresponding scripts generate Java, descriptors, and proofs. Four UUID call sites restore the shared Ids dependency while preserving the historical UUID format.
 
@@ -73,10 +73,10 @@ python3 tools/run-host-tests.py --stage fast
 python3 tools/check-source-hygiene.py
 ```
 
-After complete inputs are ready, run unit tests and Release Lint for the current production source set:
+After complete inputs are ready, run unit tests and the debug build for the current source set:
 
 ```bash
-./gradlew :app:testStandardDebugUnitTest :app:lintStandardRelease
+./gradlew :app:testStandardDebugUnitTest :app:assembleStandardDebug
 python3 tools/verify-stability.py --stage software
 python3 tools/run-host-tests.py --stage runtime
 ```
@@ -85,17 +85,11 @@ A host unable to run AGP/aapt2 may use `tools/run-unit-tests.py` as a pure-logic
 
 `ci-fast` runs source/protocol checks. Complete `ci-package` needs verified binary inputs and produces unsigned packages only; never install them. Record repository protection, completed online workflows, and actual Linux/Android matrices from real execution evidence, not configuration files.
 
-## Release packaging
+## Lab build
 
-Explicitly configure `DSHA_KEYSTORE`, `DSHA_KEYSTORE_PASSWORD`, `DSHA_KEY_PASSWORD`, and optionally `DSHA_KEY_ALIAS` (default `dsha-a-su`). Missing passwords no longer fall back to defaults. A release package may only use the Mod certificate recorded in `ci/release-identity.json`; never substitute debug, E7E3 or a temporary certificate.
+This fork does not use a release workflow: do not run `assembleStandardRelease`/`lintStandardRelease`, and do not sign with E7E3/A4B0. Release identities, `DSHA_KEYSTORE*` and release workflows belong to upstream/historical flows and are not used by this fork.
 
-```bash
-./gradlew :app:assembleStandardRelease
-```
-
-Only Standard is published now; the actual package must verify `io.github.sunsetrne.dsha`, versionCode 219, `debuggable=false`, minSdk 30, arm64, assets, licenses, ELF, plugins and the independent emergency gates. Low has been removed; do not build or publish it, and do not claim Android 10 or below support.
-
-Formal CI publication uses [`.github/workflows/release-production.yml`](.github/workflows/release-production.yml): `workflow_dispatch` binds an exact commit, restores fixed inputs from the public pre-release asset, runs complete unit tests / Java formatting / Lint / documentation gates, signs with the repository Secrets certificate, then creates a tag + prerelease and uploads the APK, evidence ZIP, `build-info.json` and `SHA256SUMS`; by default the same run also attaches the co-installable `.debug` / `.dev` test packages and their public test certificate (`test_packages=none` omits them), and `dry_run=true` builds and verifies without creating the tag or Release. See [CI build and release](docs/en/ci-release.md) for parameters and verification.
+Actions are currently disabled in this repository; when enabled, [`.github/workflows/sig-lab.yml`](.github/workflows/sig-lab.yml) is the build flow: it restores fixed inputs, prepares the current managed runtime, runs `tools/sig` checks, executes `:app:assembleStandardDebug`, verifies the APK and uploads the `spig-harness-debug` artifact; it creates no tag or Release.
 
 Do not upload private keys, user data, device screenshots or raw logs; do not install, inject faults or generate extra audit APKs unless that task explicitly authorizes it. Bind the final APK, source commit, attachments and evidence precisely; record selectors, cache/incremental reuse, warnings, skips and unrun scope truthfully. Do not claim publication complete before an actual run, tag and upload result.
 

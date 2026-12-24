@@ -1,4 +1,4 @@
-name: DSH-A-Su production release
+name: "[upstream DSHA] DSH-A-Su production release"
 
 # 公开仓库的正式成品发布：显式 workflow_dispatch、绑定精确 commit 与固定输入，
 # 用仓库 Secrets 里的 Mod 发布证书签名 io.github.sunsetrne.dsha 正式包，核验证书后

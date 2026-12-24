@@ -42,6 +42,8 @@ class ForkIdentity(unittest.TestCase):
                 self.assertIn('DSH', strings['about_tagline'])
                 self.assertNotIn('QQ', strings['about_community'])
                 self.assertIn('SPIG Harness', strings['accessibility_service_label'])
+                # Único rótulo que cita o upstream: ele abre, de propósito, o site externo do DSHA.
+                strings.pop('ui2_community')
                 for key, text in strings.items():
                     self.assertNotRegex(text, r'DSH-A-Su|(?<!/)\bDSHA\b(?!-data-)', key)
                 if suffix == '-en':

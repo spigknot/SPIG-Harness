@@ -2,6 +2,8 @@
 
 > Maintained English entry: [Security model](en/security-model.md). See the [complete English index](en/index.md) and [current delivery scope](en/release-introduction.md). Historical examples below retain their original identity.
 
+> **SPIG Harness (this fork):** build 358 / DSH `0.2.2-rc.5` / `dsh.android.client.sig` (debug; parallel `.sig.debug`), with no in-app auto-update (new versions are published in [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)). The DSHA versions, package, certificate, Release and CI references below are upstream baseline; the current fork build and identity follow the README / spig-rc5.
+
 This page describes current source policy. Historical documentation is preserved under tools/history. Formal terminals and third-party plugins are open under the current user policy; the independent recovery runtime retains five controlled tools and native write confirmation. The [threat-model ADR 0002](en/adr/0002-current-threat-model.md) records the assets, actors and scope of individual controls.
 
 ## Assets and actors
@@ -57,4 +59,4 @@ Stopping requires birth identity, session and exit evidence; bare PID, port or n
 
 ## Delivery and evidence limits
 
-Formal packages retain dsh.android.client, the historical E7E3 certificate and v1/v2/v3 signatures. Release passwords are explicit and another certificate is never substituted. Historical F13/package-rename records performed no phone actions. This performance round has new device-acceptance authorization; actual results still need records bound to the final APK. Software tests, APK/ELF/signature checks and physical overwrite installation are separate evidence. Current results come from the audit and delivery report linked by README; previous reports do not establish the current verification scope.
+Upstream DSHA formal packages retain dsh.android.client, the historical E7E3 certificate and v1/v2/v3 signatures; this fork builds debug only (`dsh.android.client.sig`; parallel `.sig.debug`), has no release-variant APK, and publishes its public prerelease APK at [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases), with no in-app auto-update. Release passwords are explicit and another certificate is never substituted. Historical F13/package-rename records performed no phone actions. This performance round has new device-acceptance authorization; actual results still need records bound to the final APK. Software tests, APK/ELF/signature checks and physical overwrite installation are separate evidence. Current results come from the audit and delivery report linked by README; previous reports do not establish the current verification scope.

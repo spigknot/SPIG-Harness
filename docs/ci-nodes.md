@@ -1,5 +1,7 @@
 # CI 节点图（GitHub Actions）
 
+> **仅限上游发布身份（本 fork 不适用）：** SPIG Harness（本 fork）只编译 debug（`dsh.android.client.sig`；并行 `.sig.debug`），没有 release 变体、release 证书或应用内更新通道；公开的 debug 预发布 APK 见 [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)。不要为本 fork 执行 `release-production.yml` / `release-official.yml`、配置 `DSHA_*` Secrets、使用 E7E3/A4B0 证书，或向 `SunsetRNE/DSHA-Sunset-mod` / `DSH-APP/DSHA` 发布；这些工作流的仓库守卫只在各自上游仓库运行。本 fork 的实验室构建走 `.github/workflows/sig-lab.yml`。以下发布身份/发布流程仅描述上游历史；构建与验证以当前源码和 README 为准。
+
 更新：2026-11-11 / T141（build-unsigned / sign-verify 拆分 + 测试包两段式）。本文说明 `.github/workflows/` 的节点拆分、
 复用方式与耗时依据；正式发布的参数、Secrets 与产物核验仍以 [CI 构建与发布](ci-release.md) 为准。
 

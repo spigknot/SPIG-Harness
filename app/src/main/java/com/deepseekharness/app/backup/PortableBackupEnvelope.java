@@ -12,8 +12,8 @@ public final class PortableBackupEnvelope {
       DIAGNOSTICS = "diagnostics.txt";
   private static final long CONTAINER_LIMIT = BackupLimits.BYTES + 256L * 1024 * 1024;
   private static final byte[] NOTE =
-      ("DSHA application backup\n\n"
-              + "Import this tar.gz file in DSHA's Backup and restore page.\n"
+      ("SPIG Harness application backup\n\n"
+              + "Import this tar.gz file in SPIG Harness's Backup and restore page.\n"
               + "portable.dshbak contains the original verified backup and its actual data scope.\n"
               + "If password protection was enabled, the original password is required.\n"
               + "Do not modify the payload. Keep your password separately.\n")
@@ -48,7 +48,7 @@ public final class PortableBackupEnvelope {
       if (!BackupArchive.hasMagic(header)) throw new IOException("PASSWORD_PROTECTED_EXPORT");
     }
     byte[] note =
-        ("DSHA application backup\n\nImport this tar.gz file in DSHA's Backup and restore page.\n"
+        ("SPIG Harness application backup\n\nImport this tar.gz file in SPIG Harness's Backup and restore page.\n"
                 + "This backup does not require a password.\nportable.dshbak contains verified data and its actual scope.\n"
                 + "Do not modify the payload. Keep the backup in a trusted location.\n")
             .getBytes(StandardCharsets.UTF_8);

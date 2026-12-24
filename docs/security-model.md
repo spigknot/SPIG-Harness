@@ -1,5 +1,7 @@
 # DSHA 安全模型
 
+> **SPIG Harness（本 fork）：** build 358 / DSH `0.2.2-rc.5` / `dsh.android.client.sig`（debug；并行 `.sig.debug`），无应用内自动更新（新版本见 [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)）。下面的 DSHA 版本、包名、证书和 Release/CI 引用属于上游基线；本 fork 当前构建与身份以 README / spig-rc5 为准。
+
 本页描述现行源码策略；历史说明保留在 tools/history，不能作为当前授权边界。当前终端与第三方插件按用户要求开放；独立应急的五工具和原生确认仍保留。具体资产、主体与控制适用范围见[威胁模型 ADR 0002](adr/0002-current-threat-model.md)。
 
 ## 资产与主体
@@ -72,7 +74,7 @@ su的metadata发现、管理器授权和UID 0执行是不同事实；DSHA未在A
 
 恢复先完成认证/摘要与预检，只写私有编号槽位。受管脚本、可执行配置和未知插件隔离；设备授权和机器状态不会由用户归档生效。未知、修改过和未完整提交的原件保持，不自动删除。
 
-ADB 配对密钥目录 `.dsh/adbkeys` 按本机状态处理：备份与导出不再包含，恢复旧归档时其中的密钥不落地，本机现有配对保持不变；本机环境重建仍原样迁移该目录。已知弱点：build336 及以前生成的完整备份与用户导出含 ADB 私钥，拿到文件的人在配对未撤销且无线调试开启时可连接这台手机。建议删除这些旧导出，或在系统「开发者选项 → 无线调试 → 已配对设备」撤销 DSHA 的配对后重新配对。密钥目前仍以明文存在 rootfs 中，同 UID 代码可直接读取，原生化见 T42 设计稿。
+ADB 配对密钥目录 `.dsh/adbkeys` 按本机状态处理：备份与导出不再包含，恢复旧归档时其中的密钥不落地，本机现有配对保持不变；本机环境重建仍原样迁移该目录。已知弱点：build336 及以前生成的完整备份与用户导出含 ADB 私钥，拿到文件的人在配对未撤销且无线调试开启时可连接这台手机。建议删除这些旧导出，或在系统「开发者选项 → 无线调试 → 已配对设备」撤销由本应用创建的 ADB 配对条目后重新配对。密钥目前仍以明文存在 rootfs 中，同 UID 代码可直接读取，原生化见 T42 设计稿。
 
 ## 应急与进程事务
 
@@ -82,4 +84,4 @@ ADB 配对密钥目录 `.dsh/adbkeys` 按本机状态处理：备份与导出不
 
 ## 交付与验证限度
 
-正式包使用 `io.github.sunsetrne.dsha` 与 `ci/release-identity.json` 记录的 Mod 发布证书（v1/v2/v3）。构建不缺省发布口令，不替换为其它证书。build356 的 CI 只证明该 commit 在托管 runner 上的编译、门禁、单测、签名与发布流程；软件测试、APK/ELF/签名核验和手机覆盖安装是不同证据。发布准备的本地范围为本机宿主 contracts 整组、全树格式检查、全量单测（含 10 例 aarch64 环境基线）、lint、T145 的 `QuickActionsTest` / `QuickActionsBubbleTest` / 启动入口布局回归与 T146 的 `DeviceGrantsLayoutTest` / `GrantsAccordionTest` / 识屏与敏感界面测试 / 布局资源编译，以及 `UpdateVersionPageTest`（见 [build356 更新说明](releases/build356-changes.zh.md)）；真机结论待用户按当次记录核对后补写，未预写通过，不能继承旧报告的通过范围。
+上游 DSHA 的正式包使用 `io.github.sunsetrne.dsha` 与 `ci/release-identity.json` 记录的 Mod 发布证书（v1/v2/v3）。本 fork 只构建 debug（`dsh.android.client.sig`；并行 `.sig.debug`），没有 release 变体 APK，公开的预发布 APK 见 [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases)，应用内没有自动更新。构建不缺省发布口令，不替换为其它证书。build356 的 CI 只证明该 commit 在托管 runner 上的编译、门禁、单测、签名与发布流程；软件测试、APK/ELF/签名核验和手机覆盖安装是不同证据。发布准备的本地范围为本机宿主 contracts 整组、全树格式检查、全量单测（含 10 例 aarch64 环境基线）、lint、T145 的 `QuickActionsTest` / `QuickActionsBubbleTest` / 启动入口布局回归与 T146 的 `DeviceGrantsLayoutTest` / `GrantsAccordionTest` / 识屏与敏感界面测试 / 布局资源编译，以及 `UpdateVersionPageTest`（见 [build356 更新说明](releases/build356-changes.zh.md)）；真机结论待用户按当次记录核对后补写，未预写通过，不能继承旧报告的通过范围。

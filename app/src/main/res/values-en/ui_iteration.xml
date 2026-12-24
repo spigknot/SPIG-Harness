@@ -28,7 +28,7 @@
     <string name="ui2_about">About SPIG Harness</string>
     <string name="ui2_about_sub">Version, licenses and feedback</string>
 
-    <string name="ui2_community">Community plugins</string>
+    <string name="ui2_community">DSHA plugin site (external)</string>
     <string name="ui2_community_sub">Explore plugins and installation sources</string>
     <string name="ui2_from_link">Install from a link</string>
     <string name="ui2_plugin_link">Repository or download URL</string>

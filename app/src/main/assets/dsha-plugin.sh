@@ -9,5 +9,5 @@ case "$1" in
             '      dsha-plugin list | delete <插件名>' \
             '      dsha-plugin check-updates [插件名] | rollback <插件名>' \
             '      dsha-plugin safe-mode on|off|status' \
-            '安装或删除后，请重启 DSHA Web。普通依赖/命令行工具请使用 npm install。' ;;
+            '安装或删除后，请重启 SPIG Harness Web。普通依赖/命令行工具请使用 npm install。' ;;
 esac

@@ -51,7 +51,7 @@ class Network:
         self.g['check_cancel']()
         uri = checked_url(url)
         req = urllib.request.Request(url, headers={
-            'User-Agent': 'DSHA-plugin-manager',
+            'User-Agent': 'SPIG-Harness-plugin-manager',
             'Accept': 'application/vnd.github+json' if uri.hostname == 'api.github.com' else '*/*'})
         response = urllib.request.build_opener(HttpsRedirect()).open(req, timeout=timeout)
         try:
