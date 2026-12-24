@@ -128,6 +128,11 @@
       "executable": false
     },
     {
+      "asset": "app-integration/device-shell-guide.js",
+      "target": "root/dsha-app-integration/device-shell-guide.js",
+      "executable": false
+    },
+    {
       "asset": "app-integration/client.js",
       "target": "root/dsha-app-integration/client.js",
       "executable": false

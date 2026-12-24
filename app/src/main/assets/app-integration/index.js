@@ -1,7 +1,9 @@
 import { writeFileSync, renameSync, unlinkSync, readFileSync } from 'node:fs';
 import { confirmedIdle } from './activity.js';
 import { runtimePlugins, installedPluginSampler } from './runtime-plugins.js';
+import { installDeviceShellGuide } from './device-shell-guide.js';
 export function apply(ctx) {
+  installDeviceShellGuide(ctx);
   ctx.inject(['webServer','connection'], scoped => {
     scoped.effect(() => scoped.webServer.register({kind:'exact',path:'/__dsha/browser-origin-restore',handler:async (req,res) => {
       if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405,{'cache-control':'no-store'}); res.end(); return; }

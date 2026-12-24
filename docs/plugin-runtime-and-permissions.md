@@ -17,7 +17,7 @@
 | 可见兼容包装 | `dsh-auto-review` 0.1.0 | 包装/alias；实际功能来自锁定官方实验Auto包，不能把空包装当完整实现 |
 | 可见·临时修复 | `dsh-fs-read-hint` 0.1.0 | `FS_NOT_OBSERVED` 报错附已读同名路径，只改文字；撤除条件见[专页](fs-read-hint-plugin.md) |
 | 可见·临时修复 | `dsh-fs-search-scope` 0.1.0 | glob 跳过嵌套 git 工作树，保留忽略/隐藏文件与 DSHA 必经策略；撤除条件见[专页](fs-search-scope-plugin.md) |
-| 内部 | `dsh-app-integration` 1.2.3 | 活动心跳、临时插件摘要、原生返回与浏览器origin恢复 |
+| 内部 | `dsh-app-integration` 1.2.3 | 活动心跳、临时插件摘要、原生返回、浏览器origin恢复与 `adb-shell` 设备通道提示 |
 | 策略源 | `dsh-destructive-guard` 0.1.0 | 不在8项注册表中；构建时生成`destructive-policy`，不是可随意卸载的第9个普通插件 |
 
 可见插件源码位于[内置插件目录](../app/src/main/assets/builtin-plugins/)，内部集成位于[app-integration](../app/src/main/assets/app-integration/)。用户可选组件可停用；官方核心也可被明确禁用并可能令Web不可用，应由原生页恢复启用。核心/内部组件不因此变成第三方卸载对象。系统字节由当前APK受管证明重建，备份仅保存其启停意图。用户插件源码、实际依赖和包装另行归档。升级不能把用户主动禁用、空禁用marker或安全模式意图解除。

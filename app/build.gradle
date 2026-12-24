@@ -279,6 +279,14 @@ def verifyBuiltinRegistry = tasks.register('verifyBuiltinRegistry', Exec) {
     commandLine(System.getenv('DSHA_PYTHON') ?: 'python3', '-B',
             rootProject.file('tools/generate-builtin-plugins.py').absolutePath, '--verify')
 }
+// Embarcar o adb-shell sem ensinar o agente a usá-lo deixa a conversa sem o canal nativo (build 358).
+def verifyDeviceShellGuide = tasks.register('verifyDeviceShellGuide', Exec) {
+    inputs.files(rootProject.files('tools/sig/check_device_shell_guide.py', 'app/src/main/assets/builtin-plugins.json',
+            'app/src/main/assets/managed-runtime-inputs.json'))
+    inputs.files(fileTree('src/main/assets/app-integration'))
+    commandLine(System.getenv('DSHA_PYTHON') ?: 'python3', '-B',
+            rootProject.file('tools/sig/check_device_shell_guide.py').absolutePath)
+}
 def verifyCredentialRegistry = tasks.register('verifyCredentialRegistry', Exec) {
     inputs.files(rootProject.files('tools/generate-credential-paths.py', 'app/src/main/assets/credential-paths.json',
             'app/src/main/java/com/deepseekharness/app/util/CredentialPathRules.java'))
@@ -305,7 +313,7 @@ def verifyCurrentChangelog = tasks.register('verifyCurrentChangelog', Exec) {
             rootProject.file('tools/generate-changelog.py').absolutePath, '--check')
 }
 
-tasks.named('preBuild').configure { dependsOn(verifyBundledIdentities, verifyBuiltinRegistry, verifyCredentialRegistry, verifyBundledDshVersion, verifyProrootCompat, verifyCurrentChangelog) }
+tasks.named('preBuild').configure { dependsOn(verifyBundledIdentities, verifyBuiltinRegistry, verifyDeviceShellGuide, verifyCredentialRegistry, verifyBundledDshVersion, verifyProrootCompat, verifyCurrentChangelog) }
 
 def verifyWebLanguages = tasks.register('verifyWebLanguages', Exec) {
     inputs.files(rootProject.files('tools/prepare-web-languages.py', 'tools/web_language_catalog.py',

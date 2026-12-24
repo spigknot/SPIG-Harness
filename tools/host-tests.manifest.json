@@ -97,6 +97,18 @@
       "reason": "Compile the generated ten-language dictionary and check terminal and launch-page text, indexed arguments and resource coverage."
     },
     {
+      "path": "tools/test-device-shell-guide.mjs",
+      "stage": "runtime",
+      "requires": [
+        "node24",
+        "raw"
+      ],
+      "args": [],
+      "timeoutSeconds": 120,
+      "environment": {},
+      "reason": "Real locked prompt assembly from exactly the files the APK installs proves the agent is taught the native adb-shell channel; no sockets, model, device or user profile."
+    },
+    {
       "path": "tools/test-app-integration-lifecycle.mjs",
       "stage": "runtime",
       "requires": [

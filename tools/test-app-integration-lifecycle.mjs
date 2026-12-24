@@ -45,6 +45,7 @@ const sandbox=vm.createContext({
   URL,
   process:{env:{DSHA_WEB_GENERATION:identity.generation,DSH_TASK_INSTANCE:identity.instance,DSHA_STARTUP_PROFILE:identity.profile},pid:123},
   confirmedIdle,runtimePlugins,
+  installDeviceShellGuide(){}, // coberto por test-device-shell-guide.mjs
   installedPluginSampler(context,binding){
     assert.ok(Context.is(context));assert.notEqual(context,ctx);
     samplerContexts.push(context);return installedPluginSampler(context,binding,evidence);
