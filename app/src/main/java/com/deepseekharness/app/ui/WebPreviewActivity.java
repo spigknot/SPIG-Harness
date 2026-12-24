@@ -907,6 +907,7 @@ public class WebPreviewActivity extends PictureInPictureActivity implements WebF
     setProgressVisible(true);
     try {
       WebView view = new WebView(new android.content.MutableContextWrapper(this));
+      LanguageController.reapplyResources(this);
       // WebView 首帧前默认画白底；改用最近一次网页背景色（无记录时宿主底色）。
       view.setBackgroundColor(entryPalette().background);
       webView = view;

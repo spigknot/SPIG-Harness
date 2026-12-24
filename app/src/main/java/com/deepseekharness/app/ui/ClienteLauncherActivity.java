@@ -419,6 +419,7 @@ public class ClienteLauncherActivity extends AppCompatActivity {
       this.origin = tabUrl;
       root = new FrameLayout(ClienteLauncherActivity.this);
       web = new WebView(ClienteLauncherActivity.this);
+      LanguageController.reapplyResources(ClienteLauncherActivity.this);
       WebSettings settings = web.getSettings();
       settings.setJavaScriptEnabled(true);
       settings.setDomStorageEnabled(true);

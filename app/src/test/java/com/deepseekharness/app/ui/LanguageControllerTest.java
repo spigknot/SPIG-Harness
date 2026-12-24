@@ -48,7 +48,7 @@ public final class LanguageControllerTest {
   }
 
   @Test
-  public void everySupportedLocalLanguageUpdatesResourcesAndPlatformPreference() {
+  public void everySupportedLocalLanguageUpdatesResourcesWithoutLockingPlatformImeLocale() {
     var config = new ConfigStore(context);
     LocaleManager manager = context.getSystemService(LocaleManager.class);
     for (String language : UiLanguagePreference.LANGUAGES) {
@@ -56,10 +56,23 @@ public final class LanguageControllerTest {
       LanguageController.apply(context);
       assertEquals(language, config.getUiLanguagePreference());
       assertEquals(language, UiText.language());
-      assertEquals(language, manager.getApplicationLocales().toLanguageTags());
+      assertTrue(manager.getApplicationLocales().isEmpty());
       assertEquals(
           language, context.getResources().getConfiguration().getLocales().get(0).toLanguageTag());
     }
+  }
+
+  @Test
+  public void applyClearsPreviouslyPersistedPlatformApplicationLocaleForImeAutoDetect() {
+    LocaleManager manager = context.getSystemService(LocaleManager.class);
+    manager.setApplicationLocales(new android.os.LocaleList(Locale.forLanguageTag("en")));
+    assertFalse(manager.getApplicationLocales().isEmpty());
+    new ConfigStore(context).setUiLanguage("en");
+    LanguageController.apply(context);
+    assertTrue(manager.getApplicationLocales().isEmpty());
+    assertEquals("en", UiText.language());
+    assertEquals(
+        "en", context.getResources().getConfiguration().getLocales().get(0).toLanguageTag());
   }
 
   @Test
@@ -82,8 +95,7 @@ public final class LanguageControllerTest {
     LanguageController.select(context, "fr");
     LanguageController.select(context, "system");
     assertEquals("ja", UiText.language());
-    assertEquals(
-        "ja",
-        context.getSystemService(LocaleManager.class).getApplicationLocales().toLanguageTags());
+    assertTrue(
+        context.getSystemService(LocaleManager.class).getApplicationLocales().isEmpty());
   }
 }
