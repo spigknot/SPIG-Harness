@@ -169,6 +169,8 @@ public final class PluginManagementEngine implements AutoCloseable {
   private void readyChanged() {
     dispatch(
         () -> {
+          if (signalController != null && !signalController.isStarting())
+            autoQuerySuspendedUntil = 0;
           if (signalController != null
               && repository.registry().updateWebGeneration(signalController.getWebGeneration()))
             publishSourceChange();
@@ -220,7 +222,12 @@ public final class PluginManagementEngine implements AutoCloseable {
     return android.os.SystemClock.elapsedRealtime() >= autoQuerySuspendedUntil;
   }
 
+  private void resumeAutoQueriesForPluginAction() {
+    autoQuerySuspendedUntil = 0;
+  }
+
   public void refresh() {
+    resumeAutoQueriesForPluginAction();
     dispatch(() -> coordinator.refresh());
   }
 
@@ -400,38 +407,52 @@ public final class PluginManagementEngine implements AutoCloseable {
   }
 
   public String install(PluginSource source) {
+    resumeAutoQueriesForPluginAction();
     return repository.install(source);
   }
 
   public String inspect(PluginSource source, String sha256, String name, String version) {
+    resumeAutoQueriesForPluginAction();
     return repository.inspect(source, sha256, name, version);
   }
 
   public String confirmPreview() {
+    resumeAutoQueriesForPluginAction();
     return repository.confirmPreview();
   }
 
   public String discardPreview() {
+    resumeAutoQueriesForPluginAction();
     return repository.discardPreview();
   }
 
   public String checkUpdates(PluginRepository.Item item) {
+    resumeAutoQueriesForPluginAction();
     return repository.checkUpdates(item);
   }
 
   public String prepareUpdate(PluginRepository.Item item) {
+    resumeAutoQueriesForPluginAction();
     return repository.prepareUpdate(item);
   }
 
+  public List<String> updateAll(List<PluginRepository.Item> items) {
+    resumeAutoQueriesForPluginAction();
+    return repository.updateAll(items);
+  }
+
   public String rollback(PluginRepository.Item item) {
+    resumeAutoQueriesForPluginAction();
     return repository.rollback(item);
   }
 
   public String safeMode(boolean enabled, Runnable afterSuccess) {
+    resumeAutoQueriesForPluginAction();
     return repository.safeMode(enabled, afterSuccess);
   }
 
   public String importArchive(Uri uri) {
+    resumeAutoQueriesForPluginAction();
     return repository.importArchive(uri);
   }
 
@@ -440,10 +461,12 @@ public final class PluginManagementEngine implements AutoCloseable {
   }
 
   public String setEnabled(PluginRepository.Item item, boolean enabled) {
+    resumeAutoQueriesForPluginAction();
     return repository.setEnabled(item, enabled);
   }
 
   public String delete(PluginRepository.Item item) {
+    resumeAutoQueriesForPluginAction();
     return repository.delete(item);
   }
 

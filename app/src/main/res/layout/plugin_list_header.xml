@@ -12,12 +12,7 @@
 
     <com.deepseekharness.app.ui.PluginFlowRow android:id="@+id/pluginTitleRow" android:layout_width="match_parent" android:layout_height="wrap_content" app:flowGapHorizontal="12dp" app:flowGapVertical="12dp" app:flowStretchWrapped="true">
         <TextView style="@style/ShellPageTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:accessibilityHeading="true" android:text="@string/ui_m0016" />
-
-        <!-- 分段：选中项是白色滑块，selected 状态与点击由 PluginFragment 投影；管理页签带计数徽标。 -->
-        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/bg_plugin_segment_track" android:orientation="horizontal" android:padding="3dp">
-            <TextView android:id="@+id/btnMarket" style="@style/ShellSegment" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_weight="1" android:background="@drawable/bg_plugin_segment_tab" android:maxLines="1" android:paddingStart="12dp" android:paddingEnd="12dp" android:text="@string/ui_m0133" />
-            <TextView android:id="@+id/btnInstalled" style="@style/ShellSegment" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="2dp" android:layout_weight="1" android:background="@drawable/bg_plugin_segment_tab" android:maxLines="1" android:paddingStart="12dp" android:paddingEnd="12dp" android:text="@string/ui_m0135" />
-        </LinearLayout>
+        <TextView android:id="@+id/btnToggleLinkInstall" style="@style/ShellSecondaryButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:drawableStart="@drawable/ic_ui_link" android:drawablePadding="6dp" android:drawableTint="@color/shell_accent" android:maxLines="1" android:minHeight="@dimen/plugin_header_control" android:paddingStart="12dp" android:paddingTop="6dp" android:paddingEnd="12dp" android:paddingBottom="6dp" android:text="@string/ui_m0106" android:textSize="13sp" />
     </com.deepseekharness.app.ui.PluginFlowRow>
 
     <!-- 安全模式：第三方插件已暂停；恢复走原确认弹窗。 -->
@@ -27,13 +22,10 @@
         <Button android:id="@+id/btnPluginRestore" style="@style/PluginStripAction" android:layout_width="wrap_content" android:layout_height="wrap_content" android:contentDescription="@string/ui_m0104" android:text="@string/ui_m0104" android:textColor="@color/shell_warn" android:visibility="gone" />
     </LinearLayout>
 
-    <!-- 市场卡片：社区入口收为标题右侧外链；粘贴进入输入框尾部；下载源与解析安装同一行。 -->
-    <LinearLayout android:id="@+id/pluginMarketCard" style="@style/ShellCard" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/plugin_header_gap" android:padding="@dimen/plugin_header_card_pad">
+    <!-- 按需展开的链接安装卡片：默认收起，主页面直接展示插件管理。 -->
+    <LinearLayout android:id="@+id/pluginMarketCard" style="@style/ShellCard" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/plugin_header_gap" android:padding="@dimen/plugin_header_card_pad" android:visibility="gone">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="32dp" android:orientation="horizontal" android:paddingStart="2dp" android:paddingEnd="0dp">
             <TextView style="@style/ShellCardTitle" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:accessibilityHeading="true" android:textSize="15sp" android:text="@string/ui2_from_link" />
-            <FrameLayout android:id="@+id/pluginWebsiteSection" android:layout_width="wrap_content" android:layout_height="wrap_content">
-                <TextView android:id="@+id/btnPluginWebsite" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="-6dp" android:background="@drawable/bg_plugin_icon_button" android:clickable="true" android:drawableEnd="@drawable/ic_plugin_external" android:drawablePadding="4dp" android:drawableTint="@color/shell_accent" android:focusable="true" android:gravity="center_vertical" android:includeFontPadding="false" android:maxLines="1" android:minHeight="40dp" android:paddingStart="8dp" android:paddingEnd="8dp" android:text="@string/ui2_community" android:textColor="@color/shell_accent" android:textSize="13sp" android:textStyle="bold" />
-            </FrameLayout>
         </LinearLayout>
 
         <LinearLayout android:id="@+id/pluginLinkSection" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
@@ -43,29 +35,8 @@
             </FrameLayout>
             <TextView android:id="@+id/pluginLinkHint" style="@style/ShellStatusText" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:drawablePadding="6dp" android:paddingStart="2dp" android:paddingEnd="2dp" />
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:gravity="center_vertical" android:orientation="horizontal">
-                <!-- 下载源胶囊：切换页签时由 PluginFragment 在两个槽位间移动。 -->
-                <FrameLayout android:id="@+id/pluginMarketSourceSlot" android:layout_width="wrap_content" android:layout_height="wrap_content">
-                    <Button android:id="@+id/btnPluginDownloadSource" style="@style/PluginHeaderChip" android:layout_width="wrap_content" android:layout_height="wrap_content" android:drawableStart="@drawable/ic_plugin_source" android:maxWidth="200dp" />
-                </FrameLayout>
-                <TextView android:id="@+id/btnPluginInstall" style="@style/ShellPrimaryButton" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:layout_weight="1" android:minHeight="@dimen/plugin_header_control" android:minWidth="96dp" android:paddingTop="6dp" android:paddingBottom="6dp" android:text="@string/ui2_resolve" />
+                <TextView android:id="@+id/btnPluginInstall" style="@style/ShellPrimaryButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="@dimen/plugin_header_control" android:minWidth="96dp" android:paddingTop="6dp" android:paddingBottom="6dp" android:text="@string/ui2_resolve" />
             </LinearLayout>
-        </LinearLayout>
-    </LinearLayout>
-
-    <!-- 管理卡片：去掉卡片标题；搜索与检测插件同行，筛选 / 排序 / 下载源为一行胶囊。 -->
-    <LinearLayout android:id="@+id/installedControls" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/plugin_header_gap" android:orientation="vertical" android:visibility="gone">
-        <LinearLayout style="@style/ShellCard" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="@dimen/plugin_header_card_pad">
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
-                <EditText android:id="@+id/pluginSearch" style="@style/ShellInput" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:drawableStart="@drawable/ic_ui_search" android:drawablePadding="10dp" android:hint="@string/ui_m0138" android:imeOptions="actionDone" android:importantForAutofill="no" android:inputType="text" android:minHeight="@dimen/plugin_header_control" android:singleLine="true" />
-                <TextView android:id="@+id/btnRefresh" style="@style/ShellSecondaryButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:drawableStart="@drawable/ic_plugin_scan" android:drawablePadding="6dp" android:drawableTint="@color/shell_accent" android:maxLines="1" android:minHeight="@dimen/plugin_header_control" android:paddingStart="12dp" android:paddingTop="6dp" android:paddingEnd="12dp" android:paddingBottom="6dp" android:text="@string/ui_m0159" android:textSize="13sp" />
-            </LinearLayout>
-
-            <com.deepseekharness.app.ui.PluginFlowRow android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" app:flowGapHorizontal="6dp" app:flowGapVertical="6dp">
-                <CheckBox android:id="@+id/chkHideBuiltin" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="-4dp" android:buttonTint="@color/shell_accent" android:minHeight="@dimen/plugin_header_chip" android:text="@string/ui_m0081" android:textColor="@color/shell_text_secondary" android:textSize="13sp" />
-                <Button android:id="@+id/btnSort" style="@style/PluginHeaderChip" android:layout_width="wrap_content" android:layout_height="wrap_content" android:drawableEnd="@drawable/ic_ui_chevron" android:text="@string/plugin_sort_az" />
-                <Button android:id="@+id/btnProfileMode" style="@style/PluginHeaderChip" android:layout_width="wrap_content" android:layout_height="wrap_content" />
-                <FrameLayout android:id="@+id/pluginManageSourceSlot" android:layout_width="wrap_content" android:layout_height="wrap_content" />
-            </com.deepseekharness.app.ui.PluginFlowRow>
         </LinearLayout>
     </LinearLayout>
 
@@ -82,5 +53,15 @@
             <Button android:id="@+id/btnPluginUpdates" style="@style/PluginStripAction" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:text="@string/ui_m0018" android:visibility="gone" />
         </LinearLayout>
         <com.deepseekharness.app.ui.PluginWaveProgress android:id="@+id/pluginBusy" android:layout_width="match_parent" android:layout_height="@dimen/plugin_strip_wave" android:layout_marginEnd="8dp" android:importantForAccessibility="yes" android:visibility="invisible" />
+    </LinearLayout>
+
+    <!-- 逐步骤毫秒耗时时间线（同启动页阶段样式）：任务启动时展开，每步一行实时计时。 -->
+    <com.deepseekharness.app.ui.PluginTaskTimelineView android:id="@+id/pluginTaskTimeline" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="6dp" android:background="@drawable/bg_plugin_strip" android:paddingStart="12dp" android:paddingTop="6dp" android:paddingEnd="12dp" android:paddingBottom="4dp" android:visibility="gone" />
+
+    <!-- 有可用更新：管理页展示批量更新横幅，零更新时隐藏不占空间。 -->
+    <LinearLayout android:id="@+id/pluginUpdateBanner" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:layout_marginBottom="6dp" android:background="@drawable/bg_plugin_strip" android:backgroundTint="@color/shell_accent_soft" android:gravity="center_vertical" android:minHeight="@dimen/plugin_strip_min" android:orientation="horizontal" android:paddingStart="12dp" android:paddingTop="2dp" android:paddingEnd="4dp" android:paddingBottom="2dp" android:visibility="gone">
+        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:contentDescription="@null" android:importantForAccessibility="no" android:src="@drawable/ic_plugin_update" app:tint="@color/shell_accent" />
+        <TextView android:id="@+id/pluginUpdateText" style="@style/ShellStatusText" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="10dp" android:layout_marginEnd="8dp" android:layout_weight="1" android:textColor="@color/shell_text" android:textSize="12.5sp" />
+        <Button android:id="@+id/btnPluginUpdateAll" style="@style/PluginStripAction" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/shell_accent" />
     </LinearLayout>
 </LinearLayout>

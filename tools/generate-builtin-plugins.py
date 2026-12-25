@@ -16,6 +16,7 @@ def generate():
         seen.add(name)
     for row in rows:
         if not re.fullmatch(r'/root/dsha-[a-z0-9-]+',row['guestDirectory']) or not re.fullmatch(r'(?:lib/)?index\.js',row['entrypoint']):raise ValueError('BUILTIN_REGISTRY_PATH')
+        if 'repository' in row and (not isinstance(row['repository'],str) or not re.fullmatch(r'https://[A-Za-z0-9.-]+(?:/[^\s@]+)?',row['repository'])):raise ValueError('BUILTIN_REGISTRY_REPOSITORY')
     retired=data.get('retired', [])
     if (not isinstance(retired,list) or len(set(retired))!=len(retired)
             or any(not re.fullmatch(r'dsh-[a-z0-9-]+',name) or name in seen for name in retired)):

@@ -38,15 +38,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** 插件市场入口与已装插件管理；页面只投影应用级管理引擎的快照。 */
+/** 插件管理页；页面只投影应用级管理引擎的快照。 */
 public class PluginFragment extends Fragment {
   private PluginManagementEngine repository;
   private PluginRepository.State current;
   private View root, header, footer;
-  private EditText linkInput, search;
+  private EditText linkInput;
   private TextView linkHint;
-  private CheckBox hideBuiltin;
-  private boolean market = true;
+  private boolean linkInstallOpen;
   private Runnable releaseWatch;
   private final java.util.Set<String> expandedPlugins = new java.util.HashSet<>();
   private PluginSort.Mode sortOrder = PluginSort.Mode.NAME_ASC;
@@ -77,14 +76,16 @@ public class PluginFragment extends Fragment {
   private boolean taskWasBusy;
   private String lastResultMessage = "";
   private int taskMaxPercent = -1;
+  private final com.deepseekharness.app.util.PluginTaskTimeline taskTimeline =
+      new com.deepseekharness.app.util.PluginTaskTimeline();
 
   /** Activity 范围只保存页面选择；不拥有插件任务或目录。Bundle 负责进程重建。 */
   public static final class PageState extends ViewModel {
-    boolean initialized, market = true, hideBuiltin;
+    boolean initialized, linkInstallOpen, hideBuiltin;
     String query = "", link = "";
     PluginSort.Mode sort = PluginSort.Mode.NAME_ASC;
     final java.util.Set<String> expanded = new java.util.HashSet<>();
-    PluginListPresenter.Anchor marketAnchor, installedAnchor;
+    PluginListPresenter.Anchor installedAnchor;
     ArrayList<String> exports = new ArrayList<>();
     String imported;
 
@@ -110,7 +111,7 @@ public class PluginFragment extends Fragment {
   }
 
   private void ensureInstalledState() {
-    if (root != null && isResumed() && !market) syncInstalledState();
+    if (root != null && isResumed()) syncInstalledState();
   }
 
   private final ActivityResultLauncher<android.content.Intent> importPicker =
@@ -209,16 +210,10 @@ public class PluginFragment extends Fragment {
     if (!pageState.initialized) {
       pageState.sort =
           new com.deepseekharness.app.core.ConfigStore(requireContext()).getPluginSort();
-      pageState.market =
-          getArguments() == null || !getArguments().getBoolean("show_installed", false);
       restorePageState(saved);
       pageState.initialized = true;
     }
-    market = pageState.market;
-    if (!createdView
-        && saved == null
-        && getArguments() != null
-        && getArguments().getBoolean("show_installed", false)) market = false;
+    linkInstallOpen = pageState.linkInstallOpen;
     createdView = true;
     sortOrder = pageState.sort;
     expandedPlugins.clear();
@@ -229,16 +224,10 @@ public class PluginFragment extends Fragment {
     restoreScroll = true;
     linkInput = find(R.id.appbar_github_input);
     linkHint = find(R.id.pluginLinkHint);
-    search = find(R.id.pluginSearch);
-    hideBuiltin = find(R.id.chkHideBuiltin);
     // 这些控件位于可回收 header；页面状态自行保存，避免系统按旧层级覆盖更新的值。
     list.setSaveEnabled(false);
-    search.setSaveEnabled(false);
     linkInput.setSaveEnabled(false);
-    hideBuiltin.setSaveEnabled(false);
-    search.setText(pageState.query);
     linkInput.setText(pageState.link);
-    hideBuiltin.setChecked(pageState.hideBuiltin);
     // 单一回收列表负责整页滚动，标题和操作区也是列表条目。
     list.setItemAnimator(null);
     list.setAdapter(adapter);
@@ -249,13 +238,8 @@ public class PluginFragment extends Fragment {
             if (root != null && !restoreScroll) rememberAnchor(captureAnchor());
           }
         });
-    find(R.id.btnMarket).setOnClickListener(v -> selectTab(true));
-    find(R.id.btnPluginWebsite).setOnClickListener(v -> openPluginWebsite());
-    find(R.id.btnInstalled).setOnClickListener(v -> selectTab(false));
-    find(R.id.btnRefresh).setOnClickListener(v -> repository.refresh());
+    find(R.id.btnToggleLinkInstall).setOnClickListener(v -> toggleLinkInstall());
     find(R.id.btnPluginUpdates).setOnClickListener(v -> repository.checkUpdates(null));
-    find(R.id.btnPluginDownloadSource).setOnClickListener(v -> showDownloadSources());
-    updateDownloadSourceLabel();
     // 状态条与警示条空间有限：可见文字用短词，读屏仍读完整说明（XML contentDescription）。
     ((TextView) find(R.id.btnCancelPluginTask))
         .setText(com.deepseekharness.app.util.UiText.text("取消"));
@@ -266,6 +250,10 @@ public class PluginFragment extends Fragment {
             com.deepseekharness.app.util.UiText.choose(
                 "安全模式：第三方插件已暂停", "Safe mode: third-party plugins paused"));
     find(R.id.btnCancelPluginTask).setOnClickListener(v -> repository.cancelTask());
+    find(R.id.btnPluginUpdateAll).setOnClickListener(v -> {
+      if (current == null) return;
+      repository.updateAll(current.items);
+    });
     find(R.id.btnPluginRestore)
         .setOnClickListener(
             v ->
@@ -292,25 +280,6 @@ public class PluginFragment extends Fragment {
             });
     find(R.id.btnImport).setOnClickListener(v -> chooseImport(false));
     find(R.id.btnExport).setOnClickListener(v -> chooseExport());
-    find(R.id.btnSort).setOnClickListener(v -> showSortOptions());
-    ((TextView) find(R.id.btnProfileMode))
-        .setText(com.deepseekharness.app.util.UiText.choose("Profile 切换", "Profile"));
-    find(R.id.btnProfileMode).setOnClickListener(v -> openProfileMode());
-    hideBuiltin.setOnCheckedChangeListener((v, checked) -> render());
-    search.addTextChangedListener(watcher(this::render));
-    search.setOnEditorActionListener(
-        (v, action, event) -> {
-          if (action != EditorInfo.IME_ACTION_DONE
-              && (event == null
-                  || event.getKeyCode() != KeyEvent.KEYCODE_ENTER
-                  || event.getAction() != KeyEvent.ACTION_UP)) return false;
-          search.clearFocus();
-          android.view.inputmethod.InputMethodManager keyboard =
-              (android.view.inputmethod.InputMethodManager)
-                  requireContext().getSystemService(Context.INPUT_METHOD_SERVICE);
-          if (keyboard != null) keyboard.hideSoftInputFromWindow(search.getWindowToken(), 0);
-          return true;
-        });
     linkInput.addTextChangedListener(watcher(this::recognizeLink));
     linkInput.setOnEditorActionListener(
         (v, action, event) -> {
@@ -347,6 +316,8 @@ public class PluginFragment extends Fragment {
 
   @Override
   public void onPause() {
+    PluginTaskTimelineView timelineView = root == null ? null : find(R.id.pluginTaskTimeline);
+    if (timelineView != null) timelineView.stopTicker();
     if (releaseWatch != null) releaseWatch.run();
     releaseWatch = null;
     capturePageState();
@@ -358,7 +329,7 @@ public class PluginFragment extends Fragment {
     capturePageState();
     super.onSaveInstanceState(state);
     if (pageState == null) return;
-    state.putBoolean("market", pageState.market);
+    state.putBoolean("linkInstallOpen", pageState.linkInstallOpen);
     state.putString("sortOrder", pageState.sort.name());
     state.putString("query", pageState.query);
     state.putString("link", pageState.link);
@@ -366,13 +337,12 @@ public class PluginFragment extends Fragment {
     state.putStringArrayList("expandedPlugins", new ArrayList<>(pageState.expanded));
     state.putStringArrayList("pendingExports", new ArrayList<>(pageState.exports));
     state.putString("pendingImport", pageState.imported);
-    saveAnchor(state, "marketAnchor", pageState.marketAnchor);
     saveAnchor(state, "installedAnchor", pageState.installedAnchor);
   }
 
   private void restorePageState(Bundle state) {
     if (state == null) return;
-    pageState.market = state.getBoolean("market", pageState.market);
+    pageState.linkInstallOpen = state.getBoolean("linkInstallOpen", pageState.linkInstallOpen);
     if (state.containsKey("sortOrder"))
       pageState.sort = PluginSort.Mode.parse(state.getString("sortOrder"));
     else if (state.getBoolean("enabledFirst")) pageState.sort = PluginSort.Mode.ENABLED_FIRST;
@@ -384,7 +354,6 @@ public class PluginFragment extends Fragment {
     ArrayList<String> exports = state.getStringArrayList("pendingExports");
     if (exports != null) pageState.exports = exports;
     pageState.imported = state.getString("pendingImport");
-    pageState.marketAnchor = restoreAnchor(state, "marketAnchor");
     pageState.installedAnchor = restoreAnchor(state, "installedAnchor");
   }
 
@@ -405,11 +374,9 @@ public class PluginFragment extends Fragment {
 
   private void capturePageState() {
     if (pageState == null || root == null) return;
-    pageState.market = market;
+    pageState.linkInstallOpen = linkInstallOpen;
     pageState.sort = sortOrder;
-    pageState.query = search.getText().toString();
     pageState.link = linkInput.getText().toString();
-    pageState.hideBuiltin = hideBuiltin.isChecked();
     pageState.expanded.clear();
     pageState.expanded.addAll(expandedPlugins);
     pageState.exports = new ArrayList<>(pendingExports);
@@ -419,8 +386,7 @@ public class PluginFragment extends Fragment {
 
   private void rememberAnchor(PluginListPresenter.Anchor anchor) {
     if (anchor == null || pageState == null) return;
-    if (market) pageState.marketAnchor = anchor;
-    else pageState.installedAnchor = anchor;
+    pageState.installedAnchor = anchor;
   }
 
   private PluginListPresenter.Anchor captureAnchor() {
@@ -447,6 +413,8 @@ public class PluginFragment extends Fragment {
 
   @Override
   public void onDestroyView() {
+    PluginTaskTimelineView timelineView = root == null ? null : find(R.id.pluginTaskTimeline);
+    if (timelineView != null) timelineView.stopTicker();
     capturePageState();
     ((RecyclerView) find(R.id.pluginList)).setAdapter(null);
     adapter.reset();
@@ -455,9 +423,7 @@ public class PluginFragment extends Fragment {
     header = null;
     footer = null;
     linkInput = null;
-    search = null;
     linkHint = null;
-    hideBuiltin = null;
     listEnterPlayed = false;
     super.onDestroyView();
   }
@@ -484,32 +450,7 @@ public class PluginFragment extends Fragment {
     };
   }
 
-  /** 市场卡片显示完整下载源；管理页与筛选胶囊同行，只显示短词。读屏始终读完整名称。 */
-  private void updateDownloadSourceLabel() {
-    com.deepseekharness.app.util.PluginDownloadSource source =
-        new com.deepseekharness.app.core.ConfigStore(requireContext()).getPluginDownloadSource();
-    String full =
-        com.deepseekharness.app.util.UiText.format(
-            "下载源：%s", downloadSourceLabels()[source.ordinal()]);
-    String[] compact = {
-      com.deepseekharness.app.util.UiText.choose("源：自动", "Source: auto"),
-      com.deepseekharness.app.util.UiText.choose("源：官方", "Source: npm"),
-      com.deepseekharness.app.util.UiText.choose("源：镜像", "Source: mirror")
-    };
-    TextView chip = find(R.id.btnPluginDownloadSource);
-    chip.setText(market ? full : compact[source.ordinal()]);
-    chip.setContentDescription(full);
-  }
-
-  /** 下载源胶囊只有一个实例：切换页签时移到当前卡片的槽位，点击与状态不分叉。 */
-  private void placeDownloadSource() {
-    View chip = find(R.id.btnPluginDownloadSource);
-    ViewGroup target = find(market ? R.id.pluginMarketSourceSlot : R.id.pluginManageSourceSlot);
-    if (chip == null || target == null || chip.getParent() == target) return;
-    ((ViewGroup) chip.getParent()).removeView(chip);
-    target.addView(chip);
-    updateDownloadSourceLabel();
-  }
+  private void updateDownloadSourceLabel() {}
 
   private String[] downloadSourceLabels() {
     return new String[] {
@@ -526,7 +467,7 @@ public class PluginFragment extends Fragment {
     String result =
         lastResultMessage.isEmpty()
             ? ""
-            : com.deepseekharness.app.util.UiStateText.render(lastResultMessage);
+            : com.deepseekharness.app.util.PluginTaskTimeline.renderMessage(lastResultMessage);
     new com.deepseekharness.app.ui.DshaDialogBuilder(requireContext())
         .setTitle(com.deepseekharness.app.util.UiText.text("使用说明"))
         .setMessage(result.isEmpty() ? hint : hint + "\n\n" + result)
@@ -564,7 +505,7 @@ public class PluginFragment extends Fragment {
     var dialog =
         new com.deepseekharness.app.ui.DshaDialogBuilder(requireContext())
             .setTitle(com.deepseekharness.app.util.UiText.text("插件操作结果"))
-            .setMessage(com.deepseekharness.app.util.UiStateText.render(current.message));
+            .setMessage(com.deepseekharness.app.util.PluginTaskTimeline.renderMessage(current.message));
     if (!repository.isBusy() && repository.preview().getValue() != null) {
       dialog
           .setPositiveButton(
@@ -617,49 +558,22 @@ public class PluginFragment extends Fragment {
     find(R.id.btnPluginInstall).setEnabled(valid);
   }
 
-  private void selectTab(boolean showMarket) {
-    if (market == showMarket) return;
-    capturePageState();
-    market = showMarket;
-    restoreScroll = true;
-    linkInput.clearFocus();
-    search.clearFocus();
-    android.view.inputmethod.InputMethodManager keyboard =
-        (android.view.inputmethod.InputMethodManager)
-            requireContext().getSystemService(Context.INPUT_METHOD_SERVICE);
-    if (keyboard != null) keyboard.hideSoftInputFromWindow(root.getWindowToken(), 0);
-    render();
-    animateTabSelection();
-    ensureInstalledState();
-  }
-
-  /** 分段切换反馈：选中段 260ms 轻微回弹；系统关闭动画时保持静态，不新增循环动画。 */
-  private void animateTabSelection() {
-    if (root == null) return;
-    TextView marketTab = find(R.id.btnMarket);
-    TextView installedTab = find(R.id.btnInstalled);
-    if (marketTab == null || installedTab == null) return;
-    for (TextView tab : new TextView[] {marketTab, installedTab}) {
-      tab.animate().cancel();
-      tab.setScaleX(1f);
-      tab.setScaleY(1f);
+  private void toggleLinkInstall() {
+    linkInstallOpen = !linkInstallOpen;
+    if (!linkInstallOpen && linkInput != null) {
+      linkInput.clearFocus();
+      android.view.inputmethod.InputMethodManager keyboard =
+          (android.view.inputmethod.InputMethodManager)
+              requireContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+      if (keyboard != null && root != null)
+        keyboard.hideSoftInputFromWindow(root.getWindowToken(), 0);
     }
-    if (!UiMotion.animationsEnabled(requireContext())) return;
-    TextView selected = market ? marketTab : installedTab;
-    selected.setScaleX(0.96f);
-    selected.setScaleY(0.96f);
-    selected
-        .animate()
-        .scaleX(1f)
-        .scaleY(1f)
-        .setDuration(260L)
-        .setInterpolator(UiMotion.standard())
-        .start();
+    render();
   }
 
   /** 首次出现插件行时逐项淡入；只播一次，滚动复用与局部刷新不重放。 */
   private void playListEnter() {
-    if (listEnterPlayed || root == null || market) return;
+    if (listEnterPlayed || root == null) return;
     listEnterPlayed = true;
     View list = find(R.id.pluginList);
     if (!(list instanceof ViewGroup group)) return;
@@ -669,16 +583,6 @@ public class PluginFragment extends Fragment {
           // F1：插件列表首次出现前 8 项错峰；滚动 / 切页重建都不重放。
           StaggerList.reveal(group, "plugin-installed");
         });
-  }
-
-  private void openPluginWebsite() {
-    try {
-      startActivity(new android.content.Intent(requireContext(), CommunityActivity.class));
-    } catch (RuntimeException error) {
-      toast(
-          com.deepseekharness.app.util.UiText.format(
-              "无法打开浏览器，请在浏览器中访问 %s", com.deepseekharness.app.util.Constants.SITE_URL));
-    }
   }
 
   private void openProfileMode() {
@@ -694,6 +598,8 @@ public class PluginFragment extends Fragment {
       if (keyboard != null) keyboard.hideSoftInputFromWindow(linkInput.getWindowToken(), 0);
       linkInput.clearFocus();
       repository.install(source);
+      linkInstallOpen = false;
+      render();
     } catch (IllegalArgumentException error) {
       toast(error.getMessage());
     }
@@ -744,40 +650,43 @@ public class PluginFragment extends Fragment {
     boolean catalogLoading = current.catalog != null && current.catalog.loading;
     boolean catalogStale = current.catalog != null && current.catalog.stale;
     String catalogError = current.catalog == null ? "" : current.catalog.error;
-    find(R.id.pluginMarketCard).setVisibility(market ? View.VISIBLE : View.GONE);
-    find(R.id.pluginLocalTitle).setVisibility(market ? View.VISIBLE : View.GONE);
-    find(R.id.pluginLocalCard).setVisibility(market ? View.VISIBLE : View.GONE);
-    find(R.id.pluginWebsiteSection).setVisibility(market ? View.VISIBLE : View.GONE);
-    find(R.id.pluginLinkSection).setVisibility(market ? View.VISIBLE : View.GONE);
+    find(R.id.pluginMarketCard).setVisibility(linkInstallOpen ? View.VISIBLE : View.GONE);
+    find(R.id.pluginLocalTitle).setVisibility(View.VISIBLE);
+    find(R.id.pluginLocalCard).setVisibility(View.VISIBLE);
+    find(R.id.pluginLinkSection).setVisibility(linkInstallOpen ? View.VISIBLE : View.GONE);
+    TextView toggleLink = find(R.id.btnToggleLinkInstall);
+    toggleLink.setText(
+        com.deepseekharness.app.util.UiText.text(linkInstallOpen ? "收起" : "安装插件"));
     boolean safe = safeModeActive();
     find(R.id.btnPluginRestore).setVisibility(safe ? View.VISIBLE : View.GONE);
     find(R.id.pluginSafeBanner).setVisibility(safe ? View.VISIBLE : View.GONE);
-    find(R.id.installedControls).setVisibility(market ? View.GONE : View.VISIBLE);
-    placeDownloadSource();
-    find(R.id.btnMarket).setSelected(market);
-    find(R.id.btnInstalled).setSelected(!market);
-    ((TextView) find(R.id.btnMarket))
-        .setTextColor(
-            requireContext()
-                .getColor(market ? R.color.shell_accent : R.color.shell_text_secondary));
-    ((TextView) find(R.id.btnInstalled))
-        .setTextColor(
-            requireContext()
-                .getColor(market ? R.color.shell_text_secondary : R.color.shell_accent));
     bindStatusStrip(catalogLoading, !catalogError.isEmpty());
+    bindUpdateBanner();
     PluginWaveProgress progress = find(R.id.pluginBusy);
+    PluginTaskTimelineView timelineView = find(R.id.pluginTaskTimeline);
+    long nowMs = android.os.SystemClock.elapsedRealtime();
     if (current.busy) {
       if (!taskWasBusy) {
         lastResultMessage = "";
         taskMaxPercent = -1;
+        taskTimeline.begin(nowMs);
       }
       if (current.percent >= 0) taskMaxPercent = Math.max(taskMaxPercent, current.percent);
-      progress.setTask(
-          current.percent, com.deepseekharness.app.util.UiStateText.render(current.message));
+      String renderedMessage =
+          com.deepseekharness.app.util.PluginTaskTimeline.renderMessage(current.message);
+      progress.setTask(current.percent, renderedMessage);
+      taskTimeline.advance(current.message, nowMs);
+      if (timelineView != null) timelineView.render(taskTimeline, nowMs);
       taskWasBusy = true;
     } else {
       if (current.result != PluginRepository.State.RESULT_NONE && !current.message.isEmpty())
         lastResultMessage = current.message;
+      if (taskWasBusy) {
+        boolean success = current.result == PluginRepository.State.RESULT_SUCCESS;
+        boolean cancelled = current.result == PluginRepository.State.RESULT_NONE;
+        taskTimeline.finish(success, cancelled, nowMs);
+      }
+      if (timelineView != null) timelineView.render(taskTimeline, nowMs);
       if (progress.finishing()) {
         // 成功 / 失败收束自己会隐藏；后续状态更新不能把它重新拉回或打断。
       } else if (taskWasBusy && current.result != PluginRepository.State.RESULT_NONE) {
@@ -787,11 +696,6 @@ public class PluginFragment extends Fragment {
       }
       taskWasBusy = false;
     }
-    // busy 表示队列在工作，不阻止继续提交其他插件意图。
-    find(R.id.btnPluginDownloadSource).setEnabled(!current.busy);
-    TextView sort = find(R.id.btnSort);
-    sort.setText(sortLabels()[sortOrder.ordinal()]);
-    sort.setContentDescription(getString(R.string.plugin_sort_title) + " · " + sort.getText());
     List<PluginListPresenter.Operation> operations = new ArrayList<>();
     for (var operation : current.operations)
       operations.add(
@@ -807,8 +711,8 @@ public class PluginFragment extends Fragment {
         listProjection.project(
             current.items,
             operations,
-            search.getText().toString(),
-            hideBuiltin.isChecked(),
+            "",
+            false,
             sortOrder,
             expandedPlugins);
     if (renderedSelectionVersion != listProjection.selectionVersion()) {
@@ -816,17 +720,14 @@ public class PluginFragment extends Fragment {
       for (var row : rows) visibleItems.add(row.entry.value);
       renderedSelectionVersion = listProjection.selectionVersion();
     }
-    List<PluginListPresenter.Row<PluginRepository.Item>> shown =
-        market ? java.util.Collections.emptyList() : rows;
+    List<PluginListPresenter.Row<PluginRepository.Item>> shown = rows;
     PluginListPresenter.Anchor before =
-        !restoreScroll && !market && shown != adapter.rows ? captureAnchor() : null;
+        !restoreScroll && shown != adapter.rows ? captureAnchor() : null;
     boolean structural = adapter.submit(shown);
-    if (!market && !shown.isEmpty()) playListEnter();
+    if (!shown.isEmpty()) playListEnter();
     if (restoreScroll) {
-      PluginListPresenter.Anchor anchor =
-          market ? pageState.marketAnchor : pageState.installedAnchor;
+      PluginListPresenter.Anchor anchor = pageState.installedAnchor;
       if (anchor == null
-          || market
           || catalogKnown
           || PluginListPresenter.HEADER_KEY.equals(anchor.key)) {
         restoreAnchor(
@@ -853,10 +754,8 @@ public class PluginFragment extends Fragment {
     else if (catalogKnown && catalogStale)
       count += com.deepseekharness.app.util.UiText.choose(" · 等待同步", " · Awaiting refresh");
     ((TextView) find(R.id.pluginCount)).setText(count);
-    bindInstalledBadge(
-        catalogKnown, catalogLoading, !catalogError.isEmpty() || catalogStale, count);
     TextView empty = find(R.id.pluginEmpty);
-    empty.setVisibility(!market && visibleItems.isEmpty() ? View.VISIBLE : View.GONE);
+    empty.setVisibility(visibleItems.isEmpty() ? View.VISIBLE : View.GONE);
     empty.setText(
         switch (emptyState) {
           case LOADING -> com.deepseekharness.app.util.UiText.text("正在读取插件…");
@@ -881,7 +780,7 @@ public class PluginFragment extends Fragment {
    */
   private void bindStatusStrip(boolean catalogLoading, boolean catalogError) {
     var input = new com.deepseekharness.app.util.PluginHeaderStrip.Input();
-    input.market = market;
+    input.market = false;
     input.busy = current.busy;
     input.cancellable = current.cancellable;
     input.result = current.result;
@@ -937,7 +836,7 @@ public class PluginFragment extends Fragment {
     find(R.id.pluginCount).setVisibility(view.showCount ? View.VISIBLE : View.GONE);
     TextView status = find(R.id.statusText);
     UiMotion.crossFadeText(
-        status, com.deepseekharness.app.util.UiStateText.render(current.message));
+        status, com.deepseekharness.app.util.PluginTaskTimeline.renderMessage(current.message));
     status.setClickable(input.hasMessage);
     android.graphics.drawable.Drawable chevron = null;
     if (view.chevron) {
@@ -964,28 +863,29 @@ public class PluginFragment extends Fragment {
                 : View.GONE);
   }
 
-  /** 「插件管理」分段上的数量徽标；读屏读完整计数，不读徽标字符。 */
-  private void bindInstalledBadge(
-      boolean known, boolean loading, boolean warn, String countDescription) {
-    TextView tab = find(R.id.btnInstalled);
-    PluginCountBadge.Kind kind =
-        !known
-            ? (loading ? PluginCountBadge.Kind.LOADING : PluginCountBadge.Kind.UNKNOWN)
-            : warn ? PluginCountBadge.Kind.WARN : PluginCountBadge.Kind.COUNT;
-    int count = current.items.size();
-    String signature = kind + ":" + count + ":" + com.deepseekharness.app.util.UiText.language();
-    if (!signature.equals(tab.getTag())) {
-      tab.setTag(signature);
-      tab.setText(
-          PluginCountBadge.append(
-              requireContext(), getString(R.string.ui_m0135), kind, count, tab.getTextSize()));
+  /** 有可更新插件时显示一键批量更新横幅；零更新时完全收起。 */
+  private void bindUpdateBanner() {
+    View banner = find(R.id.pluginUpdateBanner);
+    if (banner == null) return;
+    int updatableCount = 0;
+    if (current != null) {
+      for (PluginRepository.Item item : current.items) {
+        if (item.updateAvailable) updatableCount++;
+      }
     }
-    // 徽标是全部已装数量（不受搜索 / 筛选影响），读屏描述与之一致。
-    String description =
-        known
-            ? getResources().getQuantityString(R.plurals.plugin_count, count, count)
-            : countDescription;
-    tab.setContentDescription(getString(R.string.ui_m0135) + " · " + description);
+    if (updatableCount == 0) {
+      banner.setVisibility(View.GONE);
+      return;
+    }
+    banner.setVisibility(View.VISIBLE);
+    ((TextView) find(R.id.pluginUpdateText))
+        .setText(
+            updatableCount == 1
+                ? com.deepseekharness.app.util.UiText.text("1 个插件可更新")
+                : com.deepseekharness.app.util.UiText.format("%d 个插件可更新", updatableCount));
+    TextView button = find(R.id.btnPluginUpdateAll);
+    button.setText(com.deepseekharness.app.util.UiText.text("全部更新"));
+    button.setEnabled(!current.busy);
   }
 
   private String[] sortLabels() {
@@ -1774,7 +1674,7 @@ public class PluginFragment extends Fragment {
     String message =
         row.operation == null || row.operation.message.isEmpty()
             ? ""
-            : com.deepseekharness.app.util.UiStateText.render(row.operation.message);
+            : com.deepseekharness.app.util.PluginTaskTimeline.renderMessage(row.operation.message);
     List<com.deepseekharness.app.util.PluginCardState.Note> notes =
         com.deepseekharness.app.util.PluginCardState.notes(
             item.restartRequired, item.updateAvailable, row.pending(), !message.isEmpty());
@@ -2061,11 +1961,9 @@ public class PluginFragment extends Fragment {
   /** 右侧窗格：同一张 item_plugin 卡片以 DETAIL 密度绑定，开关、更多与删除走与列表相同的回调。 */
   private void renderDetail() {
     if (!twoPane || detailPane == null) return;
-    // 插件市场页没有可选条目：隐藏详情窗格，列表占满宽度。
-    detailPane.setVisibility(market ? View.GONE : View.VISIBLE);
+    detailPane.setVisibility(View.VISIBLE);
     View divider = root.findViewById(R.id.plugin_detail_divider);
-    if (divider != null) divider.setVisibility(market ? View.GONE : View.VISIBLE);
-    if (market) return;
+    if (divider != null) divider.setVisibility(View.VISIBLE);
     PluginListPresenter.Row<PluginRepository.Item> row = null;
     for (var candidate : adapter.rows)
       if (candidate.entry.stableKey.equals(selectedPlugin)) row = candidate;

@@ -64,7 +64,7 @@ public final class PluginListAudit extends Instrumentation {
               throw new AssertionError("页面未订阅生产应用级目录");
           });
       PluginRepository.State first = awaitCatalog(engine[0], -1);
-      runOnMainSync(() -> fragment.find(R.id.btnRefresh).performClick());
+      runOnMainSync(() -> engine[0].refresh());
       PluginRepository.State state = awaitCatalog(engine[0], first.catalog.version);
       waitForIdleSync();
       java.util.Set<String> expected = new java.util.LinkedHashSet<>();

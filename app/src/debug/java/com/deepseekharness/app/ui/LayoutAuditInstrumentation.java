@@ -191,9 +191,7 @@ public final class LayoutAuditInstrumentation extends Instrumentation {
         || id == R.id.config_workspace_entry
         || id == R.id.environment_recovery_banner
         || id == R.id.pty_title
-        || id == R.id.btnMarket
-        || id == R.id.btnInstalled
-        || id == R.id.btnRefresh
+        || id == R.id.btnToggleLinkInstall
         || id == R.id.btnPluginPaste
         || id == R.id.btnPluginInstall
         || id == R.id.btnImport
@@ -579,36 +577,6 @@ public final class LayoutAuditInstrumentation extends Instrumentation {
                   screen.canvas.findViewById(R.id.config_save).getBottom()
                       <= screen.canvas.getHeight(),
                   "保存按钮超出视口");
-            if (scene.startsWith("plugins"))
-              require(
-                  ((TextView) screen.canvas.findViewById(R.id.btnRefresh)).getLineCount() == 1,
-                  "检测插件按钮不得竖排换行");
-            if (style && scene.equals("plugins_installed")) {
-              for (int label :
-                  new int[] {
-                    R.string.plugin_sort_az,
-                    R.string.plugin_sort_za,
-                    R.string.plugin_sort_enabled,
-                    R.string.plugin_sort_updates
-                  }) {
-                ui(() -> ((TextView) screen.canvas.findViewById(R.id.btnSort)).setText(label));
-                waitForIdleSync();
-                ui(
-                    () -> {
-                      painted.clear();
-                      audit(screen.canvas.findViewById(R.id.btnSort), name + "-sort");
-                    });
-                require(
-                    screen.canvas.findViewById(R.id.btnSort).getHeight()
-                        == screen.canvas.findViewById(R.id.btnPluginDownloadSource).getHeight(),
-                    "排序与下载源胶囊高度不一致");
-              }
-              ui(
-                  () ->
-                      ((TextView) screen.canvas.findViewById(R.id.btnSort))
-                          .setText(R.string.plugin_sort_az));
-              waitForIdleSync();
-            }
             if (scene.equals("update_idle"))
               require(
                   ((UpdateProgressButton) screen.canvas.findViewById(R.id.update_action))

@@ -144,4 +144,28 @@ public class UiStateTextTest {
     assertEquals(
         "检查通过：2；未通过或未完整读取：1", UiStateText.render("Inspection passed: 2; failed or incomplete: 1"));
   }
+
+  @Test
+  public void pluginUpdateMessagesTranslateAcrossEnglishAndPortuguese() {
+    UiText.setLanguage("en");
+    assertEquals(
+        "Checked 1 plugin(s), 1 update(s) available; see plugin cards",
+        UiStateText.render("已检查 1 个插件，1 个可更新；详情见插件卡片"));
+    assertEquals(
+        "Checking version 1/2: spig-dsh-toolkit",
+        UiStateText.render("检查版本 1/2：spig-dsh-toolkit"));
+    assertEquals(
+        "Rolled back spig-dsh-toolkit to 2.4.0-rc.1; enabled state kept, restart Web to apply",
+        UiStateText.render("已回退 spig-dsh-toolkit 至 2.4.0-rc.1；启用状态保留，重启 Web 生效"));
+    assertEquals("Plugin status synced", UiStateText.render("插件状态已同步"));
+    assertEquals("Update available", UiStateText.render("有新版本"));
+    assertEquals("Up to date", UiStateText.render("来源未提供更高版本"));
+
+    UiText.setLanguage("pt");
+    assertEquals(
+        "Verificado(s) 1 plugin(s), 1 atualização(ões) disponível(is); veja os cartões",
+        UiStateText.render("已检查 1 个插件，1 个可更新；详情见插件卡片"));
+    assertEquals("Verificando versão 1/2: spig-dsh-toolkit", UiStateText.render("检查版本 1/2：spig-dsh-toolkit"));
+    assertEquals("Atualização disponível", UiStateText.render("有新版本"));
+  }
 }

@@ -15,7 +15,8 @@
       "name": "spig-dsh-toolkit",
       "guestDirectory": "/root/dsha-spig-dsh-toolkit",
       "entrypoint": "lib/index.js",
-      "internal": false
+      "internal": false,
+      "repository": "https://github.com/spigknot/spig-dsh-toolkit"
     },
     {
       "name": "dsh-app-integration",

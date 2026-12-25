@@ -406,34 +406,21 @@ public final class PluginFragmentRenderingTest {
   }
 
   @Test
-  public void compactHeaderMovesSourceChipAndCollapsesIdleMarketStrip() throws Exception {
+  public void pluginsScreenOpensDirectlyAsManagerWithCollapsibleLinkInstall() throws Exception {
     mount(state(catalog(List.of(item("alpha"), item("beta"))), List.of(), false, "", -1));
-    TextView source = page.find(R.id.btnPluginDownloadSource);
-    View manageSlot = page.find(R.id.pluginManageSourceSlot);
-    assertSame("管理页：下载源在筛选行", manageSlot, source.getParent());
-    assertEquals("Source: auto", text(source));
-    assertTrue(source.getContentDescription().toString().contains("Automatic"));
-    TextView installed = page.find(R.id.btnInstalled);
-    assertTrue("分段带计数徽标", text(installed).startsWith("Plugin manager"));
-    assertTrue(installed.getContentDescription().toString().contains("2"));
-    assertEquals(View.GONE, page.find(R.id.pluginSafeBanner).getVisibility());
-
-    assertTrue(page.find(R.id.btnMarket).performClick());
-    layout();
-    assertSame("市场页：下载源与解析安装同行", page.find(R.id.pluginMarketSourceSlot), source.getParent());
-    assertTrue(text(source).startsWith("Download source"));
-    assertEquals("市场页空闲且无消息时状态条收起", View.GONE, page.find(R.id.pluginStatusStrip).getVisibility());
-
-    publish(
-        state(
-            catalog(List.of(item("alpha"), item("beta"))),
-            List.of(),
-            false,
-            "fixture market note",
-            -1));
     assertEquals(View.VISIBLE, page.find(R.id.pluginStatusStrip).getVisibility());
-    assertEquals(View.GONE, page.find(R.id.btnPluginUpdates).getVisibility());
-    assertEquals(View.GONE, page.find(R.id.pluginCount).getVisibility());
+    assertEquals(View.VISIBLE, page.find(R.id.pluginLocalCard).getVisibility());
+    assertEquals(View.GONE, page.find(R.id.pluginMarketCard).getVisibility());
+    assertEquals(List.of("alpha", "beta"), renderedNames());
+    assertEquals(View.GONE, page.find(R.id.pluginSafeBanner).getVisibility());
+    assertEquals(View.GONE, page.find(R.id.pluginUpdateBanner).getVisibility());
+
+    TextView toggleLink = page.find(R.id.btnToggleLinkInstall);
+    assertEquals("Install plugin", text(toggleLink));
+    assertTrue(toggleLink.performClick());
+    layout();
+    assertEquals(View.VISIBLE, page.find(R.id.pluginMarketCard).getVisibility());
+    assertEquals("Collapse", text(toggleLink));
 
     EditText link = page.find(R.id.appbar_github_input);
     android.widget.ImageButton paste = page.find(R.id.btnPluginPaste);
@@ -445,6 +432,60 @@ public final class PluginFragmentRenderingTest {
     assertTrue(paste.performClick());
     assertEquals("", text(link));
     assertFalse(page.find(R.id.btnPluginInstall).isEnabled());
+
+    assertTrue(toggleLink.performClick());
+    layout();
+    assertEquals(View.GONE, page.find(R.id.pluginMarketCard).getVisibility());
+  }
+
+  @Test
+  public void updateBannerAndTranslatedCheckStatusRenderInPluginManager() throws Exception {
+    var alphaUpdatable =
+        new PluginRepository.Item(
+            new JSONObject()
+                .put("name", "alpha")
+                .put("version", "1.0.0")
+                .put("available", true)
+                .put("enabled", true)
+                .put("updatable", true)
+                .put("updateAvailable", true)
+                .put("latestVersion", "2.0.0"));
+    var toolkitUpdatable =
+        new PluginRepository.Item(
+            new JSONObject()
+                .put("name", "spig-dsh-toolkit")
+                .put("version", "2.4.0-rc.1")
+                .put("builtin", true)
+                .put("available", true)
+                .put("enabled", true)
+                .put("updatable", true)
+                .put("updateAvailable", true)
+                .put("latestVersion", "2.4.0-rc.2"));
+    var betaCurrent = item("beta");
+    mount(
+        state(
+            catalog(List.of(alphaUpdatable, toolkitUpdatable, betaCurrent)),
+            List.of(),
+            false,
+            "已检查 2 个插件，2 个可更新；详情见插件卡片",
+            -1));
+    assertEquals(
+        "Checked 2 plugin(s), 2 update(s) available; see plugin cards",
+        text(page.find(R.id.statusText)));
+    assertEquals(View.VISIBLE, page.find(R.id.pluginUpdateBanner).getVisibility());
+    assertEquals("2 plugin updates available", text(page.find(R.id.pluginUpdateText)));
+    assertEquals("Update all", text(page.find(R.id.btnPluginUpdateAll)));
+    assertTrue(page.find(R.id.btnPluginUpdateAll).isEnabled());
+
+    publish(state(catalog(List.of(toolkitUpdatable, betaCurrent)), List.of(), false, "", -1));
+    assertEquals("1 plugin update available", text(page.find(R.id.pluginUpdateText)));
+
+    publish(state(catalog(List.of(alphaUpdatable, toolkitUpdatable, betaCurrent)), List.of(), true, "updating", 50));
+    assertEquals(View.VISIBLE, page.find(R.id.pluginUpdateBanner).getVisibility());
+    assertFalse(page.find(R.id.btnPluginUpdateAll).isEnabled());
+
+    publish(state(catalog(List.of(betaCurrent)), List.of(), false, "", -1));
+    assertEquals(View.GONE, page.find(R.id.pluginUpdateBanner).getVisibility());
   }
 
   @Test
@@ -547,19 +588,8 @@ public final class PluginFragmentRenderingTest {
     publish(state(catalog(List.of(alpha, beta)), List.of(), false, "", -1));
     observer.assertSingle("remove", 1, 1);
     assertEquals(List.of("alpha", "beta"), renderedNames());
-    observer.clear();
-
-    chooseSort(PluginSort.Mode.NAME_DESC);
-    assertEquals(0, observer.fullChanges);
-    assertFalse(observer.events.isEmpty());
-    for (Event event : observer.events) {
-      assertEquals("move", event.kind);
-      assertTrue(event.position >= 1);
-      assertTrue(event.destination >= 1);
-    }
-    assertEquals(List.of("beta", "alpha"), renderedNames());
-    assertEquals(betaId, adapter().getItemId(1));
-    assertEquals(alphaId, adapter().getItemId(2));
+    assertEquals(alphaId, adapter().getItemId(1));
+    assertEquals(betaId, adapter().getItemId(2));
   }
 
   @Test
@@ -580,29 +610,31 @@ public final class PluginFragmentRenderingTest {
     // 同一动态身份改变展示名称，并在其前面插入一行；恢复不能按旧名称或旧 position 猜测。
     List<PluginRepository.Item> refreshed = new ArrayList<>(items);
     refreshed.set(7, anchorItem("plugin8-renamed"));
-    refreshed.add(item("plugin13"));
+    refreshed.add(item("plugin0"));
     fixture().states.setValue(state(catalog(refreshed), List.of(), false, "", -1));
     page = new FixtureFragment();
     replacePage();
     assertNotSame(original, page);
     assertRecoveryControls();
-    assertAnchor(6, "plugin8-renamed", -13);
-    assertEquals(View.VISIBLE, rowAt(6).findViewById(R.id.pluginDetails).getVisibility());
+    assertAnchor(9, "plugin8-renamed", -13);
+    assertEquals(View.VISIBLE, rowAt(9).findViewById(R.id.pluginDetails).getVisibility());
     assertEquals(
         List.of(
-            "plugin13",
-            "plugin12",
-            "plugin11",
-            "plugin10",
-            "plugin9",
-            "plugin8-renamed",
-            "plugin7",
-            "plugin6",
-            "plugin5",
-            "plugin4",
-            "plugin3",
+            "plugin0",
+            "plugin1",
             "plugin2",
-            "plugin1"),
+            "plugin3",
+            "plugin4",
+            "plugin5",
+            "plugin6",
+            "plugin7",
+            "plugin8-renamed",
+            "plugin9",
+            "plugin10",
+            "plugin11",
+            "plugin12",
+            "spig-dsh-toolkit",
+            "unrelated"),
         renderedNames());
   }
 
@@ -627,32 +659,30 @@ public final class PluginFragmentRenderingTest {
     assertNotSame(oldPage, page);
     layout();
     assertRecoveryControls();
-    assertAnchor(5, "plugin8", -13);
-    assertEquals(View.VISIBLE, rowAt(5).findViewById(R.id.pluginDetails).getVisibility());
-    assertEquals(14, adapter().getItemCount());
+    assertAnchor(8, "plugin8", -13);
+    assertEquals(View.VISIBLE, rowAt(8).findViewById(R.id.pluginDetails).getVisibility());
+    assertEquals(16, adapter().getItemCount());
   }
 
   private void configureRecoveryPage() {
-    ((EditText) page.find(R.id.pluginSearch)).setText("keep");
-    ((CheckBox) page.find(R.id.chkHideBuiltin)).setChecked(true);
-    chooseSort(PluginSort.Mode.NAME_DESC);
-    assertEquals(14, adapter().getItemCount());
-    assertEquals("plugin12", text(rowAt(1).findViewById(R.id.pluginName)));
-    assertEquals("plugin8", text(rowAt(5).findViewById(R.id.pluginName)));
-    assertTrue(rowAt(5).findViewById(R.id.pluginExpand).performClick());
+    assertTrue(page.find(R.id.btnToggleLinkInstall).performClick());
+    ((EditText) page.find(R.id.appbar_github_input)).setText("https://github.com/example/keep");
     layout();
-    assertEquals(View.VISIBLE, rowAt(5).findViewById(R.id.pluginDetails).getVisibility());
-    layoutManager().scrollToPositionWithOffset(5, -13);
+    assertEquals(16, adapter().getItemCount());
+    assertEquals("plugin1", text(rowAt(1).findViewById(R.id.pluginName)));
+    assertEquals("plugin8", text(rowAt(8).findViewById(R.id.pluginName)));
+    assertTrue(rowAt(8).findViewById(R.id.pluginExpand).performClick());
     layout();
-    assertAnchor(5, "plugin8", -13);
+    assertEquals(View.VISIBLE, rowAt(8).findViewById(R.id.pluginDetails).getVisibility());
+    layoutManager().scrollToPositionWithOffset(8, -13);
+    layout();
+    assertAnchor(8, "plugin8", -13);
   }
 
   private void assertRecoveryControls() {
-    assertEquals("keep", text(page.find(R.id.pluginSearch)));
-    assertTrue(((CheckBox) page.find(R.id.chkHideBuiltin)).isChecked());
-    assertEquals(host.get().getString(R.string.plugin_sort_za), text(page.find(R.id.btnSort)));
-    assertTrue(page.find(R.id.btnInstalled).isSelected());
-    assertEquals(View.VISIBLE, page.find(R.id.installedControls).getVisibility());
+    assertEquals(View.VISIBLE, page.find(R.id.pluginMarketCard).getVisibility());
+    assertEquals("https://github.com/example/keep", text(page.find(R.id.appbar_github_input)));
+    assertEquals(View.VISIBLE, page.find(R.id.pluginStatusStrip).getVisibility());
   }
 
   private void assertAnchor(int position, String name, int offset) {
@@ -673,7 +703,7 @@ public final class PluginFragmentRenderingTest {
     PluginRepository.Item builtin =
         new PluginRepository.Item(
             new JSONObject()
-                .put("name", "dsh-task-notifier")
+                .put("name", "spig-dsh-toolkit")
                 .put("description", "keep builtin")
                 .put("available", true)
                 .put("enabled", true)
@@ -739,9 +769,6 @@ public final class PluginFragmentRenderingTest {
   private void mount(PluginRepository.State state) {
     fixture().states.setValue(state);
     page = new FixtureFragment();
-    Bundle arguments = new Bundle();
-    arguments.putBoolean("show_installed", true);
-    page.setArguments(arguments);
     replacePage();
   }
 
@@ -813,44 +840,6 @@ public final class PluginFragmentRenderingTest {
     TextView empty = page.find(R.id.pluginEmpty);
     assertEquals(View.VISIBLE, empty.getVisibility());
     assertEquals(expected, text(empty));
-  }
-
-  private void chooseSort(PluginSort.Mode mode) {
-    assertTrue(page.find(R.id.btnSort).performClick());
-    org.robolectric.shadows.ShadowLooper.shadowMainLooper().idle();
-    AlertDialog dialog = (AlertDialog) ShadowDialog.getLatestDialog();
-    assertNotNull(dialog);
-    assertTrue(dialog.isShowing());
-    // G1：排序入口改为底部抽屉，按文案点对应行（不再是单选 ListView）。
-    int[] labels = {
-      R.string.plugin_sort_az,
-      R.string.plugin_sort_za,
-      R.string.plugin_sort_enabled,
-      R.string.plugin_sort_updates
-    };
-    View title =
-        findText(
-            dialog.getWindow().getDecorView(),
-            page.requireContext().getString(labels[mode.ordinal()]));
-    assertNotNull("排序抽屉必须包含选项：" + mode, title);
-    // 文案在行内层叠容器里；点为整行（可点祖先）才是抽屉的选择动作。
-    View row = title;
-    while (row != null && !row.isClickable()) row = (View) row.getParent();
-    assertNotNull(row);
-    assertTrue(row.performClick());
-    layout();
-    assertFalse(dialog.isShowing());
-  }
-
-  private static View findText(View view, String expected) {
-    if (view instanceof TextView text && expected.contentEquals(text.getText())) return view;
-    if (view instanceof android.view.ViewGroup group) {
-      for (int index = 0; index < group.getChildCount(); index++) {
-        View found = findText(group.getChildAt(index), expected);
-        if (found != null) return found;
-      }
-    }
-    return null;
   }
 
   private static String text(View view) {

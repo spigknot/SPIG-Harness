@@ -1404,4 +1404,142 @@ public final class PluginRepositoryQueryLifecycleTest {
     assertNull(repository.preview().getValue());
     assertTrue(queue.isEmpty());
   }
+
+  @Test
+  public void updateAllQueuesOnlyUpdatableItemsOnceInFifoOrder() throws Exception {
+    reply(
+        new JSONObject()
+            .put("status", "ok")
+            .put("message", "listed")
+            .put(
+                "items",
+                new JSONArray()
+                    .put(
+                        item(ALPHA, true)
+                            .put("updatable", true)
+                            .put("updateAvailable", true)
+                            .put("latestVersion", "2.0.0"))
+                    .put(
+                        item(BETA, true)
+                            .put("updatable", true)
+                            .put("updateAvailable", false)
+                            .put("latestVersion", "1.0.0"))
+                    .put(
+                        item("spig-dsh-toolkit", true)
+                            .put("builtin", true)
+                            .put("updatable", true)
+                            .put("updateAvailable", true)
+                            .put("latestVersion", "2.4.0-rc.2")))
+            .toString());
+    repository.refresh();
+    runWorker();
+    Boot.calls.clear();
+    Boot.taskIds.clear();
+    var seeded = repository.state().getValue().items;
+    var alphaUpdatable = seeded.get(0);
+    var betaCurrent = seeded.get(1);
+    var toolkitUpdatable = seeded.get(2);
+    String firstPreview = "1".repeat(32), secondPreview = "2".repeat(32);
+    String firstSha = "a".repeat(64), secondSha = "b".repeat(64);
+    Boot.guest =
+        (command, task) -> {
+          if (command.equals("prepare-update '" + ALPHA + "'"))
+            return result(preview(ALPHA, firstPreview, firstSha));
+          if (command.equals("prepare-update 'spig-dsh-toolkit'"))
+            return result(preview("spig-dsh-toolkit", secondPreview, secondSha));
+          if (command.equals("install-preview '" + firstPreview + "' '" + firstSha + "'")
+              || command.equals("install-preview '" + secondPreview + "' '" + secondSha + "'"))
+            return result("{\"status\":\"ok\",\"message\":\"updated\"}");
+          throw new IOException("unexpected command: " + command);
+        };
+    List<String> ids =
+        repository.updateAll(
+            List.of(alphaUpdatable, betaCurrent, alphaUpdatable, toolkitUpdatable));
+    assertEquals(2, ids.size());
+    assertEquals(Phase.QUEUED, repository.operation(ids.get(0)).phase);
+    assertEquals(Phase.QUEUED, repository.operation(ids.get(1)).phase);
+    runWorker();
+    assertEquals(Phase.SUCCEEDED, repository.operation(ids.get(0)).phase);
+    assertEquals(Phase.QUEUED, repository.operation(ids.get(1)).phase);
+    runWorker();
+    assertEquals(Phase.SUCCEEDED, repository.operation(ids.get(1)).phase);
+    assertEquals(
+        List.of(
+            "prepare-update '" + ALPHA + "'",
+            "install-preview '" + firstPreview + "' '" + firstSha + "'",
+            "prepare-update 'spig-dsh-toolkit'",
+            "install-preview '" + secondPreview + "' '" + secondSha + "'"),
+        Boot.calls);
+    assertTrue(queue.isEmpty());
+  }
+
+  @Test
+  public void checkUpdatesWithReturnedItemsSyncsCatalogWithoutStaleAwaitingRefresh()
+      throws Exception {
+    reply(
+        new JSONObject()
+            .put("status", "ok")
+            .put("message", "listed")
+            .put(
+                "items",
+                new JSONArray()
+                    .put(
+                        item("spig-dsh-toolkit", true)
+                            .put("builtin", true)
+                            .put("version", "2.4.0-rc.1")
+                            .put("updatable", true)
+                            .put("updateAvailable", false)))
+            .toString());
+    repository.refresh();
+    runWorker();
+    assertFalse(repository.state().getValue().catalog.stale);
+    assertFalse(repository.state().getValue().items.get(0).updateAvailable);
+
+    String summary = "已检查 1 个插件，1 个可更新；详情见插件卡片";
+    JSONArray updatedItems =
+        new JSONArray()
+            .put(
+                item("spig-dsh-toolkit", true)
+                    .put("builtin", true)
+                    .put("version", "2.4.0-rc.1")
+                    .put("updatable", true)
+                    .put("updateAvailable", true)
+                    .put("latestVersion", "2.4.0-rc.2"));
+    Boot.guest =
+        (command, task) -> {
+          if (command.equals("check-updates"))
+            return result(
+                new JSONObject()
+                    .put("status", "ok")
+                    .put("message", summary)
+                    .put("items", updatedItems)
+                    .toString());
+          if (command.equals("refresh"))
+            return result(
+                new JSONObject()
+                    .put("status", "ok")
+                    .put("message", "插件状态已同步")
+                    .put("items", updatedItems)
+                    .toString());
+          throw new IOException("unexpected command: " + command);
+        };
+    String id = repository.checkUpdates(null);
+    runWorker();
+    assertEquals(Phase.SUCCEEDED, repository.operation(id).phase);
+    PluginRepository.State afterCheck = repository.state().getValue();
+    assertFalse("check-updates 带完整列表后不应残留等待刷新状态", afterCheck.catalog.stale);
+    assertEquals(PluginRepository.State.RESULT_SUCCESS, afterCheck.result);
+    assertEquals(summary, afterCheck.message);
+    assertEquals(1, afterCheck.items.size());
+    assertTrue(afterCheck.items.get(0).updateAvailable);
+    assertEquals("2.4.0-rc.2", afterCheck.items.get(0).latestVersion);
+
+    // 若文件监听触发自动刷新，不能覆盖刚才的检查更新结果文案。
+    repository.refreshAutomatic();
+    runWorker();
+    PluginRepository.State afterAuto = repository.state().getValue();
+    assertFalse(afterAuto.catalog.stale);
+    assertEquals(summary, afterAuto.message);
+    assertEquals(PluginRepository.State.RESULT_SUCCESS, afterAuto.result);
+  }
 }

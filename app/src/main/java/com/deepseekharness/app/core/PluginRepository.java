@@ -885,7 +885,7 @@ public final class PluginRepository extends AndroidViewModel {
     volatile String id;
     volatile Preview candidate;
     volatile com.deepseekharness.app.plugins.PluginSourceIdentity executionSource;
-    volatile boolean catalogReceiptHandled, catalogReceiptRecorded;
+    volatile boolean catalogReceiptHandled, catalogReceiptRecorded, catalogFullySynced;
     volatile RuntimeTasks runtimeWork;
     volatile boolean committed, dispatched;
     volatile boolean resumeWeb;
@@ -1009,7 +1009,16 @@ public final class PluginRepository extends AndroidViewModel {
       }
     }
     if (onAccepted != null) onAccepted.run();
-    publish("已接收，排队中：" + progress, cancellable, -1);
+    State shown = state.getValue();
+    if (automatic
+        && work.query()
+        && shown != null
+        && shown.result != State.RESULT_NONE
+        && !shown.message.isEmpty()) {
+      publish(shown.message, cancellable, -1, shown.result);
+    } else {
+      publish("已接收，排队中：" + progress, cancellable, -1);
+    }
     scheduleWorker();
     return request.id;
   }
@@ -1218,6 +1227,13 @@ public final class PluginRepository extends AndroidViewModel {
         }
       } else if (request.catalogReceiptHandled) {
         if (!request.catalogReceiptRecorded) throw new IOException("操作回执已确认，当前目录来源已变化，需重新核对显示结果");
+      } else if (request.catalogFullySynced) {
+        if (!resolved.identity.equals(after.identity)
+            || !registry.completeFullCatalog(after.identity, items, pendingReviews, safeMode)) {
+          request.catalogFullySynced = false;
+          if (!registry.recordConfirmedItems(after.identity, items))
+            throw new IOException("操作回执已确认，当前目录来源已变化，需重新核对显示结果");
+        }
       } else if (request.work.includesItems()) {
         if (!registry.recordConfirmedItems(after.identity, items))
           throw new IOException("操作回执已确认，当前目录来源已变化，需重新核对显示结果");
@@ -1285,14 +1301,27 @@ public final class PluginRepository extends AndroidViewModel {
     main.post(
         () -> {
           working.set(false);
-          publish(resultMessage, false, -1, result);
+          State shown = state.getValue();
+          boolean keepAutomaticResult =
+              completed
+                  && request.automatic
+                  && request.work.query()
+                  && shown != null
+                  && shown.result != State.RESULT_NONE
+                  && !shown.message.isEmpty();
+          publish(
+              keepAutomaticResult ? shown.message : resultMessage,
+              false,
+              -1,
+              keepAutomaticResult ? shown.result : result);
           if (completed && request.success != null) request.success.run();
           if (completed && request.committed && request.resumeWeb)
             pendingResume =
                 new ResumeWeb(request.resumeGeneration, request.resumeCancellationRevision);
           if ((completed || request.dispatched)
               && !request.work.query()
-              && request.work.changesCatalog()) invalidateInstalledState();
+              && request.work.changesCatalog()
+              && !request.catalogFullySynced) invalidateInstalledState();
           Listener current = listener;
           if (request.work.query() && current != null) current.queryFinished();
           if (operations.hasPending() || pendingQuery != null) scheduleWorker();
@@ -1356,12 +1385,21 @@ public final class PluginRepository extends AndroidViewModel {
     main.post(
         () -> {
           if (activeWork != request || activeTask != task) return;
+          State shown = state.getValue();
+          boolean keepAutomaticResult =
+              request.automatic
+                  && request.work.query()
+                  && !request.cancelled.get()
+                  && shown != null
+                  && shown.result != State.RESULT_NONE
+                  && !shown.message.isEmpty();
           publish(
-              message,
+              keepAutomaticResult ? shown.message : message,
               request.cancellable
                   && !request.cancelled.get()
                   && (request.work.query() || detail.optBoolean("cancellable", true)),
-              percent);
+              keepAutomaticResult ? -1 : percent,
+              keepAutomaticResult ? shown.result : State.RESULT_NONE);
         });
   }
 
@@ -1648,16 +1686,23 @@ public final class PluginRepository extends AndroidViewModel {
         item,
         null,
         "正在检查插件版本…",
-        proot ->
-            operationMessage(
-                result(
-                    runManager(
-                        proot,
-                        "check-updates" + (item == null ? "" : " " + ShellQuote.arg(item.name))))));
+        proot -> {
+          JSONObject output =
+              result(
+                  runManager(
+                      proot,
+                      "check-updates" + (item == null ? "" : " " + ShellQuote.arg(item.name))));
+          if (output.has("items")) {
+            items = readItems(proot, output);
+            itemsKnown = true;
+            if (activeWork != null) activeWork.catalogFullySynced = true;
+          }
+          return operationMessage(output);
+        });
   }
 
   public String prepareUpdate(Item item) {
-    if (!item.updateAvailable) return "";
+    if (item == null || !item.updateAvailable) return "";
     return submit(
         Type.UPDATE,
         item,
@@ -1669,6 +1714,19 @@ public final class PluginRepository extends AndroidViewModel {
         },
         null,
         true);
+  }
+
+  /** 依次排队更新所有已发现新版本的插件；仍经由各自预览校验与维护屏障。 */
+  public List<String> updateAll(List<Item> items) {
+    List<String> ids = new ArrayList<>();
+    if (items == null) return ids;
+    java.util.Set<String> seen = new java.util.LinkedHashSet<>();
+    for (Item item : items) {
+      if (item == null || !item.updateAvailable || !seen.add(item.stableKey)) continue;
+      String id = prepareUpdate(item);
+      if (!id.isEmpty()) ids.add(id);
+    }
+    return ids;
   }
 
   public String rollback(Item item) {

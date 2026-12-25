@@ -549,8 +549,10 @@ class DiscoveryTest(unittest.TestCase):
         items = self.items()
         self.assertEqual(['spig-dsh-toolkit'], [name for name, row in items.items() if not row['internal']])
         self.assertTrue(items['spig-dsh-toolkit']['available'])
-        for flag in ('deletable', 'exportable', 'updatable'):
+        for flag in ('deletable', 'exportable'):
             self.assertFalse(items['spig-dsh-toolkit'][flag], flag)
+        self.assertTrue(items['spig-dsh-toolkit']['updatable'])
+        self.assertFalse(items['dsh-app-integration']['updatable'])
 
     def test_auto_review_web_off_survives_register_and_removes_both_aliases(self):
         aliases = self.builtin.AUTO_REVIEW_ALIASES

@@ -222,6 +222,43 @@ public final class PluginRegistry {
             old.safeMode);
   }
 
+  /** 完整 list 回执（如 check-updates 同进程附带完整列表）：来源未变时直接刷新为非陈旧快照。 */
+  public synchronized boolean completeFullCatalog(
+      PluginSourceIdentity source,
+      List<Item> items,
+      List<PendingReview> pendingReviews,
+      boolean safeMode) {
+    return completeFullCatalog(
+        source, items, pendingReviews, safeMode, System.currentTimeMillis());
+  }
+
+  public synchronized boolean completeFullCatalog(
+      PluginSourceIdentity source,
+      List<Item> items,
+      List<PendingReview> pendingReviews,
+      boolean safeMode,
+      long verifiedAtMillis) {
+    if (source == null || !source.equals(current.source)) return false;
+    List<Item> nextItems = immutable(items);
+    List<PendingReview> nextPending = immutable(pendingReviews);
+    Snapshot old = current;
+    activeQuery = null;
+    current =
+        new Snapshot(
+            old.version + 1,
+            old.invalidationSeq,
+            verifiedAtMillis,
+            source,
+            true,
+            false,
+            false,
+            "",
+            nextItems,
+            nextPending,
+            safeMode);
+    return true;
+  }
+
   /** delete-list 等已确认回执只更新目录项；完整扫描仍需确认其他状态。 */
   public synchronized boolean recordConfirmedItems(PluginSourceIdentity source, List<Item> items) {
     if (!Objects.equals(current.source, source) || source == null) return false;

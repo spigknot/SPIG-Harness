@@ -71,6 +71,9 @@ def _registry():
         raise ValueError('BUILTIN_REGISTRY_NAME')
     if any(not isinstance(row.get('defaultDisabled', False), bool) for row in rows):
         raise ValueError('BUILTIN_REGISTRY_DEFAULT')
+    if any('repository' in row and (not isinstance(row['repository'], str)
+           or not re.fullmatch(r'https://[A-Za-z0-9.-]+(?:/[^\s@]+)?', row['repository'])) for row in rows):
+        raise ValueError('BUILTIN_REGISTRY_REPOSITORY')
     retired = value.get('retired', [])
     if not isinstance(retired, list) or any(not isinstance(name, str) or name in names
                                            or not re.fullmatch(r'dsh-[a-z0-9-]+', name) for name in retired):
@@ -83,6 +86,48 @@ DEFAULT_BUILTINS = tuple(row['name'] for row in _REGISTRY_ROWS)
 DEFAULT_DISABLED = tuple(row['name'] for row in _REGISTRY_ROWS if row.get('defaultDisabled') is True)
 OFFICIAL_BUNDLES = tuple(row['name'] for row in _OFFICIAL_ROWS)
 BUILTIN_DIRECTORIES = {row['name']: row['guestDirectory'] for row in _REGISTRY_ROWS}
+BUILTIN_REPOSITORIES = {row['name']: row['repository'] for row in _REGISTRY_ROWS if row.get('repository')}
+UPDATABLE_BUILTINS = tuple(row['name'] for row in _REGISTRY_ROWS if not row.get('internal') and row.get('repository'))
+
+_SEMVER_PRERELEASE = r'(?:0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)'
+_SEMVER_RE = re.compile(
+    r'^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)'
+    rf'(?:-({_SEMVER_PRERELEASE}(?:\.{_SEMVER_PRERELEASE})*))?'
+    r'(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$'
+)
+
+
+def compare_semver(left, right):
+    """严格 SemVer 2.0.0 优先级比较（不启动子进程，供启动注册快速核对）。"""
+    if not isinstance(left, str) or not isinstance(right, str):
+        return None
+    a, b = _SEMVER_RE.fullmatch(left), _SEMVER_RE.fullmatch(right)
+    if not a or not b:
+        return None
+    core_a = (int(a.group(1)), int(a.group(2)), int(a.group(3)))
+    core_b = (int(b.group(1)), int(b.group(2)), int(b.group(3)))
+    if core_a != core_b:
+        return -1 if core_a < core_b else 1
+    pre_a, pre_b = a.group(4), b.group(4)
+    if pre_a == pre_b:
+        return 0
+    if pre_a is None:
+        return 1
+    if pre_b is None:
+        return -1
+    parts_a, parts_b = pre_a.split('.'), pre_b.split('.')
+    for pa, pb in zip(parts_a, parts_b):
+        if pa == pb:
+            continue
+        num_a, num_b = pa.isdigit(), pb.isdigit()
+        if num_a and num_b:
+            return -1 if int(pa) < int(pb) else 1
+        if num_a != num_b:
+            return -1 if num_a else 1
+        return -1 if pa < pb else 1
+    if len(parts_a) != len(parts_b):
+        return -1 if len(parts_a) < len(parts_b) else 1
+    return 0
 
 PROFILE_PATCH_TEMPLATE = (
     "# Your patch layer for this dsh profile, applied after every bundle layer:\n"
@@ -637,18 +682,57 @@ class ProvenancePass:
         return self._observed[key]
 
 
+def updatable_builtin_override(name):
+    """仅当可更新内置插件通过事务安装了高于 APK 基线的有效副本时，返回 plugin-src 路径。"""
+    if name not in UPDATABLE_BUILTINS:
+        return None
+    managed = BUILTIN_DIRECTORIES.get(name)
+    if not managed:
+        return None
+    managed_pkg_path = local(os.path.join(managed, 'package.json'))
+    if not os.path.isfile(managed_pkg_path):
+        return None
+    override_guest = os.path.join(DSH_HOME, 'plugin-src', name).replace('\\', '/')
+    override_local = local(override_guest)
+    if os.path.islink(override_local) or not os.path.isdir(override_local):
+        return None
+    pkg_path = os.path.join(override_local, 'package.json')
+    snapshot_path = os.path.join(override_local, '.dsha-dependencies.json')
+    if (os.path.islink(pkg_path) or not os.path.isfile(pkg_path)
+            or os.path.islink(snapshot_path) or not os.path.isfile(snapshot_path)):
+        return None
+    try:
+        with open(managed_pkg_path, encoding='utf-8') as stream:
+            managed_pkg = json.load(stream)
+        with open(pkg_path, encoding='utf-8') as stream:
+            override_pkg = json.load(stream)
+    except (OSError, ValueError):
+        return None
+    if not isinstance(managed_pkg, dict) or not isinstance(override_pkg, dict):
+        return None
+    if override_pkg.get('name') != name:
+        return None
+    bundle = (override_pkg.get('dsh') or {}).get('bundle')
+    if not isinstance(bundle, dict) or 'patch' not in bundle:
+        return None
+    comparison = compare_semver(override_pkg.get('version', ''), managed_pkg.get('version', ''))
+    if comparison is None or comparison <= 0:
+        return None
+    return override_guest
+
+
 def entity_dir(name, discovered=None):
-    """内置插件名 → 其实体目录（/root/dsha-*），找不到（官方核心/第三方）返回 None。"""
+    """内置插件名 → 其实体目录（/root/dsha-* 或已验证的更高版本仓库更新），找不到返回 None。"""
     if not valid_name(name):
         return None
     system = name in builtin_names()
     if system:
         managed = BUILTIN_DIRECTORIES[name]
-        if os.path.isfile(local(os.path.join(managed, 'package.json'))):
-            return managed
-        # 签名系统插件只能来自当前 APK 刷新的受管实体。旧 profile 里的同名
-        # 实体副本、plugin-src 草稿和全局包都不能抢在它前面。
-        return None
+        if not os.path.isfile(local(os.path.join(managed, 'package.json'))):
+            # 签名系统插件必须先具备当前 APK 刷新的受管基线，旧副本不能越过缺失门禁。
+            return None
+        override = updatable_builtin_override(name)
+        return override or managed
     # Official dsh resolveBundleDir checks installAnchor first. A same-name
     # user copy must not be displayed/checked as the bytes Web will execute.
     installed = runtime_bundle_dir(name)

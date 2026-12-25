@@ -12,6 +12,7 @@ import shlex
 import shutil
 import subprocess
 import time
+import urllib.error
 import urllib.parse
 import uuid
 
@@ -137,7 +138,15 @@ class Lifecycle:
     def history_info(self, name):
         path = self.history_path(name)
         state = self.read(os.path.join(path, 'state.json'), {})
-        return state if state.get('name') == name and os.path.isfile(os.path.join(path, 'package', 'package.json')) else {}
+        if state.get('name') == name and os.path.isfile(os.path.join(path, 'package', 'package.json')):
+            return state
+        if name in self.builtin.UPDATABLE_BUILTINS and self.builtin.updatable_builtin_override(name):
+            managed = self.builtin.BUILTIN_DIRECTORIES.get(name)
+            pkg = self.read(self.local(os.path.join(managed, 'package.json')), {}) if managed else {}
+            if pkg.get('name') == name and pkg.get('version'):
+                return {'name': name, 'version': str(pkg.get('version', '')),
+                        'source': self.builtin.BUILTIN_REPOSITORIES.get(name, ''), 'apkBaseline': True}
+        return {}
 
     def dsh_version(self):
         for path in ('/usr/local/lib/node_modules/@deepseek-ai/dsh/package.json', '/root/dsh-src/package.json'):
@@ -146,8 +155,8 @@ class Lifecycle:
                 return value.get('version', '')
         return ''
 
-    def metadata(self, root):
-        return self.package_metadata(self.g['plugin_package'](root))
+    def metadata(self, root, *, allow_updatable_builtin=False):
+        return self.package_metadata(self.g['plugin_package'](root, allow_updatable_builtin=allow_updatable_builtin))
 
     def capabilities(self, root, package, candidate_sha='', snapshot=None):
         spec = importlib.util.spec_from_file_location('plugin_capabilities', os.path.join(os.path.dirname(__file__), 'plugin-capabilities.py'))
@@ -232,7 +241,13 @@ class Lifecycle:
             staging = os.path.join(path, 'contents')
             self.g['extract_archive'](destination, staging)
             roots = self.g['find_plugin_roots'](staging, subdir)
-            items = [self.metadata(root) for root in roots]
+            update_for = request.get('updateFor', '')
+            effective_source = request.get('source') or source
+            allow_builtin = bool(
+                update_for and update_for in self.builtin.UPDATABLE_BUILTINS
+                and self.g['is_trusted_builtin_update_source'](update_for, effective_source)
+            )
+            items = [self.metadata(root, allow_updatable_builtin=allow_builtin) for root in roots]
             names = [item['name'] for item in items]
             if len(set(names)) != len(names):
                 raise ValueError('归档中包含同名插件')
@@ -246,8 +261,9 @@ class Lifecycle:
                 if not os.path.lexists(os.path.join(plugin_root, 'pnpm-lock.yaml')):
                     excluded.add('pnpm-lock.yaml')
                 code_before = self.g['dependencies']().tree(plugin_root, self.g['check_cancel'], excluded)[0]
-                snapshot = self.g['prepare_dependencies'](plugin_root, self.g['plugin_package'](plugin_root), digest, bool(request.get('offline', False)))
-                actual = self.metadata(plugin_root)
+                pkg_obj = self.g['plugin_package'](plugin_root, allow_updatable_builtin=allow_builtin)
+                snapshot = self.g['prepare_dependencies'](plugin_root, pkg_obj, digest, bool(request.get('offline', False)))
+                actual = self.metadata(plugin_root, allow_updatable_builtin=allow_builtin)
                 if actual['name'] != item['name'] or actual['version'] != item['version'] or self.g['dependencies']().tree(plugin_root, self.g['check_cancel'], excluded)[0] != code_before:
                     raise ValueError('插件源码在依赖准备期间变化，未进入安装')
                 item['dependencyState'] = snapshot['state']
@@ -327,13 +343,14 @@ class Lifecycle:
             previous = self.history_info(name)
             if not previous:
                 raise ValueError('没有可回退的上一版')
-            directory = os.path.join(self.history_path(name), 'package')
+            directory = (self.local(self.builtin.BUILTIN_DIRECTORIES[name])
+                         if previous.get('apkBaseline') else os.path.join(self.history_path(name), 'package'))
         else:
             directory = self.g['resolve_plugin_dir'](name)
         if not directory:
             raise ValueError('找不到插件实体，请重新导入：' + name)
         current = self.g['dependencies']().current(directory)
-        item = self.metadata(directory)
+        item = self.metadata(directory, allow_updatable_builtin=(name in self.builtin.UPDATABLE_BUILTINS))
         try:
             snapshot = self.g['dependencies']().inspect(directory)
             item['dependencyState'] = snapshot.get('state', 'legacy-unknown')
@@ -390,7 +407,14 @@ class Lifecycle:
             raise ValueError('插件准备内容已变化，请重新解析')
         if preview.get('action') in ('enable', 'rollback', 'restored'):
             name = preview['name']
-            directory = self.restored_directory(preview['restoredGroup'],preview['restoredNode']) if preview['action']=='restored' else os.path.join(self.history_path(name), 'package') if preview['action'] == 'rollback' else self.g['resolve_plugin_dir'](name)
+            if preview['action'] == 'restored':
+                directory = self.restored_directory(preview['restoredGroup'], preview['restoredNode'])
+            elif preview['action'] == 'rollback':
+                previous = self.history_info(name)
+                directory = (self.local(self.builtin.BUILTIN_DIRECTORIES[name])
+                             if previous.get('apkBaseline') else os.path.join(self.history_path(name), 'package'))
+            else:
+                directory = self.g['resolve_plugin_dir'](name)
             if not directory or self.g['dependencies']().current(directory)['sha256'] != preview['sha256']:
                 raise ValueError('插件或依赖在准备后发生变化，请重新检查')
             if preview['items'][0].get('missingDependencies'):
@@ -448,11 +472,18 @@ class Lifecycle:
             if self.digest(os.path.join(target, '.dsha-dependencies.json')) != root['snapshotSha256']:
                 raise ValueError('插件依赖确认对象已变化')
             self.g['dependencies']().inspect(target)
+        update_for = preview.get('updateFor', '')
+        allow_builtin = bool(
+            update_for and update_for in self.builtin.UPDATABLE_BUILTINS
+            and self.g['is_trusted_builtin_update_source'](update_for, preview.get('source', ''))
+        )
         for root in roots:
             target = self.g['safe_target'](path, root['path'])
-            name = self.g['plugin_package'](target)['name']
+            name = self.g['plugin_package'](target, allow_updatable_builtin=allow_builtin)['name']
             expected = preview.get('fromVersion') if name == preview.get('updateFor') else None
-            installed.append(self.g['register_plugin'](target, preview.get('source', ''), expected_version=expected))
+            installed.append(self.g['register_plugin'](
+                target, preview.get('source', ''), expected_version=expected,
+                allow_updatable_builtin=(allow_builtin and name == update_for)))
         shutil.rmtree(path)
         self.g['result']('ok', '插件已安装并启用；启动 Web 后即可使用', installed=installed)
         return 0
@@ -504,7 +535,7 @@ class Lifecycle:
                         if not directory:
                             failed(name, entry, 'PLUGIN_ENTITY_MISSING', 'changed'); continue
                         try:
-                            package = self.g['plugin_package'](directory)
+                            package = self.g['plugin_package'](directory, allow_updatable_builtin=(name in self.builtin.UPDATABLE_BUILTINS))
                             if package['name'] != name:
                                 failed(name, entry, 'PLUGIN_IDENTITY_CHANGED', message='插件名称与启用记录不一致'); continue
                             current = self.g['dependencies']().current(directory)
@@ -530,21 +561,24 @@ class Lifecycle:
         self.g['result']('ok', '插件加载状态已更新' + ('；部分插件待修复：' + '、'.join(row['name'] for row in failures) if failures else ''), failedPlugins=failures)
         return 0
 
+    def source_origin(self, name):
+        return self.g['plugin_source'](name)
+
     def source_command(self, name):
-        sources = self.read(self.local(self.g['SOURCES']), {})
-        directory = self.g['resolve_plugin_dir'](name)
-        pkg = self.read(os.path.join(directory, 'package.json'), {}) if directory else {}
-        source = sources.get(name, '') or self.g['repository_url'](pkg)
-        return self.command_from_source(source)
+        return self.command_from_source(self.source_origin(name))
 
     def can_check_updates(self, source):
         try:
-            return shlex.split(self.command_from_source(source))[0] in ('npm','github','release')
+            return shlex.split(self.command_from_source(source))[0] in ('npm', 'github', 'release')
         except ValueError:
             return False
 
     def command_from_source(self, source):
-        if not isinstance(source,str): raise ValueError('插件来源格式无效')
+        if not isinstance(source, str):
+            raise ValueError('插件来源格式无效')
+        source = source.strip()
+        if source.startswith('github:'):
+            source = self.g['repository_url']({'repository': source})
         if source.startswith('npm:'):
             match = re.fullmatch(r'((?:@[a-z0-9][a-z0-9._-]*/)?[a-z0-9][a-z0-9._-]*)(?:@[^/]+)?', source[4:])
             if not match:
@@ -558,6 +592,7 @@ class Lifecycle:
         pieces = uri.path.strip('/').split('/')
         if uri.hostname in ('github.com', 'www.github.com') and len(pieces) >= 2:
             owner, repository = pieces[:2]
+            repository = repository.removesuffix('.git')
             if len(pieces) > 2 and pieces[2] == 'releases':
                 return 'release ' + shlex.join([owner, repository, 'latest'])
             if len(pieces) > 3 and pieces[2] == 'tree':
@@ -569,6 +604,57 @@ class Lifecycle:
             return 'download ' + shlex.quote(source)
         raise ValueError('此插件没有可检查的来源，请从作者页面取得新包后导入')
 
+    @staticmethod
+    def _is_prerelease(version):
+        if not isinstance(version, str) or '-' not in version:
+            return False
+        base = version.split('+', 1)[0]
+        return '-' in base and compare_versions(version, version) is not None
+
+    @staticmethod
+    def _extract_release_version(tag, name=''):
+        if not isinstance(tag, str):
+            return ''
+        raw = tag.strip()
+        if not raw:
+            return ''
+        short = name.split('/')[-1] if isinstance(name, str) and name else ''
+        candidates = []
+        if raw.startswith(('v', 'V')):
+            candidates.append(raw[1:])
+        for prefix in (name, short):
+            if not prefix:
+                continue
+            for sep in ('@v', '@V', '@', '-v', '-V', '-', '/v', '/V', '/'):
+                if raw.startswith(prefix + sep):
+                    candidates.append(raw[len(prefix + sep):])
+        candidates.append(raw)
+        for candidate in candidates:
+            if candidate and compare_versions(candidate, candidate) is not None:
+                return candidate
+        return ''
+
+    def _fetch_sha256_sidecar(self, url, asset_name=''):
+        self.g['progress']('verify', '正在读取发布校验摘要…')
+        with self.g['open_url'](url) as response:
+            data = response.read(4097)
+        if len(data) > 4096:
+            raise ValueError('校验摘要文件过大')
+        self.g['check_cancel']()
+        text = data.decode('utf-8', errors='replace').strip()
+        lines = [line.strip() for line in text.splitlines() if line.strip()]
+        if asset_name:
+            for line in lines:
+                if asset_name in line:
+                    match = re.search(r'(?<![a-fA-F0-9])([a-fA-F0-9]{64})(?![a-fA-F0-9])', line)
+                    if match:
+                        return match.group(1).lower()
+        if len(lines) == 1:
+            match = re.search(r'(?<![a-fA-F0-9])([a-fA-F0-9]{64})(?![a-fA-F0-9])', lines[0])
+            if match:
+                return match.group(1).lower()
+        raise ValueError('无法解析 Release 提供的 SHA-256 校验文件')
+
     def remote_json(self, url):
         self.g['progress']('metadata', '正在读取版本信息…')
         with self.g['open_url'](url) as response:
@@ -578,50 +664,187 @@ class Lifecycle:
         self.g['check_cancel']()
         return json.loads(data)
 
-    def update_metadata(self, name):
+    def _select_github_release(self, owner, repo, name, installed='', *, source_url=''):
+        releases = self.remote_json('https://api.github.com/repos/%s/%s/releases?per_page=20' % (owner, repo))
+        if not isinstance(releases, list):
+            raise ValueError('GitHub Releases 返回格式无效')
+        published = []
+        for rel in releases:
+            if not isinstance(rel, dict) or rel.get('draft'):
+                continue
+            version = self._extract_release_version(rel.get('tag_name', ''), name)
+            if not version:
+                continue
+            published.append((version, bool(rel.get('prerelease')) or self._is_prerelease(version), rel))
+        if not published:
+            raise ValueError('仓库未提供带有效版本号的 Release，请打开作者页面核对更新')
+        include_pre = self._is_prerelease(installed)
+        eligible = published if include_pre else [row for row in published if not row[1]]
+        if not eligible:
+            eligible = published
+        # 按 SemVer 降序排列，避免补丁回溯发布排在前面掩盖最新版本。
+        eligible.sort(key=functools.cmp_to_key(lambda a, b: -(compare_versions(a[0], b[0]) or 0)))
+        short = name.split('/')[-1]
+        best = None
+        for version, _, rel in eligible:
+            assets = [a for a in rel.get('assets', []) if isinstance(a, dict)]
+            archives = [a for a in assets if re.search(r'\.(zip|tar|tar\.gz|tgz)$', a.get('name', ''), re.I)]
+            chosen = None
+            if len(archives) == 1:
+                chosen = archives[0]
+            elif len(archives) > 1:
+                matched = [a for a in archives if a.get('name', '').lower().startswith((short.lower() + '-', short.lower() + '_', short.lower() + '.'))]
+                if len(matched) == 1:
+                    chosen = matched[0]
+            if chosen is not None:
+                best = (version, rel, chosen, assets)
+                break
+        source = source_url or ('https://github.com/%s/%s/releases' % (owner, repo))
+        if best is not None:
+            version, rel, asset, assets = best
+            request = {'command': 'download ' + shlex.quote(asset['browser_download_url']),
+                       'name': name, 'source': source}
+            digest = asset.get('digest') or ''
+            if re.fullmatch('sha256:[a-fA-F0-9]{64}', digest):
+                request['sha256'] = digest[7:].lower()
+            else:
+                sidecar_name = asset.get('name', '') + '.sha256'
+                sidecar = next((a for a in assets if a.get('name', '') == sidecar_name and a.get('browser_download_url')), None)
+                if sidecar is not None:
+                    request['sha256Url'] = sidecar['browser_download_url']
+                    request['sha256Asset'] = asset.get('name', '')
+            return {'version': version, 'compatibilityMessage': '以下载后的插件声明为准'}, request, True
+        # 若 Release 均未附带可唯一匹配的构建归档，且最高版本没有多个冲突附件，回退源码 tag 归档。
+        version, _, rel = eligible[0]
+        archives = [a for a in rel.get('assets', []) if isinstance(a, dict) and re.search(r'\.(zip|tar|tar\.gz|tgz)$', a.get('name', ''), re.I)]
+        if len(archives) > 1:
+            raise ValueError('Release 未提供唯一插件归档，请从作者页面选择新包')
+        tag = str(rel.get('tag_name', '')).strip()
+        if not tag or any(ch in tag for ch in ('/', '\\', '..', ' ', '\n', '\r')):
+            raise ValueError('Release 未提供唯一插件归档，请从作者页面选择新包')
+        tarball = 'https://codeload.github.com/%s/%s/tar.gz/refs/tags/%s' % (
+            owner, repo, urllib.parse.quote(tag, safe=''))
+        request = {'command': 'download ' + shlex.quote(tarball), 'name': name, 'source': source}
+        return {'version': version, 'compatibilityMessage': '以下载后的插件声明为准'}, request, False
+
+    def _github_branch_metadata(self, owner, repo, name, tree=''):
+        revision, subdir = self.g['github_revision'](owner, repo, tree)
+        path = (subdir + '/' if subdir else '') + 'package.json'
+        doc = self.remote_json('https://api.github.com/repos/%s/%s/contents/%s?ref=%s' %
+                               (owner, repo, urllib.parse.quote(path, safe='/'), urllib.parse.quote(revision, safe='')))
+        if doc.get('encoding') != 'base64' or doc.get('size', 0) > 1024 * 1024:
+            raise ValueError('仓库未提供可检查的插件版本，请选择具体插件目录')
+        pkg = json.loads(base64.b64decode(doc['content']))
+        if pkg.get('name') != name or not (pkg.get('dsh') or {}).get('bundle'):
+            raise ValueError('仓库目录不是此插件，请使用具体插件目录链接')
+        latest = self.package_metadata(pkg)
+        pinned = 'github ' + shlex.join([owner, repo, revision + ('/' + subdir if subdir else '')])
+        source = 'https://github.com/%s/%s' % (owner, repo) + ('/tree/' + tree if tree else '')
+        return latest, {'command': pinned, 'name': name, 'version': latest['version'], 'source': source}
+
+    def _npm_update_metadata(self, package, name, installed=''):
+        encoded = urllib.parse.quote(package, safe='')
+        latest_pkg = None
+        try:
+            latest_pkg = self.remote_json('https://registry.npmjs.org/' + encoded + '/latest')
+        except urllib.error.HTTPError as error:
+            if error.code != 404:
+                raise
+        if latest_pkg is not None:
+            if latest_pkg.get('name') != name:
+                raise ValueError('来源返回的包名不一致')
+            latest = self.package_metadata(latest_pkg)
+            cmp_installed = compare_versions(latest['version'], installed) if installed else None
+            if not self._is_prerelease(installed) or (cmp_installed is not None and cmp_installed > 0):
+                request = {'command': 'npm ' + shlex.quote(package + '@' + latest['version']),
+                           'name': name, 'version': latest['version'], 'source': 'npm:' + package}
+                return latest, request
+        else:
+            latest = None
+        # 当当前为预发布版本或仓库没有 latest 标签时，核对所有 dist-tags 以发现更高预发布版。
+        try:
+            packument = self.remote_json('https://registry.npmjs.org/' + encoded)
+        except Exception:
+            if latest is not None:
+                request = {'command': 'npm ' + shlex.quote(package + '@' + latest['version']),
+                           'name': name, 'version': latest['version'], 'source': 'npm:' + package}
+                return latest, request
+            raise
+        if packument.get('name') != name:
+            raise ValueError('来源返回的包名不一致')
+        tags = packument.get('dist-tags') or {}
+        versions = packument.get('versions') or {}
+        best_version = latest['version'] if latest is not None else ''
+        best_pkg = latest_pkg
+        for candidate in tags.values():
+            if not isinstance(candidate, str) or compare_versions(candidate, candidate) is None:
+                continue
+            if not best_version or (compare_versions(candidate, best_version) or 0) > 0:
+                meta = versions.get(candidate)
+                if isinstance(meta, dict) and meta.get('name') == name:
+                    best_version = candidate
+                    best_pkg = meta
+        if best_pkg is None:
+            raise ValueError('npm 仓库未提供可用版本')
+        chosen = self.package_metadata(best_pkg)
+        request = {'command': 'npm ' + shlex.quote(package + '@' + chosen['version']),
+                   'name': name, 'version': chosen['version'], 'source': 'npm:' + package}
+        return chosen, request
+
+    def update_metadata(self, name, installed=''):
+        if not installed:
+            directory = self.g['resolve_plugin_dir'](name)
+            pkg = self.read(os.path.join(directory, 'package.json'), {}) if directory else {}
+            installed = str(pkg.get('version', ''))
         command = self.source_command(name)
         parts = shlex.split(command)
         if parts[0] == 'npm':
             package = parts[1].removesuffix('@latest')
-            pkg = self.remote_json('https://registry.npmjs.org/' + urllib.parse.quote(package, safe='') + '/latest')
-            if pkg.get('name') != name:
-                raise ValueError('来源返回的包名不一致')
-            latest = self.package_metadata(pkg)
-            # 固定到已检查的版本；安装预览再次核对包名、版本与兼容声明。
-            request = {'command': 'npm ' + shlex.quote(package + '@' + latest['version']),
-                       'name': name, 'version': latest['version']}
-            return latest, request
+            return self._npm_update_metadata(package, name, installed)
         if parts[0] == 'release':
             owner, repo = parts[1:3]
-            release = self.remote_json('https://api.github.com/repos/%s/%s/releases/latest' % (owner, repo))
-            version = str(release.get('tag_name', '')).removeprefix('v')
-            if compare_versions(version, version) is None:
-                raise ValueError('Release 标签不是版本号，请打开作者页面核对更新')
-            archives = [a for a in release.get('assets', []) if re.search(r'\.(zip|tar|tar\.gz|tgz)$', a.get('name', ''), re.I)]
-            if len(archives) != 1:
-                raise ValueError('Release 未提供唯一插件归档，请从作者页面选择新包')
-            asset = archives[0]
-            request = {'command': 'download ' + shlex.quote(asset['browser_download_url']), 'name': name}
-            # tag 可能不同于 package.version；暂作发现依据，预览时必须再次比较实际包版本。
-            digest = asset.get('digest') or ''
-            if re.fullmatch('sha256:[a-fA-F0-9]{64}', digest):
-                request['sha256'] = digest[7:]
-            return {'version': version, 'compatibilityMessage': '以下载后的插件声明为准'}, request
+            latest, request, _ = self._select_github_release(owner, repo, name, installed)
+            return latest, request
         if parts[0] == 'github':
             owner, repo = parts[1:3]
-            revision, subdir = self.g['github_revision'](owner, repo, parts[3] if len(parts) == 4 else '')
-            path = (subdir + '/' if subdir else '') + 'package.json'
-            doc = self.remote_json('https://api.github.com/repos/%s/%s/contents/%s?ref=%s' %
-                                   (owner, repo, urllib.parse.quote(path, safe='/'), urllib.parse.quote(revision, safe='')))
-            if doc.get('encoding') != 'base64' or doc.get('size', 0) > 1024 * 1024:
-                raise ValueError('仓库未提供可检查的插件版本，请选择具体插件目录')
-            pkg = json.loads(base64.b64decode(doc['content']))
-            if pkg.get('name') != name or not (pkg.get('dsh') or {}).get('bundle'):
-                raise ValueError('仓库目录不是此插件，请使用具体插件目录链接')
-            latest = self.package_metadata(pkg)
-            pinned = 'github ' + shlex.join([owner, repo, revision + ('/' + subdir if subdir else '')])
-            source = 'https://github.com/%s/%s' % (owner, repo) + ('/tree/' + parts[3] if len(parts) == 4 else '')
-            return latest, {'command': pinned, 'name': name, 'version': latest['version'], 'source': source}
+            if len(parts) == 4:
+                return self._github_branch_metadata(owner, repo, name, parts[3])
+            repo_url = 'https://github.com/%s/%s' % (owner, repo)
+            release_candidate = None
+            release_error = None
+            try:
+                release_candidate = self._select_github_release(owner, repo, name, installed, source_url=repo_url)
+            except self.g['PluginCancelled']:
+                raise
+            except Exception as error:
+                release_error = error
+            # 若 Release 已带唯一构建包且明确高于当前版本，直接采用，避免额外的 GitHub API 配额消耗。
+            if release_candidate is not None:
+                rel_latest, rel_request, has_asset = release_candidate
+                rel_cmp = compare_versions(rel_latest['version'], installed) if installed else None
+                if has_asset and rel_cmp is not None and rel_cmp > 0:
+                    return rel_latest, rel_request
+            branch_candidate = None
+            try:
+                branch_candidate = self._github_branch_metadata(owner, repo, name, '')
+            except self.g['PluginCancelled']:
+                raise
+            except Exception:
+                if release_candidate is not None:
+                    return release_candidate[0], release_candidate[1]
+                if release_error is not None:
+                    raise release_error
+                raise
+            if release_candidate is None:
+                return branch_candidate
+            rel_latest, rel_request, has_asset = release_candidate
+            br_latest, br_request = branch_candidate
+            cmp_candidates = compare_versions(rel_latest['version'], br_latest['version'])
+            if cmp_candidates is not None and (cmp_candidates > 0 or (cmp_candidates == 0 and has_asset)):
+                if cmp_candidates == 0 and br_latest.get('compatibilityMessage'):
+                    rel_latest = dict(rel_latest, compatibilityMessage=br_latest['compatibilityMessage'])
+                return rel_latest, rel_request
+            return br_latest, br_request
         raise ValueError('此来源是固定归档，没有版本查询接口；请从作者页面取得新包后导入')
 
     def prepare_update(self, name):
@@ -634,6 +857,8 @@ class Lifecycle:
         if not state.get('available') or not state.get('request'):
             raise ValueError(state.get('message', '请重新检查插件更新'))
         request = dict(state['request'], updateFor=name, fromVersion=state['installedVersion'])
+        if request.get('sha256Url') and not request.get('sha256'):
+            request['sha256'] = self._fetch_sha256_sidecar(request['sha256Url'], request.get('sha256Asset', ''))
         preview = self.inspect(request, False)
         actual = preview['items'][0]['version']
         comparison = compare_versions(actual, state['installedVersion'])
@@ -645,12 +870,28 @@ class Lifecycle:
 
     def check_updates(self, name='', emit=True):
         doc = self.builtin.read_manifest() or {}
-        candidates = [name] if name else list(doc.get('dependencies', {}))
-        states = self.read(self.path('plugin-updates.json'), {})
+        sources = self.read(self.local(self.g['SOURCES']), {})
+        if not isinstance(sources, dict):
+            sources = {}
+        if name:
+            candidates = [name]
+            discovered = {}
+        else:
+            discovered = self.builtin.discover_plugins()
+            bundles = doc.get('dsh', {}).get('profile', {}).get('bundles', [])
+            present_builtins = [item for item in self.builtin.UPDATABLE_BUILTINS if self.builtin.entity_dir(item)]
+            candidates = list(dict.fromkeys(
+                present_builtins
+                + list(doc.get('dependencies', {}))
+                + list(bundles)
+                + list(discovered)
+            ))
         targets = []
         for item in candidates:
             self.g['check_cancel']()
-            if item in self.builtin.OFFICIAL_BUNDLES or item in self.builtin.builtin_names():
+            if item in self.builtin.OFFICIAL_BUNDLES or item in self.builtin.AUTO_REVIEW_ALIASES:
+                continue
+            if item in self.builtin.builtin_names() and item not in self.builtin.UPDATABLE_BUILTINS:
                 continue
             if not self.builtin.valid_name(item):
                 continue
@@ -661,6 +902,9 @@ class Lifecycle:
             pkg = self.read(os.path.join(directory, 'package.json'), {}) if directory else {}
             if not (pkg.get('dsh') or {}).get('bundle'):
                 continue
+            if not name and item in discovered and item not in doc.get('dependencies', {}) and item not in self.builtin.UPDATABLE_BUILTINS:
+                if not self.can_check_updates(self.g['plugin_source'](item, pkg, sources, doc)):
+                    continue
             targets.append((item, str(pkg.get('version', ''))))
 
         # 仅远端只读查询并行；状态提交仍在原数据锁内，失败不覆盖其它插件结果。
@@ -702,20 +946,42 @@ class Lifecycle:
             self.write(self.path('plugin-updates.json'), latest_states)
         updates = sum(1 for item in checked if item['available'])
         if emit:
-            self.g['result']('ok', '已检查 %d 个第三方插件，%d 个可更新；详情见插件卡片' % (len(checked), updates), updates=checked)
+            summary = '已检查 %d 个插件，%d 个可更新；详情见插件卡片' % (len(checked), updates)
+            try:
+                return self.g['cmd_list'](summary, extra={'updates': checked})
+            except self.g['PluginCancelled']:
+                raise
+            except Exception:
+                self.g['result']('ok', summary, updates=checked)
         return 0
 
     def rollback(self, name, expected='', prepared=False):
         if not prepared:
             return self.review_existing(name, 'rollback')
-        if name in self.builtin.OFFICIAL_BUNDLES or name in self.builtin.builtin_names():
+        if name in self.builtin.OFFICIAL_BUNDLES or (
+                name in self.builtin.builtin_names() and name not in self.builtin.UPDATABLE_BUILTINS):
             raise ValueError('内置插件请通过应用更新维护')
         previous = self.history_info(name)
         if not previous:
             raise ValueError('没有可回退的上一版')
         if expected and previous.get('version') != expected:
             raise ValueError('上一版已发生变化，请刷新后重新确认')
-        self.g['register_plugin'](os.path.join(self.history_path(name), 'package'), previous.get('source', ''), restoring=True)
+        if previous.get('apkBaseline'):
+            managed = self.builtin.BUILTIN_DIRECTORIES[name]
+            dest = self.local(os.path.join(self.g['PLUGIN_SRC'], name))
+            with self.builtin.operation_lock(self.g['check_cancel']), self.g['committing']('正在回退 ' + name + '…'):
+                doc = self.builtin.read_manifest()
+                if doc is not None:
+                    doc.setdefault('dependencies', {})[name] = 'link:' + managed
+                    self.builtin.write_manifest(doc)
+                if not self.builtin.is_disabled(name):
+                    self.builtin.ensure_symlink(name, managed)
+                if os.path.isdir(dest) and not os.path.islink(dest):
+                    shutil.rmtree(dest)
+            self.g['result']('ok', '已回退 ' + name + ' 至 ' + str(previous.get('version', '')) + '；启用状态保留，重启 Web 生效')
+            return 0
+        self.g['register_plugin'](os.path.join(self.history_path(name), 'package'), previous.get('source', ''),
+                                  restoring=True, allow_updatable_builtin=(name in self.builtin.UPDATABLE_BUILTINS))
         self.g['result']('ok', '已回退 ' + name + ' 至 ' + str(previous.get('version', '')) + '；启用状态保留，重启 Web 生效')
         return 0
 

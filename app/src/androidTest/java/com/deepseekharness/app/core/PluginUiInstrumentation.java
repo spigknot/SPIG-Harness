@@ -118,31 +118,30 @@ public final class PluginUiInstrumentation extends Instrumentation {
               ((com.google.android.material.bottomnavigation.BottomNavigationView)
                       page.findViewById(R.id.bottom_nav))
                   .setSelectedItemId(R.id.nav_plugins));
-      until(() -> control(R.id.btnInstalled) != null, "插件页没有加载");
+      until(() -> control(R.id.btnToggleLinkInstall) != null, "插件页没有加载");
       PluginManagementEngine[] engine = {null};
       ui(
           () -> {
             engine[0] = PluginManagementEngine.get(page);
             require(pageEngine() == engine[0], "页面未使用生产应用级引擎");
-            control(R.id.btnInstalled).performClick();
-            ((EditText) control(R.id.pluginSearch)).setText("ui-audit-filter");
-            ((CheckBox) control(R.id.chkHideBuiltin)).setChecked(true);
+            control(R.id.btnToggleLinkInstall).performClick();
+            ((EditText) control(R.id.appbar_github_input)).setText("https://github.com/example/plugin");
           });
       MainActivity old = page;
       ui(old::recreate);
-      until(() -> page != old && control(R.id.pluginSearch) != null, "页面重建失败");
+      until(() -> page != old && control(R.id.btnToggleLinkInstall) != null, "页面重建失败");
       ui(
           () -> {
             require(PluginManagementEngine.get(page) == engine[0], "重建后应用级引擎身份变化");
             require(pageEngine() == engine[0], "重建后的页面订阅了不同引擎");
             require(
-                ((EditText) control(R.id.pluginSearch))
+                ((EditText) control(R.id.appbar_github_input))
                     .getText()
                     .toString()
-                    .equals("ui-audit-filter"),
-                "重建后搜索条件丢失");
-            require(((CheckBox) control(R.id.chkHideBuiltin)).isChecked(), "重建后隐藏条件丢失");
-            require(control(R.id.btnInstalled).isSelected(), "重建后管理标签丢失");
+                    .equals("https://github.com/example/plugin"),
+                "重建后链接输入丢失");
+            require(control(R.id.pluginMarketCard).getVisibility() == View.VISIBLE, "重建后链接安装区丢失");
+            require(control(R.id.pluginStatusStrip).getVisibility() == View.VISIBLE, "重建后状态条丢失");
           });
       output.putString("result", "PASS");
       output.putString("coverage", "生产应用级引擎身份与页面订阅、Activity重建保留搜索/隐藏/标签；未执行下载、安装、启停或取消任务");

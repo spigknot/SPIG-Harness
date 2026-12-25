@@ -16155,5 +16155,359 @@
       "app/src/main/java/com/deepseekharness/app/ui/LaunchFragment.java",
       "app/src/main/java/com/deepseekharness/app/ui/ConfigFragment.java"
     ]
+  },
+  {
+    "id": "plugupd001",
+    "zh": "已检查 %d 个插件，%d 个可更新；详情见插件卡片",
+    "en": "Checked %d plugin(s), %d update(s) available; see plugin cards",
+    "uiFormat": true,
+    "files": [
+      "app/src/main/assets/plugin-lifecycle.py"
+    ]
+  },
+  {
+    "id": "plugupd002",
+    "zh": "已检查 %d 个第三方插件，%d 个可更新；详情见插件卡片",
+    "en": "Checked %d third-party plugin(s), %d update(s) available; see plugin cards",
+    "uiFormat": true,
+    "files": [
+      "app/src/main/assets/plugin-lifecycle.py"
+    ]
+  },
+  {
+    "id": "plugupd003",
+    "zh": "检查版本 %d/%d：%s",
+    "en": "Checking version %d/%d: %s",
+    "uiFormat": true,
+    "files": [
+      "app/src/main/assets/plugin-lifecycle.py"
+    ]
+  },
+  {
+    "id": "plugupd004",
+    "zh": "正在保存版本检查结果…",
+    "en": "Saving version check results…",
+    "files": [
+      "app/src/main/assets/plugin-lifecycle.py"
+    ]
+  },
+  {
+    "id": "plugupd005",
+    "zh": "正在读取发布校验摘要…",
+    "en": "Reading release checksum…",
+    "files": [
+      "app/src/main/assets/plugin-lifecycle.py"
+    ]
+  },
+  {
+    "id": "plugupd006",
+    "zh": "校验摘要文件过大",
+    "en": "Checksum file is too large",
+    "files": [
+      "app/src/main/assets/plugin-lifecycle.py"
+    ]
+  },
+  {
+    "id": "plugupd007",
+    "zh": "无法解析 Release 提供的 SHA-256 校验文件",
+    "en": "Could not parse the SHA-256 checksum file from the Release",
+    "files": [
+      "app/src/main/assets/plugin-lifecycle.py"
+    ]
+  },
+  {
+    "id": "plugupd008",
+    "zh": "GitHub Releases 返回格式无效",
+    "en": "Invalid GitHub Releases response format",
+    "files": [
+      "app/src/main/assets/plugin-lifecycle.py"
+    ]
+  },
+  {
+    "id": "plugupd009",
+    "zh": "仓库未提供带有效版本号的 Release，请打开作者页面核对更新",
+    "en": "No Release with a valid version tag was found; open the author page to check for updates",
+    "files": [
+      "app/src/main/assets/plugin-lifecycle.py"
+    ]
+  },
+  {
+    "id": "plugupd010",
+    "zh": "Release 未提供唯一插件归档，请从作者页面选择新包",
+    "en": "The Release does not provide a single plugin archive; choose a package from the author page",
+    "files": [
+      "app/src/main/assets/plugin-lifecycle.py"
+    ]
+  },
+  {
+    "id": "plugupd011",
+    "zh": "仓库暂无可用的 Release 发布",
+    "en": "No published Release is available in this repository",
+    "files": [
+      "app/src/main/assets/plugin-manager.py"
+    ]
+  },
+  {
+    "id": "plugupd012",
+    "zh": "npm 仓库未提供可用版本",
+    "en": "No usable version was provided by the npm registry",
+    "files": [
+      "app/src/main/assets/plugin-lifecycle.py"
+    ]
+  },
+  {
+    "id": "plugupd013",
+    "zh": "有新版本",
+    "en": "Update available",
+    "files": [
+      "app/src/main/assets/plugin-lifecycle.py"
+    ]
+  },
+  {
+    "id": "plugupd014",
+    "zh": "来源未提供更高版本",
+    "en": "Up to date",
+    "files": [
+      "app/src/main/assets/plugin-lifecycle.py"
+    ]
+  },
+  {
+    "id": "plugupd015",
+    "zh": "版本格式不同，请手动核对",
+    "en": "Different version format; verify manually",
+    "files": [
+      "app/src/main/assets/plugin-lifecycle.py"
+    ]
+  },
+  {
+    "id": "plugupd016",
+    "zh": "以下载后的插件声明为准",
+    "en": "Subject to the downloaded plugin manifest",
+    "files": [
+      "app/src/main/assets/plugin-lifecycle.py"
+    ]
+  },
+  {
+    "id": "plugupd017",
+    "zh": "更新包已解析，正在安装并启用",
+    "en": "Update package resolved; installing and enabling",
+    "files": [
+      "app/src/main/assets/plugin-lifecycle.py"
+    ]
+  },
+  {
+    "id": "plugupd018",
+    "zh": "归档中的实际插件版本没有更新，请向作者核对 Release 内容",
+    "en": "The plugin version in the archive is not newer; check the Release with the author",
+    "files": [
+      "app/src/main/assets/plugin-lifecycle.py"
+    ]
+  },
+  {
+    "id": "plugupd019",
+    "zh": "请重新检查插件更新",
+    "en": "Please check for plugin updates again",
+    "files": [
+      "app/src/main/assets/plugin-lifecycle.py"
+    ]
+  },
+  {
+    "id": "plugupd020",
+    "zh": "内置插件更新来源与声明仓库不一致，已阻止覆盖",
+    "en": "Built-in plugin update source does not match its declared repository; overwrite blocked",
+    "files": [
+      "app/src/main/assets/plugin-manager.py"
+    ]
+  },
+  {
+    "id": "plugupd021",
+    "zh": "已回退 %s 至 %s；启用状态保留，重启 Web 生效",
+    "en": "Rolled back %s to %s; enabled state kept, restart Web to apply",
+    "uiFormat": true,
+    "files": [
+      "app/src/main/assets/plugin-lifecycle.py"
+    ]
+  },
+  {
+    "id": "plugupd022",
+    "zh": "没有可回退的上一版",
+    "en": "No previous version available to roll back",
+    "files": [
+      "app/src/main/assets/plugin-lifecycle.py"
+    ]
+  },
+  {
+    "id": "plugupd023",
+    "zh": "上一版已发生变化，请刷新后重新确认",
+    "en": "Previous version changed; refresh and confirm again",
+    "files": [
+      "app/src/main/assets/plugin-lifecycle.py"
+    ]
+  },
+  {
+    "id": "plugupd024",
+    "zh": "插件状态已同步",
+    "en": "Plugin status synced",
+    "files": [
+      "app/src/main/assets/plugin-manager.py"
+    ]
+  },
+  {
+    "id": "plugupd025",
+    "zh": "正在读取已安装插件…",
+    "en": "Reading installed plugins…",
+    "files": [
+      "app/src/main/assets/plugin-manager.py"
+    ]
+  },
+  {
+    "id": "plugupd026",
+    "zh": "正在下载插件包…",
+    "en": "Downloading plugin package…",
+    "files": [
+      "app/src/main/assets/plugin-manager.py"
+    ]
+  },
+  {
+    "id": "plugupd027",
+    "zh": "正在校验并解压插件包…",
+    "en": "Verifying and extracting plugin package…",
+    "files": [
+      "app/src/main/assets/plugin-manager.py"
+    ]
+  },
+  {
+    "id": "plugupd028",
+    "zh": "正在登记插件：%s",
+    "en": "Registering plugin: %s",
+    "uiFormat": true,
+    "files": [
+      "app/src/main/assets/plugin-manager.py"
+    ]
+  },
+  {
+    "id": "plugupd029",
+    "zh": "下载失败：%s（HTTP %s），也可下载压缩包后本地导入",
+    "en": "Download failed: %s (HTTP %s). You can also download the archive and import it locally.",
+    "uiFormat": true,
+    "files": [
+      "app/src/main/assets/plugin-manager.py"
+    ]
+  },
+  {
+    "id": "plugupd030",
+    "zh": "网络连接失败：%s",
+    "en": "Network connection failed: %s",
+    "uiFormat": true,
+    "files": [
+      "app/src/main/assets/plugin-manager.py"
+    ]
+  },
+  {
+    "id": "plugupd031",
+    "zh": "1 个插件可更新",
+    "en": "1 plugin update available",
+    "files": [
+      "app/src/main/java/com/deepseekharness/app/ui/PluginFragment.java"
+    ]
+  },
+  {
+    "id": "plugupd032",
+    "zh": "%d 个插件可更新",
+    "en": "%d plugin updates available",
+    "uiFormat": true,
+    "files": [
+      "app/src/main/java/com/deepseekharness/app/ui/PluginFragment.java"
+    ]
+  },
+  {
+    "id": "plugupd033",
+    "zh": "全部更新",
+    "en": "Update all",
+    "files": [
+      "app/src/main/java/com/deepseekharness/app/ui/PluginFragment.java"
+    ]
+  },
+  {
+    "id": "plugupd034",
+    "zh": "本项变更已处理",
+    "en": "Change processed",
+    "files": [
+      "app/src/main/assets/plugin-manager.py"
+    ]
+  },
+  {
+    "id": "plugupd035",
+    "zh": "正在读取版本信息…",
+    "en": "Reading version information…",
+    "files": [
+      "app/src/main/assets/plugin-lifecycle.py"
+    ]
+  },
+  {
+    "id": "plugupd036",
+    "zh": "包管理操作进行中：已收到 %d 字节输出，已等待 %d 秒",
+    "en": "Package manager running: %d bytes received, waited %d s",
+    "uiFormat": true,
+    "files": [
+      "app/src/main/assets/plugin-manager.py"
+    ]
+  },
+  {
+    "id": "plugupd037",
+    "zh": "正在打包插件…",
+    "en": "Packaging plugins…",
+    "files": [
+      "app/src/main/assets/plugin-manager.py"
+    ]
+  },
+  {
+    "id": "plugupd038",
+    "zh": "正在删除插件：%s",
+    "en": "Removing plugin: %s",
+    "uiFormat": true,
+    "files": [
+      "app/src/main/assets/plugin-manager.py"
+    ]
+  },
+  {
+    "id": "plugupd039",
+    "zh": "正在获取 npm 发布包…",
+    "en": "Fetching npm package…",
+    "files": [
+      "app/src/main/assets/plugin-manager.py"
+    ]
+  },
+  {
+    "id": "plugupd040",
+    "zh": "正在核对插件摘要和声明…",
+    "en": "Verifying plugin digest and manifest…",
+    "files": [
+      "app/src/main/assets/plugin-lifecycle.py"
+    ]
+  },
+  {
+    "id": "plugupd041",
+    "zh": "正在启用插件…",
+    "en": "Enabling plugin…",
+    "files": [
+      "app/src/main/assets/plugin-lifecycle.py"
+    ]
+  },
+  {
+    "id": "plugupd042",
+    "zh": "正在切换插件安全模式…",
+    "en": "Switching plugin safe mode…",
+    "files": [
+      "app/src/main/assets/plugin-lifecycle.py"
+    ]
+  },
+  {
+    "id": "plugupd043",
+    "zh": "正在核对旧 pnpm 内容链接",
+    "en": "Checking legacy pnpm content links",
+    "files": [
+      "app/src/main/assets/plugin-transactions.py"
+    ]
   }
 ]

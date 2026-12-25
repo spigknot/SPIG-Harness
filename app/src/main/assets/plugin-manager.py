@@ -329,19 +329,120 @@ def write_json(path, doc):
     os.replace(tmp, path)
 
 
+def _github_owner_repo(url):
+    if not isinstance(url, str):
+        return None
+    uri = urllib.parse.urlsplit(url)
+    if uri.scheme != "https" or uri.hostname not in ("github.com", "www.github.com") or uri.username or uri.password or uri.port:
+        return None
+    parts = uri.path.strip("/").split("/")
+    if len(parts) < 2:
+        return None
+    owner, repo = parts[0], parts[1].removesuffix(".git")
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}", owner) or not re.fullmatch(r"[A-Za-z0-9_.-]+", repo) or repo in (".", ".."):
+        return None
+    return owner, repo
+
+
 def repository_url(pkg):
-    value = pkg.get("repository", "")
-    if isinstance(value, dict):
-        value = value.get("url", "")
+    raw = pkg.get("repository", "") if isinstance(pkg, dict) else ""
+    directory = ""
+    if isinstance(raw, dict):
+        value = raw.get("url", "")
+        directory = raw.get("directory", "")
+    else:
+        value = raw
     if not isinstance(value, str):
         return ""
-    value = value.removeprefix("git+")
-    if value.startswith("git@github.com:"):
+    value = value.strip().removeprefix("git+")
+    branch = ""
+    if value.startswith("github:"):
+        spec = value[len("github:"):]
+        if "#" in spec:
+            spec, branch = spec.split("#", 1)
+        value = "https://github.com/" + spec.lstrip("/")
+    elif re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9_.-]+(?:#[A-Za-z0-9._/-]+)?", value):
+        spec = value
+        if "#" in spec:
+            spec, branch = spec.split("#", 1)
+        value = "https://github.com/" + spec
+    elif value.startswith("git@github.com:"):
         value = "https://github.com/" + value[len("git@github.com:"):]
-    if value.endswith(".git"):
-        value = value[:-4]
+    elif value.startswith("ssh://git@github.com/"):
+        value = "https://github.com/" + value[len("ssh://git@github.com/"):]
+    elif value.startswith("git://github.com/"):
+        value = "https://github.com/" + value[len("git://github.com/"):]
+    elif value.startswith("http://github.com/"):
+        value = "https://github.com/" + value[len("http://github.com/"):]
     uri = urllib.parse.urlsplit(value)
-    return value if uri.scheme == "https" and uri.hostname and not uri.username else ""
+    if uri.scheme != "https" or not uri.hostname or uri.username or uri.password:
+        return ""
+    path = uri.path.rstrip("/")
+    if path.endswith(".git"):
+        path = path[:-4]
+    normalized = urllib.parse.urlunsplit((uri.scheme, uri.netloc, path, uri.query, ""))
+    gh = _github_owner_repo(normalized)
+    if gh:
+        owner, repo = gh
+        pieces = path.strip("/").split("/")
+        if len(pieces) == 2:
+            clean_dir = directory.strip().strip("/") if isinstance(directory, str) else ""
+            if clean_dir and ("\\" in clean_dir or ":" in clean_dir or any(p in ("", ".", "..") for p in clean_dir.split("/"))):
+                clean_dir = ""
+            clean_branch = branch.strip().strip("/") if isinstance(branch, str) else ""
+            if clean_branch and ("\\" in clean_branch or ":" in clean_branch or any(p in ("", ".", "..") for p in clean_branch.split("/"))):
+                clean_branch = ""
+            if clean_dir:
+                return "https://github.com/%s/%s/tree/%s/%s" % (owner, repo, clean_branch or "HEAD", clean_dir)
+            if clean_branch:
+                return "https://github.com/%s/%s/tree/%s" % (owner, repo, clean_branch)
+    return normalized
+
+
+def dependency_source(name, spec):
+    """从 profile dependencies 规范推导只读检查源（不含本地 link:/file:/workspace:）。"""
+    if not isinstance(spec, str) or not builtin.valid_name(name):
+        return ""
+    value = spec.strip()
+    if not value or value.startswith(("link:", "file:", "workspace:", "portal:")):
+        return ""
+    if value.startswith("npm:"):
+        match = re.fullmatch(r"((?:@[a-z0-9][a-z0-9._-]*/)?[a-z0-9][a-z0-9._-]*)(?:@[^/]+)?", value[4:])
+        return "npm:" + match.group(1) if match else ""
+    if value.startswith(("https://", "http://", "git+", "git@github.com:", "ssh://git@github.com/", "git://github.com/", "github:")):
+        return repository_url({"repository": value})
+    if len(value) <= 128 and "/" not in value and ":" not in value and re.fullmatch(r"[0-9A-Za-z^~>=<*|.\s+-]+", value):
+        return "npm:" + name
+    return ""
+
+
+def is_trusted_builtin_update_source(name, source):
+    if name not in builtin.UPDATABLE_BUILTINS:
+        return False
+    expected = _github_owner_repo(builtin.BUILTIN_REPOSITORIES.get(name, ""))
+    actual = _github_owner_repo(source)
+    if not expected or not actual:
+        return False
+    return (expected[0].lower(), expected[1].lower()) == (actual[0].lower(), actual[1].lower())
+
+
+def plugin_source(name, pkg=None, sources=None, doc=None, *, runtime_provided=False):
+    if pkg is None:
+        directory = resolve_plugin_dir(name)
+        pkg = read_json(os.path.join(directory, "package.json"), {}) if directory else {}
+    if runtime_provided:
+        return repository_url(pkg)
+    if name in builtin.UPDATABLE_BUILTINS:
+        return builtin.BUILTIN_REPOSITORIES.get(name, "")
+    if sources is None:
+        sources = read_json(local(SOURCES), {})
+    if not isinstance(sources, dict):
+        sources = {}
+    if doc is None:
+        doc = builtin.read_manifest() or {}
+    return (sources.get(name, "")
+            or repository_url(pkg)
+            or dependency_source(name, (doc.get("dependencies") or {}).get(name, "")))
 
 
 def safe_target(root, name):
@@ -430,7 +531,7 @@ def extract_archive(path, staging):
         safe_target(staging, os.path.relpath(target, staging))
 
 
-def plugin_package(root):
+def plugin_package(root, *, allow_updatable_builtin=False):
     pkg = read_json(os.path.join(root, "package.json"))
     if not isinstance(pkg, dict) or not builtin.valid_name(pkg.get("name")):
         raise ValueError("package.json 缺少合法的 npm 插件名称")
@@ -458,7 +559,9 @@ def plugin_package(root):
     entry = (pkg.get("cordis") or {}).get("entry")
     if isinstance(entry, str) and not os.path.isfile(safe_target(root, entry)):
         raise ValueError(pkg["name"] + " 缺少 Cordis 入口，请下载构建后的发布包")
-    if pkg["name"] in builtin.OFFICIAL_BUNDLES or pkg["name"] in builtin.builtin_names():
+    if pkg["name"] in builtin.OFFICIAL_BUNDLES or (
+            pkg["name"] in builtin.builtin_names()
+            and not (allow_updatable_builtin and pkg["name"] in builtin.UPDATABLE_BUILTINS)):
         raise ValueError("系统插件只随签名 APK 更新，不支持用第三方归档覆盖")
     return pkg
 
@@ -559,9 +662,14 @@ def transactions():
     return _transactions
 
 
-def register_plugin(root, source, expected_version=None, *, restoring=False):
-    pkg = plugin_package(root)
+def register_plugin(root, source, expected_version=None, *, restoring=False, allow_updatable_builtin=False):
+    pkg = plugin_package(root, allow_updatable_builtin=allow_updatable_builtin)
     name = pkg["name"]
+    if name in builtin.builtin_names():
+        if not (allow_updatable_builtin and name in builtin.UPDATABLE_BUILTINS):
+            raise ValueError("系统插件只随签名 APK 更新，不支持用第三方归档覆盖")
+        if not restoring and not is_trusted_builtin_update_source(name, source):
+            raise ValueError("内置插件更新来源与声明仓库不一致，已阻止覆盖")
     prepare_dependencies(root, pkg, restoring=restoring)
     source = dependencies().source_label(source)
     dest = local(os.path.join(PLUGIN_SRC, name))
@@ -642,7 +750,7 @@ def register_plugin(root, source, expected_version=None, *, restoring=False):
                 transaction.boundary('activation-replaced')
                 transaction.apply_file(work, 'sources', plan)
                 transaction.boundary('sources-replaced')
-                if existed and name not in builtin.builtin_names():
+                if existed and (name not in builtin.builtin_names() or name in builtin.UPDATABLE_BUILTINS):
                     lifecycle().retain(name, old, work, previous_sources.get(name, ""))
                 transaction.boundary('history-retained')
                 transaction.apply_file(work, 'manifest', plan)
@@ -1000,8 +1108,17 @@ def cmd_release(owner, repo, tag, *, consume=None):
             r"[A-Za-z0-9_.-]+", repo) or repo in (".", ".."):
         raise ValueError("无效的 GitHub 仓库")
     suffix = "latest" if tag == "latest" else "tags/" + urllib.parse.quote(tag, safe="")
-    with open_url("https://api.github.com/repos/%s/%s/releases/%s" % (owner, repo, suffix)) as response:
-        release = json.loads(response.read(4 * 1024 * 1024))
+    try:
+        with open_url("https://api.github.com/repos/%s/%s/releases/%s" % (owner, repo, suffix)) as response:
+            release = json.loads(response.read(4 * 1024 * 1024))
+    except urllib.error.HTTPError as error:
+        if tag != "latest" or error.code != 404:
+            raise
+        with open_url("https://api.github.com/repos/%s/%s/releases?per_page=20" % (owner, repo)) as response:
+            releases = [r for r in json.loads(response.read(4 * 1024 * 1024)) if isinstance(r, dict) and not r.get("draft")]
+        if not releases:
+            raise ValueError("仓库暂无可用的 Release 发布")
+        release = releases[0]
     archives = [asset for asset in release.get("assets", [])
                 if re.search(r"\.(zip|tar|tar\.gz|tgz)$", asset.get("name", ""), re.I)]
     if not archives:
@@ -1009,7 +1126,8 @@ def cmd_release(owner, repo, tag, *, consume=None):
     if len(archives) != 1:
         raise ValueError("这个 Release 含多个压缩包，请复制所需附件的下载链接：\n"
                          + "\n".join(a["name"] for a in archives))
-    return cmd_download(archives[0]["browser_download_url"], **({"consume": consume} if consume else {}))
+    source = "https://github.com/%s/%s/releases" % (owner, repo)
+    return cmd_download(archives[0]["browser_download_url"], source=source, **({"consume": consume} if consume else {}))
 
 
 def list_state_revision():
@@ -1071,7 +1189,7 @@ def list_state_revision():
     return state
 
 
-def cmd_list(message="插件状态已同步"):
+def cmd_list(message="插件状态已同步", *, extra=None):
     revision = list_state_revision()
     provenance = builtin.ProvenancePass(check_cancel)
     doc = builtin.read_manifest() or {}
@@ -1119,8 +1237,9 @@ def cmd_list(message="插件状态已同步"):
                 and name not in bundles and not declared_bundle and not retained_registration:
             continue
         runtime_provided = runtime_located and provenance.managed(name, directory)
-        source = repository_url(pkg) if runtime_provided else sources.get(name, "") or repository_url(pkg)
-        updatable = bool(directory) and not official and not system_plugin and not runtime_located \
+        updatable_builtin = name in builtin.UPDATABLE_BUILTINS
+        source = plugin_source(name, pkg, sources, doc, runtime_provided=runtime_provided)
+        updatable = bool(directory) and not official and (not system_plugin or updatable_builtin) and not runtime_located \
                     and lifecycle().can_check_updates(source)
         enabled = any(alias in bundles for alias in builtin.AUTO_REVIEW_ALIASES) and not builtin.is_disabled(name) \
                   if auto_review else name in bundles
@@ -1138,9 +1257,9 @@ def cmd_list(message="插件状态已同步"):
                           internal=official or name == 'dsh-app-integration',
                           detected=name in discovered and name not in deps and name not in bundles,
                           location='随 DSH 安装提供' if runtime_provided else 'DSH 安装目录中的用户/未验证插件' if runtime_located
-                                   else '、'.join(discovered.get(name, {}).get('locations', []))))
+                                   else ('、'.join(discovered.get(name, {}).get('locations', [])) or ((builtin.entity_dir(name) or '') if updatable_builtin else ''))))
         update = updates.get(name, {})
-        previous = lifecycle().history_info(name) if not official and not system_plugin and not runtime_located else {}
+        previous = lifecycle().history_info(name) if not official and (not system_plugin or updatable_builtin) and not runtime_located else {}
         items[-1].update(latestVersion=update.get('latestVersion', ''), updateAvailable=not auto_review and not runtime_provided and bool(update.get('available'))
                          and update.get('installedVersion') == str(pkg.get('version', '')),
                          updatePreviewId=update.get('previewId', ''), updateMessage=update.get('message', '')
@@ -1158,7 +1277,10 @@ def cmd_list(message="插件状态已同步"):
     pending, unreadable = lifecycle().pending_previews()
     if list_state_revision() != revision:
         raise ValueError('插件状态在列表读取期间变化；保留上次列表，请刷新重试')
-    result("ok", message, items=items, safeMode=bool(mode.get('active')), pendingReviews=pending, unreadableReviews=unreadable)
+    payload = dict(items=items, safeMode=bool(mode.get('active')), pendingReviews=pending, unreadableReviews=unreadable)
+    if extra:
+        payload.update(extra)
+    result("ok", message, **payload)
     return 0
 
 
@@ -1168,11 +1290,12 @@ def set_plugin_state(name, enable):
         raise ValueError('无效的插件名称')
     package = None
     runtime_located = False
-    if enable and name not in builtin.OFFICIAL_BUNDLES and name not in builtin.builtin_names():
+    updatable_override = bool(enable and name in builtin.UPDATABLE_BUILTINS and builtin.updatable_builtin_override(name))
+    if enable and name not in builtin.OFFICIAL_BUNDLES and (name not in builtin.builtin_names() or updatable_override):
         directory = builtin.runtime_bundle_dir(name) if name in builtin.AUTO_REVIEW_ALIASES else resolve_plugin_dir(name)
         if not directory:
             raise ValueError('找不到插件实体，请重新导入：' + name)
-        package = plugin_package(directory)
+        package = plugin_package(directory, allow_updatable_builtin=updatable_override)
         if package['name'] != name:
             raise ValueError('插件名称与请求不一致，未更改启用意图')
         runtime = builtin.runtime_bundle_dir(name)
