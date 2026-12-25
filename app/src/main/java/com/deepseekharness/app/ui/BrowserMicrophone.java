@@ -13,13 +13,16 @@ import androidx.lifecycle.LifecycleOwner;
 import com.deepseekharness.app.util.MicrophonePolicy;
 import com.deepseekharness.app.util.MicrophoneRequestGate;
 import com.deepseekharness.app.util.UiText;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.function.BiPredicate;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /** 标准版与 Gecko 共用的按需系统授权；不在启动时申请，也不提供后台录音授权。 */
 public final class BrowserMicrophone implements AutoCloseable, DefaultLifecycleObserver {
   private final ComponentActivity activity;
+  private final BiPredicate<String, String> originPolicy;
   private final MicrophoneRequestGate gate = new MicrophoneRequestGate();
   private Pending pending;
   private boolean closed;
@@ -56,7 +59,12 @@ public final class BrowserMicrophone implements AutoCloseable, DefaultLifecycleO
   }
 
   public BrowserMicrophone(ComponentActivity activity) {
+    this(activity, MicrophonePolicy::trustedOrigin);
+  }
+
+  BrowserMicrophone(ComponentActivity activity, BiPredicate<String, String> originPolicy) {
     this.activity = activity;
+    this.originPolicy = Objects.requireNonNull(originPolicy);
     activity.getLifecycle().addObserver(this);
   }
 
@@ -70,7 +78,7 @@ public final class BrowserMicrophone implements AutoCloseable, DefaultLifecycleO
   private boolean current(Pending request) {
     try {
       return visible()
-          && MicrophonePolicy.trustedOrigin(request.origin, request.base)
+          && originPolicy.test(request.origin, request.base)
           && request.current.getAsBoolean();
     } catch (RuntimeException stale) {
       return false;

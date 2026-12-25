@@ -32,6 +32,9 @@ class ShellIntegration(unittest.TestCase):
         for unsafe in ['import com.deepseekharness.app.core.', '.addJavascriptInterface(',
                        '.addWebMessageListener(', 'FirstRunWebStart.', 'HarnessService.']:
             self.assertNotIn(unsafe, central)
+        self.assertIn('MicrophonePolicy::trustedRemoteOrigin', central)
+        self.assertIn('onPermissionRequest(', central)
+        self.assertIn('onPermissionRequestCanceled(', central)
 
     def test_closing_tasks_never_requests_backend_stop(self):
         manifest = (UI.parents[4] / 'AndroidManifest.xml').read_text('utf-8')

@@ -3,6 +3,8 @@ package com.deepseekharness.app.ui;
 import android.webkit.PermissionRequest;
 import android.webkit.WebView;
 import com.deepseekharness.app.util.MicrophonePolicy;
+import java.util.Objects;
+import java.util.function.BiPredicate;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
@@ -12,15 +14,26 @@ final class WebViewMicrophone {
   private final WebView view;
   private final Supplier<String> base;
   private final BooleanSupplier ownerCurrent;
+  private final BiPredicate<String, String> originPolicy;
   private PermissionRequest pending;
   private long revision;
 
   WebViewMicrophone(
       BrowserMicrophone microphone, WebView view, Supplier<String> base, BooleanSupplier current) {
+    this(microphone, view, base, current, MicrophonePolicy::trustedOrigin);
+  }
+
+  WebViewMicrophone(
+      BrowserMicrophone microphone,
+      WebView view,
+      Supplier<String> base,
+      BooleanSupplier current,
+      BiPredicate<String, String> originPolicy) {
     this.microphone = microphone;
     this.view = view;
     this.base = base;
     this.ownerCurrent = current;
+    this.originPolicy = Objects.requireNonNull(originPolicy);
   }
 
   private static void deny(PermissionRequest request) {
@@ -33,7 +46,7 @@ final class WebViewMicrophone {
   private boolean current(long expected) {
     return revision == expected
         && ownerCurrent.getAsBoolean()
-        && MicrophonePolicy.trustedOrigin(view.getUrl(), base.get());
+        && originPolicy.test(view.getUrl(), base.get());
   }
 
   void request(PermissionRequest request) {
@@ -69,7 +82,11 @@ final class WebViewMicrophone {
 
   void cancel() {
     revision++;
-    microphone.cancel();
-    pending = null;
+    if (pending != null) {
+      PermissionRequest active = pending;
+      pending = null;
+      microphone.cancel();
+      deny(active);
+    }
   }
 }

@@ -32,6 +32,48 @@ public class MicrophonePolicyTest {
   }
 
   @Test
+  public void remoteHttpsOriginMatchesEffectivePortAndRejectsHttpOrLoopback() {
+    String tab = "https://taguai.tail362d30.ts.net:443/";
+    assertTrue(MicrophonePolicy.trustedRemoteOrigin("https://taguai.tail362d30.ts.net/", tab));
+    assertTrue(MicrophonePolicy.trustedRemoteOrigin("https://taguai.tail362d30.ts.net", tab));
+    assertTrue(
+        MicrophonePolicy.trustedRemoteOrigin("https://TAGUAI.tail362d30.ts.net:443/chat", tab));
+    assertTrue(
+        MicrophonePolicy.trustedRemoteOrigin(
+            "https://srv.local:3443/chat", "https://srv.local:3443/"));
+    assertFalse(
+        MicrophonePolicy.trustedRemoteOrigin("https://srv.local/", "https://srv.local:3443/"));
+    assertFalse(
+        MicrophonePolicy.trustedRemoteOrigin("https://srv.local:3444/", "https://srv.local:3443/"));
+    for (String value :
+        new String[] {
+          null,
+          "",
+          "http://taguai.tail362d30.ts.net:443/",
+          "http://taguai.tail362d30.ts.net:3080/",
+          "https://evil.example/",
+          "https://user@taguai.tail362d30.ts.net/",
+          "https://taguai.tail362d30.ts.net:0/",
+          "https://taguai.tail362d30.ts.net:65536/",
+          "blob:https://taguai.tail362d30.ts.net/a",
+          "file:///root",
+          "https://127.0.0.1:443/",
+          "https://localhost:443/",
+          "https://[::1]:443/"
+        }) assertFalse(value, MicrophonePolicy.trustedRemoteOrigin(value, tab));
+    assertFalse(
+        MicrophonePolicy.trustedRemoteOrigin(
+            "http://taguai.tail362d30.ts.net:3080/", "http://taguai.tail362d30.ts.net:3080/"));
+    assertFalse(
+        MicrophonePolicy.trustedRemoteOrigin("https://127.0.0.1:443/", "https://127.0.0.1:443/"));
+    assertFalse(
+        MicrophonePolicy.trustedRemoteOrigin("https://localhost:443/", "https://localhost:443/"));
+    assertFalse(
+        MicrophonePolicy.trustedRemoteOrigin(
+            "https://127.0.0.1.evil:443/", "https://127.0.0.1.evil:443/"));
+  }
+
+  @Test
   public void onlyMicrophoneResource() {
     String audio = "android.webkit.resource.AUDIO_CAPTURE";
     assertTrue(MicrophonePolicy.audioOnly(new String[] {audio}));

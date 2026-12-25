@@ -1,11 +1,13 @@
 package com.deepseekharness.app.ui;
 
 import android.content.Intent;
+import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.webkit.CookieManager;
+import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -24,6 +26,7 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import com.deepseekharness.app.util.MicrophonePolicy;
 import com.deepseekharness.app.util.RemoteClientEntry;
 import com.deepseekharness.app.util.RemoteClientTabs;
 import com.deepseekharness.app.util.RemoteClientText;
@@ -60,6 +63,7 @@ public class ClienteLauncherActivity extends AppCompatActivity {
   private View localPage;
   private int localCheck;
   private RemoteClientDownloads downloads;
+  private BrowserMicrophone microphone;
   private File pendingStaged;
   private String pendingName = "download.bin";
   private String pendingMime = "application/octet-stream";
@@ -181,6 +185,7 @@ public class ClienteLauncherActivity extends AppCompatActivity {
       return;
     }
     downloads = new RemoteClientDownloads(this);
+    microphone = new BrowserMicrophone(this, MicrophonePolicy::trustedRemoteOrigin);
     tabs = SigShell.load(this);
     String incoming = SigShell.centralKey(this, getIntent());
     if (savedInstanceState != null)
@@ -246,12 +251,14 @@ public class ClienteLauncherActivity extends AppCompatActivity {
     }
     for (RemotePage page : open.values()) {
       try {
+        page.audio.cancel();
         pages.removeView(page.root);
         page.web.destroy();
       } catch (RuntimeException ignored) {
       }
     }
     open.clear();
+    if (microphone != null) microphone.close();
     if (downloads != null) downloads.close();
     super.onDestroy();
   }
@@ -320,10 +327,13 @@ public class ClienteLauncherActivity extends AppCompatActivity {
     tabs.select(key);
     currentKey = tabs.selectedKey();
     SigShell.save(this, tabs);
-    // Trocar de aba cancela picker/download pendente: página em background não conclui nada.
+    // Trocar de aba cancela picker/download/microfone pendente: página em background não conclui nada.
     cancelFileSelection();
     if (downloads != null) downloads.cancel();
-    if (current != null) current.root.setVisibility(View.GONE);
+    if (current != null) {
+      current.audio.cancel();
+      current.root.setVisibility(View.GONE);
+    }
     current = null;
     if (RemoteClientTabs.LOCAL_KEY.equals(currentKey)) {
       localPage.setVisibility(View.VISIBLE);
@@ -350,6 +360,7 @@ public class ClienteLauncherActivity extends AppCompatActivity {
       pendingUpload = null;
       pendingUploadView = null;
     }
+    page.audio.cancel();
     downloads.cancel();
     pages.removeView(page.root);
     try {
@@ -411,6 +422,7 @@ public class ClienteLauncherActivity extends AppCompatActivity {
     final String origin;
     final FrameLayout root;
     final WebView web;
+    final WebViewMicrophone audio;
     final ProgressBar progress;
     final LinearLayout error;
     final TextView detail;
@@ -458,9 +470,21 @@ public class ClienteLauncherActivity extends AppCompatActivity {
       error.addView(retry);
       error.setVisibility(View.GONE);
       root.addView(error, new FrameLayout.LayoutParams(-1, -1));
+      audio =
+          new WebViewMicrophone(
+              microphone,
+              web,
+              () -> origin,
+              () -> isCurrentPage(web) && error.getVisibility() != View.VISIBLE,
+              MicrophonePolicy::trustedRemoteOrigin);
 
       web.setWebViewClient(
           new WebViewClient() {
+            @Override
+            public void onPageStarted(WebView view, String url, Bitmap favicon) {
+              audio.cancel();
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
               // Compat: mesma política do overload moderno; sem gesto, nunca abre
@@ -511,6 +535,16 @@ public class ClienteLauncherActivity extends AppCompatActivity {
           });
       web.setWebChromeClient(
           new WebChromeClient() {
+            @Override
+            public void onPermissionRequest(PermissionRequest request) {
+              audio.request(request);
+            }
+
+            @Override
+            public void onPermissionRequestCanceled(PermissionRequest request) {
+              audio.cancelled(request);
+            }
+
             @Override
             public void onProgressChanged(WebView view, int value) {
               progress.setProgress(value);
@@ -573,12 +607,14 @@ public class ClienteLauncherActivity extends AppCompatActivity {
     }
 
     void reload() {
+      audio.cancel();
       error.setVisibility(View.GONE);
       if (web.getUrl() == null) web.loadUrl(origin);
       else web.reload();
     }
 
     private void showError(String host, CharSequence reason) {
+      audio.cancel();
       detail.setText(host + "\n" + reason);
       error.setVisibility(View.VISIBLE);
     }
