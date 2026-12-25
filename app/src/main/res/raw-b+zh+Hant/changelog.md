@@ -1,5 +1,3 @@
-# SPIG Harness 0.2.2-20261224.1800-dsh0.2.2-rc.5 / build360
+# SPIG Harness 0.2.2-20261225.1415-dsh0.2.2-rc.5 / build361
 
-本機 DSH 已關閉工作階段遙測，提交意見時也不會透過遙測上傳歷史。模型請求不受影響。
-
-DSH_TELEMETRY_DISABLED=1
+外掛頁新增第三方外掛更新檢查與任務進度時間線，補齊多語言進度與結果提示，修復 spig-dsh-toolkit 註冊連結，並允許受信任的遠端 HTTPS 分頁使用麥克風。

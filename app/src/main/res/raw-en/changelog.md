@@ -1,5 +1,3 @@
-# SPIG Harness 0.2.2-20261224.1800-dsh0.2.2-rc.5 / build360
+# SPIG Harness 0.2.2-20261225.1415-dsh0.2.2-rc.5 / build361
 
-Local DSH session telemetry is disabled, including history uploads on feedback. Model requests are unaffected.
-
-DSH_TELEMETRY_DISABLED=1
+Added plugin update checks and a live task timeline in Plugins, localized progress and result messages, fixed spig-dsh-toolkit registration links, and enabled microphone capture on trusted remote HTTPS tabs.

@@ -1,5 +1,3 @@
-# SPIG Harness 0.2.2-20261224.1800-dsh0.2.2-rc.5 / build360
+# SPIG Harness 0.2.2-20261225.1415-dsh0.2.2-rc.5 / build361
 
-O DSH local não envia o histórico por telemetria de sessão, mesmo ao registrar feedback. As chamadas ao provedor de IA continuam funcionando.
-
-DSH_TELEMETRY_DISABLED=1
+Adicionadas verificação e atualização de plugins com linha do tempo na tela de Plugins, tradução dos textos de progresso e resultado, correção do vínculo do spig-dsh-toolkit e captura de microfone em abas HTTPS remotas confiáveis.

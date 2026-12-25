@@ -11,6 +11,8 @@ Base: `40303af6`. A marca do aplicativo na UI é **SPIG Harness** e o motor inic
 
 ## Builds publicados
 
+- **361** (25/12/2026): verificação e atualização de plugins na tela de Plugins com linha do tempo de tarefas, tradução dos textos de progresso/resultado, correção do vínculo do `spig-dsh-toolkit` e permissão de microfone em abas HTTPS remotas confiáveis.
+
 - **360** (24/12/2026): telemetria de sessões desativada no DSH local, inclusive no feedback. Não altera o comportamento de servidores remotos nem dos provedores de IA.
 
 - **359** (24/12/2026): instrução do `adb-shell` embarcada, idioma automático do teclado e remoção das referências que apresentavam o fork como DSHA. Mesmo motor e mesma base do 358; hash e APK em [Releases](https://github.com/spigknot/SPIG-Harness/releases).

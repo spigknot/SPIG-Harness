@@ -1,5 +1,3 @@
-# SPIG Harness 0.2.2-20261224.1800-dsh0.2.2-rc.5 / build360
+# SPIG Harness 0.2.2-20261225.1415-dsh0.2.2-rc.5 / build361
 
-Telemetria sessionum localium DSH inactiva est. Historia per telemetriam non mittitur ne cum sententiam quidem das. Petitiones ad exemplar non mutantur.
-
-DSH_TELEMETRY_DISABLED=1
+Additae sunt probationes renovationis additamentorum et linea temporis operum, nuntii progressus conversi, nexus spig-dsh-toolkit correctus, et microphonium in paginis HTTPS remotis fidis permissum.

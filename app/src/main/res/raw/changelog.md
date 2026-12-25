@@ -1,5 +1,3 @@
-# SPIG Harness 0.2.2-20261224.1800-dsh0.2.2-rc.5 / build360
+# SPIG Harness 0.2.2-20261225.1415-dsh0.2.2-rc.5 / build361
 
-本地 DSH 已关闭会话遥测，提交反馈时也不会通过遥测上传会话历史。模型请求不受影响。
-
-DSH_TELEMETRY_DISABLED=1
+插件页新增第三方插件更新检查与任务进度时间线，补齐多语言进度与结果提示，修复 spig-dsh-toolkit 注册链接，并允许受信任的远程 HTTPS 标签页使用麦克风。
