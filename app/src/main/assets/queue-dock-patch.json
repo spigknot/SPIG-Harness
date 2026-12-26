@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "dshVersion": "0.2.2-rc.5",
+  "dshVersion": "0.3.0-rc.5",
   "module": "@deepseek-ai/dsh-client-ui-conversation/lib/client.js",
   "patches": [
     {
@@ -8,14 +8,10 @@
       "after": "label:t(`queue.steer`),side:`bottom`,delayMs:500,disabled:false,"
     },
     {
-      "before": "title:running?void 0:t(`queue.steer.unavailable`)",
-      "after": "title:void 0"
-    },
-    {
-      "before": "\"aria-label\":t(`queue.steer`),title:void 0,disabled:busy!==null||!running,",
+      "before": "\"aria-label\":t(`queue.steer`),title:steerHint,disabled:busy!==null||!running,",
       "after": "\"aria-label\":t(`queue.steer`),title:void 0,disabled:busy!==null,"
     }
   ],
-  "sourceSha256": "3d166eab312749bf8c528dd7d26d95340df75a27fec668b3510e4558fe9b343b",
-  "packageIntegrity": "sha512-WDmtmnpdsoleopdilRi6P7N5VjCaH+Hs2s2xRqr6OG+wYDp2FyWSNPV8zIA6I9iyPVnv8WoPc8Xr9V9Xb/BsiA=="
+  "sourceSha256": "6bc8a50d7032c42eca5ba2b16b73777a5cf3624fb1586ee1b98f0df95b623d53",
+  "packageIntegrity": "sha512-WbvXo7Jq54SDqNeVOpX+KFWXQ2aJB8fJeNBJVPAzlVNzdD7kHLAKxqkSLIybbxd3d88tDHcAlqLXLPScoYXXSg=="
 }

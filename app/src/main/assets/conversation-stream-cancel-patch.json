@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "dshVersion": "0.2.2-rc.5",
+  "dshVersion": "0.3.0-rc.5",
   "module": "@deepseek-ai/dsh-timeout/lib/index.js",
   "patches": [
     {
@@ -9,5 +9,5 @@
     }
   ],
   "sourceSha256": "f9a79fd5194bb4d6321e6d2d5b5eb72f99c683452e1defbb75fad52f76aed667",
-  "packageIntegrity": "sha512-PfVVGUKE9RqCORESfQ9sn2BkTipUxYyv26ja+DWd9UMj9WSXoHTGteAy6B5foiixnCECyTu83E3B6027wfAtdA=="
+  "packageIntegrity": "sha512-h/jd7XHKmGHbKCjlqyVCQ6bBMXjkRA1g+mVo/IuvueJkIbyT/9xLcjYlPwM5Gszle48V3HAc3Qv8MWJg0O/2BQ=="
 }

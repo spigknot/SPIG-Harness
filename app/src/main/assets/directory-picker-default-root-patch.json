@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "dshVersion": "0.2.2-rc.5",
+  "dshVersion": "0.3.0-rc.5",
   "module": "@deepseek-ai/dsh-host-directory-picker-browse/lib/index.js",
   "sourceSha256": "20d82ef343a4ee06f1ace8d56521b3e6c7cbbf52816acf056e9977839d31c54b",
-  "packageIntegrity": "sha512-OkhCQEka3KN0YbQrLCrBOrFKIE5/Ava48aG/ymEPDYvWWUoiHh5jTDZgU/7FGfUB8lYhXju8Req/IJHw+sZ67g==",
+  "packageIntegrity": "sha512-MZzzft49Uf89SczBBcLcaOsWqbNvdbt7taE4rE2UM+VspIsoylTUKnY6358tQheMvm/gZJqvc/2A9+VrVAh3rg==",
   "reason": "Open the browse directory picker in DSHA_DEFAULT_WORKSPACE (/storage/emulated/0/Projetos = /sdcard/Projetos) by default on Android proot instead of /root.",
   "patches": [
     {

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "dshVersion": "0.2.2-rc.5",
+  "dshVersion": "0.3.0-rc.5",
   "module": "@deepseek-ai/dsh-mcp-client/lib/index.js",
   "patches": [
     {
@@ -8,6 +8,6 @@
       "after": "const CANONICAL_BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;"
     }
   ],
-  "sourceSha256": "879b2364e28563626697dd5e3dcf64dcae61dd215dc8f21b283cb7616a672bde",
-  "packageIntegrity": "sha512-XDDdZFcWMtxcyKHnrjxj4AxbKSdePFg81YxgGSREhO9XL8HLovr6sO026isiPiZP4IPDetfaqPhfBVhkpuQKsQ=="
+  "sourceSha256": "2b75e7f32dd32674cc634eaadd62d51a2686c38eafc5cf9504089472cb39cd5b",
+  "packageIntegrity": "sha512-jw/BUjhTQun/FRa72gGpeafBTyRi+7g7YTYq2mBjZUqGUTSnpMCvHYvZ7vFBiwDEJv9jFtt0GJmNvWfkGPHxVg=="
 }

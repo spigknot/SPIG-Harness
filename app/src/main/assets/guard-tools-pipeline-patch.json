@@ -1,25 +1,25 @@
 {
   "version": 1,
-  "dshVersion": "0.2.2-rc.5",
-  "module": "@deepseek-ai/dsh-tools/lib/pipeline.js",
+  "dshVersion": "0.3.0-rc.5",
+  "module": "@deepseek-ai/dsh-tools/lib/shared-DQyaYz78.js",
   "patches": [
     {
       "before": "import { HarnessError, createToolResultMessage } from \"@deepseek-ai/dsh-llm\";",
       "after": "import { captureExecution, prepareOperation, verifyGlobalConsent, verifyDispatch } from \"dsha-destructive-policy\"; // DSHA_REQUIRED_POLICY_V1\nimport { HarnessError, createToolResultMessage } from \"@deepseek-ai/dsh-llm\";"
     },
     {
-      "before": "\t\t\tthis.deferredContexts.set(execution, deferredContexts);",
-      "after": "\t\t\tObject.defineProperties(execution, Object.fromEntries([\"name\", \"arguments\", \"token\", \"callId\", \"rootCallId\", \"agent\", \"parent\", \"toolSet\"].map(key => [key, { value: execution[key], writable: false, configurable: false, enumerable: true }])));\n\t\t\tcaptureExecution(this.tools, execution, visible);\n\t\t\tthis.deferredContexts.set(execution, deferredContexts);"
+      "before": "\t\tthis.deferredContexts.set(execution, deferredContexts);\n",
+      "after": "\t\tObject.defineProperties(execution, Object.fromEntries([\"name\", \"arguments\", \"token\", \"callId\", \"rootCallId\", \"agent\", \"parent\", \"toolStep\", \"definition\"].map(key => [key, { value: execution[key], writable: false, configurable: false, enumerable: true }])));\n\t\tcaptureExecution(this.tools, execution, visible);\n\t\tthis.deferredContexts.set(execution, deferredContexts);\n"
     },
     {
       "before": "\t\t\tconst denial = decision.kind === \"allow\" ? this.tools.checkGuards(exec) : decision;",
       "after": "\t\t\tif (decision.kind === \"allow\") await prepareOperation(this.tools, exec);\n\t\t\tconst denial = decision.kind === \"allow\" ? this.tools.checkGuards(exec) : decision;"
     },
     {
-      "before": "\t\t\tconst tool = this.resolveExecution(exec.name, exec.agent, exec.parent !== void 0, exec.toolSet);\n\t\t\tif (!tool) throw new ToolNotFoundError(exec.name);\n\t\t\tstate.bodyInvoked = true;",
-      "after": "\t\t\tawait verifyGlobalConsent(exec);\n\t\t\tconst tool = this.resolveExecution(exec.name, exec.agent, exec.parent !== void 0, exec.toolSet);\n\t\t\tif (!tool) throw new ToolNotFoundError(exec.name);\n\t\t\tverifyDispatch(this.tools, exec, tool);\n\t\t\tstate.bodyInvoked = true;"
+      "before": "\t\t\tconst tool = this.capturedDefinition(exec);\n\t\t\tstate.bodyInvoked = true;\n",
+      "after": "\t\t\tawait verifyGlobalConsent(exec);\n\t\t\tconst tool = this.capturedDefinition(exec);\n\t\t\tverifyDispatch(this.tools, exec, tool);\n\t\t\tstate.bodyInvoked = true;\n"
     }
   ],
-  "sourceSha256": "679072e59502fc211ac2336f5b3146a96c98636b30846ec70433db42d82a7abb",
-  "packageIntegrity": "sha512-Zowk7V8KjdJBaE9d6l7q782lre69SI29XP8/ZloVhbyo9+3CH/U7LRmEECDXA3OFN3O0abwm1aZEOAcRGEh4mg=="
+  "sourceSha256": "163e5775bcdec353b2a5065e8adcb2f2fdcc24cb9b1c65c852693f2c73fe77a8",
+  "packageIntegrity": "sha512-Wfqyj5m2mWCYvYNu7CG1We/3y3gHqnWzof0PD1NF5I2T7xKUowCIZjJkdJLQhxP6GjIusCGI8akvPUIJ+Y4z1g=="
 }

@@ -1,8 +1,8 @@
 {
-  "dshVersion": "0.2.2-rc.5",
+  "dshVersion": "0.3.0-rc.5",
   "module": "@deepseek-ai/dsh-client-ui-tool/lib/client.js",
-  "packageVersion": "0.2.2-rc.5",
-  "canonicalSourceSha256": "f3de614452e676d2afde6c8e5305f17e1f8784f672c3208a5366c8bf132d667b",
+  "packageVersion": "0.3.0-rc.5",
+  "canonicalSourceSha256": "6abc0bc2d7280bd377d42dc50e03c6506eec4b065d3438817bf6dcc2f567bc99",
   "patches": [
     {
       "before": "function callName(call){return call.phase===`result`?call.block.call?.name??``:call.block.name}",
@@ -13,10 +13,10 @@
       "after": "inspect:toolName===`DSHA_INVALID_TOOL_CALL (read only)`||inspectCall===void 0?void 0:"
     },
     {
-      "before": "children:[autoReviewDenied?renderFallback(owner):renderSlot(`tool.call.toolview`",
-      "after": "children:[autoReviewDenied||toolName===`DSHA_INVALID_TOOL_CALL (read only)`?renderFallback(owner):renderSlot(`tool.call.toolview`"
+      "before": "(0,react.useMemo)(()=>call.phase===`result`&&toolRowModel(toolName,call.block).autoReviewDenial!==null,[toolName,call])?renderFallback(owner)",
+      "after": "(0,react.useMemo)(()=>call.phase===`result`&&toolRowModel(toolName,call.block).autoReviewDenial!==null,[toolName,call])||toolName===`DSHA_INVALID_TOOL_CALL (read only)`?renderFallback(owner)"
     }
   ],
-  "sourceSha256": "f3de614452e676d2afde6c8e5305f17e1f8784f672c3208a5366c8bf132d667b",
-  "packageIntegrity": "sha512-CmSv4FFM6kEWRS0DkhvDUps/opy3zMFrJEYL1GO9oVrFwS0IojXL3x0Ysb9MSns70F/Gu2KFeHsmAsxE+/xrMg=="
+  "sourceSha256": "6abc0bc2d7280bd377d42dc50e03c6506eec4b065d3438817bf6dcc2f567bc99",
+  "packageIntegrity": "sha512-pB19xFpWSNpLXVFyNcl1Djd9ZV2ximQgN/hr4LKDSxz+KQC49xEssqR+gBHcavEpeYvf79M0HDLqMJqfC0nWWg=="
 }

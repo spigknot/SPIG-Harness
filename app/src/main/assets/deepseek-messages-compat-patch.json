@@ -1,5 +1,5 @@
 {
-  "dshVersion": "0.2.2-rc.5",
+  "dshVersion": "0.3.0-rc.5",
   "module": "@deepseek-ai/dsh-llm-deepseek/lib/index.js",
   "patches": [
     {
@@ -16,6 +16,6 @@
       "after": "\t\t}] : message.content.flatMap((block) => block.type === \"tool-result\" ? [{\r\n\t\t\ttype: \"tool_result\",\r\n\t\t\ttool_use_id: block.toolCallId,\r\n\t\t\tcontent: input(block.content),\r\n\t\t\t...block.isError === void 0 ? {} : { is_error: block.isError }\r\n\t\t}] : input([block]));"
     }
   ],
-  "sourceSha256": "aa4de6cf5136d17534ee7c2c0cc43d9b17b2f1e0c9dc250c2b44a7f694d26258",
-  "packageIntegrity": "sha512-DkbksxKGJPVAak4lUDBU8Yj3mrgEA2wOeSEWKyFp/hp3wyQjdbgnltt1LMfV0PCYPMkYM+jGKBx2hClvxMBlhg=="
+  "sourceSha256": "01957ea15b98476d67b8c4e1f8bd1c48682ffdb6bc184e4afe42289a120a8782",
+  "packageIntegrity": "sha512-MpRL/v7pWwf9rK01Vpigl58YYfb7L6dSyGa5Kvq6L3H6pSBpz9rPHL1ySzNjFhbacoVXmMd+f9Aq6adagM11rg=="
 }

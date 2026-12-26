@@ -564,20 +564,20 @@ var DshaRecordHints = class {
         marker = '/* DSHA_SESSION_DIRECT_HINTS_V1 */\n'
         if marker in text:
             raise ValueError('会话后端已经包含 DSHA_SESSION_DIRECT_HINTS_V1')
-        create_anchor = '''\t\tthis.tracker.registerCreated(snapshot, inheritedEventCount);\n\t\treturn this.tracker.adopt(new JsonlSessionHandle(this, snapshot.id, snapshot, "write", {'''
-        create_replacement = '''\t\tthis.tracker.registerCreated(snapshot, inheritedEventCount);\n\t\tthis.dshaSessionHints.remember(snapshot);\n\t\treturn this.tracker.adopt(new JsonlSessionHandle(this, snapshot.id, snapshot, "write", {'''
+        create_anchor = '''\t\tthis.tracker.registerCreated(snapshot, inheritedEventCount);\n\t\tconst handle = this.tracker.adopt(new JsonlSessionHandle(this, snapshot.id, snapshot, "write", {'''
+        create_replacement = '''\t\tthis.tracker.registerCreated(snapshot, inheritedEventCount);\n\t\tthis.dshaSessionHints.remember(snapshot);\n\t\tconst handle = this.tracker.adopt(new JsonlSessionHandle(this, snapshot.id, snapshot, "write", {'''
         if text.count(create_anchor) != 1:
             raise ValueError('会话 create 结构变化，必须重新检查')
         text = text.replace(create_anchor, create_replacement)
         # 0.2.1 injects the shared tracker from the provider scope so its
         # lifetime spans consumer cleanup. Keep that constructor and tracker
         # ownership intact; only add this backend's process-local hints.
-        class_anchor = '''\ttracker;\n\t/** Backend label for diagnostics and effects; shadows `Service.name` without changing the service key. */'''
+        class_anchor = '''var JsonlSessionPersistence = class extends SessionPersistence {\n\tconfig;\n\ttracker;\n'''
         if text.count(class_anchor) != 1:
             raise ValueError('会话后端 tracker 结构变化，必须重新检查')
         if text.count('\t\tthis.tracker = tracker;') != 1:
             raise ValueError('会话后端 tracker 构造器结构变化，必须重新检查')
-        text = text.replace(class_anchor, '''\tdshaSessionHints = new DshaSessionHints();\n''' + class_anchor)
+        text = text.replace(class_anchor, class_anchor + '''\tdshaSessionHints = new DshaSessionHints();\n''')
         find_anchor = '''\tasync findLog(id, signal) {\n\t\tconst matches = [];'''
         find_replacement = '''\tasync findLog(id, signal) {\n\t\tconst hinted = this.dshaSessionHints.get(id);\n\t\tif (hinted !== void 0) {\n\t\t\tconst selected = await this.resolveHintedGeneration(hinted, id, signal);\n\t\t\tif (selected !== void 0) return selected;\n\t\t\tthis.dshaSessionHints.forget(id);\n\t\t}\n\t\tconst matches = [];'''
         if text.count(find_anchor) != 1:
@@ -609,6 +609,15 @@ var DshaRecordHints = class {
     if name not in PATCHES:
         return data
     text = data.decode('utf-8')
+    if name == '@deepseek-ai/dsh-fs-local/lib/index.js':
+        # 0.3.0 把无覆盖发布移到共享的 dsh-util-file-operations，并为本机保留
+        # linkFile 挂点。只替换这一个原语；校验、暂存、清理与 EEXIST 语义仍属上游。
+        module_import = 'import * as fs from "node:fs/promises";\n'
+        hook_anchor = '\t\t\t\treplaceFile: replaceFileWin32,\n\t\t\t\t...hooks\n'
+        if text.count(module_import) != 1 or text.count(hook_anchor) != 1:
+            raise ValueError('上游原子发布结构变化，必须重新检查：' + name)
+        text = text.replace(module_import, '/* DSHA_ATOMIC_PUBLISH_V1 */\nimport { %s } from "dsha-runtime-fs";\n' % PATCHES[name] + module_import)
+        return text.replace(hook_anchor, '\t\t\t\treplaceFile: replaceFileWin32,\n\t\t\t\tlinkFile: %s,\n\t\t\t\t...hooks\n' % PATCHES[name]).encode('utf-8')
     pattern = re.compile(r'^import \{([^}]+)\} from "node:fs/promises";', re.M)
     found = pattern.search(text)
     if not found or 'link' not in [item.strip() for item in found.group(1).split(',')]:

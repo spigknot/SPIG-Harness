@@ -152,6 +152,8 @@ export async function prepareOperation(runtime, exec) {
   const owner = runtimes.get(serviceIdentity(runtime));
   if (!owner) fail('Mandatory host policy is missing.');
   const record = executions.get(exec); check(record,exec);
+  // Its multi-file write, move and delete paths have no per-file consent yet.
+  if (exec.name === 'apply_patch') fail('apply_patch is withheld on Android; use edit or write.');
   // Native consent supplies an exemption for potentially destructive operations.
   // Read tools and transport tools keep their own permission gates; an unrelated
   // unavailable native bridge must not prevent reading or asking the user.

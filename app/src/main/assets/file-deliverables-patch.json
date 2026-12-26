@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "dshVersion": "0.2.2-rc.5",
+  "dshVersion": "0.3.0-rc.5",
   "module": "@deepseek-ai/dsh-client-ui-deliverables/lib/client.js",
-  "sourceSha256": "aa7a30171ad0ba3b5c49df3d42e9bf6e5530a3b94c96d7a3c269dbc3278919c9",
-  "packageIntegrity": "sha512-gXoYDZdzH0RrH1NlJD6vmHEfOW8Yemvll5do7nDG0SF+IAGNsOfMaWp5VRs4/eaRNaxIEV6N7ZyH4n0v9ZF6vg==",
+  "sourceSha256": "26ca972fad8cf9c4f5d49d2387e5aeb8ec40faaedf58080c089989ed7847f822",
+  "packageIntegrity": "sha512-yH2lKZexYErFvTstztTHWrHunqibuH4G9mKqy8J7ke8y6P98lGC2It/h2xQQ0pLf57nzBMFTHKtZYrPaIR+ntw==",
   "patches": [
     {
       "before": "renderSlot(`deliverables.file.actions`,{",

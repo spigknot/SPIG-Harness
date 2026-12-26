@@ -1,10 +1,10 @@
 {
-  "dshVersion": "0.2.2-rc.5",
+  "dshVersion": "0.3.0-rc.5",
   "module": "@deepseek-ai/dsh-mcp-client/lib/index.js",
   "patches": [
     {
-      "before": "function createTransport(config) {",
-      "after": "// DSHA_STARTUP_MCP_TIMING_V1: timing only, preserving the original receiver/value/error.\nfunction dshaStartupMcpCall(config, phase, receiver, method, args) {\n\tlet observer, span;\n\ttry {\n\t\tif ([\"dsha-android\", \"dsha-vscreen\"].includes(config?.serverName)) {\n\t\t\tobserver = globalThis[Symbol.for(\"dsha.startup.timing.v1\")];\n\t\t\tspan = observer?.begin(config.serverName, phase);\n\t\t}\n\t} catch (_) {}\n\tlet result;\n\ttry { result = Reflect.apply(method, receiver, args); }\n\tcatch (error) { try { observer?.end(span, \"THREW\"); } catch (_) {} throw error; }\n\ttry { observer?.observe(span, result); } catch (_) {}\n\treturn result;\n}\nfunction dshaStartupMcpTransport(config, transport) {\n\ttry {\n\t\tif ([\"dsha-android\", \"dsha-vscreen\"].includes(config?.serverName)) {\n\t\t\tconst start = transport.start;\n\t\t\ttransport.start = function () {\n\t\t\t\treturn dshaStartupMcpCall(config, \"mcp-spawn\", this, start, arguments);\n\t\t\t};\n\t\t}\n\t} catch (_) {}\n\treturn transport;\n}\nfunction dshaStartupMcpSkip(config) {\n\ttry {\n\t\tif ([\"dsha-android\", \"dsha-vscreen\"].includes(config?.serverName))\n\t\t\tglobalThis[Symbol.for(\"dsha.startup.timing.v1\")]?.skipped(config.serverName);\n\t} catch (_) {}\n\treturn { tools: [] };\n}\nfunction createTransport(config) {"
+      "before": "function createTransport(config, fetch, authProvider) {",
+      "after": "// DSHA_STARTUP_MCP_TIMING_V1: timing only, preserving the original receiver/value/error.\nfunction dshaStartupMcpCall(config, phase, receiver, method, args) {\n\tlet observer, span;\n\ttry {\n\t\tif ([\"dsha-android\", \"dsha-vscreen\"].includes(config?.serverName)) {\n\t\t\tobserver = globalThis[Symbol.for(\"dsha.startup.timing.v1\")];\n\t\t\tspan = observer?.begin(config.serverName, phase);\n\t\t}\n\t} catch (_) {}\n\tlet result;\n\ttry { result = Reflect.apply(method, receiver, args); }\n\tcatch (error) { try { observer?.end(span, \"THREW\"); } catch (_) {} throw error; }\n\ttry { observer?.observe(span, result); } catch (_) {}\n\treturn result;\n}\nfunction dshaStartupMcpTransport(config, transport) {\n\ttry {\n\t\tif ([\"dsha-android\", \"dsha-vscreen\"].includes(config?.serverName)) {\n\t\t\tconst start = transport.start;\n\t\t\ttransport.start = function () {\n\t\t\t\treturn dshaStartupMcpCall(config, \"mcp-spawn\", this, start, arguments);\n\t\t\t};\n\t\t}\n\t} catch (_) {}\n\treturn transport;\n}\nfunction dshaStartupMcpSkip(config) {\n\ttry {\n\t\tif ([\"dsha-android\", \"dsha-vscreen\"].includes(config?.serverName))\n\t\t\tglobalThis[Symbol.for(\"dsha.startup.timing.v1\")]?.skipped(config.serverName);\n\t} catch (_) {}\n\treturn { tools: [] };\n}\nfunction createTransport(config, fetch, authProvider) {"
     },
     {
       "before": "case \"stdio\": return new StdioClientTransport({",
@@ -19,10 +19,10 @@
       "after": "const response = client.getServerCapabilities()?.tools === void 0 ? dshaStartupMcpSkip(opts) : await dshaStartupMcpCall(opts, \"mcp-list-tools\", client, client.listTools, [void 0, {\n\t\tcacheMode: \"refresh\",\n\t\tsignal: opts.signal\n\t}]);"
     },
     {
-      "before": "await record.wire.connect(resolved, remaining());",
-      "after": "await dshaStartupMcpCall(config, \"mcp-connect\", record.wire, record.wire.connect, [resolved, remaining()]);"
+      "before": "await record.wire.connect(resolved, remaining(), auth?.fetch, auth === void 0 ? void 0 : {\n\t\t\t\t...auth.authProvider,\n\t\t\t\ttoken: async () => binding.remember(await auth.authProvider.token())\n\t\t\t});",
+      "after": "await dshaStartupMcpCall(config, \"mcp-connect\", record.wire, record.wire.connect, [resolved, remaining(), auth?.fetch, auth === void 0 ? void 0 : {\n\t\t\t\t...auth.authProvider,\n\t\t\t\ttoken: async () => binding.remember(await auth.authProvider.token())\n\t\t\t}]);"
     }
   ],
-  "sourceSha256": "879b2364e28563626697dd5e3dcf64dcae61dd215dc8f21b283cb7616a672bde",
-  "packageIntegrity": "sha512-XDDdZFcWMtxcyKHnrjxj4AxbKSdePFg81YxgGSREhO9XL8HLovr6sO026isiPiZP4IPDetfaqPhfBVhkpuQKsQ=="
+  "sourceSha256": "2b75e7f32dd32674cc634eaadd62d51a2686c38eafc5cf9504089472cb39cd5b",
+  "packageIntegrity": "sha512-jw/BUjhTQun/FRa72gGpeafBTyRi+7g7YTYq2mBjZUqGUTSnpMCvHYvZ7vFBiwDEJv9jFtt0GJmNvWfkGPHxVg=="
 }

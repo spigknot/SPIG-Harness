@@ -1,5 +1,5 @@
 {
-  "dshVersion": "0.2.2-rc.5",
+  "dshVersion": "0.3.0-rc.5",
   "module": "@deepseek-ai/dsh-web-fetch-http/lib/index.js",
   "patches": [
     {
@@ -7,6 +7,6 @@
       "after": "\t\t// DSHA_WEB_FETCH_HTTP_SURROGATE_BOUNDARY_V1\n\t\tlet end = this.limits.maxBodyChars;\n\t\tif (truncatedByChars && end > 0 && decoded.charCodeAt(end - 1) >= 0xD800 && decoded.charCodeAt(end - 1) <= 0xDBFF && decoded.charCodeAt(end) >= 0xDC00 && decoded.charCodeAt(end) <= 0xDFFF) end -= 1;\n\t\tconst content = truncatedByChars ? decoded.slice(0, end) : decoded;"
     }
   ],
-  "sourceSha256": "cdc3113ead633e628ecddf806d4bba9a1173692238558cd34e5bc944a8439575",
-  "packageIntegrity": "sha512-mesbGo5CFaJJGDs/MuTsqI4G8W5GsiauCe62i/+tm+B01xiC4uxDdDM6cfWXBKT3qZf54QTD3iepH2ayFgjzUg=="
+  "sourceSha256": "6ebc3f013f4333ccca2dc08e2a876ccf7b474e1777478481295a76037650769d",
+  "packageIntegrity": "sha512-akGwYOQxr7Mv8rd+BA7c0xDcxh4ZavO6FcdSxMfFn7+RueJQ+G+92pOXW86UuuvdGm7Ho59k3ZLRDhas99JUoQ=="
 }

@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "dshVersion": "0.2.2-rc.5",
+  "dshVersion": "0.3.0-rc.5",
   "module": "@deepseek-ai/dsh-api-workspace-controller/lib/index.js",
-  "sourceSha256": "257848af0e4bacb15265660a3750c7909bb4002ab02a1c2a3188045f882ee39e",
-  "packageIntegrity": "sha512-Z3E/MKGGwhVn7jToxQKrZ45C9SZkNciYhxtWxwJUyyieoTUmOW3OuCfPdmau12y7MRtdx5W6blXKmz/xbR+0WQ==",
+  "sourceSha256": "0170cd253078bc7f7e2be75b4bd07e188b939b8699113e78b778ad6c2cfa8387",
+  "packageIntegrity": "sha512-26Lpm571tOoIu5EQv8NwZSSj0OsKq3BALz3m1yTb9WdhPM2NXTnaENbC1VPLIzNiZLsaxzYqLHDwzfF8pN6sbQ==",
   "reason": "Register the actual directory-picker Remote service independently from unrelated Workspace registry initialization; preserve named-class callers, schema, backend capability and Gateway authorization.",
   "patches": [
     {

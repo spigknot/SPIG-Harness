@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "dshVersion": "0.2.2-rc.5",
+  "dshVersion": "0.3.0-rc.5",
   "module": "@deepseek-ai/dsh-host-plugin-inventory/lib/typert.remote-client.js",
-  "sourceSha256": "21ae89a753b4cf37acdd3c60c2e2966b0d7e1b35fe4fd9b6b72fd30832d3681e",
+  "sourceSha256": "3fb91f88a7afe057ee914a71ffa5d647e6b18f49ec4cc7c719e9e16a948d64ba",
   "patches": [
     {
       "before": "  methods: {\n    'pluginInventory/list': {",
       "after": "  methods: {\n// DSHA_PLUGIN_MANAGEMENT_REMOTE_CODEC_V1\n'pluginInventory/management': {\n service: 'pluginInventory',\n description: 'Read only the current management Service capability. This does not prove activation or mutation completion; list retains full diagnostics.',\n invocation: { kind: 'direct' },\n parameters: [],\n result: { mode: 'strict', typeSymbol: '@deepseek-ai/dsh-host-plugin-inventory#ManagementCapability', create: () => z.object({ managementAvailable: z.boolean().readonly() }), description: 'Live presence of the current pluginManager Service.' },\n},\n    'pluginInventory/list': {"
     }
   ],
-  "packageIntegrity": "sha512-JW8d24co851hmgmMBFfbyv5ItHWwpUFcfrSn8AN2HRVazmngJfQHhsPrWBmfldxXBV1zMKDQyxg8UkjGhXyCpA=="
+  "packageIntegrity": "sha512-7ijMIpKoc2IiTWtTYuGO48qJp/3+YXeOqySwvf3moyczTjU+tl2Nmz49dNHmiS8e7dQN8wH9SQ5aK0WFDV56LA=="
 }

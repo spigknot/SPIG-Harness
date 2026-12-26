@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "dshVersion": "0.2.2-rc.5",
+  "dshVersion": "0.3.0-rc.5",
   "module": "@deepseek-ai/dsh-client-ui-file-actions/lib/client.js",
-  "sourceSha256": "07282fee83c22e8d87112799680afe73f1203ed5910730e89b22d83c4ea2d9d3",
-  "packageIntegrity": "sha512-xCwC+Kk8LV5FnQiaPS2DPCC+Ie0efATryG/9CD3cbuN+n5e6aMfFsayxqmSxiOqd2oSvARieo1UN96vVMGySvA==",
+  "sourceSha256": "eca54b3f63b556c8bfdeafa4c55ff5fffb4f3e440cc127759311be4fffda1e12",
+  "packageIntegrity": "sha512-xrE2LFVgoqeULV/dbxEAKP2lIY3BDiASoOVSFUcgHbTxBtG+xuS1UpYiPktk6XjNRSERwKIJx3ljoWO9mvJOqQ==",
   "patches": [
     {
       "before": "return[{id:`copy`,icon:{key:`file-actions.copy`},",

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "dshVersion": "0.2.2-rc.5",
+  "dshVersion": "0.3.0-rc.5",
   "module": "@deepseek-ai/dsh-settings/lib/index.js",
   "patches": [
     {
@@ -8,6 +8,6 @@
       "after": "\tasync importLegacyDocument() {\n\t\t/* DSHA_RC1_SETTINGS_TRANSACTION_V2 */\n\t\tconst { default: migration } = await import(\"file:///root/.dsh/rc1-settings-migration.cjs\");\n\t\tawait migration.migrate(this, parse, LEGACY_SECTION_ENTRIES);\n\t}"
     }
   ],
-  "sourceSha256": "041a2682ed77a7025ceb9bf659b80db8b788c338cd1aa644f0bcc6bc122a4091",
-  "packageIntegrity": "sha512-7jO9qCzEr0RhyRjSxtnRdchAlqBGlKZN23uAldQUk8fpVCRWCMtW4zUZae7sN/jRz5vX/CuXBxUl3SXSnBbcOQ=="
+  "sourceSha256": "a5a49667701ca1d82ac6ec735b897d4ae85fc721c47033be8ef07ef458c6851b",
+  "packageIntegrity": "sha512-Tw/O39HYDQeuiAAoJJXg/aFzhNzgksqPTFLJie65TCXH7rpPSVK0x47/8VJRQ8Fu9d5SsqYPDM5Y+hHjQgrCzQ=="
 }

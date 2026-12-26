@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "dshVersion": "0.2.2-rc.5",
+  "dshVersion": "0.3.0-rc.5",
   "module": "@deepseek-ai/dsh-client-ui-plugin-manager/lib/client.js",
-  "sourceSha256": "ec1e18683032730be2f97e76847fc1638e59f86df937af727e9b885991983064",
-  "packageIntegrity": "sha512-XhwV/mz/3K8zK8OIN7Map8FeNSX/QnF4y/HcKKkfv0CvlabbpOVGgFI72oSNqlYhWdVuQx3xt+lbRFMjKje6tA==",
+  "sourceSha256": "9d75c17b7d3f36420020fa755d2a3d8d0d114db11eefaba7ac974dca90bfe56d",
+  "packageIntegrity": "sha512-fZGdLM2gXzeM++Cu+WUrpMfV9YdUukuCUbMnyxR+S9vYjI8PqwUZ61ql7BkhiYLOqlsu2+rVakQ+SZtHMAiexw==",
   "purpose": "DSHA_PLUGIN_PENDING_V2/VIEW_V2 + REFRESH_REUSE/BARRIER: a toggle stays disabled while its change is unconfirmed; confirmation always re-reads from the Host. Rebased to the minified rc.5 client. No permission loosened: busy||locked gating and readOnlyReason titles are unchanged; managementAvailable unavailability path is untouched.",
   "patches": [
     {
@@ -15,16 +15,16 @@
       "after": "enableToggle:`Enable {name}`,\n            operationPending:`Applying change and checking status…`,\n            operationPendingShort:`Working…`,"
     },
     {
-      "before": "function RowSwitch({row,title,t,busy,onChange}){const locked=row.readOnlyReason!==void 0||row.entryId===void 0;return(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.Switch,{checked:row.enabled,label:t(`partToggle`,{name:title}),disabled:busy||locked,...row.readOnlyReason===void 0?{}:{title:managementText({code:row.readOnlyReason},t)},onChange})}",
-      "after": "// DSHA_PLUGIN_PENDING_VIEW_V2: disabled is not a completion signal.\nfunction pluginPendingSwitch(busy,t,control){return(0,react_jsx_runtime.jsxs)(`span`,{\"aria-busy\":busy,\"data-dsha-plugin-pending\":busy?`true`:`false`,style:{display:\"inline-flex\",position:\"relative\",alignItems:\"center\"},children:[busy?(0,react_jsx_runtime.jsx)(`span`,{role:\"status\",\"aria-live\":\"polite\",\"aria-label\":t(`operationPending`),style:{position:\"absolute\",right:0,bottom:\"calc(100% + 2px)\",fontSize:\"11px\",lineHeight:\"14px\",whiteSpace:\"nowrap\",pointerEvents:\"none\"},children:t(`operationPendingShort`)},`pending`):null,control]})}\nfunction RowSwitch({row,title,t,busy,onChange}){const locked=row.readOnlyReason!==void 0||row.entryId===void 0;return pluginPendingSwitch(busy,t,(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.Switch,{checked:row.enabled,label:t(`partToggle`,{name:title}),disabled:busy||locked,...row.readOnlyReason===void 0?{}:{title:managementText({code:row.readOnlyReason},t)},onChange}))}"
+      "before": "function RowSwitch({row,title,t,busy,onSetEnabled}){const locked=row.readOnlyReason!==void 0||row.entryId===void 0;const change=(0,react.useCallback)(enabled=>{onSetEnabled(row,enabled)},[onSetEnabled,row]);return(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Switch,{checked:row.enabled,label:t(`partToggle`,{name:title}),disabled:busy||locked,...row.readOnlyReason===void 0?{}:{title:managementText({code:row.readOnlyReason},t)},onChange:change})}",
+      "after": "// DSHA_PLUGIN_PENDING_VIEW_V2: disabled is not a completion signal.\nfunction pluginPendingSwitch(busy,t,control){return(0,react_jsx_runtime.jsxs)(`span`,{\"aria-busy\":busy,\"data-dsha-plugin-pending\":busy?`true`:`false`,style:{display:\"inline-flex\",position:\"relative\",alignItems:\"center\"},children:[busy?(0,react_jsx_runtime.jsx)(`span`,{role:\"status\",\"aria-live\":\"polite\",\"aria-label\":t(`operationPending`),style:{position:\"absolute\",right:0,bottom:\"calc(100% + 2px)\",fontSize:\"11px\",lineHeight:\"14px\",whiteSpace:\"nowrap\",pointerEvents:\"none\"},children:t(`operationPendingShort`)},`pending`):null,control]})}\nfunction RowSwitch({row,title,t,busy,onSetEnabled}){const locked=row.readOnlyReason!==void 0||row.entryId===void 0;const change=(0,react.useCallback)(enabled=>{onSetEnabled(row,enabled)},[onSetEnabled,row]);return pluginPendingSwitch(busy,t,(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Switch,{checked:row.enabled,label:t(`partToggle`,{name:title}),disabled:busy||locked,...row.readOnlyReason===void 0?{}:{title:managementText({code:row.readOnlyReason},t)},onChange:change}))}"
     },
     {
-      "before": "async run(key,subject,action){if(this.disposed||this.getSnapshot().busy.includes(key))return;this.patch({busy:[...this.getSnapshot().busy,key],notice:null});try{await action()}catch(error){this.patch({notice:failedNotice(error,subject,++this.noticeSeq)})}finally{this.patch({busy:this.getSnapshot().busy.filter(entry=>entry!==key)})}await this.load()}",
+      "before": "async run(key,subject,action){if(this.disposed||this.getSnapshot().busy.includes(key))return;this.patch({busy:[...this.getSnapshot().busy,key],notice:null});try{await action()}catch(error){this.patch({notice:failedNotice(error,subject,++this.noticeSeq)})}try{await this.load()}finally{this.patch({busy:this.getSnapshot().busy.filter(entry=>entry!==key)})}}",
       "after": "async run(key,subject,action){if(this.disposed||this.getSnapshot().busy.includes(key))return;// DSHA_PLUGIN_PENDING_V2: only the mutation RPC/action is fenced, never the confirmation below (which waits for this fence).\nconst mutation=Promise.withResolvers();++this.dshaMutationSerial;this.dshaPendingMutations.add(mutation.promise);this.patch({busy:[...this.getSnapshot().busy,key],notice:null});try{await action()}catch(error){this.patch({notice:failedNotice(error,subject,++this.noticeSeq)})}finally{this.dshaPendingMutations.delete(mutation.promise);mutation.resolve();try{await this.dshaConfirmMutation()}catch(_error){this.patch({status:`error`})}finally{if(this.getSnapshot().status===`error`&&this.getSnapshot().notice===null)this.patch({notice:{kind:`refresh-failed`,seq:++this.noticeSeq}});this.patch({busy:this.getSnapshot().busy.filter(entry=>entry!==key)})}}}"
     },
     {
-      "before": "inFlight;rerun=false;generation=0;",
-      "after": "inFlight;rerun=false;dshaRequestSerial=0;dshaReadRequestSerial=-1;dshaMutationSerial=0;dshaReadMutationSerial=-1;dshaReadWaiting=false;dshaPendingMutations=new Set();generation=0;"
+      "before": "inFlight;versionChecks=new Map;rerun=false;generation=0;",
+      "after": "inFlight;versionChecks=new Map;rerun=false;dshaRequestSerial=0;dshaReadRequestSerial=-1;dshaMutationSerial=0;dshaReadMutationSerial=-1;dshaReadWaiting=false;dshaPendingMutations=new Set();generation=0;"
     },
     {
       "before": "load(){if(this.disposed)return Promise.resolve();this.reconcileInstall();if(this.inFlight!==void 0){this.rerun=true;return this.inFlight}const run=Promise.resolve().then(()=>this.read());this.inFlight=run;return run}",

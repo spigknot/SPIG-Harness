@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "dshVersion": "0.2.2-rc.5",
+  "dshVersion": "0.3.0-rc.5",
   "module": "@deepseek-ai/dsh-client-ui-sidebar-right/lib/client.js",
   "patches": [
     {
@@ -29,6 +29,6 @@
       "prependAsset": "dsha-layout-recovery.js"
     }
   ],
-  "sourceSha256": "8d46bbd47ad345dd485c984b7d299d6d401797089548137ecf958e3dd1b007bc",
-  "packageIntegrity": "sha512-tdkC2f4lzyn8QHXDEuAyvmB+XEezrRtXu09r1B4cnX2ouKy30iLkjrvyxF5NQIJrLDTUM5EQkAuRl10/WyiOwA=="
+  "sourceSha256": "b4baf455b355797c03b7dd9a42c29d6515500f27f1541e2ad3dd97eaf401de01",
+  "packageIntegrity": "sha512-pTgM0sYDEl2EY7kvwrtwgDYJ5WO9YAtvLeh/ArrPbX/LM3wG7kH2l0glBXAUYcG6P3LFGVxH2iLMT6ZY1REgiQ=="
 }

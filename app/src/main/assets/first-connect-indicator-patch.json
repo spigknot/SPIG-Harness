@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "dshVersion": "0.2.2-rc.5",
+  "dshVersion": "0.3.0-rc.5",
   "module": "@deepseek-ai/dsh-client-ui-settings-general/lib/client.js",
-  "sourceSha256": "8afa93d21c3c695eb0b3a33672eaa72042a4052e5084f79ab221b4ac82052a51",
-  "packageIntegrity": "sha512-o4iEfy/tMLlsV1UCQNeGB352oZnQpfKS06CRChPRNO8XP6JH3bsk8qgptBsB8ACbzuT0S4hZbb5cIjYQ5sEixA==",
+  "sourceSha256": "5d71a7bc3985ff9320ea05a6f8808793251b8326176b79d9a89a24625dd6b968",
+  "packageIntegrity": "sha512-P07Hdn170N6MdAEKaRz1PVtWzSwE+70rzlCsIRyiLBsx6w7s0feukH4T+b2xxg3qENoxmnZFlVJGOfZ1SQtqtQ==",
   "purpose": "DSHA_FIRST_CONNECT_SILENT_V1: the page's first connection only records memory — no yellow \"reconnecting\" or green \"connected\" flash; real reconnect keeps its prompt. Rebased to 0.2.2-rc.5 minified client (backticks/void 0); same intent and markers as the rc.1 recipe.",
   "patches": [
     {

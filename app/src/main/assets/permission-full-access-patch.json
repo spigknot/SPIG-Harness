@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "dshVersion": "0.2.2-rc.5",
+  "dshVersion": "0.3.0-rc.5",
   "module": "@deepseek-ai/dsh-client-ui-permission-presets/lib/client.js",
   "patches": [
     {
@@ -32,6 +32,6 @@
       "after": "const label=state.currentValue===`guarded-full-access`?`Legacy permission settings`:selected!==void 0?optionLabel(selected):busy?t(`loading`):t(`unavailable`);"
     }
   ],
-  "sourceSha256": "977cfa1952a2f270d4f408358f9abce1140cc1a69226bfdf38aa318a93979baa",
-  "packageIntegrity": "sha512-xG/RSTEAjfPoOmD4pTPm952uW6xhuS3GYSBxsZYVOdo9+skQ+/LYvDEFRl6T061Q94Kx/mVZRi1c+mTimG3mOQ=="
+  "sourceSha256": "95969e6f447b45d0254f04fc30204bee85a79dee15a258ef48783c3a0a7b998a",
+  "packageIntegrity": "sha512-rIKZHUbZ3zLPTcnWW4OUDK67vVqlb3zCtY/JaGh/0TK5cL1gU2orp7G97bwplT9kvovEJ/yxG7UUmOzoptXuKw=="
 }

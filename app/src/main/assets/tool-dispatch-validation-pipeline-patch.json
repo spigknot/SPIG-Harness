@@ -1,14 +1,14 @@
 {
-  "dshVersion": "0.2.2-rc.5",
-  "module": "@deepseek-ai/dsh-tools/lib/pipeline.js",
-  "packageVersion": "0.2.2-rc.5",
-  "canonicalSourceSha256": "679072e59502fc211ac2336f5b3146a96c98636b30846ec70433db42d82a7abb",
+  "dshVersion": "0.3.0-rc.5",
+  "module": "@deepseek-ai/dsh-tools/lib/shared-DQyaYz78.js",
+  "packageVersion": "0.3.0-rc.5",
+  "canonicalSourceSha256": "163e5775bcdec353b2a5065e8adcb2f2fdcc24cb9b1c65c852693f2c73fe77a8",
   "patches": [
     {
       "before": "\tconst settlement = new BatchSettlement(input);\n\ttry {\n\t\tconst planned = toolCalls.map((block) => ({",
       "after": "\t// DSHA_TOOL_DISPATCH_IDENTITY_V2: preflight the whole batch before the first session event or side effect.\n\tif (toolCalls.some(block => !(typeof block.id === \"string\" && block.id.trim() !== \"\" && typeof block.name === \"string\" && block.name.trim() !== \"\"))) throw new HarnessError(\"DSHA_INVALID_TOOL_CALL: missing name/id; this step was not dispatched. No automatic replay.\", \"INVALID_RESPONSE\");\n\tconst settlement = new BatchSettlement(input);\n\ttry {\n\t\tconst planned = toolCalls.map((block) => ({"
     }
   ],
-  "sourceSha256": "679072e59502fc211ac2336f5b3146a96c98636b30846ec70433db42d82a7abb",
-  "packageIntegrity": "sha512-Zowk7V8KjdJBaE9d6l7q782lre69SI29XP8/ZloVhbyo9+3CH/U7LRmEECDXA3OFN3O0abwm1aZEOAcRGEh4mg=="
+  "sourceSha256": "163e5775bcdec353b2a5065e8adcb2f2fdcc24cb9b1c65c852693f2c73fe77a8",
+  "packageIntegrity": "sha512-Wfqyj5m2mWCYvYNu7CG1We/3y3gHqnWzof0PD1NF5I2T7xKUowCIZjJkdJLQhxP6GjIusCGI8akvPUIJ+Y4z1g=="
 }

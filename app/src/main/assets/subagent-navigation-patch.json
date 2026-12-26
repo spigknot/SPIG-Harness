@@ -1,24 +1,16 @@
 {
-  "dshVersion": "0.2.2-rc.5",
+  "dshVersion": "0.3.0-rc.5",
   "module": "@deepseek-ai/dsh-client-ui-subagent/lib/client.js",
   "patches": [
     {
-      "before": "onClick:openTitle===void 0?()=>{",
-      "after": "\"data-dsha-lineage-trigger\":true,onClick:openTitle===void 0?()=>{"
+      "before": "onPointerEnter:event=>{hoverIn(event.pointerType)},onClick:()=>{",
+      "after": "\"data-dsha-lineage-trigger\":true,onPointerEnter:event=>{hoverIn(event.pointerType)},onClick:()=>{"
     },
     {
-      "before": "const scheduleHoverOpen=()=>{cancelHoverOpen();cancelHoverClose();",
-      "after": "const scheduleHoverOpen=()=>{cancelHoverOpen();cancelHoverClose();if(window.matchMedia?.(`(pointer: coarse)`)?.matches)return;"
-    },
-    {
-      "before": "const scheduleHoverClose=()=>{cancelHoverOpen();cancelHoverClose();",
-      "after": "const scheduleHoverClose=()=>{cancelHoverOpen();cancelHoverClose();if(window.matchMedia?.(`(pointer: coarse)`)?.matches)return;"
-    },
-    {
-      "before": "className:SubagentHeaderLineage_module_css_default.menu,",
-      "after": "className:SubagentHeaderLineage_module_css_default.menu+` dsha-lineage-menu`,"
+      "before": "ref:menuRef,className:SubagentCatalog_module_css_default.menu,",
+      "after": "ref:menuRef,className:SubagentCatalog_module_css_default.menu+` dsha-lineage-menu`,"
     }
   ],
-  "sourceSha256": "2930a2c5636f84faea27c0a768d5451169ef9576b4e94d88671134eda81f89a4",
-  "packageIntegrity": "sha512-+bkdx7kPYkBTWtrImW8FN3k6omoAWMJUkP9fpKg/vrvMR/uW62fTPxoEWb3TRmIxnNMvrxvNtp4Olpgq/zzFPg=="
+  "sourceSha256": "c74975ea11f7295de71c5e1484f4c23aa302e7299b7b051902eb47dd02e35fac",
+  "packageIntegrity": "sha512-lxFGSuvjpEjNdHg6KSnIUEhLnNk46Rk8VZ8YKHgLkT3phPeNKyWFpjuW7TVI5l2kqc0G8UKaQc/wbEbQ96Ugkg=="
 }

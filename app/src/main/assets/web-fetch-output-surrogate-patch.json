@@ -1,5 +1,5 @@
 {
-  "dshVersion": "0.2.2-rc.5",
+  "dshVersion": "0.3.0-rc.5",
   "module": "@deepseek-ai/dsh-tool-web/lib/index.js",
   "patches": [
     {
@@ -19,6 +19,6 @@
       "after": "\t\ttext: `${dshaWebSafePrefix(prefix, maxOutputChars - 78)}${TRUNCATION_FOOTER}`,"
     }
   ],
-  "sourceSha256": "e66b23e37fe4e33c5ac4f1ce65ce0faf808eedb4f5e8c7e7baf5b7a233ffe77b",
-  "packageIntegrity": "sha512-5LlO1F7YKQLokALxII48jdG09CNUtFWfFTqxHh+DAKfHEK2SW73BPv875sUJ0e9SRYgZKnStOuLNfzL60Xo1Rg=="
+  "sourceSha256": "61dea0de88107ed3cd077fd6a8dea1c0dd5f760e492f966e99c6321ce1078127",
+  "packageIntegrity": "sha512-UGQE3+MmM368NsTV2MYzFQzRB1QVrVbDVf0FQrZVFOuTxwa6IigJ2h85gXomjnVtRuLvCffFWKD+gHH/32YFuw=="
 }

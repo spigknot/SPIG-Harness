@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "dshVersion": "0.2.2-rc.5",
+  "dshVersion": "0.3.0-rc.5",
   "patches": [
     {
       "before": "function SearchResultItem({result,currentId,onOpen,onUnarchive,useSessionAccess,t}){",
@@ -36,11 +36,11 @@
       "after": "onDragStart:!draggable?void 0:e=>{dshaSessionSelection.pointerCancel(e,node.id,currentId);"
     },
     {
-      "before": "displayTitle:row.title}},{onKeyDown:event=>{if(event.target!==event.currentTarget||event.key!==`Enter`&&event.key!==` `)return;if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;event.preventDefault();onOpen(node.id)}}),",
-      "after": "displayTitle:row.title}}, {\n\t\t\t\t\t\t// DSHA_SESSION_INTERACTION_V4: getTriggerProps spreads after the row props, so the\n\t\t\t\t\t\t// DSHA long-press cancel and keyboard open must enter through its handlers.\n\t\t\t\t\t\tonContextMenu: (event) => dshaSessionSelection.pointerCancel(event, node.id, currentId),\n\t\t\t\t\t\tonKeyDown: (event) => {\n\t\t\t\t\t\t\tif (event.target !== event.currentTarget || event.key !== \"Enter\" && event.key !== \" \") return;\n\t\t\t\t\t\t\tif (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;\n\t\t\t\t\t\t\tevent.preventDefault();\n\t\t\t\t\t\t\tif (!event.repeat) dshaSessionClick({ detail: 0 }, node.id, currentId, onOpen);\n\t\t\t\t\t\t}\n\t\t\t\t\t}),"
+      "before": "displayTitle:row.title}},{onKeyDown:event=>{if(event.target!==event.currentTarget||event.key!==`Enter`&&event.key!==` `)return;if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;event.preventDefault();onOpen(node.id)}},menuOpener),",
+      "after": "displayTitle:row.title}}, {\n\t\t\t\t\t\t// DSHA_SESSION_INTERACTION_V4: getTriggerProps spreads after the row props, so the\n\t\t\t\t\t\t// DSHA long-press cancel and keyboard open must enter through its handlers.\n\t\t\t\t\t\tonContextMenu: (event) => dshaSessionSelection.pointerCancel(event, node.id, currentId),\n\t\t\t\t\t\tonKeyDown: (event) => {\n\t\t\t\t\t\t\tif (event.target !== event.currentTarget || event.key !== \"Enter\" && event.key !== \" \") return;\n\t\t\t\t\t\t\tif (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;\n\t\t\t\t\t\t\tevent.preventDefault();\n\t\t\t\t\t\t\tif (!event.repeat) dshaSessionClick({ detail: 0 }, node.id, currentId, onOpen);\n\t\t\t\t\t\t}\n\t\t\t\t\t}, menuOpener),"
     }
   ],
   "module": "@deepseek-ai/dsh-client-ui-workspace/lib/client.js",
-  "sourceSha256": "3ff4116dc91b7dc5cc57e7672e0d7935f992b339be3444a7a72992df218765ba",
-  "packageIntegrity": "sha512-A4JdPuxOZ7fY/tF9YZ2lO/Ooc1oz5MugaBq4OoDvr4glBxU0qEVTfLulOxns/zUBHIms5a0hyHOBG62mYPElMQ=="
+  "sourceSha256": "72586b2d0f3f15abe8565846eea854ba69efc78662b6bbc2f05e1b385b3340ce",
+  "packageIntegrity": "sha512-In3ngH8jUlTam3XspprLw6TH3AieaK5F0lRMLRhWyzNmCwlLB2y7CTTBR6XZ8d0zoI6anBezYK2MG2lVsC6BBA=="
 }

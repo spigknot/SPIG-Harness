@@ -1,5 +1,5 @@
 {
-  "dshVersion": "0.2.2-rc.5",
+  "dshVersion": "0.3.0-rc.5",
   "module": "@deepseek-ai/dsh-plugin-manager/lib/index.js",
   "patches": [
     {
@@ -35,20 +35,20 @@
       "after": "\t\t\t\t\tname = target;\n\t\t\t\t\tif (dshaSignedPluginNames.has(name)) throw new ManagementFailure(\"not-removable\");\n\t\t\t\t\tconst dir = resolveBundleDir"
     },
     {
-      "before": "\t\tlistBundles() {\n\t\t\treturn Promise.resolve(this.readBundles().map((bundle) => {\n\t\t\t\tconst target = updateRefusal(bundle, bundle.name);\n\t\t\t\treturn typeof target === \"string\" ? bundle : {\n\t\t\t\t\t...bundle,\n\t\t\t\t\tupdate: target.kind\n\t\t\t\t};\n\t\t\t}));\n\t\t}\n\t\t/** The bundle inventory before update eligibility, which is derived from each listed bundle. */\n\t\treadBundles() {\n",
-      "after": "\t\tasync listBundles(dshaOnlyName) {\n\t\t\treturn ((await this.readBundles(dshaOnlyName)).map((bundle) => {\n\t\t\t\tconst target = updateRefusal(bundle, bundle.name);\n\t\t\t\treturn typeof target === \"string\" ? bundle : {\n\t\t\t\t\t...bundle,\n\t\t\t\t\tupdate: target.kind\n\t\t\t\t};\n\t\t\t}));\n\t\t}\n\t\t/** The bundle inventory before update eligibility, which is derived from each listed bundle. */\n\t\tasync readBundles(dshaOnlyName) {\n"
+      "before": "\t\tlisting(only) {\n\t\t\treturn this.readBundles(only).map((bundle) => {",
+      "after": "\t\tasync listing(only) {\n\t\t\treturn (await this.readBundles(only)).map((bundle) => {"
     },
     {
       "before": "\t\t\tconst bundles = [];\n\t\t\tconst runtimeVersion = getDshRuntimeVersion();\n\t\t\tfor (const name of names) {",
-      "after": "\t\t\tconst bundles = [];\n\t\t\tconst dshaProofSession = await dshaReadProofSession(this.profile, this.abort?.signal);\n\t\t\tconst runtimeVersion = getDshRuntimeVersion();\n\t\t\tif (dshaOnlyName !== undefined) for (let index = names.length - 1; index >= 0; index--)\n\t\t\t\tif (names[index] !== dshaOnlyName) names.splice(index, 1);\n\t\t\tfor (const name of names) {"
+      "after": "\t\t\tconst bundles = [];\n\t\t\tconst dshaProofSession = await dshaReadProofSession(this.profile, this.abort?.signal);\n\t\t\tconst runtimeVersion = getDshRuntimeVersion();\n\t\t\tfor (const name of names) {"
     },
     {
       "before": "\t\tremoveBundle(name) {\n\t\t\treturn this.change(async (result) => {",
-      "after": "\t\tasync removeBundle(name) {\n\t\t\t// Full preflight yields outside the writer/HMR locks. Commit rechecks only this target.\n\t\t\tawait this.listBundles(name);\n\t\t\treturn this.change(async (result) => {"
+      "after": "\t\tasync removeBundle(name) {\n\t\t\t// Full preflight yields outside the writer/HMR locks. Commit rechecks only this target.\n\t\t\tawait this.listBundles({ names: [name] });\n\t\t\treturn this.change(async (result) => {"
     },
     {
-      "before": "\t\t\t\t\tconst bundle = (await this.listBundles()).find((item) => item.name === name);",
-      "after": "\t\t\t\t\tconst bundle = (await this.listBundles(name)).find((item) => item.name === name);"
+      "before": "\t\t\t\t\tconst bundle = this.listing(new Set([name])).find((item) => item.name === name);",
+      "after": "\t\t\t\t\tconst bundle = (await this.listing(new Set([name]))).find((item) => item.name === name);"
     },
     {
       "before": "function updateRefusal(bundle, name) {",
@@ -57,8 +57,20 @@
     {
       "before": "removable: enabled,",
       "after": "removable: enabled && !dshaDeclared && !dshaSignedPluginNames.has(name) && !this.protectsManager(name),"
+    },
+    {
+      "before": "\t\treadBundles(only) {\n",
+      "after": "\t\tasync readBundles(only) {\n"
+    },
+    {
+      "before": "const target = updateRefusal(this.listing(new Set([name])).find((bundle) => bundle.name === name), name);",
+      "after": "const target = updateRefusal((await this.listing(new Set([name]))).find((bundle) => bundle.name === name), name);"
+    },
+    {
+      "before": "const target = updateRefusal(this.listing(new Set([name])).find((item) => item.name === name), name);",
+      "after": "const target = updateRefusal((await this.listing(new Set([name]))).find((item) => item.name === name), name);"
     }
   ],
-  "sourceSha256": "33cbad2bdce9679a9f4fbebe072db87ecbb162e0ceb93237f6a627de07d3ab74",
-  "packageIntegrity": "sha512-E6Gw0DydPk2uQTpsscGA/JXO85SGKkw4PJFT7dnPvieO0P/9Y91V3c+mFeSl3yzOG8JfbPw2pfylsfWUeN2DSQ=="
+  "sourceSha256": "38c364fab0d24b29609878cd1d0538cee4c73482ef28947c763a5dd0a1080aca",
+  "packageIntegrity": "sha512-b3XHRCRnbNfIinSc2N934VLJvOs1+p20OJpCue3r61AABcMHqbjEZ6Zw+4gG7m70ZcFraXNJUivzpNx7u6WA1Q=="
 }
