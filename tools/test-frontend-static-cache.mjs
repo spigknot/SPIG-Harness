@@ -75,10 +75,15 @@ const distIndex = path.join(dist, 'index.html');
 const rootDir = path.resolve(dist);
 let renders = 0;
 const renderIndex = (html) => { renders++; return html; };
-let refusal;
-const authorize = () => refusal;
-const call = (module, pathname, headers = {}, method = 'GET') =>
-  module.serveStatic(new Request('http://fixture' + pathname, { headers, method }), rootDir, distIndex, authorize, renderIndex);
+// 0.3.0：索引身份由 apply() 注册的 fallback 判定；鉴权改由 webServer 按 auth 声明先行完成。
+const seats = new Map();
+for (const module of [before, after]) module.apply({
+  effect: (register) => register(),
+  webServer: { registerFallback: (seat) => seats.set(module, seat), renderIndex },
+}, { distIndex });
+const peer = { signal: new AbortController().signal };
+const call = async (module, pathname, headers = {}, method = 'GET') =>
+  seats.get(module).resource(new Request('http://fixture' + pathname, { headers, method }), peer);
 
 try {
   // 1) 上游原样：索引不带任何缓存头，候选列表不命中。
@@ -134,11 +139,12 @@ try {
   assert.equal(unknown.headers.get('content-type'), 'application/octet-stream');
   assert.equal(unknown.headers.get('cache-control'), 'no-cache');
 
-  // 6) 鉴权仍然先于任何字节：拒绝时不得读索引，返回鉴权给出的响应。
-  refusal = new Response(null, { status: 401 });
+  // 6) 索引必须声明 required，服务器才会在读取任何字节之前鉴权；普通资产保持公开。
   const readsBefore = reads.length;
-  assert.equal((await call(after, '/')).status, 401);
-  assert.equal(reads.length, readsBefore, '未授权的索引不得读文件');
+  for (const [pathname, expected] of [['/', 'required'], ['/index.html', 'required'], ['/assets/../index.html', 'required'],
+    ['/assets/index-BPHePDI_.js', 'anonymous']])
+    assert.equal(seats.get(after).auth({ url: new URL('http://fixture' + pathname) }), expected, pathname);
+  assert.equal(reads.length, readsBefore, '鉴权判定不得读文件');
 } finally {
   fs.rmSync(dist, { recursive: true, force: true });
 }

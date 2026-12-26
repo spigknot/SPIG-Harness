@@ -136,7 +136,8 @@ export function apply(ctx) {
   const nonce = process.env.DSHA_PROFILE_SETTINGS_NONCE;
   if (!directory || !/^[a-f0-9]{32}$/.test(nonce ?? '')) throw Error('SETTINGS_TRIAL_ID');
   // 不在插件初始化期间 await loader 自己，避免 await() 相互等待。
-  ctx.root.loader.await().then(async () => {
+  // Cordis 4.2 exposes the application root only under this symbol.
+  ctx[Symbol.for('cordis.root')].loader.await().then(async () => {
     let result;
     try {
       const request = JSON.parse(readFileSync(join(directory, 'request.json'), 'utf8'));

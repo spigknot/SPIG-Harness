@@ -25,10 +25,10 @@ function createToolkitClient(require, componentFactories, clientIdentity = null)
       title: "Spig DSH Toolkit",
       subtitle: "Enable or disable individual toolkit components independently. Disabling a component unmounts its hooks and UI while preserving all saved settings.",
       generalConfigsTitle: "General settings",
-      generalConfigsDescription: "Configure the sidebar settings button and general utilities.",
-      compactionSelectorTitle: "Compaction selector",
+      generalConfigsDescription: "Small utilities, each with its own switch: sidebar settings gear and to-do list reminder.",
+      compactionSelectorTitle: "Compaction",
       compactionSelectorDescription: "Choose the model that summarizes history when a conversation is compacted, with an optional fallback.",
-      subagentSelectionTitle: "Subagent selection",
+      subagentSelectionTitle: "Subagents",
       subagentSelectionDescription: "Choose the model and reasoning effort for new subagents in a session.",
       sessionSearchTitle: "Session Search",
       sessionSearchDescription: "Search message content across sessions and find text in the current conversation.",
@@ -36,6 +36,8 @@ function createToolkitClient(require, componentFactories, clientIdentity = null)
       archiveManagerDescription: "Search archived conversations by project, unarchive, or hide them in a simulated trash.",
       mobileTitle: "Mobile",
       mobileDescription: "Mobile-friendly web UI, response compression, session deletion, and native file transfer.",
+      sttTitle: "Spig STT",
+      sttDescription: "Dictate into the composer with this device's microphone, streamed straight to the chosen speech-to-text provider.",
       active: "Active",
       disabled: "Disabled",
       waiting: "Waiting",
@@ -53,16 +55,33 @@ function createToolkitClient(require, componentFactories, clientIdentity = null)
       buildMismatchWarning: "This browser tab is running a different client build than the host. Reload the tab to synchronize.",
       buildUnknown: "unknown",
       noTabs: "No toolkit component with settings is active. Enable components in Plugins → Spig DSH Toolkit.",
+      versionsTitle: "Versions",
+      versionsRecheck: "Check again",
+      versionsChecking: "Checking for updates...",
+      versionsLatest: "Up to date",
+      versionsAvailable: "Update available: v{version}",
+      versionsPublished: "Published {date}",
+      versionsCheckedAt: "Checked at {time}",
+      versionsNewerCount: "{count} newer",
+      versionsCollapse: "Hide",
+      versionsInstalledTag: "Installed",
+      versionsPrereleaseTag: "Pre-release",
+      versionsViewRelease: "Release",
+      versionsFailedNetwork: "Could not reach GitHub",
+      versionsFailedRateLimit: "GitHub rate limit reached",
+      versionsFailedOther: "Update check failed",
+      versionsRetry: "Retry",
+      versionsSourceLabel: "Source: GitHub",
     },
     "pt-BR": {
       nav: "Spig Toolkit",
       title: "Spig DSH Toolkit",
       subtitle: "Ative ou desative cada componente independentemente. Ao desativar, os hooks, provedores e interfaces do componente são desmontados, preservando todas as configurações salvas.",
       generalConfigsTitle: "Configurações gerais",
-      generalConfigsDescription: "Configure o botão de ajustes da barra lateral e utilidades gerais.",
-      compactionSelectorTitle: "Seletor de compactação",
+      generalConfigsDescription: "Pequenas utilidades, cada uma com seu próprio interruptor: engrenagem na barra lateral e lembrete da to-do list.",
+      compactionSelectorTitle: "Compaction",
       compactionSelectorDescription: "Escolha o modelo que resume o histórico ao compactar uma conversa, com fallback opcional.",
-      subagentSelectionTitle: "Seleção de subagentes",
+      subagentSelectionTitle: "Subagents",
       subagentSelectionDescription: "Escolha o modelo e o nível de raciocínio para novos subagentes de uma sessão.",
       sessionSearchTitle: "Busca em sessões",
       sessionSearchDescription: "Busca no conteúdo das sessões e adiciona uma lupa na conversa atual.",
@@ -70,6 +89,8 @@ function createToolkitClient(require, componentFactories, clientIdentity = null)
       archiveManagerDescription: "Busque conversas arquivadas por projeto, desarquive ou oculte na lixeira simulada.",
       mobileTitle: "Mobile",
       mobileDescription: "Mobile-friendly web UI, response compression, session deletion, and native file transfer.",
+      sttTitle: "Spig STT",
+      sttDescription: "Dite na caixa de texto com o microfone deste aparelho, enviado direto ao provedor de transcrição escolhido.",
       active: "Ativo",
       disabled: "Desativado",
       waiting: "Aguardando",
@@ -87,6 +108,23 @@ function createToolkitClient(require, componentFactories, clientIdentity = null)
       buildMismatchWarning: "Esta aba está rodando um build de cliente diferente do host. Recarregue a aba para sincronizar.",
       buildUnknown: "desconhecido",
       noTabs: "Nenhum componente do toolkit com configurações está ativo. Ative componentes em Plugins → Spig DSH Toolkit.",
+      versionsTitle: "Versões",
+      versionsRecheck: "Verificar novamente",
+      versionsChecking: "Verificando atualizações...",
+      versionsLatest: "Atualizado",
+      versionsAvailable: "Atualização disponível: v{version}",
+      versionsPublished: "Publicado em {date}",
+      versionsCheckedAt: "Verificado às {time}",
+      versionsNewerCount: "{count} mais recente(s)",
+      versionsCollapse: "Ocultar",
+      versionsInstalledTag: "Instalada",
+      versionsPrereleaseTag: "Pré-lançamento",
+      versionsViewRelease: "Release",
+      versionsFailedNetwork: "Não foi possível conectar ao GitHub",
+      versionsFailedRateLimit: "Limite de requisições do GitHub atingido",
+      versionsFailedOther: "Falha ao verificar atualizações",
+      versionsRetry: "Tentar novamente",
+      versionsSourceLabel: "Fonte: GitHub",
     },
   };
 
@@ -191,33 +229,97 @@ function createToolkitClient(require, componentFactories, clientIdentity = null)
     "spig-compaction-selector": "compaction",
     "spig-subagent-selection": "subagent",
     "spig-archive-manager": "archive",
+    "spig-stt": "stt",
+    "spig-general": "general",
   };
 
-  function openSettingsSection(sectionId) {
+  let pendingSettingsCleanup = null;
+
+  function triggerOpenSettingsModal() {
+    if (typeof document === "undefined") return false;
+    const gear = document.querySelector?.('[data-spig-gear-btn="1"]');
+    if (gear && typeof gear.click === "function") {
+      gear.click();
+      return true;
+    }
+    const nativeTrigger = document.querySelector?.('button[aria-haspopup="dialog"][aria-expanded="false"]');
+    if (nativeTrigger && typeof nativeTrigger.click === "function") {
+      nativeTrigger.click();
+      return true;
+    }
+    if (typeof window !== "undefined" && typeof KeyboardEvent === "function") {
+      const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent || "");
+      const isDesktop = typeof globalThis !== "undefined" && globalThis.dshDesktop !== undefined;
+      window.dispatchEvent(new KeyboardEvent("keydown", {
+        key: ",",
+        code: "Comma",
+        ctrlKey: !isMac,
+        metaKey: isMac,
+        altKey: !isDesktop,
+        bubbles: true,
+        cancelable: true,
+      }));
+      return true;
+    }
+    return false;
+  }
+
+  function openSettingsSection(sectionId, settingsTabs) {
     if (typeof document === "undefined" || !sectionId) return;
     const tab = SECTION_TABS[sectionId];
     if (tab) {
       lastSelectedTab = tab;
+      settingsTabs?.select?.(tab);
       sectionId = "spig-toolkit";
     }
-    // This bundle slot has no openSettings callback. Only click the settings
-    // shell's own navigation; never scan buttons in the plugin panel or chat.
-    const navItems = document.querySelectorAll('[data-shortcut-modal="settings"] nav button');
     const targetLabels = {
       "spig-toolkit": ["Spig Toolkit"],
       "spig-subagent-selection": ["Subagent model and reasoning", "Modelo e raciocínio dos subagentes"],
       "spig-archive-manager": ["Archive Manager", "Gerenciador de Arquivadas"],
       "subscriptions": ["Subscriptions", "Assinaturas"],
-      "thinking-provider": ["Thinking Provider"],
+      "thinking-provider": ["Model Picker"],
     }[sectionId] ?? [sectionId];
-    for (const el of navItems) {
-      const attr = el.getAttribute?.("data-settings-section");
-      const txt = (el.textContent || "").trim();
-      if (attr === sectionId || targetLabels.includes(txt)) {
-        el.click();
-        return;
+    // Only click the settings shell's own navigation; never scan buttons in the plugin panel or chat.
+    const clickNav = () => {
+      const navItems = document.querySelectorAll('[data-shortcut-modal="settings"] nav button');
+      for (const el of navItems) {
+        const attr = el.getAttribute?.("data-settings-section");
+        const txt = (el.textContent || "").trim();
+        if (attr === sectionId || targetLabels.includes(txt)) {
+          el.click();
+          return true;
+        }
       }
+      return false;
+    };
+    if (clickNav()) return;
+    // Plugins runs in the main panel while Settings is a closed modal: open Settings first, then select the section.
+    if (pendingSettingsCleanup) {
+      pendingSettingsCleanup();
+      pendingSettingsCleanup = null;
     }
+    if (!triggerOpenSettingsModal()) return;
+    if (clickNav()) return;
+    let observer = null;
+    let interval = null;
+    let timeout = null;
+    const stop = () => {
+      observer?.disconnect?.();
+      observer = null;
+      if (interval !== null) clearInterval(interval);
+      interval = null;
+      if (timeout !== null) clearTimeout(timeout);
+      timeout = null;
+      if (pendingSettingsCleanup === stop) pendingSettingsCleanup = null;
+    };
+    pendingSettingsCleanup = stop;
+    const trySelect = () => { if (clickNav()) stop(); };
+    if (typeof MutationObserver === "function" && document.body) {
+      observer = new MutationObserver(trySelect);
+      observer.observe(document.body, { childList: true, subtree: true });
+    }
+    interval = setInterval(trySelect, 50);
+    timeout = setTimeout(stop, 2000);
   }
 
   function SpigToolkitSection({ controller, t }) {
@@ -244,7 +346,7 @@ function createToolkitClient(require, componentFactories, clientIdentity = null)
     }, [controller]);
 
     const textFor = (component, field) => {
-      const prefix = { "session-search": "sessionSearch", "subagent-selection": "subagentSelection", "general-configs": "generalConfigs", "archive-manager": "archiveManager", "compaction-selector": "compactionSelector", "mobile": "mobile" }[component.id];
+      const prefix = { "session-search": "sessionSearch", "subagent-selection": "subagentSelection", "general-configs": "generalConfigs", "archive-manager": "archiveManager", "compaction-selector": "compactionSelector", "mobile": "mobile", "stt": "stt" }[component.id];
       return prefix ? t(prefix + (field === "title" ? "Title" : "Description")) : component[field];
     };
     const allDisabled = components.length > 0 && components.every((c) => !c.enabled);
@@ -329,7 +431,7 @@ function createToolkitClient(require, componentFactories, clientIdentity = null)
                     "button",
                     {
                       type: "button",
-                      onClick: () => openSettingsSection(component.settingsSectionId),
+                      onClick: () => openSettingsSection(component.settingsSectionId, controller.settingsTabs),
                       style: {
                         padding: "2px 8px",
                         borderRadius: "6px",
@@ -447,10 +549,17 @@ function createToolkitClient(require, componentFactories, clientIdentity = null)
   // component fork removes its tab, exactly like the old section lifetime.
   function createSettingsTabs() {
     let tabs = [];
+    let selectedId = lastSelectedTab;
     const listeners = new Set();
     const emit = () => { for (const listener of listeners) listener(); };
     return {
       getSnapshot: () => tabs,
+      getSelected: () => selectedId,
+      select(id) {
+        selectedId = id;
+        lastSelectedTab = id;
+        emit();
+      },
       subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },
       register(tab) {
         const entry = { ...tab };
@@ -469,7 +578,7 @@ function createToolkitClient(require, componentFactories, clientIdentity = null)
   const TABS_CSS = `
 .spig-toolkit-tabs{overflow-x:auto;scrollbar-width:none;margin-bottom:12px;min-width:0}
 .spig-toolkit-tabs::-webkit-scrollbar{display:none}
-.spig-toolkit-tabs-track{display:flex;width:max-content;gap:6px;padding:4px 4px 10px}
+.spig-toolkit-tabs-track{display:grid;grid-template-columns:repeat(4,max-content);gap:6px;padding:4px 4px 10px;justify-content:start}
 .spig-toolkit-tabs button{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-height:28px;padding:0 10px;border:0.5px solid var(--dsw-alias-border-l3, var(--dsw-alias-border-l2));border-radius:var(--dsw-radius-sm, 6px);background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;line-height:18px;white-space:nowrap;cursor:pointer;transition:background-color 120ms ease,border-color 120ms ease}
 .spig-toolkit-tabs button:hover{background:var(--dsw-alias-interactive-bg-hover, var(--dsw-alias-bg-layer-3))}
 .spig-toolkit-tabs button[aria-selected="true"]{background:var(--dsw-alias-interactive-bg-active, var(--dsw-alias-bg-layer-3));border-color:var(--dsw-alias-state-business-primary, var(--dsw-alias-brand-primary))}
@@ -482,13 +591,18 @@ function createToolkitClient(require, componentFactories, clientIdentity = null)
   function ToolkitSettingsPage(props) {
     const { tabs: registry, t, ...ownerProps } = props;
     const [tabs, setTabs] = useState(registry.getSnapshot());
-    const [selected, setSelected] = useState(lastSelectedTab);
+    const [selected, setSelected] = useState(registry.getSelected?.() ?? lastSelectedTab);
     useEffect(() => {
       setTabs(registry.getSnapshot());
-      return registry.subscribe(() => setTabs(registry.getSnapshot()));
+      const sync = () => {
+        setTabs(registry.getSnapshot());
+        const next = registry.getSelected?.();
+        if (next !== undefined) setSelected(next);
+      };
+      return registry.subscribe(sync);
     }, [registry]);
     const active = tabs.find(tab => tab.id === selected) ?? tabs[0];
-    const select = (id) => { lastSelectedTab = id; setSelected(id); };
+    const select = (id) => { lastSelectedTab = id; registry.select?.(id); setSelected(id); };
     const prefix = "spig-toolkit-settings";
     return h("div", { "data-spig-toolkit-settings": "", style: { minWidth: 0 } },
       h("style", null, TABS_CSS),
@@ -520,6 +634,244 @@ function createToolkitClient(require, componentFactories, clientIdentity = null)
         key: active.id, role: "tabpanel", id: `${prefix}-panel-${active.id}`,
         "aria-labelledby": `${prefix}-tab-${active.id}`, style: { minWidth: 0 },
       }, h(active.component, { ...ownerProps, ...(active.inject?.() ?? {}) })),
+    );
+  }
+
+  function fmtTemplate(template, vars = {}) {
+    return String(template).replace(/\{(\w+)\}/g, (_, key) => (key in vars ? String(vars[key]) : `{${key}}`));
+  }
+
+  function pad2(n) {
+    return String(n).padStart(2, "0");
+  }
+
+  function formatDay(ts) {
+    if (typeof ts !== "number" || !Number.isFinite(ts)) return null;
+    const d = new Date(ts);
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  }
+
+  function formatTime(ts) {
+    if (typeof ts !== "number" || !Number.isFinite(ts)) return "--:--";
+    const d = new Date(ts);
+    return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  }
+
+  function SpigToolkitVersionsSection({ subject, controller, t }) {
+    if (subject?.kind !== "bundle" || subject?.pkg?.name !== "spig-dsh-toolkit") return null;
+    const [state, setState] = useState({ phase: "idle", data: null });
+    const [expanded, setExpanded] = useState(false);
+
+    const runCheck = useCallback(async (force) => {
+      setState((prev) => ({ phase: "checking", data: prev.data }));
+      try {
+        const data = await controller.checkVersions({ force });
+        setState({ phase: "done", data });
+      } catch (err) {
+        setState({
+          phase: "done",
+          data: {
+            status: "refused",
+            installed: subject.pkg?.version ?? "0.0.0",
+            checkedAt: Date.now(),
+            problem: "unknown",
+            reason: err instanceof Error ? err.message : String(err),
+          },
+        });
+      }
+    }, [controller, subject.pkg?.version]);
+
+    useEffect(() => {
+      void runCheck(false);
+    }, [runCheck]);
+
+    const checking = state.phase === "idle" || state.phase === "checking";
+    const data = state.data;
+    const refused = !checking && data?.status === "refused" ? data : null;
+    const listed = !checking && data?.status === "listed" ? data : null;
+    const newer = listed?.versions ?? [];
+    const latest = newer[0] ?? null;
+
+    let dotColor = "var(--dsh-text-muted, #94a3b8)";
+    let summaryTitle = t("versionsChecking");
+    let summarySub = null;
+    if (refused) {
+      dotColor = "#ef4444";
+      const key = refused.problem === "network"
+        ? "versionsFailedNetwork"
+        : refused.problem === "rate-limit"
+          ? "versionsFailedRateLimit"
+          : "versionsFailedOther";
+      summaryTitle = t(key);
+      summarySub = refused.reason || null;
+    } else if (listed && latest) {
+      dotColor = "var(--dsh-accent, #38bdf8)";
+      summaryTitle = fmtTemplate(t("versionsAvailable"), { version: latest.version });
+      const day = formatDay(latest.publishedAt);
+      summarySub = day ? fmtTemplate(t("versionsPublished"), { date: day }) : t("versionsSourceLabel");
+    } else if (listed) {
+      dotColor = "#22c55e";
+      summaryTitle = `${t("versionsLatest")} (v${listed.installed})`;
+      summarySub = `${fmtTemplate(t("versionsCheckedAt"), { time: formatTime(listed.checkedAt) })} · ${t("versionsSourceLabel")}`;
+    }
+
+    return h(
+      "section",
+      {
+        "data-spig-toolkit-versions": "",
+        style: { display: "flex", flexDirection: "column", gap: "10px", maxWidth: "760px", marginTop: "4px" },
+      },
+      // If DSH renders its own native registry Versions section, hide this custom fallback.
+      h("style", null, "section[data-plugin-versions] ~ section[data-spig-toolkit-versions], section[data-plugin-versions] ~ * section[data-spig-toolkit-versions] { display: none; }"),
+      h(
+        "div",
+        { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" } },
+        h("h4", { style: { margin: 0, fontSize: "14px", fontWeight: 600 } }, t("versionsTitle")),
+        !refused && h(
+          "button",
+          {
+            type: "button",
+            disabled: checking,
+            onClick: () => void runCheck(true),
+            style: {
+              padding: "4px 10px",
+              borderRadius: "6px",
+              border: "1px solid var(--dsh-border, rgba(148,163,184,0.3))",
+              background: "transparent",
+              color: "inherit",
+              fontSize: "12px",
+              cursor: checking ? "default" : "pointer",
+              opacity: checking ? 0.6 : 1,
+            },
+          },
+          t("versionsRecheck"),
+        ),
+      ),
+      h(
+        "div",
+        {
+          style: {
+            borderRadius: "10px",
+            border: "1px solid var(--dsh-border, rgba(148,163,184,0.22))",
+            background: "var(--dsh-surface, rgba(15,23,42,0.04))",
+            overflow: "hidden",
+          },
+        },
+        h(
+          "div",
+          {
+            role: "status",
+            style: {
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "12px",
+              padding: "12px 14px",
+            },
+          },
+          h(
+            "div",
+            { style: { display: "flex", alignItems: "center", gap: "10px", minWidth: 0 } },
+            h("span", {
+              "aria-hidden": "true",
+              style: {
+                width: "8px",
+                height: "8px",
+                borderRadius: "50%",
+                background: dotColor,
+                flexShrink: 0,
+              },
+            }),
+            h(
+              "div",
+              { style: { display: "flex", flexDirection: "column", gap: "2px", minWidth: 0 } },
+              h("span", { style: { fontSize: "13px", fontWeight: 500 } }, summaryTitle),
+              summarySub && h("span", { style: { fontSize: "12px", opacity: 0.7 } }, summarySub),
+            ),
+          ),
+          refused
+            ? h(
+              "button",
+              {
+                type: "button",
+                onClick: () => void runCheck(true),
+                style: {
+                  padding: "4px 10px",
+                  borderRadius: "6px",
+                  border: "1px solid var(--dsh-border, rgba(148,163,184,0.3))",
+                  background: "transparent",
+                  color: "inherit",
+                  fontSize: "12px",
+                  cursor: "pointer",
+                  flexShrink: 0,
+                },
+              },
+              t("versionsRetry"),
+            )
+            : newer.length > 0 && h(
+              "button",
+              {
+                type: "button",
+                "aria-expanded": expanded,
+                onClick: () => setExpanded((v) => !v),
+                style: {
+                  padding: "4px 10px",
+                  borderRadius: "6px",
+                  border: "1px solid var(--dsh-border, rgba(148,163,184,0.3))",
+                  background: "transparent",
+                  color: "inherit",
+                  fontSize: "12px",
+                  cursor: "pointer",
+                  flexShrink: 0,
+                },
+              },
+              expanded ? t("versionsCollapse") : fmtTemplate(t("versionsNewerCount"), { count: newer.length }),
+            ),
+        ),
+        expanded && listed && newer.length > 0 && h(
+          "ul",
+          {
+            style: {
+              listStyle: "none",
+              margin: 0,
+              padding: "0 14px 10px",
+              borderTop: "1px solid var(--dsh-border, rgba(148,163,184,0.16))",
+              display: "flex",
+              flexDirection: "column",
+              gap: "6px",
+            },
+          },
+          ...newer.map((entry) => h(
+            "li",
+            {
+              key: entry.version,
+              "data-spig-version": entry.version,
+              style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", paddingTop: "8px", fontSize: "12px" },
+            },
+            h(
+              "span",
+              { style: { display: "inline-flex", alignItems: "center", gap: "6px" } },
+              h("strong", null, `v${entry.version}`),
+              entry.prerelease && h("span", { style: { fontSize: "11px", opacity: 0.75, padding: "1px 6px", borderRadius: "999px", border: "1px solid var(--dsh-border, rgba(148,163,184,0.3))" } }, t("versionsPrereleaseTag")),
+            ),
+            h(
+              "span",
+              { style: { display: "inline-flex", alignItems: "center", gap: "10px" } },
+              formatDay(entry.publishedAt) && h("span", { style: { opacity: 0.65 } }, formatDay(entry.publishedAt)),
+              entry.url && h("a", { href: entry.url, target: "_blank", rel: "noreferrer", style: { color: "var(--dsh-accent, #38bdf8)", textDecoration: "none" } }, t("versionsViewRelease")),
+            ),
+          )),
+          h(
+            "li",
+            {
+              key: `installed:${listed.installed}`,
+              style: { display: "flex", alignItems: "center", gap: "6px", paddingTop: "8px", fontSize: "12px", opacity: 0.75 },
+            },
+            h("span", null, `v${listed.installed}`),
+            h("span", { style: { fontSize: "11px", padding: "1px 6px", borderRadius: "999px", background: "rgba(148,163,184,0.16)" } }, t("versionsInstalledTag")),
+          ),
+        ),
+      ),
     );
   }
 
@@ -761,8 +1113,20 @@ function createToolkitClient(require, componentFactories, clientIdentity = null)
       return res.value;
     };
 
+    const checkVersions = async ({ force = false } = {}) => {
+      const res = await connection.rpc.call("/api", "spig-toolkit.checkVersions", { force: Boolean(force) });
+      if (!res || !res.ok) {
+        throw new Error(res?.error?.message ?? "Failed to check versions");
+      }
+      return res.value;
+    };
+
     const disposeAll = () => {
       disposed = true;
+      if (pendingSettingsCleanup) {
+        pendingSettingsCleanup();
+        pendingSettingsCleanup = null;
+      }
       listeners.clear();
       for (const [id, fork] of clientForks) retire(id, fork);
       clientForks.clear();
@@ -782,6 +1146,7 @@ function createToolkitClient(require, componentFactories, clientIdentity = null)
       applyStatus,
       refresh,
       setEnabled,
+      checkVersions,
       disposeAll,
     };
   }
@@ -812,6 +1177,14 @@ function createToolkitClient(require, componentFactories, clientIdentity = null)
       key: "spig-dsh-toolkit",
       inject: () => ({ controller, t }),
     }, SpigToolkitSection));
+
+    // Versions & GitHub update check live under Plugins -> Spig DSH Toolkit
+    ctx.slots.inject("plugins.detail.section", () => ctx.slots.register({
+      name: "plugins.detail.section",
+      id: "spig-dsh-toolkit-versions",
+      order: 10,
+      inject: () => ({ controller, t }),
+    }, SpigToolkitVersionsSection));
 
     // Subscribe to host-pushed status changes (e.g., late service arrival/removal) without polling.
     if (typeof EventSource === "function") {
@@ -875,8 +1248,8 @@ function createToolkitClient(require, componentFactories, clientIdentity = null)
 }
 
 
-// Generated by scripts/vendor-native-model-picker.cjs from @deepseek-ai/dsh-client-ui-model-selection 0.2.2-rc.5.
-// Source SHA-256: 48ccaabb92a3b40ac88ad42b2e1695057381ee53047da7d7b9bd04045040a96e
+// Generated by scripts/vendor-native-model-picker.cjs from @deepseek-ai/dsh-client-ui-model-selection 0.3.0-rc.5.
+// Source SHA-256: c1a3808afce300a8829210d0e5fd0c29d56bee7febd2c5022bbbd36e9982668b
 /*
 MIT License
 
@@ -901,11 +1274,13 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 function createNativeModelPicker(require) {
-const _deepseek_ai_dsh_client_ui_primitives = require('@deepseek-ai/dsh-client-ui-primitives');
+const _deepseek_ai_dsh_client_ui_primitives_client = require('@deepseek-ai/dsh-client-ui-primitives/client');
 const react = require('react');
 const react_jsx_runtime = require('react/jsx-runtime');
 const react_dom = require('react-dom');
-function r(e){var t,f,n=``;if(`string`==typeof e||`number`==typeof e)n+=e;else if(`object`==typeof e)if(Array.isArray(e)){var o=e.length;for(t=0;t<o;t++)e[t]&&(f=r(e[t]))&&(n&&(n+=` `),n+=f)}else for(f in e)e[f]&&(n&&(n+=` `),n+=f);return n}function clsx(){for(var e,t,f=0,n=``,o=arguments.length;f<o;f++)(e=arguments[f])&&(t=r(e))&&(n&&(n+=` `),n+=t);return n}const css=`.spig-native-model-picker_root{min-width:0;position:relative}.spig-native-model-picker_trigger{anchor-name:var(--dsh-model-anchor);border-radius:var(--dsw-radius-sm);min-width:0;max-width:360px;height:28px;color:var(--dsw-alias-label-secondary);cursor:pointer;background:0 0;border:none;outline:none;align-items:center;gap:4px;padding:0 4px 0 8px;font-size:13px;font-weight:400;line-height:20px;display:flex}@media (hover:hover){.spig-native-model-picker_trigger:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}}.spig-native-model-picker_trigger:focus-visible:not([data-selection-focus]){box-shadow:0 0 0 2px var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary))}.spig-native-model-picker_trigger:disabled{color:var(--dsw-alias-label-dimmed);cursor:default}.spig-native-model-picker_triggerLabel{text-overflow:ellipsis;white-space:nowrap;min-width:0;overflow:hidden}.spig-native-model-picker_triggerEffort{text-overflow:ellipsis;white-space:nowrap;min-width:0;color:var(--dsw-alias-label-caption);flex-shrink:1000;overflow:hidden}.spig-native-model-picker_triggerIcon{display:var(--dsh-composer-model-icon-display,none);flex:none}.spig-native-model-picker_triggerLabel,.spig-native-model-picker_triggerEffort{display:var(--dsh-composer-model-text-display,block)}.spig-native-model-picker_chevron{color:var(--dsw-alias-label-caption);flex:none;transition:transform .12s}.spig-native-model-picker_chevronOpen{transform:rotate(180deg)}.spig-native-model-picker_menu{box-sizing:border-box;position-anchor:var(--dsh-model-anchor);top:max(12px, var(--dsh-frame-overlay-top,12px));left:12px;right:anchor(right);bottom:calc(anchor(top) + 8px);z-index:1100;--dsw-elevation-stroke-color:var(--dsw-alias-border-l1);width:fit-content;min-width:min(240px,100vw - 24px);max-width:min(420px,100vw - 24px);height:fit-content;max-height:min(360px,100dvh - 96px);box-shadow:var(--dsw-elevation-prominent);color:var(--dsw-alias-label-primary);--dsh-scrollbar-thumb:var(--dsw-alias-scrollbar-bg-l2);--dsh-scrollbar-thumb-hover:var(--dsw-alias-scrollbar-hover-l2);border:0;flex-direction:column;place-self:safe end;margin:0;padding:4px;display:flex;position:fixed;overflow:hidden}.spig-native-model-picker_status,.spig-native-model-picker_empty{color:var(--dsw-alias-label-tertiary);padding:8px;font-size:12px;line-height:18px}.spig-native-model-picker_error,.spig-native-model-picker_warning{border-radius:var(--dsw-radius-md);background:var(--dsw-alias-interactive-bg-hover-danger);color:var(--dsw-alias-state-error-primary);justify-content:space-between;align-items:flex-start;gap:6px;margin-bottom:3px;padding:6px 7px;font-size:11px;line-height:16px;display:flex}.spig-native-model-picker_warning{background:var(--dsw-alias-bg-module-platform);color:var(--dsw-alias-state-warn-label)}.spig-native-model-picker_retry{color:inherit;font:inherit;cursor:pointer;background:0 0;border:none;flex:none;padding:0;font-weight:600}.spig-native-model-picker_searchRow{flex-shrink:0;margin:2px 0 3px;position:relative}.spig-native-model-picker_searchRow .spig-native-model-picker_search{border-radius:var(--dsw-radius-md);background:0 0;border:0 solid #0000;height:auto;padding:5px 7px;display:flex}.spig-native-model-picker_searchRow .spig-native-model-picker_searchWithQuery{padding-right:34px}.spig-native-model-picker_searchClear{corner-shape:round;width:24px;height:24px;color:var(--dsw-alias-label-secondary);cursor:pointer;background:0 0;border:none;border-radius:50%;justify-content:center;align-items:center;padding:0;display:inline-flex;position:absolute;top:50%;right:4px;transform:translateY(-50%)}.spig-native-model-picker_searchClear:focus-visible{background:var(--dsw-alias-interactive-bg-hover);outline:none}@media (hover:hover){.spig-native-model-picker_searchClear:hover{background:var(--dsw-alias-interactive-bg-hover);outline:none}}.spig-native-model-picker_searchRow .spig-native-model-picker_search:focus-within{border-color:#0000}.spig-native-model-picker_searchRow .spig-native-model-picker_search input{padding:0;font-size:12px;line-height:normal}@media (pointer:coarse){.spig-native-model-picker_searchRow .spig-native-model-picker_search input{font-size:16px}}.spig-native-model-picker_searchRow .spig-native-model-picker_search input::placeholder{color:var(--dsw-alias-label-caption)}.spig-native-model-picker_groups:not([hidden]){min-height:0;overflow:hidden auto}.spig-native-model-picker_option{box-sizing:border-box;border-radius:var(--dsw-radius-md);width:auto;min-width:100%;min-height:34px;color:inherit;text-align:left;cursor:pointer;background:0 0;border:none;outline:none;align-items:center;gap:6px;padding:5px 7px;display:flex}.spig-native-model-picker_option:focus-visible,.spig-native-model-picker_optionActive:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}.spig-native-model-picker_modelOption{max-width:100%}@media (hover:hover){.spig-native-model-picker_option:not(.spig-native-model-picker_modelOption):hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}}.spig-native-model-picker_selected{background:0 0}.spig-native-model-picker_option:disabled{color:var(--dsw-alias-label-dimmed);cursor:default}.spig-native-model-picker_optionCopy{flex-direction:column;flex:1;min-width:0;display:flex}.spig-native-model-picker_modelName{color:inherit;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:400;line-height:18px;overflow:hidden}.spig-native-model-picker_badgedName{vertical-align:baseline;white-space:nowrap;align-items:center;gap:4px;max-width:100%;display:inline-flex}.spig-native-model-picker_badgedNameText{text-overflow:ellipsis;min-width:0;overflow:hidden}.spig-native-model-picker_badge{flex:none}.spig-native-model-picker_check{color:var(--dsw-alias-label-primary);flex:0 0 14px;place-items:center;display:grid}.spig-native-model-picker_check svg{width:14px;height:14px}.spig-native-model-picker_cell{box-sizing:border-box;border-radius:var(--dsw-radius-md);width:auto;min-width:100%;height:34px;color:var(--dsw-alias-label-primary);cursor:pointer;text-align:left;background:0 0;border:none;outline:none;align-items:center;gap:6px;padding:0 8px;font-size:13px;line-height:20px;display:flex}.spig-native-model-picker_cell:focus-visible{background:var(--dsw-alias-interactive-bg-hover)}@media (hover:hover){.spig-native-model-picker_cell:hover{background:var(--dsw-alias-interactive-bg-hover)}}.spig-native-model-picker_cellLabel{white-space:nowrap;flex:none}.spig-native-model-picker_cellValue{text-overflow:ellipsis;white-space:nowrap;text-align:right;min-width:0;color:var(--dsw-alias-label-tertiary);flex:auto;overflow:hidden}.spig-native-model-picker_cellChevron{width:12px;height:12px;color:var(--dsw-alias-menu-icon);flex:none}`;var ModelSelect_module_css_default={"badge":`spig-native-model-picker_badge`,"badgedName":`spig-native-model-picker_badgedName`,"badgedNameText":`spig-native-model-picker_badgedNameText`,"cell":`spig-native-model-picker_cell`,"cellChevron":`spig-native-model-picker_cellChevron`,"cellLabel":`spig-native-model-picker_cellLabel`,"cellValue":`spig-native-model-picker_cellValue`,"check":`spig-native-model-picker_check`,"chevron":`spig-native-model-picker_chevron`,"chevronOpen":`spig-native-model-picker_chevronOpen`,"empty":`spig-native-model-picker_empty`,"error":`spig-native-model-picker_error`,"groups":`spig-native-model-picker_groups`,"menu":`spig-native-model-picker_menu`,"modelName":`spig-native-model-picker_modelName`,"modelOption":`spig-native-model-picker_modelOption`,"option":`spig-native-model-picker_option`,"optionActive":`spig-native-model-picker_optionActive`,"optionCopy":`spig-native-model-picker_optionCopy`,"retry":`spig-native-model-picker_retry`,"root":`spig-native-model-picker_root`,"search":`spig-native-model-picker_search`,"searchClear":`spig-native-model-picker_searchClear`,"searchRow":`spig-native-model-picker_searchRow`,"searchWithQuery":`spig-native-model-picker_searchWithQuery`,"selected":`spig-native-model-picker_selected`,"status":`spig-native-model-picker_status`,"trigger":`spig-native-model-picker_trigger`,"triggerEffort":`spig-native-model-picker_triggerEffort`,"triggerIcon":`spig-native-model-picker_triggerIcon`,"triggerLabel":`spig-native-model-picker_triggerLabel`,"warning":`spig-native-model-picker_warning`};function orderModelProviders(groups){return groups.toSorted((left,right)=>(left.id===`deepseek-account`?0:left.id===`deepseek-official`?1:2)-(right.id===`deepseek-account`?0:right.id===`deepseek-official`?1:2))}function ModelSelect({locked,available,directory,load,select,resolveText,t,renderSlot}){const state=(0,react.useSyncExternalStore)(fn=>directory.subscribe(fn),()=>directory.getSnapshot());const[open,setOpen]=(0,react.useState)(false);const[pane,setPane]=(0,react.useState)(`root`);const[query,setQuery]=(0,react.useState)(``);const[highlightedIndex,setHighlightedIndex]=(0,react.useState)(null);const[selectionFocus,setSelectionFocus]=(0,react.useState)(false);const lastActionRef=(0,react.useRef)(`load`);const[toast,setToast]=(0,react.useState)(null);const toastSeq=(0,react.useRef)(0);const rootRef=(0,react.useRef)(null);const triggerRef=(0,react.useRef)(null);const searchRef=(0,react.useRef)(null);const menuRef=(0,react.useRef)(null);const groupsRef=(0,react.useRef)(null);const itemRefs=(0,react.useRef)([]);const id=(0,react.useId)();const anchorStyle={"--dsh-model-anchor":`--dsh-model-${id.replaceAll(`:`,``)}`};const accountProviderName=t(`provider.account`);const groups=(0,react.useMemo)(()=>orderModelProviders(state.groups).map(group=>({...group,provider:{id:group.id,name:group.id===`deepseek-account`?accountProviderName:group.name}})),[state.groups,accountProviderName]);const choices=(0,react.useMemo)(()=>groups.flatMap(group=>group.models.map(model=>({group,model,selection:{provider:group.id,model:model.id,...model.reasoning?.defaultEffort===void 0?{}:{reasoningEffort:model.reasoning.defaultEffort}}}))),[groups]);const showSearch=choices.length>4;const filteredGroups=(0,react.useMemo)(()=>groups.map(group=>({...group,models:(0,_deepseek_ai_dsh_client_ui_primitives.rankByName)(group.models,showSearch?query.trim():``)})).filter(group=>group.models.length>0),[groups,query,showSearch]);const visibleModels=(0,react.useMemo)(()=>filteredGroups.flatMap(group=>group.models.map(model=>({provider:group.id,model:model.id}))),[filteredGroups]);const currentVisibleIndex=visibleModels.findIndex(model=>model.provider===state.current?.provider&&model.model===state.current.model);const activeModelIndex=Math.min(highlightedIndex??Math.max(0,currentVisibleIndex),visibleModels.length-1);const currentChoice=choices[state.current===null?-1:choices.findIndex(c=>c.selection.provider===state.current?.provider&&c.selection.model===state.current.model)];const reasoning=currentChoice?.model.reasoning;const effectiveEffort=state.current?.reasoningEffort??reasoning?.defaultEffort;const effortLabel=currentChoice===void 0?void 0:reasoning===void 0?state.retainedEffort:effectiveEffort===void 0?t(`effort.providerDefault`):reasoning.efforts.find(level=>level.id===effectiveEffort)?.name??effectiveEffort;const effortChoices=(0,react.useMemo)(()=>reasoning===void 0?[]:[...reasoning.defaultEffort===void 0?[{key:`provider-default`,effort:void 0,label:t(`effort.providerDefault`)}]:[],...reasoning.efforts.map(effort=>({key:`effort:${effort.id}`,effort:effort.id,label:effort.name}))],[reasoning,t]);const{pending}=state;const busy=pending!==null;const reload=()=>{lastActionRef.current=`load`;load()};(0,react.useEffect)(()=>{if(!open)return;const closeOutside=event=>{if(rootRef.current?.contains(event.target)===true)return;if(menuRef.current?.contains(event.target)===true)return;setOpen(false)};document.addEventListener(`mousedown`,closeOutside);return()=>{document.removeEventListener(`mousedown`,closeOutside)}},[open]);(0,react.useLayoutEffect)(()=>{if(!showSearch){setQuery(``);setHighlightedIndex(null)}},[showSearch]);const paneFocus=(0,react.useRef)(null);const previousShowSearch=(0,react.useRef)(showSearch);(0,react.useEffect)(()=>{const changedSearchMode=previousShowSearch.current!==showSearch;previousShowSearch.current=showSearch;const intent=paneFocus.current??(changedSearchMode&&pane===`model`?`drill`:null);paneFocus.current=null;if(!open||intent===null)return;if(intent===`drill`){if(pane===`model`&&showSearch&&!(0,_deepseek_ai_dsh_client_ui_primitives.isMobileDevice)()){searchRef.current?.focus();return}(menuRef.current?.querySelector(`[role="menuitemradio"][aria-checked="true"]:not([disabled])`)??itemRefs.current.find(item=>item!==null&&!item.disabled)??triggerRef.current)?.focus();return}const cell=itemRefs.current[intent===`effort`?1:0];(cell!==null&&cell!==void 0&&!cell.disabled?cell:triggerRef.current)?.focus()},[open,pane,showSearch]);(0,react.useEffect)(()=>{const viewport=groupsRef.current;if(viewport===null)return;return(0,_deepseek_ai_dsh_client_ui_primitives.observeStickyMenuGroups)(viewport)},[available,open,pane,filteredGroups]);(0,react.useLayoutEffect)(()=>{if(open&&pane===`model`&&activeModelIndex>=0)itemRefs.current[activeModelIndex]?.scrollIntoView({block:`nearest`})},[open,pane,activeModelIndex,visibleModels]);if(!available)return null;const show=()=>{setSelectionFocus(false);triggerRef.current?.focus();setQuery(``);setHighlightedIndex(null);if(currentChoice===void 0)paneFocus.current=`drill`;setPane(currentChoice===void 0?`model`:`root`);setOpen(true);reload()};const changeQuery=next=>{setQuery(next);setHighlightedIndex(0)};const close=(restoreFocus=false)=>{setOpen(false);setPane(`root`);if(restoreFocus)queueMicrotask(()=>{triggerRef.current?.focus()})};const closeAfterSelection=()=>{setSelectionFocus(true);close(true)};const drill=next=>{setQuery(``);setHighlightedIndex(null);paneFocus.current=`drill`;setPane(next)};const back=from=>{paneFocus.current=from;setPane(`root`)};const moveFocus=offset=>{const items=Array.from(menuRef.current?.querySelectorAll(`button[role="menuitem"]:not([disabled]), button[role="menuitemradio"]:not([disabled]), button[role="switch"]:not([disabled])`)??[]);if(items.length===0)return;const active=items.findIndex(item=>item===document.activeElement);items[active===-1?offset>0?0:items.length-1:(active+offset+items.length)%items.length]?.focus()};const onRootKeyDown=event=>{if(event.nativeEvent.isComposing)return;if(event.key===`Escape`&&open){event.preventDefault();if(pane!==`root`&&currentChoice!==void 0)back(pane);else close(true);return}if(!open)return;if(pane===`model`&&showSearch&&(event.key===`ArrowDown`||event.key===`ArrowUp`)){event.preventDefault();if(!busy&&visibleModels.length>0){setHighlightedIndex((activeModelIndex+(event.key===`ArrowDown`?1:-1)+visibleModels.length)%visibleModels.length);searchRef.current?.focus()}return}if(pane===`model`&&showSearch&&event.target instanceof HTMLInputElement&&(event.key===`Enter`||event.key===`Tab`&&!event.shiftKey)){if(event.key===`Tab`&&visibleModels.length===0)return;event.preventDefault();const highlighted=visibleModels[activeModelIndex];if(!busy&&highlighted!==void 0)choose(highlighted);return}if(event.key===`Tab`){if(event.shiftKey){event.preventDefault();if(pane!==`root`&&currentChoice!==void 0)back(pane);else close(true);return}const focused=document.activeElement;const rows=Array.from(menuRef.current?.querySelectorAll(`button[role="menuitem"]:not([disabled]), button[role="menuitemradio"]:not([disabled]), button[role="switch"]:not([disabled])`)??[]);if(focused instanceof HTMLButtonElement&&rows.includes(focused)){event.preventDefault();focused.click();return}if(focused!==triggerRef.current)return;event.preventDefault();if(pane===`model`&&showSearch){setHighlightedIndex(null);searchRef.current?.focus();return}(menuRef.current?.querySelector(`[role="menuitemradio"][aria-checked="true"]:not([disabled])`)??rows.find(item=>!item.disabled))?.focus();return}if(event.key===`ArrowDown`||event.key===`ArrowUp`){event.preventDefault();moveFocus(event.key===`ArrowDown`?1:-1)}};const onBlur=event=>{if(event.relatedTarget instanceof Node&&(rootRef.current?.contains(event.relatedTarget)===true||menuRef.current?.contains(event.relatedTarget)===true))return;close()};const settleSelection=result=>{if(result===void 0)return;if(result.ok){if(rootRef.current!==null)closeAfterSelection();return}const{error}=result;toastSeq.current+=1;setToast({seq:toastSeq.current,text:error.code===`session/writer-held`?t(`error.sessionInUse`):t(`error.action`,{message:`${error.code}: ${error.message}`})})};const submit=selection=>{lastActionRef.current=`select`;setSelectionFocus(true);triggerRef.current?.focus();select(selection).then(settleSelection)};const choose=selection=>{if(state.current?.provider===selection.provider&&state.current.model===selection.model){closeAfterSelection();return}submit(selection)};const chooseEffort=effort=>{if(state.current===null)return;if(effectiveEffort===effort){closeAfterSelection();return}submit({provider:state.current.provider,model:state.current.model,...effort===void 0?{}:{reasoningEffort:effort}})};const waiting=currentChoice===void 0&&state.status===`loading`;const modelLabel=waiting?t(`trigger.loading`):currentChoice?.model.name??t(`trigger.fallback`);const triggerLabel=effortLabel===void 0?modelLabel:`${modelLabel} · ${effortLabel}`;const triggerAria=waiting?t(`trigger.loading`):currentChoice===void 0?t(`trigger.selectAria`):effortLabel===void 0?t(`trigger.aria`,{model:modelLabel}):t(`trigger.ariaEffort`,{model:modelLabel,effort:effortLabel});const renderModelLabel=(provider,model,placement,selected)=>(0,react_jsx_runtime.jsx)(`span`,{"data-provider-id":provider.id,"data-model-id":model.id,children:renderSlot(`conversation.input.model.label`,{provider,model,placement,selected},{fallback:model.badge===void 0?model.name:(0,react_jsx_runtime.jsxs)(`span`,{className:ModelSelect_module_css_default.badgedName,children:[placement===`trigger`?(0,react_jsx_runtime.jsxs)(react_jsx_runtime.Fragment,{children:[(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.Tag,{className:ModelSelect_module_css_default.badge,tone:model.badge.tone,children:resolveText(model.badge.text)}),` `]}):null,(0,react_jsx_runtime.jsx)(`span`,{className:ModelSelect_module_css_default.badgedNameText,children:model.name}),placement===`trigger`?null:(0,react_jsx_runtime.jsxs)(react_jsx_runtime.Fragment,{children:[` `,(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.Tag,{className:ModelSelect_module_css_default.badge,tone:model.badge.tone,children:resolveText(model.badge.text)})]})]})})});let itemIndex=0;let modelIndex=0;const itemRef=()=>{const at=itemIndex++;return node=>{itemRefs.current[at]=node}};return(0,react_jsx_runtime.jsxs)(`div`,{ref:rootRef,className:ModelSelect_module_css_default.root,onKeyDown:onRootKeyDown,onBlur,onMouseDown:event=>{if(event.target instanceof Element&&event.target.closest(`button`)!==null)event.preventDefault()},children:[(0,react_jsx_runtime.jsxs)(`button`,{ref:triggerRef,type:`button`,className:ModelSelect_module_css_default.trigger,style:anchorStyle,"aria-label":triggerAria,"aria-haspopup":`menu`,"aria-expanded":open,"aria-controls":open?`${id}-menu`:void 0,title:triggerLabel,"aria-busy":busy,"data-selection-focus":selectionFocus?``:void 0,onBlur:()=>{setSelectionFocus(false)},disabled:locked,onClick:()=>{if(open)close(true);else show()},children:[(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.IconDataOutlineRegular,{className:ModelSelect_module_css_default.triggerIcon,size:16}),(0,react_jsx_runtime.jsx)(`span`,{className:ModelSelect_module_css_default.triggerLabel,children:currentChoice===void 0?modelLabel:renderModelLabel(currentChoice.group.provider,currentChoice.model,`trigger`,true)}),effortLabel!==void 0&&(0,react_jsx_runtime.jsx)(`span`,{className:ModelSelect_module_css_default.triggerEffort,children:effortLabel}),busy?(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.StateDot,{state:`ongoing`}):(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.IconChevronDownOutlineRegular,{className:clsx(ModelSelect_module_css_default.chevron,open&&ModelSelect_module_css_default.chevronOpen)})]}),open&&(0,react_dom.createPortal)((0,react_jsx_runtime.jsxs)(_deepseek_ai_dsh_client_ui_primitives.MenuSurface,{ref:menuRef,id:`${id}-menu`,className:ModelSelect_module_css_default.menu,style:anchorStyle,role:pane===`model`?`group`:`menu`,"aria-label":t(`menu.aria`),"aria-busy":state.status===`loading`||busy,children:[pane===`root`&&(0,react_jsx_runtime.jsxs)(react_jsx_runtime.Fragment,{children:[(0,react_jsx_runtime.jsxs)(`button`,{ref:itemRef(),type:`button`,role:`menuitem`,className:ModelSelect_module_css_default.cell,onClick:()=>{drill(`model`)},children:[(0,react_jsx_runtime.jsx)(`span`,{className:ModelSelect_module_css_default.cellLabel,children:t(`menu.model`)}),(0,react_jsx_runtime.jsx)(`span`,{className:ModelSelect_module_css_default.cellValue,children:currentChoice===void 0?modelLabel:renderModelLabel(currentChoice.group.provider,currentChoice.model,`menu`,true)}),(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.IconChevronRightOutlineRegular,{className:ModelSelect_module_css_default.cellChevron})]}),reasoning!==void 0&&(0,react_jsx_runtime.jsxs)(`button`,{ref:itemRef(),type:`button`,role:`menuitem`,className:ModelSelect_module_css_default.cell,onClick:()=>{drill(`effort`)},children:[(0,react_jsx_runtime.jsx)(`span`,{className:ModelSelect_module_css_default.cellLabel,children:t(`menu.effort`)}),(0,react_jsx_runtime.jsx)(`span`,{className:ModelSelect_module_css_default.cellValue,children:effortLabel}),(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.IconChevronRightOutlineRegular,{className:ModelSelect_module_css_default.cellChevron})]}),renderSlot(`conversation.input.model.options`,{locked:locked||busy,dismiss:()=>{close();triggerRef.current?.focus()},reportFailure:message=>{setToast({seq:++toastSeq.current,text:message})}})]}),pane===`model`&&(0,react_jsx_runtime.jsxs)(react_jsx_runtime.Fragment,{children:[showSearch&&(0,react_jsx_runtime.jsxs)(`div`,{className:ModelSelect_module_css_default.searchRow,children:[(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.Input,{ref:searchRef,className:clsx(ModelSelect_module_css_default.search,query!==``&&ModelSelect_module_css_default.searchWithQuery),type:`text`,role:`searchbox`,"aria-label":t(`search.placeholder`),"aria-controls":`${id}-models`,"aria-activedescendant":activeModelIndex<0?void 0:`${id}-model-${activeModelIndex}`,placeholder:t(`search.placeholder`),value:query,readOnly:busy,onChange:event=>{changeQuery(event.target.value)}}),query!==``&&(0,react_jsx_runtime.jsx)(`button`,{type:`button`,className:ModelSelect_module_css_default.searchClear,"aria-label":t(`search.clear`),disabled:busy,onClick:()=>{changeQuery(``);searchRef.current?.focus()},children:(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.IconCloseFillRegular,{})})]}),state.status===`loading`&&(0,react_jsx_runtime.jsx)(`div`,{className:ModelSelect_module_css_default.status,children:t(`status.loading`)}),state.error!==null&&lastActionRef.current===`load`&&(0,react_jsx_runtime.jsxs)(`div`,{className:ModelSelect_module_css_default.error,children:[(0,react_jsx_runtime.jsx)(`span`,{children:t(`error.action`,{message:state.error})}),(0,react_jsx_runtime.jsx)(`button`,{type:`button`,className:ModelSelect_module_css_default.retry,onClick:reload,children:t(`retry`)})]}),state.failures.map(failure=>(0,react_jsx_runtime.jsxs)(`div`,{className:ModelSelect_module_css_default.warning,children:[(0,react_jsx_runtime.jsx)(`span`,{children:t(`warning.groupLoad`,{name:failure.id===`deepseek-account`?t(`provider.account`):failure.name,message:failure.message})}),(0,react_jsx_runtime.jsx)(`button`,{type:`button`,className:ModelSelect_module_css_default.retry,onClick:reload,children:t(`retry`)})]},failure.id)),(0,react_jsx_runtime.jsx)(`div`,{ref:groupsRef,id:`${id}-models`,className:clsx(ModelSelect_module_css_default.groups,`scrollable`),role:`menu`,"aria-label":t(`menu.model`),hidden:filteredGroups.length===0,children:filteredGroups.map(group=>{return(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.MenuGroup,{label:group.provider.name,children:group.models.map(model=>{const index=modelIndex++;const selected=state.current?.provider===group.id&&state.current.model===model.id;return(0,react_jsx_runtime.jsxs)(`button`,{ref:itemRef(),type:`button`,role:`menuitemradio`,"aria-checked":selected,id:`${id}-model-${index}`,tabIndex:showSearch?-1:0,onFocus:()=>{setHighlightedIndex(index)},"data-highlighted":index===activeModelIndex?``:void 0,className:clsx(ModelSelect_module_css_default.option,ModelSelect_module_css_default.modelOption,selected&&ModelSelect_module_css_default.selected,index===activeModelIndex&&ModelSelect_module_css_default.optionActive),onMouseMove:busy||index===activeModelIndex?void 0:()=>{if(showSearch)setHighlightedIndex(index);else itemRefs.current[index]?.focus()},title:model.name,disabled:busy,onClick:()=>{choose({provider:group.id,model:model.id})},children:[(0,react_jsx_runtime.jsx)(`span`,{className:ModelSelect_module_css_default.optionCopy,children:(0,react_jsx_runtime.jsx)(`span`,{className:ModelSelect_module_css_default.modelName,children:renderModelLabel(group.provider,model,`option`,selected)})}),(0,react_jsx_runtime.jsx)(`span`,{className:ModelSelect_module_css_default.check,children:pending?.provider===group.id&&pending.model===model.id?(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.StateDot,{state:`ongoing`}):selected?(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.IconCheckOutlineRegular,{}):null})]},model.id)})},group.id)})}),state.status===`ready`&&filteredGroups.length===0&&(0,react_jsx_runtime.jsx)(`div`,{className:ModelSelect_module_css_default.empty,role:`status`,children:t(choices.length===0?`empty.models`:`search.empty`)})]}),pane===`effort`&&(0,react_jsx_runtime.jsxs)(react_jsx_runtime.Fragment,{children:[state.error!==null&&lastActionRef.current===`load`&&(0,react_jsx_runtime.jsxs)(`div`,{className:ModelSelect_module_css_default.error,children:[(0,react_jsx_runtime.jsx)(`span`,{children:t(`error.action`,{message:state.error})}),(0,react_jsx_runtime.jsx)(`button`,{type:`button`,className:ModelSelect_module_css_default.retry,onClick:reload,children:t(`action.reload`)})]}),(0,react_jsx_runtime.jsx)(`div`,{className:clsx(ModelSelect_module_css_default.groups,`scrollable`),children:effortChoices.length===0?(0,react_jsx_runtime.jsx)(`div`,{className:ModelSelect_module_css_default.empty,children:t(`empty.efforts`)}):effortChoices.map(level=>(0,react_jsx_runtime.jsxs)(`button`,{ref:itemRef(),type:`button`,role:`menuitemradio`,"aria-checked":effectiveEffort===level.effort,className:clsx(ModelSelect_module_css_default.option,effectiveEffort===level.effort&&ModelSelect_module_css_default.selected),disabled:busy,onClick:()=>{chooseEffort(level.effort)},children:[(0,react_jsx_runtime.jsx)(`span`,{className:ModelSelect_module_css_default.optionCopy,children:(0,react_jsx_runtime.jsx)(`span`,{className:ModelSelect_module_css_default.modelName,children:level.label})}),(0,react_jsx_runtime.jsx)(`span`,{className:ModelSelect_module_css_default.check,children:pending!==null&&pending.provider===state.current?.provider&&pending.model===state.current.model&&pending.reasoningEffort===level.effort?(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.StateDot,{state:`ongoing`}):effectiveEffort===level.effort?(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.IconCheckOutlineRegular,{}):null})]},level.key))})]})]}),document.body),toast!==null&&(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.Toast,{text:toast.text,icon:(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives.IconWarningOutlineRegular,{}),anchor:rootRef.current?.closest(`[data-spig-subagent-card]`)??null,onDone:()=>{setToast(null)}},toast.seq)]})}const zh={"provider.account":`DeepSeek 账号`,"command.label":`模型`,"command.description":`选择本会话使用的模型`,"option.loadError":`目录加载失败：{message}`,"trigger.fallback":`请选择模型`,"trigger.loading":`正在加载模型…`,"trigger.selectAria":`请选择模型`,"trigger.aria":`选择模型，当前 {model}`,"trigger.ariaEffort":`选择模型，当前 {model}，推理等级 {effort}`,"menu.aria":`模型与推理等级`,"menu.model":`模型`,"menu.effort":`推理等级`,"effort.providerDefault":`Default`,"status.loading":`正在刷新模型列表…`,"error.action":`模型操作失败：{message}`,"error.sessionInUse":`当前会话已被占用，可能是其他正在运行的 DSH 导致的（如其他 dsh web、桌面端），请退出其他正在运行的 DSH 后重试。`,"action.reload":`重新加载`,"warning.groupLoad":`{name} 加载失败：{message}`,"search.placeholder":`搜索模型…`,"search.clear":`清除搜索`,"search.empty":`没有匹配的模型。`,"empty.models":`暂无可用模型`,"empty.efforts":`当前模型未提供推理等级。`};const en={"provider.account":`DeepSeek Account`,"command.label":`Model`,"command.description":`Select the model for this conversation`,"option.loadError":`Catalog failed to load: {message}`,"trigger.fallback":`Select model`,"trigger.loading":`Loading models…`,"trigger.selectAria":`Select model`,"trigger.aria":`Select model, current {model}`,"trigger.ariaEffort":`Select model, current {model}, reasoning effort {effort}`,"menu.aria":`Model and reasoning effort`,"menu.model":`Model`,"menu.effort":`Effort`,"effort.providerDefault":`Default`,"status.loading":`Refreshing model list…`,"error.action":`Model operation failed: {message}`,"error.sessionInUse":`This session is already in use, possibly by another running DSH instance (such as dsh web or the desktop app). Quit other running DSH instances and try again.`,"action.reload":`Reload`,"warning.groupLoad":`{name} failed to load: {message}`,"search.placeholder":`Search models…`,"search.clear":`Clear search`,"search.empty":`No matching models.`,"empty.models":`No models available.`,"empty.efforts":`This model provides no reasoning effort levels.`};const ja={"provider.account":`DeepSeek アカウント`,"command.label":`モデル`,"command.description":`この会話で使用するモデルを選択`,"option.loadError":`カタログの読み込みに失敗しました: {message}`,"trigger.fallback":`モデルを選択`,"trigger.loading":`モデルを読み込み中…`,"trigger.selectAria":`モデルを選択`,"trigger.aria":`モデルを選択、現在 {model}`,"trigger.ariaEffort":`モデルを選択、現在 {model}、推論強度 {effort}`,"menu.aria":`モデルと推論強度`,"menu.model":`モデル`,"menu.effort":`強度`,"effort.providerDefault":`デフォルト`,"status.loading":`モデル一覧を更新中…`,"error.action":`モデル操作に失敗しました: {message}`,"error.sessionInUse":`このセッションは既に使用中です。別の DSH インスタンス（dsh web やデスクトップアプリなど）が実行中の可能性があります。他の DSH インスタンスを終了してから再試行してください。`,"action.reload":`再読み込み`,"warning.groupLoad":`{name} の読み込みに失敗しました: {message}`,"search.placeholder":`モデルを検索…`,"search.clear":`検索をクリア`,"search.empty":`一致するモデルがありません。`,"empty.models":`利用可能なモデルがありません。`,"empty.efforts":`このモデルには推論強度の設定がありません。`};const es={"provider.account":`Cuenta DeepSeek`,"command.label":`modelo`,"command.description":`Selecciona el modelo para esta conversación`,"option.loadError":`No se pudo cargar el catálogo: {message}`,"trigger.fallback":`Seleccionar modelo`,"trigger.loading":`Cargando modelos…`,"trigger.selectAria":`Seleccionar modelo`,"trigger.aria":`Seleccionar modelo, actual {model}`,"trigger.ariaEffort":`Seleccionar modelo, {model} actual, esfuerzo de razonamiento {effort}`,"menu.aria":`Esfuerzo de modelo y razonamiento.`,"menu.model":`modelo`,"menu.effort":`Esfuerzo`,"effort.providerDefault":`Predeterminado`,"status.loading":`Lista de modelos refrescante...`,"error.action":`Error en la operación del modelo: {message}`,"error.sessionInUse":`Esta sesión ya está en uso, posiblemente por otra instancia de DSH en ejecución (como la web dsh o la aplicación de escritorio). Salga de otras instancias de DSH en ejecución y vuelva a intentarlo.`,"action.reload":`recargar`,"warning.groupLoad":`{name} no pudo cargar: {message}`,"search.placeholder":`Buscar modelos…`,"search.clear":`Borrar búsqueda`,"search.empty":`No hay modelos coincidentes.`,"empty.models":`No hay modelos disponibles.`,"empty.efforts":`Este modelo no proporciona niveles de esfuerzo de razonamiento.`};const fr={"provider.account":`Compte DeepSeek`,"command.label":`Modèle`,"command.description":`Sélectionnez le modèle pour cette conversation`,"option.loadError":`Échec du chargement du catalogue\xA0: {message}`,"trigger.fallback":`Sélectionnez le modèle`,"trigger.loading":`Chargement des modèles…`,"trigger.selectAria":`Sélectionnez le modèle`,"trigger.aria":`Sélectionnez le modèle, {model} actuel`,"trigger.ariaEffort":`Sélectionnez le modèle, {model} actuel, effort de raisonnement {effort}`,"menu.aria":`Effort de modélisation et de raisonnement`,"menu.model":`Modèle`,"menu.effort":`Effort`,"effort.providerDefault":`Par défaut`,"status.loading":`Liste des modèles actualisée…`,"error.action":`Échec de l'opération du modèle\xA0: {message}`,"error.sessionInUse":`Cette session est déjà utilisée, éventuellement par une autre instance DSH en cours d'exécution (telle que le Web dsh ou l'application de bureau). Quittez les autres instances DSH en cours d'exécution et réessayez.`,"action.reload":`Recharger`,"warning.groupLoad":`Échec du chargement de {name}\xA0: {message}`,"search.placeholder":`Rechercher des modèles…`,"search.clear":`Effacer la recherche`,"search.empty":`Aucun modèle correspondant.`,"empty.models":`Aucun modèle disponible.`,"empty.efforts":`Ce modèle ne fournit aucun niveau d’effort de raisonnement.`};const de={"provider.account":`DeepSeek-Konto`,"command.label":`Modell`,"command.description":`Wählen Sie das Modell für dieses Gespräch aus`,"option.loadError":`Katalog konnte nicht geladen werden: {message}`,"trigger.fallback":`Modell auswählen`,"trigger.loading":`Modelle werden geladen…`,"trigger.selectAria":`Modell auswählen`,"trigger.aria":`Modell auswählen, aktuell {model}`,"trigger.ariaEffort":`Modell auswählen, aktuell {model}, Argumentationsaufwand {effort}`,"menu.aria":`Modell- und Argumentationsaufwand`,"menu.model":`Modell`,"menu.effort":`Aufwand`,"effort.providerDefault":`Standard`,"status.loading":`Erfrischende Modellliste…`,"error.action":`Modellvorgang fehlgeschlagen: {message}`,"error.sessionInUse":`Diese Sitzung wird bereits verwendet, möglicherweise von einer anderen laufenden DSH-Instanz (z. B. dsh Web oder der Desktop-App). Beenden Sie andere laufende DSH-Instanzen und versuchen Sie es erneut.`,"action.reload":`Neu laden`,"warning.groupLoad":`{name} konnte nicht geladen werden: {message}`,"search.placeholder":`Modelle suchen…`,"search.clear":`Suche löschen`,"search.empty":`Keine passenden Modelle.`,"empty.models":`Keine Modelle verfügbar.`,"empty.efforts":`Dieses Modell liefert keine Argumentationsaufwandsstufen.`};const ru={"provider.account":`DeepSeek Аккаунт`,"command.label":`Модель`,"command.description":`Выберите модель для этого разговора`,"option.loadError":`Не удалось загрузить каталог: {message}.`,"trigger.fallback":`Выберите модель`,"trigger.loading":`Загрузка моделей…`,"trigger.selectAria":`Выберите модель`,"trigger.aria":`Выберите модель, текущую {model}`,"trigger.ariaEffort":`Выберите модель, текущую версию {model}, аргументацию {effort}`,"menu.aria":`Модель и рассуждения`,"menu.model":`Модель`,"menu.effort":`Усилие`,"effort.providerDefault":`По умолчанию`,"status.loading":`Обновление списка моделей…`,"error.action":`Не удалось выполнить операцию модели: {message}.`,"error.sessionInUse":`Этот сеанс уже используется, возможно, другим работающим экземпляром DSH (например, веб-сайтом dsh или настольным приложением). Закройте другие работающие экземпляры DSH и повторите попытку.`,"action.reload":`Перезагрузить`,"warning.groupLoad":`{name} не удалось загрузить: {message}`,"search.placeholder":`Поиск моделей…`,"search.clear":`Очистить поиск`,"search.empty":`Нет подходящих моделей.`,"empty.models":`Нет доступных моделей.`,"empty.efforts":`Эта модель не обеспечивает обоснования уровней усилий.`};const pt={"provider.account":`DeepSeek Conta`,"command.label":`Modelo`,"command.description":`Selecione o modelo para esta conversa`,"option.loadError":`Falha ao carregar o catálogo: {message}`,"trigger.fallback":`Selecione o modelo`,"trigger.loading":`Carregando modelos…`,"trigger.selectAria":`Selecione o modelo`,"trigger.aria":`Selecione o modelo, atual {model}`,"trigger.ariaEffort":`Selecione modelo, atual {model}, esforço de raciocínio {effort}`,"menu.aria":`Modelo e esforço de raciocínio`,"menu.model":`Modelo`,"menu.effort":`Esforço`,"effort.providerDefault":`Padrão`,"status.loading":`Atualizando lista de modelos…`,"error.action":`Falha na operação do modelo: {message}`,"error.sessionInUse":`Esta sessão já está em uso, possivelmente por outra instância DSH em execução (como dsh web ou aplicativo de desktop). Saia de outras instâncias DSH em execução e tente novamente.`,"action.reload":`Recarregar`,"warning.groupLoad":`{name} falhou ao carregar: {message}`,"search.placeholder":`Pesquisar modelos…`,"search.clear":`Limpar pesquisa`,"search.empty":`Não há modelos correspondentes.`,"empty.models":`Nenhum modelo disponível.`,"empty.efforts":`Este modelo não fornece níveis de esforço de raciocínio.`};
+const DocumentPortal = ({ children }) => react_dom.createPortal(children, document.body);
+const css = `.spig-native-model-picker_root{min-width:0;position:relative}.spig-native-model-picker_trigger{anchor-name:var(--dsh-model-anchor);border-radius:var(--dsw-radius-sm);min-width:0;max-width:360px;height:28px;color:var(--dsw-alias-label-secondary);cursor:pointer;background:0 0;border:none;outline:none;align-items:center;gap:4px;padding:0 4px 0 8px;font-size:13px;font-weight:400;line-height:20px;display:flex}@media (hover:hover){.spig-native-model-picker_trigger:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}}.spig-native-model-picker_trigger:focus-visible:not([data-selection-focus]){box-shadow:0 0 0 2px var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary))}.spig-native-model-picker_trigger:disabled{color:var(--dsw-alias-label-dimmed);cursor:default}.spig-native-model-picker_triggerLabel{text-overflow:ellipsis;white-space:nowrap;min-width:0;overflow:hidden}.spig-native-model-picker_triggerEffort{text-overflow:ellipsis;white-space:nowrap;min-width:0;color:var(--dsw-alias-label-caption);flex-shrink:1000;overflow:hidden}.spig-native-model-picker_triggerIcon{display:var(--dsh-composer-model-icon-display,none);flex:none}.spig-native-model-picker_triggerLabel,.spig-native-model-picker_triggerEffort{display:var(--dsh-composer-model-text-display,block)}.spig-native-model-picker_chevron{color:var(--dsw-alias-label-caption);flex:none;transition:transform .12s}.spig-native-model-picker_chevronOpen{transform:rotate(180deg)}.spig-native-model-picker_menu{box-sizing:border-box;position-anchor:var(--dsh-model-anchor);top:max(12px, var(--dsh-frame-overlay-top,12px));left:12px;right:anchor(right);bottom:calc(anchor(top) + 8px);z-index:1100;--dsw-elevation-stroke-color:var(--dsw-alias-border-l1);width:fit-content;min-width:min(240px,100vw - 24px);max-width:min(420px,100vw - 24px);height:fit-content;max-height:min(360px,100dvh - 96px);box-shadow:var(--dsw-elevation-prominent);color:var(--dsw-alias-label-primary);--dsh-scrollbar-thumb:var(--dsw-alias-scrollbar-bg-l2);--dsh-scrollbar-thumb-hover:var(--dsw-alias-scrollbar-hover-l2);border:0;flex-direction:column;place-self:safe end;margin:0;padding:4px;display:flex;position:fixed;overflow:hidden}.spig-native-model-picker_settingsMenu{width:min(240px,100vw - 24px)}.spig-native-model-picker_status,.spig-native-model-picker_empty{color:var(--dsw-alias-label-tertiary);padding:8px;font-size:12px;line-height:18px}.spig-native-model-picker_error,.spig-native-model-picker_warning{border-radius:var(--dsw-radius-md);background:var(--dsw-alias-interactive-bg-hover-danger);color:var(--dsw-alias-state-error-primary);justify-content:space-between;align-items:flex-start;gap:6px;margin-bottom:3px;padding:6px 7px;font-size:11px;line-height:16px;display:flex}.spig-native-model-picker_warning{background:var(--dsw-alias-bg-module-platform);color:var(--dsw-alias-state-warn-label)}.spig-native-model-picker_retry{color:inherit;font:inherit;cursor:pointer;background:0 0;border:none;flex:none;padding:0;font-weight:600}.spig-native-model-picker_searchRow{flex-shrink:0;margin:2px 0 3px;position:relative}.spig-native-model-picker_searchRow .spig-native-model-picker_search{border-radius:var(--dsw-radius-md);background:0 0;border:0 solid #0000;height:auto;padding:5px 7px;display:flex}.spig-native-model-picker_searchRow .spig-native-model-picker_searchWithQuery{padding-right:34px}.spig-native-model-picker_searchClear{corner-shape:round;width:24px;height:24px;color:var(--dsw-alias-label-secondary);cursor:pointer;background:0 0;border:none;border-radius:50%;justify-content:center;align-items:center;padding:0;display:inline-flex;position:absolute;top:50%;right:4px;transform:translateY(-50%)}.spig-native-model-picker_searchClear:focus-visible{background:var(--dsw-alias-interactive-bg-hover);outline:none}@media (hover:hover){.spig-native-model-picker_searchClear:hover{background:var(--dsw-alias-interactive-bg-hover);outline:none}}.spig-native-model-picker_searchRow .spig-native-model-picker_search:focus-within{border-color:#0000}.spig-native-model-picker_searchRow .spig-native-model-picker_search input{padding:0;font-size:12px;line-height:normal}@media (pointer:coarse){.spig-native-model-picker_searchRow .spig-native-model-picker_search input{font-size:16px}}.spig-native-model-picker_searchRow .spig-native-model-picker_search input::placeholder{color:var(--dsw-alias-label-caption)}.spig-native-model-picker_groups:not([hidden]){min-height:0;overflow:hidden auto}.spig-native-model-picker_option{box-sizing:border-box;border-radius:var(--dsw-radius-md);width:auto;min-width:100%;min-height:34px;color:inherit;text-align:left;cursor:pointer;background:0 0;border:none;outline:none;align-items:center;gap:6px;padding:5px 7px;display:flex}.spig-native-model-picker_option:focus-visible,.spig-native-model-picker_optionActive:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}.spig-native-model-picker_modelOption{max-width:100%}@media (hover:hover){.spig-native-model-picker_option:not(.spig-native-model-picker_modelOption):hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}}.spig-native-model-picker_selected{background:0 0}.spig-native-model-picker_option:disabled{color:var(--dsw-alias-label-dimmed);cursor:default}.spig-native-model-picker_optionCopy{flex-direction:column;flex:1;min-width:0;display:flex}.spig-native-model-picker_modelName{color:inherit;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:400;line-height:18px;overflow:hidden}.spig-native-model-picker_badgedName{vertical-align:baseline;white-space:nowrap;align-items:center;gap:4px;max-width:100%;display:inline-flex}.spig-native-model-picker_badgedNameText{text-overflow:ellipsis;min-width:0;overflow:hidden}.spig-native-model-picker_badge{flex:none}.spig-native-model-picker_check{color:var(--dsw-alias-label-primary);flex:0 0 14px;place-items:center;display:grid}.spig-native-model-picker_check svg{width:14px;height:14px}.spig-native-model-picker_cell{box-sizing:border-box;border-radius:var(--dsw-radius-md);width:auto;min-width:100%;height:34px;color:var(--dsw-alias-label-primary);cursor:pointer;text-align:left;background:0 0;border:none;outline:none;align-items:center;gap:6px;padding:0 8px;font-size:13px;line-height:20px;display:flex}.spig-native-model-picker_cell:focus-visible{background:var(--dsw-alias-interactive-bg-hover)}@media (hover:hover){.spig-native-model-picker_cell:hover{background:var(--dsw-alias-interactive-bg-hover)}}.spig-native-model-picker_cellLabel{white-space:nowrap;flex:none}.spig-native-model-picker_cellValue{text-overflow:ellipsis;white-space:nowrap;text-align:right;min-width:0;color:var(--dsw-alias-label-tertiary);flex:auto;overflow:hidden}.spig-native-model-picker_cellChevron{width:12px;height:12px;color:var(--dsw-alias-label-tertiary);flex:none}`;
+function r(e){var t,f,n=``;if(`string`==typeof e||`number`==typeof e)n+=e;else if(`object`==typeof e)if(Array.isArray(e)){var o=e.length;for(t=0;t<o;t++)e[t]&&(f=r(e[t]))&&(n&&(n+=` `),n+=f)}else for(f in e)e[f]&&(n&&(n+=` `),n+=f);return n}function clsx(){for(var e,t,f=0,n=``,o=arguments.length;f<o;f++)(e=arguments[f])&&(t=r(e))&&(n&&(n+=` `),n+=t);return n}var ModelSelect_module_css_default={"badge":`spig-native-model-picker_badge`,"badgedName":`spig-native-model-picker_badgedName`,"badgedNameText":`spig-native-model-picker_badgedNameText`,"cell":`spig-native-model-picker_cell`,"cellChevron":`spig-native-model-picker_cellChevron`,"cellLabel":`spig-native-model-picker_cellLabel`,"cellValue":`spig-native-model-picker_cellValue`,"check":`spig-native-model-picker_check`,"chevron":`spig-native-model-picker_chevron`,"chevronOpen":`spig-native-model-picker_chevronOpen`,"empty":`spig-native-model-picker_empty`,"error":`spig-native-model-picker_error`,"groups":`spig-native-model-picker_groups`,"menu":`spig-native-model-picker_menu`,"modelName":`spig-native-model-picker_modelName`,"modelOption":`spig-native-model-picker_modelOption`,"option":`spig-native-model-picker_option`,"optionActive":`spig-native-model-picker_optionActive`,"optionCopy":`spig-native-model-picker_optionCopy`,"retry":`spig-native-model-picker_retry`,"root":`spig-native-model-picker_root`,"search":`spig-native-model-picker_search`,"searchClear":`spig-native-model-picker_searchClear`,"searchRow":`spig-native-model-picker_searchRow`,"searchWithQuery":`spig-native-model-picker_searchWithQuery`,"selected":`spig-native-model-picker_selected`,"settingsMenu":`spig-native-model-picker_settingsMenu`,"status":`spig-native-model-picker_status`,"trigger":`spig-native-model-picker_trigger`,"triggerEffort":`spig-native-model-picker_triggerEffort`,"triggerIcon":`spig-native-model-picker_triggerIcon`,"triggerLabel":`spig-native-model-picker_triggerLabel`,"warning":`spig-native-model-picker_warning`};function single(search,target){if(!search||!target)return null;let query=getQuery(search);if(!isPrepared(target))target=getPrepared(target);if((query.bitflags&target._bitflags)!==query.bitflags)return null;let result=!query.hasSpace&&query.lowerCodes.length===2?algorithm2(query,target):algorithm(query,target);return result&&materialize(result)}function go(search,targets,options){if(targets instanceof SnapshotTargets)return goSnapshot(search,targets,options);let key=options?.key;let keys=!key&&options?.keys;let firstTarget=targets[0];if(!key&&!keys&&typeof firstTarget===`object`&&firstTarget!==null&&!isPrepared(firstTarget))throw new Error(`fuzzysort: key or keys is required when searching object targets`);if(!search)return all(targets,options);let query=getQuery(search);if(keys)return goKeys(query,targets,options);let searchBitflags=query.bitflags;let twoChar=!query.hasSpace&&query.lowerCodes.length===2;let threshold=denormalizeScore(options?.threshold??.5);let limit=getLimit(options);let scoreFn=options?.scoreFn;let resultCount=0;let limited=0;let getter=key&&makeGetter(key);for(let i=0;i<targets.length;i++){let obj=targets[i];let target=key?getter===null?obj[key]:getter(obj):obj;if(!target)continue;if(!isPrepared(target))target=getPrepared(target);if((searchBitflags&target._bitflags)!==searchBitflags)continue;let result=twoChar?algorithm2(query,target):algorithm(query,target);if(result===null)continue;let resultScore=result._score;if(scoreFn){result=materialize(result,key?obj:void 0);resultScore=scoreFn(result);if(!resultScore)continue;result._score=resultScore=denormalizeScore(resultScore)}if(resultScore<threshold)continue;let room=resultCount<limit;if(room)resultCount++;else{limited++;if(resultScore<=heap.peek()._score)continue}if(!scoreFn)result=materialize(result,key?obj:void 0);room?heap.add(result):heap.replaceTop(result)}return finishResults(resultCount,limited)}function highlight(result,open=`<b>`,close=`</b>`,threshold=.5){let callback=typeof open===`function`?open:null;let target=result.target;if(result._bestKeyScore!==void 0&&normalizeScore(result._score)<normalizeScore(result._bestKeyScore)*threshold)return callback?[target]:target;let raw=result._indexes;let indexes=raw===void 0?result.indexes:raw.slice(0,raw.len??raw.length).sort((a,b)=>a-b);if(!indexes.length)return callback?[target]:target;let output=callback?[]:``;let lastIndex=0;let matchI=0;for(let i=0;i<indexes.length;){let start=indexes[i++];let end=start+1;while(indexes[i]===end){i++;end++}let before=target.slice(lastIndex,start);let match=target.slice(start,end);if(callback)output.push(before,callback(match,matchI++));else output+=before+open+match+close;lastIndex=end}if(callback)output.push(target.slice(lastIndex));else output+=target.slice(lastIndex);return output}function score(result){let value=result.score;return value===void 0?normalizeScore(result._score):value}function remap(mappings){for(let char in mappings){remappings[char]=mappings[char];if(char.charCodeAt(0)<128)customAsciiRemappings=true}cleanup()}function prepare(target){return prepTarget(target)}function snapshot(targets,options){return new SnapshotTargets(targets,options)}function cleanup(){targetCache.clear();searchCache.clear();heap.clear();simpleMatch=[];strictMatch=[];seen=[];seenAt=[];changes=[];partials=[];spaceScores=[];partIndexes=[];winnerIndexes=[];winnerScores=[];winnerKeys=[];keyTargets=[];keyResults=[];candidateBitOffsets=[];seenGeneration=0}function goSnapshotValues(search,snapshot,options,singleChar){let targets=snapshot._targets;let objects=snapshot._objects;let threshold=denormalizeScore(options?.threshold??.5);let limit=getLimit(options);let scoreFn=options?.scoreFn;let searchLen=search.lowerCodes.length;let shortSearch=!search.hasSpace&&searchLen<=3;let twoChar=!search.hasSpace&&searchLen===2;let rows=snapshot._candidateRows;let rowsLength=snapshot._candidateLength;let matchedRows=snapshot._rows;let matchedCount=0;let resultCount=0;let limited=0;for(let n=0;n<rowsLength;n++){let i=rows===null?n:rows[n];let target=targets[i];if(target===noTarget||(search.bitflags&target._bitflags)!==search.bitflags)continue;let targetShort=shortSearch&&target.target.length<65535;let cutoff=!scoreFn&&threshold===-INF&&resultCount>=limit?heap.peek()._score:-INF;let result;if(singleChar&&targetShort)result=algorithm1(search,target,snapshot._first,i);else if(twoChar&&targetShort){let start=snapshot._offsets[i];let end=snapshot._offsets[i+1];result=algorithm2(search,target,snapshot._beginnings,start,end,cutoff)}else if(twoChar)result=algorithm2(search,target,null,0,0,cutoff);else if(targetShort){let start=snapshot._offsets[i];let end=snapshot._offsets[i+1];result=algorithm(search,target,false,false,false,true,snapshot._beginnings,start,end,cutoff)}else result=algorithm(search,target,false,false,false,true,null,0,0,cutoff);if(result===null)continue;matchedRows[matchedCount++]=i;if(result===prunedMatch){limited++;continue}let resultScore=result._score;if(scoreFn){result=materialize(result,objects?.[i]);resultScore=scoreFn(result);if(!resultScore)continue;result._score=resultScore=denormalizeScore(resultScore)}if(resultScore<threshold)continue;let room=resultCount<limit;if(room)resultCount++;else{limited++;if(resultScore<=heap.peek()._score)continue}if(objects&&!scoreFn)result=materialize(result,objects[i]);room?heap.add(result):heap.replaceTop(result)}snapshot._matchedRowsLen=matchedCount;return finishResults(resultCount,limited,!objects&&!scoreFn&&materialize)}function goSnapshot(search,snapshot,options){if(options?.key||options?.keys)throw new Error(`fuzzysort: key/keys must be provided to snapshot(), not go()`);snapshot._finish();if(!search)return allSnapshot(snapshot,options);let query=getQuery(search);let backtrack=snapshot._backtrack(query,options);if(backtrack)return backtrack;snapshot._beginSearch(query);try{let results;if(snapshot._mode<2){let searchLen=query.lowerCodes.length;let code=query.lowerCodes[0];results=goSnapshotValues(query,snapshot,options,searchLen===1&&code>=97&&code<=122)}else results=goKeys(query,snapshot._objects,options,snapshot);snapshot._endSearch(query);snapshot._remember(query,results,options);return results}catch(error){snapshot._resetSearch();throw error}}function goKeys(query,objects,options,snapshot){let indexed=snapshot!==void 0;let keys=indexed?null:options.keys;let getters=indexed?null:keys.map(makeGetter);let targets=indexed?snapshot._targets:null;let keysLength=indexed?snapshot._keysLength:keys.length;let searchBitflags=query.bitflags;let hasSpace=query.hasSpace;let spaceCount=query.parts.length;let threshold=denormalizeScore(options?.threshold??.5);let limit=getLimit(options);let searchLen=query.lowerCodes.length;let short=indexed&&!hasSpace&&searchLen<=3;let twoChar=!hasSpace&&searchLen===2;let code=query.lowerCodes[0];let singleChar=short&&searchLen===1&&code>=97&&code<=122;let scoreFn=options?.scoreFn;let deferMaterialization=indexed&&!scoreFn&&(limit!==INF||threshold>-INF);let rows=indexed?snapshot._candidateRows:null;let rowsLength=indexed?snapshot._candidateLength:objects.length;let matchedRows=indexed?snapshot._rows:null;let matchedCount=0;let resultCount=0;let limited=0;outer:for(let n=0;n<rowsLength;n++){let i=rows===null?n:rows[n];let row=i*keysLength;if(indexed){if((searchBitflags&snapshot._bitflags[i])!==searchBitflags)continue}else{let obj=objects[i];let keysBitflags=0;for(let k=0;k<keysLength;k++){let target=getters[k]===null?obj[keys[k]]:getters[k](obj);if(!target)target=noTarget;else if(!isPrepared(target))target=getPrepared(target);keyTargets[k]=target;keysBitflags|=target._bitflags}if((searchBitflags&keysBitflags)!==searchBitflags)continue}if(hasSpace)for(let s=0;s<spaceCount;s++){spaceScores[s]=winnerScores[s]=-INF;winnerKeys[s]=-1}for(let k=0;k<keysLength;k++){let target=indexed?targets[row+k]:keyTargets[k];if(target===noTarget){keyResults[k]=noTarget;continue}if(hasSpace&&indexed){let possible=false;for(let s=0;s<spaceCount;s++){let partBitflags=query.parts[s].bitflags;if((partBitflags&target._bitflags)===partBitflags){possible=true;break}}if(!possible){keyResults[k]=noTarget;continue}}else if(!hasSpace&&(searchBitflags&target._bitflags)!==searchBitflags){keyResults[k]=noTarget;continue}let match;if(indexed){let valueRow=row+k;let targetShort=short&&target.target.length<65535;if(singleChar&&targetShort)match=algorithm1(query,target,snapshot._first,valueRow);else if(twoChar&&targetShort){let start=snapshot._offsets[valueRow];let end=snapshot._offsets[valueRow+1];match=algorithm2(query,target,snapshot._beginnings,start,end)}else if(twoChar)match=algorithm2(query,target);else if(targetShort){let start=snapshot._offsets[valueRow];let end=snapshot._offsets[valueRow+1];match=algorithm(query,target,false,false,false,true,snapshot._beginnings,start,end)}else match=algorithm(query,target,false,hasSpace)}else match=twoChar?algorithm2(query,target):algorithm(query,target,false,hasSpace);if(match===null){keyResults[k]=noTarget;continue}keyResults[k]=deferMaterialization?match:materialize(match);if(hasSpace){mergePartScores(spaceCount);for(let s=0;s<spaceCount;s++){let partScore=partials[s];if(partScore<=winnerScores[s])continue;winnerScores[s]=partScore;winnerKeys[s]=k;let source=partIndexes[s];let winner=winnerIndexes[s]||=[];winner.length=source.length;for(let j=0;j<source.length;j++)winner[j]=source[j]}}}if(hasSpace){for(let s=0;s<spaceCount;s++)if(winnerKeys[s]!==-1)appendIndexes(keyResults[winnerKeys[s]]._indexes,winnerIndexes[s])}let resultScore;if(hasSpace){resultScore=0;for(let s=0;s<spaceCount;s++){let partScore=spaceScores[s];if(partScore===-INF)continue outer;resultScore+=partScore}}else{resultScore=mergeScores(keyResults,keysLength);if(resultScore===-INF)continue}if(indexed)matchedRows[matchedCount++]=i;let result=deferMaterialization?null:captureKeysResult(keyResults,keysLength,objects[i],resultScore,hasSpace);if(scoreFn){resultScore=scoreFn(result);if(!resultScore)continue;result._score=resultScore=denormalizeScore(resultScore)}if(resultScore<threshold)continue;let room=resultCount<limit;if(room)resultCount++;else{limited++;if(resultScore<=heap.peek()._score)continue}if(result===null)result=captureKeysResult(keyResults,keysLength,objects[i],resultScore,hasSpace);room?heap.add(result):heap.replaceTop(result)}if(indexed)snapshot._matchedRowsLen=matchedCount;return finishResults(resultCount,limited,deferMaterialization&&materializeKeys)}function allSnapshot(snapshot,options){let results=[];let targets=snapshot._targets;let objects=snapshot._objects;let keysLength=snapshot._keysLength;let total=keysLength===void 0?targets.length:objects.length;results.total=total;let limit=getLimit(options);for(let i=0,length=Math.min(total,limit);i<length;i++){if(keysLength===void 0){results.push(newResult(targets[i].target,-INF,objects?.[i]));continue}let row=i*keysLength;for(let k=0;k<keysLength;k++){let target=targets[row+k];keyResults[k]=target===noTarget?noTarget:newResult(target.target,-INF)}results.push(captureKeysResult(keyResults,keysLength,objects[i],-INF))}return results}function all(targets,options){let results=[];results.total=targets.length;let limit=getLimit(options);let key=options?.key;let keys=!key&&options?.keys;if(keys){let getters=keys.map(makeGetter);for(let obj of targets){for(let k=keys.length-1;k>=0;k--){let target=getters[k]===null?obj[keys[k]]:getters[k](obj);if(!target)keyResults[k]=noTarget;else{if(!isPrepared(target))target=getPrepared(target);target._score=-INF;target._indexes.len=0;keyResults[k]=target}}results.push(captureKeysResult(keyResults,keys.length,obj,-INF));if(results.length>=limit)break}return results}let getter=key&&makeGetter(key);for(let obj of targets){let target=key?getter===null?obj[key]:getter(obj):obj;if(target==null)continue;if(!isPrepared(target))target=getPrepared(target);if(key)target=newResult(target.target,-INF,obj);else{target._score=-INF;target._indexes.len=0}results.push(target);if(results.length>=limit)break}return results}function finishResults(length,limited,transform){if(!length)return noResults;let results=new Array(length);for(let i=length-1;i>=0;i--){let result=heap.poll();if(transform)result=transform(result);if(result instanceof KeysResult&&!result._partWinners)markBestKeyScore(result);results[i]=result}results.total=length+limited;return results}function materializeKeys(result){for(let k=0;k<result.length;k++)if(result[k]!==noTarget)result[k]=materialize(result[k]);return result}function algorithm1(search,target,firstTable,row){let matchI=target._targetLower.indexOf(search._lower);if(matchI===-1)return null;let beginning=firstTable[row*26+search.lowerCodes[0]-97];let strict=beginning!==0;if(strict)matchI=beginning-1;let score=matchI===0?0:-matchI*matchI*.2;if(!strict)score*=1e3;else if(target._beginningsLen>24)score*=(target._beginningsLen-24)*10;target._score=score-target._targetLowerCodes.length+1;target._indexes[0]=matchI;target._indexes.len=1;return target}function algorithm2(search,target,beginnings=null,start=0,end=0,cutoff=-INF){let targetCodes=target._targetLowerCodes;let targetLen=targetCodes.length;let firstCode=search.lowerCodes[0];let secondCode=search.lowerCodes[1];let first=0;while(targetCodes[first]!==firstCode)if(++first>=targetLen)return null;let second=first+1;while(targetCodes[second]!==secondCode)if(++second>=targetLen)return null;if(cutoff!==-INF&&scoreCeiling(2,targetLen)<=cutoff)return prunedMatch;if(beginnings===null){beginnings=target._beginnings;if(beginnings===null)target._beginnings=beginnings=makeBeginnings(target);end=beginnings.length}let substringI=target._targetLower.indexOf(search._lower,first);let substring=substringI!==-1;let low=lowerBound(beginnings,start,end,substringI);let substringStart=substring&&low<end&&beginnings[low]===substringI;let strict=substringStart&&substringI===first;if(!strict){let firstBeginning=start;while(firstBeginning<end&&beginnings[firstBeginning]<first)firstBeginning++;for(let backtracks=0;firstBeginning<end;){let strictFirst=beginnings[firstBeginning];if(targetCodes[strictFirst]!==firstCode){firstBeginning++;continue}let consecutive=strictFirst+1;if(targetCodes[consecutive]===secondCode){first=strictFirst;second=consecutive;strict=true;break}let secondBeginning=firstBeginning+1;while(secondBeginning<end&&beginnings[secondBeginning]<=consecutive)secondBeginning++;while(secondBeginning<end&&targetCodes[beginnings[secondBeginning]]!==secondCode)secondBeginning++;if(secondBeginning<end){first=strictFirst;second=beginnings[secondBeginning];strict=true;break}if(++backtracks>200)break;firstBeginning++}}if(substring&&!substringStart){while(low<end&&beginnings[low]<=substringI)low++;for(;low<end;low++){let index=beginnings[low];if(targetCodes[index]===firstCode&&targetCodes[index+1]===secondCode){substringI=index;substringStart=true;break}}}if(substring&&(!strict||substringStart)){first=substringI;second=substringI+1}let resultScore=second-first===1?0:first-second*2-11;if(first)resultScore-=first*first*.2;if(!strict)resultScore*=1e3;else if(end-start>24)resultScore*=(end-start-24)*10;let lengthPenalty=(targetLen-2)/2;resultScore-=lengthPenalty;if(substring)resultScore/=5;if(substringStart)resultScore/=5;resultScore-=lengthPenalty;target._score=substring&&second===first+1&&(second+1===targetLen||isBeginning(beginnings,start,end,second+1))?resultScore+Math.min(4,-resultScore/2):resultScore;target._indexes[0]=first;target._indexes[1]=second;target._indexes.len=2;return target}function algorithm(search,target,spaces=false,partial=false,changed=false,singleMatch=true,beginnings=null,start=0,end=0,cutoff=-INF){if(!spaces&&search.hasSpace)return algorithmSpaces(search,target,partial);let searchCodes=search.lowerCodes;let targetCodes=target._targetLowerCodes;let searchLen=searchCodes.length;let targetLen=targetCodes.length;let searchCode=searchCodes[0];let searchI=0;let targetI=0;for(;;){if(searchCode===targetCodes[targetI]){simpleMatch[searchI]=targetI;if(++searchI===searchLen)break;searchCode=searchCodes[searchI]}if(++targetI>=targetLen)return null}if(cutoff!==-INF&&searchLen>1&&scoreCeiling(searchLen,targetLen)<=cutoff)return prunedMatch;if(searchLen===1&&!changed&&singleMatch){let matchI;let strict;if(target._singleMatchCode===searchCode){matchI=target._singleMatchIndex;strict=target._singleMatchStrict}else if(target._nextBeginningIndexes!==null){let next=target._nextBeginningIndexes;targetI=simpleMatch[0]===0?0:next[simpleMatch[0]-1];while(targetI<targetLen&&searchCode!==targetCodes[targetI])targetI=next[targetI];strict=targetI<targetLen;matchI=strict?targetI:simpleMatch[0]}else{prepareSingleMatch(target,searchCode,simpleMatch[0]);matchI=target._singleMatchIndex;strict=target._singleMatchStrict}let resultScore=matchI===0?0:-matchI*matchI*.2;if(!strict)resultScore*=1e3;else if(target._beginningsLen>24)resultScore*=(target._beginningsLen-24)*10;target._score=resultScore-(targetLen-1);target._indexes[0]=matchI;target._indexes.len=1;return target}searchI=0;let strict=false;let strictLen=0;let next=target._nextBeginningIndexes;if(beginnings===null&&next===null)next=target._nextBeginningIndexes=makeNextBeginnings(target);let beginningLen=beginnings===null?changed?0:target._beginningsLen:end-start;if(!beginningLen){beginningLen=1;for(let i=next[0];i<targetLen;i=next[i])beginningLen++;if(!changed)target._beginningsLen=beginningLen}let substringI=searchLen<=1?-1:target._targetLower.indexOf(search._lower,simpleMatch[0]);let isSubstring=substringI!==-1;let substringStart=isSubstring&&(substringI===0||(beginnings?isBeginning(beginnings,start,end,substringI):next[substringI-1]===substringI));if(substringStart&&substringI===simpleMatch[0])strict=true;else{targetI=simpleMatch[0]===0?0:beginnings?nextBeginning(beginnings,start,end,simpleMatch[0]-1,targetLen):next[simpleMatch[0]-1];let backtracks=0;if(targetI!==targetLen)for(;;)if(targetI>=targetLen){if(searchI<=0||++backtracks>200)break;searchI--;let previous=strictMatch[--strictLen];targetI=beginnings?nextBeginning(beginnings,start,end,previous,targetLen):next[previous]}else if(searchCodes[searchI]===targetCodes[targetI]){strictMatch[strictLen++]=targetI;if(++searchI===searchLen){strict=true;break}targetI++}else targetI=beginnings?nextBeginning(beginnings,start,end,targetI,targetLen):next[targetI]}if(isSubstring&&!substringStart)if(beginnings)for(let b=start;b<end;b++){let i=beginnings[b];if(i<=substringI)continue;let s=0;for(;s<searchLen&&searchCodes[s]===targetCodes[i+s];s++);if(s===searchLen){substringI=i;substringStart=true;break}}else for(let i=0;i<next.length;i=next[i]){if(i<=substringI)continue;let s=0;for(;s<searchLen&&searchCodes[s]===targetCodes[i+s];s++);if(s===searchLen){substringI=i;substringStart=true;break}}let matches;if(!strict){if(isSubstring)for(let i=0;i<searchLen;i++)simpleMatch[i]=substringI+i;matches=simpleMatch}else if(substringStart){for(let i=0;i<searchLen;i++)simpleMatch[i]=substringI+i;matches=simpleMatch}else matches=strictMatch;let matchEnd=matches[searchLen-1]+1;let substringEnd=isSubstring&&matchEnd-matches[0]===searchLen&&(matchEnd===targetLen||(beginnings?isBeginning(beginnings,start,end,matchEnd):next[matchEnd-1]===matchEnd));target._score=calculateScore(matches,searchLen,targetLen,strict,beginningLen,isSubstring,substringStart,substringEnd);for(let i=0;i<searchLen;i++)target._indexes[i]=matches[i];target._indexes.len=searchLen;return target}function mergePartScores(length){for(let i=0;i<length;i++){let partial=partials[i];let best=spaceScores[i];if(partial>-1e3&&best>-INF)best=Math.max(best,(best+partial)/4);spaceScores[i]=Math.max(best,partial)}}function appendIndexes(indexes,additions){let length=indexes.len;outer:for(let i=0;i<additions.length;i++){let index=additions[i];for(let j=0;j<length;j++)if(indexes[j]===index)continue outer;indexes[length++]=index}indexes.len=length}function mergeScores(results,length){let total=-INF;for(let i=0;i<length;i++){let score=results[i]._score;if(score>-1e3&&total>-INF)total=Math.max(total,(total+score)/4);if(score>total)total=score}return total}function calculateScore(matches,searchLen,targetLen,strict,beginningLen,substring,substringStart,substringEnd){let score=0;let groups=0;for(let i=1;i<searchLen;i++)if(matches[i]-matches[i-1]!==1){score-=matches[i];groups++}let unmatchedDistance=matches[searchLen-1]-matches[0]-(searchLen-1);score-=(12+unmatchedDistance)*groups;if(matches[0]!==0)score-=matches[0]*matches[0]*.2;if(!strict)score*=1e3;else if(beginningLen>24)score*=(beginningLen-24)*10;let lengthPenalty=(targetLen-searchLen)/2;score-=lengthPenalty;let substringBonus=1+searchLen*searchLen;if(substring)score/=substringBonus;if(substringStart)score/=substringBonus;score-=lengthPenalty;return substringEnd?score+Math.min(4,-score/2):score}function algorithmSpaces(search,target,partial){let seenLen=0;let generation=++seenGeneration;let score=0;let result=null;let previousFirst=0;let searches=search.parts;let changesLen=0;let matched=false;for(let i=0;i<searches.length;i++){partials[i]=-INF;if(partial)(partIndexes[i]||=[]).length=0;result=algorithm(searches[i],target,false,false,changesLen!==0,false);if(result===null){if(partial)continue;resetBeginnings(target,changesLen);return null}matched=true;if(i<searches.length-1){let indexes=result._indexes;let consecutive=true;for(let j=0;j<indexes.len-1;j++)if(indexes[j+1]-indexes[j]!==1){consecutive=false;break}if(consecutive){let beginning=indexes[indexes.len-1]+1;let previous=target._nextBeginningIndexes[beginning-1];for(let j=beginning-1;j>=0&&target._nextBeginningIndexes[j]===previous;j--){target._nextBeginningIndexes[j]=beginning;changes[changesLen*2]=j;changes[changesLen*2+1]=previous;changesLen++}}}if(partial){let indexes=partIndexes[i];indexes.length=result._indexes.len;for(let j=0;j<indexes.length;j++)indexes[j]=result._indexes[j]}let partScore=result._score/searches.length;score+=partScore;partials[i]=partScore;if(result._indexes[0]<previousFirst)score-=(previousFirst-result._indexes[0])*2;previousFirst=result._indexes[0];if(!partial)for(let j=0;j<result._indexes.len;j++){let index=result._indexes[j];if(seenAt[index]===generation)continue;seenAt[index]=generation;seen[seenLen++]=index}}if(partial&&!matched)return null;resetBeginnings(target,changesLen);if(target._bitflags&SPACE_BIT){let spacedResult=algorithm(search,target,true);if(spacedResult!==null&&spacedResult._score>score){if(partial){let searchFrom=0;for(let i=0;i<searches.length;i++){partials[i]=spacedResult._score/searches.length;let part=searches[i]._lower;let searchI=search._lower.indexOf(part,searchFrom);let indexes=partIndexes[i];indexes.length=part.length;for(let j=0;j<part.length;j++)indexes[j]=spacedResult._indexes[searchI+j];searchFrom=searchI+part.length}if(spacedResult._score<GOOD_PART_SCORE)spacedResult._indexes.len=0}return spacedResult}}if(partial){result=target;let targetLower=target._targetLower;for(let i=1;i<searches.length;i++){let previous=partIndexes[i-1];if(!previous.length||!partIndexes[i].length)continue;let previousEnd=previous[previous.length-1]+1;let at=previousEnd;let code;while((code=targetLower.charCodeAt(at))===32||code>=9&&code<=13)at++;let part=searches[i]._lower;if(!targetLower.startsWith(part,at))continue;for(let j=previousEnd;j<at;j++)previous.push(j);let indexes=partIndexes[i];indexes.length=part.length;for(let j=0;j<part.length;j++)indexes[j]=at+j}result._indexes.len=0;for(let i=0;i<searches.length;i++)if(partials[i]*searches.length>=GOOD_PART_SCORE)appendIndexes(result._indexes,partIndexes[i])}else{for(let i=0;i<seenLen;i++)result._indexes[i]=seen[i];result._indexes.len=seenLen}result._score=score;return result}function resetBeginnings(target,changesLen){for(let i=changesLen-1;i>=0;i--)target._nextBeginningIndexes[changes[i*2]]=changes[i*2+1]}var SnapshotTargets=class{constructor(targets,options){this._mode=options?.keys?2:options?.key?1:0;this._keys=this._mode===2?options.keys.slice():[options?.key];this._input=targets.slice();this._index=0;this._done=false;this._error=null;this._scheduled=null;if(targets.length===0)this._finish();else this._schedule()}_schedule(){if(this._scheduled!==null)return;this._scheduled=scheduleTask(deadline=>{this._scheduled=null;this._run(deadline)})}_cancel(){if(this._scheduled!==null)this._scheduled();this._scheduled=null}_initialize(){if(this._targets)return;let keysLength=this._mode===2?this._keys.length:1;let valueCount=this._input.length*keysLength;let rowCount=this._input.length;this._targets=new Array(valueCount);this._first=new Uint16Array(valueCount*26);this._offsets=new Uint32Array(valueCount+1);this._buildingBeginnings=[];this._rowCount=rowCount;this._rowWords=rowCount+31>>5;this._rowBits=new Uint32Array(this._rowWords*32);this._rows=new Uint32Array(rowCount);this._lastRowsLen=0;this._matchedRowsLen=0;this._lastQuery=null;this._candidateRows=null;this._candidateLength=rowCount;this._history=[];if(this._mode){this._objects=this._input;this._getters=this._keys.map(makeGetter)}if(this._mode===2){this._keysLength=keysLength;this._bitflags=new Int32Array(rowCount)}}_run(deadline){if(this._done||this._error)return;let end=Date.now()+4;let hasTime=()=>deadline&&!deadline.didTimeout?deadline.timeRemaining()>1:Date.now()<end;try{this._initialize();do this._prepareOne();while(this._index<this._input.length&&hasTime());if(this._index===this._input.length)this._complete();else this._schedule()}catch(error){this._error=error;this._done=true}}_indexRow(row,bitflags){let flags=bitflags>>>0;let word=row>>5;let mask=1<<(row&31);let words=this._rowWords;let bits=this._rowBits;while(flags){let lowest=flags&-flags;let bit=31-Math.clz32(lowest);bits[bit*words+word]|=mask;flags=(flags&flags-1)>>>0}}_prepareOne(){let i=this._index++;let mode=this._mode;let obj=this._input[i];let keysLength=mode===2?this._keysLength:1;let bitflags=0;for(let k=0;k<keysLength;k++){let value=mode===0?obj:this._getters[k]===null?obj[this._keys[k]]:this._getters[k](obj);let row=mode===2?i*keysLength+k:i;let prepared=this._targets[row]=value?prepTarget(value):noTarget;if(prepared!==noTarget)indexBeginnings(prepared,this._first,row,this._buildingBeginnings);this._offsets[row+1]=this._buildingBeginnings.length;bitflags|=prepared._bitflags}if(mode===2)this._bitflags[i]=bitflags;this._indexRow(i,bitflags)}_complete(){this._beginnings=Uint16Array.from(this._buildingBeginnings);this._buildingBeginnings=this._input=this._getters=this._keys=null;this._done=true}_bitOffsets(bitflags){let offsetsLen=0;let words=this._rowWords;for(let bit=0;bit<32;bit++)if(bitflags&1<<bit)candidateBitOffsets[offsetsLen++]=bit*words;return offsetsLen}_matchRows(bitflags,fill=false,stop=INF){let offsetsLen=this._bitOffsets(bitflags);if(!offsetsLen){if(fill){this._candidateRows=null;this._candidateLength=this._rowCount}return this._rowCount}let bits=this._rowBits;let words=this._rowWords;let rowsLen=0;for(let word=0;word<words;word++){let matches=bits[candidateBitOffsets[0]+word];for(let i=1;i<offsetsLen&&matches;i++)matches&=bits[candidateBitOffsets[i]+word];if(!fill){rowsLen+=bitCount(matches);if(rowsLen>=stop)return rowsLen;continue}while(matches){let lowest=matches&-matches;this._rows[rowsLen++]=(word<<5)+31-Math.clz32(lowest);matches=(matches&matches-1)>>>0}}if(fill){this._candidateRows=this._rows;this._candidateLength=rowsLen}return rowsLen}_beginSearch(query){this._matchedRowsLen=0;let previousQuery=this._lastQuery;let previousLength=this._lastRowsLen;this._lastQuery=null;let bitflags=query.bitflags>>>0;if(previousQuery!==null&&query._lower.startsWith(previousQuery)){if(previousLength<=this._matchRows(bitflags,false,previousLength)){this._candidateRows=this._rows;this._candidateLength=previousLength;return}}this._matchRows(bitflags,true)}_endSearch(query){this._lastRowsLen=this._matchedRowsLen;this._matchedRowsLen=0;this._lastQuery=query._lower||null;this._candidateRows=null;this._candidateLength=0}_backtrack(query,options){let history=this._history;if(history.length<2||options?.scoreFn||options?.threshold!==void 0)return null;let limit=getLimit(options);if(limit===INF)return null;let current=history[history.length-1];let value=query._lower;if(current.query===value&&current.limit===limit&&current.results)return copyResults(current.results);if(value.length>=current.query.length||!current.query.startsWith(value))return null;let i=history.length-2;while(i>=0&&history[i].query.length>value.length)i--;let entry=history[i];if(!entry||entry.query!==value||entry.limit!==limit)return null;history.length=i+1;if(!entry.results)return null;this._resetSearch();return copyResults(entry.results)}_remember(query,results,options){let history=this._history;let limit=getLimit(options);if(options?.scoreFn||options?.threshold!==void 0||limit===INF||results.length>256){history.length=0;return}let value=query._lower;let last=history[history.length-1];if(last&&!value.startsWith(last.query))history.length=0;else if(last?.query===value&&last.limit===limit)history.pop();history.push({query:value,limit,results:value.length<=32?copyResults(results):null})}_resetSearch(){this._lastQuery=null;this._lastRowsLen=this._matchedRowsLen=this._candidateLength=0;this._candidateRows=null}_finish(){if(this._error)throw this._error;if(this._done)return;this._cancel();try{this._initialize();while(this._index<this._input.length)this._prepareOne();this._complete()}catch(error){this._error=error;this._done=true;throw error}}};function copyResult(result){if(result===noTarget)return noTarget;if(result instanceof KeysResult){let copy=result.map(copyResult);copy.obj=result.obj;copy._score=result._score;if(result._partWinners)copy._partWinners=true;return copy}let copy=materialize(result,result.obj);if(result._bestKeyScore!==void 0)copy._bestKeyScore=result._bestKeyScore;let indexes=result._indexes;copy._indexes=indexes.slice(0,indexes.len??indexes.length);copy._indexes.len=copy._indexes.length;return copy}function copyResults(results){let copies=results.map(copyResult);copies.total=results.total;return copies}function prepTarget(target){if(isPrepared(target))target=target.target;else if(typeof target===`number`)target=``+target;else if(typeof target!==`string`)target=``;let info=lowerInfo(target);return newResult(target,-INF,null,info._lower,info.lowerCodes,info.bitflags)}function prepQuery(search){if(typeof search===`number`)search=``+search;else if(typeof search!==`string`)search=``;search=remapChars(search).trim();let info=lowerInfoRemapped(search);info.bitflags&=~SPACE_BIT;info.parts=info.hasSpace?[...new Set(info._lower.split(/\s+/))].map(prepQuery):[];return info}function getPrepared(target){if(target.length>999)return prepTarget(target);let prepared=targetCache.get(target);if(prepared===void 0)targetCache.set(target,prepared=prepTarget(target));return prepared}function getQuery(search){if(search.length>999)return prepQuery(search);let prepared=searchCache.get(search);if(prepared===void 0){if(searchCache.size>=512)searchCache.clear();searchCache.set(search,prepared=prepQuery(search))}return prepared}function scanBeginnings(prepared,visit){let target=remapChars(prepared.target);let wasUpper=false;let wasAlnum=false;let count=0;for(let i=0;i<target.length;i++){let code=target.charCodeAt(i);let upper=code>=65&&code<=90;let alnum=upper||code>=97&&code<=122||code>=48&&code<=57;let beginning=upper&&!wasUpper||!wasAlnum||!alnum;wasUpper=upper;wasAlnum=alnum;if(beginning){count++;visit(i)}}prepared._beginningsLen=count}function indexBeginnings(prepared,firstTable,row,packed){if(prepared.target.length>=65535)return;let target=remapChars(prepared.target);let lowerCodes=prepared._targetLowerCodes;let offset=row*26;let wasUpper=false;let wasAlnum=false;let count=0;for(let i=0;i<target.length;i++){let code=target.charCodeAt(i);let upper=code>=65&&code<=90;let alnum=upper||code>=97&&code<=122||code>=48&&code<=57;let beginning=upper&&!wasUpper||!wasAlnum||!alnum;wasUpper=upper;wasAlnum=alnum;if(!beginning)continue;count++;packed.push(i);code=lowerCodes[i];if(code>=97&&code<=122){let slot=offset+code-97;if(firstTable[slot]===0)firstTable[slot]=i+1}}prepared._beginningsLen=count}function prepareSingleMatch(prepared,searchCode,fallbackIndex){let matchI=fallbackIndex;let strict=false;scanBeginnings(prepared,i=>{if(!strict&&searchCode===prepared._targetLowerCodes[i]){matchI=i;strict=true}});prepared._singleMatchCode=searchCode;prepared._singleMatchIndex=matchI;prepared._singleMatchStrict=strict}function makeBeginnings(prepared){let beginnings=[];scanBeginnings(prepared,i=>beginnings.push(i));return beginnings}function makeNextBeginnings(prepared){let next=[];let fill=0;scanBeginnings(prepared,i=>{for(;fill<i;fill++)next[fill]=i});for(;fill<prepared.target.length;fill++)next[fill]=prepared.target.length;return next}function remapCharacter(char){let remapped=remappings[char];if(remapped!==void 0)return remapped;if(char.charCodeAt(0)<128)return char;remapped=char.normalize(`NFKD`).replace(/[\u0300-\u036f]/g,``);return remapped.length===1?remapped:char}function remapChars(value){if(customAsciiRemappings)return value.replace(/[\s\S]/g,remapCharacter);return/[^\x00-\x7F]|[\\"`]/.test(value)?value.replace(/[^\x00-\x7F]|[\\"`]/g,remapCharacter):value}function lowerInfo(value){return lowerInfoRemapped(remapChars(value))}function lowerInfoRemapped(value){let lower=value.toLowerCase();let lowerCodes=[];let bitflags=0;let hasSpace=false;for(let i=0;i<lower.length;i++){let code=lowerCodes[i]=lower.charCodeAt(i);if(code===32){hasSpace=true;bitflags|=SPACE_BIT;continue}let bit=code>=97&&code<=122?code-97:code>=48&&code<=57?26:code<=127?30:31;bitflags|=1<<bit}return{lowerCodes,bitflags,hasSpace,_lower:lower}}var Result=class{get["indexes"](){return this._indexes.slice(0,this._indexes.len).sort((a,b)=>a-b)}set["indexes"](value){this._indexes=value}["highlight"](open,close,threshold){return highlight(this,open,close,threshold)}get["score"](){return normalizeScore(this._score)}};var KeysResult=class extends Array{get["score"](){return normalizeScore(this._score)}};function newResult(target,score=-INF,obj=null,lower=``,lowerCodes=null,bitflags=0){let result=new Result;result.target=target;result.obj=obj;result._score=score;result._indexes=[];result._targetLower=lower;result._targetLowerCodes=lowerCodes;result._nextBeginningIndexes=null;result._beginnings=null;result._beginningsLen=0;result._singleMatchCode=result._singleMatchIndex=-1;result._singleMatchStrict=false;result._bitflags=bitflags;return result}function materialize(prepared,obj=null){let result=new Result;result.target=prepared.target;result.obj=obj;result._score=prepared._score;result._indexes=prepared._indexes;return result}function markBestKeyScore(result){let best=-INF;for(let i=0;i<result.length;i++)if(result[i]!==noTarget&&result[i]._score>best)best=result[i]._score;for(let i=0;i<result.length;i++)if(result[i]!==noTarget)result[i]._bestKeyScore=best;return result}function captureKeysResult(matches,keysLength,obj,score,partWinners=false){let result=new KeysResult(keysLength);for(let k=0;k<keysLength;k++)result[k]=matches[k];result.obj=obj;result._score=score;if(partWinners)result._partWinners=true;return result}let normalizeScore=value=>value===-INF?0:value>1?value:Math.E**(((-value+1)**.04307-1)*-2);let denormalizeScore=value=>value===0?-INF:value>1?value:1-Math.pow(Math.log(value)/-2+1,1/.04307);let GOOD_PART_SCORE=denormalizeScore(.5);let isPrepared=value=>typeof value===`object`&&typeof value?._bitflags===`number`;function makeGetter(key){if(typeof key===`function`)return key;let path=Array.isArray(key)?key:typeof key===`string`&&key.includes(`.`)?key.split(`.`):null;if(path===null)return null;return obj=>{if(path!==key){let direct=obj[key];if(direct!==void 0)return direct}for(let i=0;obj&&i<path.length;i++)obj=obj[path[i]];return obj}}function scoreCeiling(searchLen,targetLen){let lengthPenalty=(targetLen-searchLen)/2;let bonus=1+searchLen*searchLen;let score=-lengthPenalty-lengthPenalty/(bonus*bonus);return score+Math.min(4,-score/2)}function bitCount(value){value-=value>>>1&1431655765;value=(value&858993459)+(value>>>2&858993459);return(value+(value>>>4)&252645135)*16843009>>>24}function lowerBound(values,start,end,value){while(start<end){let middle=start+end>>1;if(values[middle]<value)start=middle+1;else end=middle}return start}function nextBeginning(indexes,start,end,index,targetLen){let next=lowerBound(indexes,start,end,index+1);return next<end?indexes[next]:targetLen}function isBeginning(indexes,start,end,index){let found=lowerBound(indexes,start,end,index);return found<end&&indexes[found]===index}function getLimit(options){return(options?.limit??10)||INF}function scheduleTask(run){let id;if(typeof requestIdleCallback===`function`){id=requestIdleCallback(run,{timeout:100});return()=>typeof cancelIdleCallback===`function`&&cancelIdleCallback(id)}if(typeof setImmediate===`function`){id=setImmediate(run);return()=>typeof clearImmediate===`function`&&clearImmediate(id)}id=setTimeout(run);return()=>clearTimeout(id)}function createHeap(){let items=[];let length=0;function down(){let index=0;let item=items[0];for(let child=1;child<length;child=1+index*2){let right=child+1;index=right<length&&items[right]._score<items[child]._score?right:child;items[index-1>>1]=items[index]}for(let parent=index-1>>1;index>0&&item._score<items[parent]._score;parent=(index=parent)-1>>1)items[index]=items[parent];items[index]=item}return{add(item){let index=length++;for(let parent=index-1>>1;index>0&&item._score<items[parent]._score;parent=(index=parent)-1>>1)items[index]=items[parent];items[index]=item},poll(){if(!length)return;let root=items[0];let last=items[--length];items[length]=void 0;if(length){items[0]=last;down()}return root},peek(){return length?items[0]:void 0},replaceTop(item){items[0]=item;down()},clear(){items.length=length=0}}}let INF=Infinity;let SPACE_BIT=1<<27;let noResults=[];noResults.total=0;let targetCache=new Map,searchCache=new Map;let simpleMatch=[],strictMatch=[];let seen=[],seenAt=[];let changes=[],partials=[],spaceScores=[];let partIndexes=[],winnerIndexes=[],winnerScores=[],winnerKeys=[];let keyTargets=[],keyResults=[];let candidateBitOffsets=[];let seenGeneration=0;let remappings={};let remapFrom='\\"`‘’‚‛“”„‟«»‹›‐–—−⁄∕…øØłŁđĐðÐıħĦŧŦ';let remapTo=`/''''''''''''''----//.oOlLdDdDihHtT`;for(let i=0;i<35;i++)remappings[remapFrom[i]]=remapTo[i];let customAsciiRemappings=false;let heap=createHeap();let noTarget=prepTarget(``);let prunedMatch={};var fuzzysort_default={single,go,highlight,score,remap,prepare,snapshot,cleanup};const FUZZY_PREFIX=4;const FUZZY_SUBSTRING=3;const FUZZY_SUBSEQUENCE=2;const SUBSTRING=1;const WORD_CHAR=/[\p{L}\p{N}]/u;const UPPER=/\p{Lu}/u;const LOWER=/\p{Ll}/u;const UNSPACED=/[\p{scx=Han}\p{scx=Hira}\p{scx=Kana}\p{scx=Hang}]/u;function codePointAt(text,index){return String.fromCodePoint(text.codePointAt(index))}function codePointBefore(text,index){const low=text.charCodeAt(index-1);return codePointAt(text,low>=56320&&low<=57343&&index>=2?index-2:index-1)}function wordStart(text,index){if(index===0)return true;const char=codePointAt(text,index);const previous=codePointBefore(text,index);return!WORD_CHAR.test(previous)||UNSPACED.test(char)||UPPER.test(char)&&LOWER.test(previous)}const PRINTABLE_ASCII=/^[\x20-\x7e]*$/;const DIACRITIC=/[\u0300-\u036f]/gu;const STROKED={"ø":`o`,"Ø":`O`,"ł":`l`,"Ł":`L`,"đ":`d`,"Đ":`D`,"ð":`d`,"Ð":`D`,"ı":`i`,"ħ":`h`,"Ħ":`H`,"ŧ":`t`,"Ŧ":`T`};const STROKED_CHAR=/[øØłŁđĐðÐıħĦŧŦ]/gu;function strip(value){if(PRINTABLE_ASCII.test(value))return value;return value.normalize(`NFKD`).replace(DIACRITIC,``).normalize(`NFKC`).replace(STROKED_CHAR,char=>STROKED[char])}function fold(value){return strip(value).toLowerCase()}function prepareKeys(keys,reuse,into){return{fuzzy:(keys.fuzzy??[]).flatMap(value=>{if(value===void 0||value===``)return[];let name=into.fuzzy.get(value)??reuse?.fuzzy.get(value);if(name===void 0){const stripped=strip(value);name={stripped,folded:stripped.toLowerCase(),starts:void 0,tails:new Map}}into.fuzzy.set(value,name);return[name]}),substring:(keys.substring??[]).flatMap(value=>{if(value===void 0||value===``)return[];const folded=into.substring.get(value)??reuse?.substring.get(value)??fold(value);into.substring.set(value,folded);return[folded]})}}function build(items,keys,reuse){const preparations={fuzzy:new Map,substring:new Map};return{keys:items.map(item=>prepareKeys(keys(item),reuse,preparations)),preparations}}function inOrder(term,text){let at=0;for(const char of term){at=text.indexOf(char,at);if(at===-1)return false;at+=char.length}return true}function fuzzyNameScore(term,name){if(!inOrder(term.folded,name.folded))return void 0;if(name.starts===void 0){const starts=[];let index=0;for(const char of name.stripped){if(wordStart(name.stripped,index))starts.push(index);index+=char.length}name.starts=starts}const first=codePointAt(term.stripped,0).toLowerCase();let best;for(const start of name.starts){if(codePointAt(name.stripped,start).toLowerCase()!==first)continue;let tail=name.tails.get(start);if(tail===void 0){tail=fuzzysort_default.prepare(name.stripped.slice(start));name.tails.set(start,tail)}const result=fuzzysort_default.single(term.stripped,tail);if(result!==null&&wordStart(name.stripped,start+result.indexes[0]))best=best===void 0?result.score:Math.max(best,result.score)}return best}function termScore(term,keys){let best;const take=score=>{best=best===void 0?score:Math.max(best,score)};for(const name of keys.fuzzy){const at=name.folded.indexOf(term.folded);if(at===0)take(FUZZY_PREFIX);else if(at>0)take(FUZZY_SUBSTRING);else{const score=fuzzyNameScore(term,name);if(score!==void 0)take(FUZZY_SUBSEQUENCE+Math.min(score,.99))}}for(const text of keys.substring)if(text.includes(term.folded))take(SUBSTRING);return best}var TextSearchIndex=class TextSearchIndex{#items;#keys;#preparations;constructor(items,keys){const built=build(items,keys,void 0);this.#items=items;this.#keys=built.keys;this.#preparations=built.preparations}update(items,keys){const next=new TextSearchIndex([],keys);const built=build(items,keys,this.#preparations);next.#items=items;next.#keys=built.keys;next.#preparations=built.preparations;return next}search(query){const terms=query.trim().split(/\s+/u).map(term=>({stripped:strip(term),folded:fold(term)})).filter(term=>term.folded!==``);if(terms.length===0)return this.#items;const ranked=[];this.#keys.forEach((itemKeys,index)=>{let score=0;for(const term of terms){const hit=termScore(term,itemKeys);if(hit===void 0)return;score+=hit}ranked.push({index,score})});ranked.sort((left,right)=>right.score-left.score||left.index-right.index);return ranked.map(entry=>this.#items[entry.index])}};function orderModelProviders(groups){return groups.toSorted((left,right)=>(left.id===`deepseek-account`?0:left.id===`deepseek-official`?1:2)-(right.id===`deepseek-account`?0:right.id===`deepseek-official`?1:2))}const ROOT_PANE={kind:`root`};const MODEL_PANE={kind:`model`};const EFFORT_PANE={kind:`effort`};const OFF_HIDDEN_PROVIDERS=new Set([`deepseek-account`,`deepseek-official`]);function ModelSelect({locked,available,directory,load,select,resolveText,t,renderSlot,useMobile=()=>_deepseek_ai_dsh_client_ui_primitives_client.isMobileDevice(),useDocumentPortal=()=>DocumentPortal}){const state=(0,react.useSyncExternalStore)(fn=>directory.subscribe(fn),()=>directory.getSnapshot());const mobile=useMobile();const Portal=useDocumentPortal();const[open,setOpen]=(0,react.useState)(false);const[pane,setPane]=(0,react.useState)(ROOT_PANE);const[query,setQuery]=(0,react.useState)(``);const[highlightedIndex,setHighlightedIndex]=(0,react.useState)(null);const[selectionFocus,setSelectionFocus]=(0,react.useState)(false);const lastActionRef=(0,react.useRef)(`load`);const[toast,setToast]=(0,react.useState)(null);const toastSeq=(0,react.useRef)(0);const rootRef=(0,react.useRef)(null);const triggerRef=(0,react.useRef)(null);const searchRef=(0,react.useRef)(null);const menuRef=(0,react.useRef)(null);const groupsRef=(0,react.useRef)(null);const itemRefs=(0,react.useRef)([]);const id=(0,react.useId)();const anchorStyle={"--dsh-model-anchor":`--dsh-model-${id.replace(/[^\w-]/g,``)}`};const accountProviderName=t(`provider.account`);const groups=(0,react.useMemo)(()=>orderModelProviders(state.groups).map(group=>({...group,provider:{id:group.id,name:group.id===`deepseek-account`?accountProviderName:group.name}})),[state.groups,accountProviderName]);const choices=(0,react.useMemo)(()=>groups.flatMap(group=>group.models.map(model=>({group,model,selection:{provider:group.id,model:model.id,...model.reasoning?.defaultEffort===void 0?{}:{reasoningEffort:model.reasoning.defaultEffort}}}))),[groups]);const showSearch=choices.length>4;const groupIndexes=(0,react.useMemo)(()=>groups.map(group=>({group,index:new TextSearchIndex(group.models,model=>({fuzzy:[model.name,model.id],substring:[model.description]}))})),[groups]);const filteredGroups=(0,react.useMemo)(()=>groupIndexes.map(({group,index})=>({...group,models:index.search(showSearch?query:``)})).filter(group=>group.models.length>0),[groupIndexes,query,showSearch]);const visibleModels=(0,react.useMemo)(()=>filteredGroups.flatMap(group=>group.models.map(model=>({provider:group.id,model:model.id}))),[filteredGroups]);const currentVisibleIndex=visibleModels.findIndex(model=>model.provider===state.current?.provider&&model.model===state.current.model);const activeModelIndex=Math.min(highlightedIndex??Math.max(0,currentVisibleIndex),visibleModels.length-1);const currentChoice=choices[state.current===null?-1:choices.findIndex(c=>c.selection.provider===state.current?.provider&&c.selection.model===state.current.model)];const reasoning=currentChoice?.model.reasoning;const effectiveEffort=state.current?.reasoningEffort??reasoning?.defaultEffort;const effortLabel=currentChoice===void 0?void 0:reasoning===void 0?state.retainedEffort:effectiveEffort===void 0?t(`effort.providerDefault`):reasoning.efforts.find(level=>level.id===effectiveEffort)?.name??effectiveEffort;const hidesOff=currentChoice!==void 0&&OFF_HIDDEN_PROVIDERS.has(currentChoice.selection.provider);const effortChoices=(0,react.useMemo)(()=>{if(reasoning===void 0)return[];const offered=hidesOff?reasoning.efforts.filter(effort=>effort.id!==`off`||effort.id===reasoning.defaultEffort):reasoning.efforts;return[...reasoning.defaultEffort===void 0?[{key:`provider-default`,effort:void 0,label:t(`effort.providerDefault`)}]:[],...offered.map(effort=>({key:`effort:${effort.id}`,effort:effort.id,label:effort.name}))]},[reasoning,hidesOff,t]);const{pending}=state;const busy=pending!==null;const reload=()=>{lastActionRef.current=`load`;load()};(0,react.useEffect)(()=>{if(!open)return;const closeOutside=event=>{if(rootRef.current?.contains(event.target)===true)return;if(menuRef.current?.contains(event.target)===true)return;setOpen(false)};document.addEventListener(`pointerdown`,closeOutside);document.addEventListener(`mousedown`,closeOutside);return()=>{document.removeEventListener(`pointerdown`,closeOutside);document.removeEventListener(`mousedown`,closeOutside)}},[open]);(0,react.useLayoutEffect)(()=>{if(!showSearch){setQuery(``);setHighlightedIndex(null)}},[showSearch]);const paneFocus=(0,react.useRef)(null);const previousShowSearch=(0,react.useRef)(showSearch);(0,react.useEffect)(()=>{const changedSearchMode=previousShowSearch.current!==showSearch;previousShowSearch.current=showSearch;const intent=paneFocus.current??(changedSearchMode&&pane.kind===`model`?`drill`:null);paneFocus.current=null;if(!open||intent===null)return;if(intent===`drill`){if(pane.kind===`detail`){if(menuRef.current?.contains(document.activeElement)!==true)(menuRef.current??triggerRef.current)?.focus();return}if(pane.kind===`model`&&showSearch&&!mobile){searchRef.current?.focus();return}(menuRef.current?.querySelector(`[role="menuitemradio"][aria-checked="true"]:not([disabled])`)??itemRefs.current.find(item=>item!==null&&!item.disabled)??triggerRef.current)?.focus();return}const cell=intent.kind===`detail`?Array.from(menuRef.current?.querySelectorAll(`[data-model-menu-pane]`)??[]).find(button=>button.dataset.modelMenuPane===intent.pane.key):itemRefs.current[intent.kind===`effort`?1:0];(cell!==null&&cell!==void 0&&!cell.disabled?cell:triggerRef.current)?.focus()},[open,pane,showSearch,mobile]);(0,react.useEffect)(()=>{const viewport=groupsRef.current;if(viewport===null)return;return(0,_deepseek_ai_dsh_client_ui_primitives_client.observeStickyMenuGroups)(viewport)},[available,open,pane,filteredGroups]);(0,react.useLayoutEffect)(()=>{if(open&&pane.kind===`model`&&activeModelIndex>=0)itemRefs.current[activeModelIndex]?.scrollIntoView({block:`nearest`})},[open,pane,activeModelIndex,visibleModels]);const changeQuery=(0,react.useCallback)(next=>{setQuery(next);setHighlightedIndex(0)},[]);const updateQuery=(0,react.useCallback)(event=>{changeQuery(event.target.value)},[changeQuery]);const dismissToast=(0,react.useCallback)(()=>{setToast(null)},[]);if(!available)return null;const show=()=>{setSelectionFocus(false);triggerRef.current?.focus();setQuery(``);setHighlightedIndex(null);if(currentChoice===void 0)paneFocus.current=`drill`;setPane(currentChoice===void 0?MODEL_PANE:ROOT_PANE);setOpen(true);reload()};const close=(restoreFocus=false)=>{setOpen(false);setPane(ROOT_PANE);if(restoreFocus)queueMicrotask(()=>{triggerRef.current?.focus()})};const closeAfterSelection=()=>{setSelectionFocus(true);close(true)};const drill=next=>{setQuery(``);setHighlightedIndex(null);paneFocus.current=`drill`;setPane(next)};const back=from=>{paneFocus.current=from;setPane(ROOT_PANE)};const controls={locked:locked||busy,dismiss:()=>{close();triggerRef.current?.focus()},reportFailure:message=>{setToast({seq:++toastSeq.current,text:message})}};const moveFocus=offset=>{const items=Array.from(menuRef.current?.querySelectorAll(`button[role="menuitem"]:not([disabled]), button[role="menuitemradio"]:not([disabled]), button[role="switch"]:not([disabled])`)??[]);if(items.length===0)return;const active=items.findIndex(item=>item===document.activeElement);items[active===-1?offset>0?0:items.length-1:(active+offset+items.length)%items.length]?.focus()};const onRootKeyDown=event=>{if(event.nativeEvent.isComposing)return;if(event.key===`Escape`&&open){event.preventDefault();if(pane.kind===`detail`||pane.kind!==`root`&&currentChoice!==void 0)back(pane);else close(true);return}if(!open)return;if(pane.kind===`detail`&&event.key===`Tab`){event.preventDefault();close(true);return}if(pane.kind===`model`&&showSearch&&(event.key===`ArrowDown`||event.key===`ArrowUp`)){event.preventDefault();if(!busy&&visibleModels.length>0){setHighlightedIndex((activeModelIndex+(event.key===`ArrowDown`?1:-1)+visibleModels.length)%visibleModels.length);searchRef.current?.focus()}return}if(pane.kind===`model`&&showSearch&&event.target===searchRef.current&&(event.key===`Enter`||event.key===`Tab`&&!event.shiftKey)){if(event.key===`Tab`&&visibleModels.length===0)return;event.preventDefault();const highlighted=visibleModels[activeModelIndex];if(!busy&&highlighted!==void 0)choose(highlighted);return}if(event.key===`Tab`){if(event.shiftKey){event.preventDefault();if(pane.kind!==`root`&&currentChoice!==void 0)back(pane);else close(true);return}const focused=document.activeElement;const rows=Array.from(menuRef.current?.querySelectorAll(`button[role="menuitem"]:not([disabled]), button[role="menuitemradio"]:not([disabled]), button[role="switch"]:not([disabled])`)??[]);const row=rows.find(item=>item===focused);if(row!==void 0){event.preventDefault();row.click();return}if(focused!==triggerRef.current)return;event.preventDefault();if(pane.kind===`model`&&showSearch){setHighlightedIndex(null);searchRef.current?.focus();return}(menuRef.current?.querySelector(`[role="menuitemradio"][aria-checked="true"]:not([disabled])`)??rows.find(item=>!item.disabled))?.focus();return}if(event.key===`ArrowDown`||event.key===`ArrowUp`){event.preventDefault();moveFocus(event.key===`ArrowDown`?1:-1)}};const onBlur=event=>{if(pane.kind===`detail`&&event.relatedTarget===null)return;if(rootRef.current?.contains(event.relatedTarget)===true||menuRef.current?.contains(event.relatedTarget)===true)return;close()};const settleSelection=result=>{if(result===void 0)return;if(result.ok){if(rootRef.current!==null)closeAfterSelection();return}const{error}=result;toastSeq.current+=1;setToast({seq:toastSeq.current,text:error.code===`session/writer-held`?t(`error.sessionInUse`):t(`error.action`,{message:`${error.code}: ${error.message}`})})};const submit=selection=>{lastActionRef.current=`select`;setSelectionFocus(true);triggerRef.current?.focus();select(selection).then(settleSelection)};const choose=selection=>{if(state.current?.provider===selection.provider&&state.current.model===selection.model){closeAfterSelection();return}submit(selection)};const chooseEffort=effort=>{if(state.current===null)return;if(effectiveEffort===effort){closeAfterSelection();return}submit({provider:state.current.provider,model:state.current.model,...effort===void 0?{}:{reasoningEffort:effort}})};const waiting=currentChoice===void 0&&state.status===`loading`;const modelLabel=waiting?t(`trigger.loading`):currentChoice?.model.name??t(`trigger.fallback`);const triggerLabel=effortLabel===void 0?modelLabel:`${modelLabel} · ${effortLabel}`;const triggerAria=waiting?t(`trigger.loading`):currentChoice===void 0?t(`trigger.selectAria`):effortLabel===void 0?t(`trigger.aria`,{model:modelLabel}):t(`trigger.ariaEffort`,{model:modelLabel,effort:effortLabel});const renderModelLabel=(provider,model,placement,selected)=>(0,react_jsx_runtime.jsx)(`span`,{"data-provider-id":provider.id,"data-model-id":model.id,children:renderSlot(`conversation.input.model.label`,{provider,model,placement,selected},{fallback:model.badge===void 0?model.name:(0,react_jsx_runtime.jsxs)(`span`,{className:ModelSelect_module_css_default.badgedName,children:[placement===`trigger`?(0,react_jsx_runtime.jsxs)(react_jsx_runtime.Fragment,{children:[(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Tag,{className:ModelSelect_module_css_default.badge,tone:model.badge.tone,children:resolveText(model.badge.text)}),` `]}):null,(0,react_jsx_runtime.jsx)(`span`,{className:ModelSelect_module_css_default.badgedNameText,children:model.name}),placement===`trigger`?null:(0,react_jsx_runtime.jsxs)(react_jsx_runtime.Fragment,{children:[` `,(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Tag,{className:ModelSelect_module_css_default.badge,tone:model.badge.tone,children:resolveText(model.badge.text)})]})]})})});let itemIndex=0;let modelIndex=0;const itemRef=()=>{const at=itemIndex++;return node=>{itemRefs.current[at]=node}};return(0,react_jsx_runtime.jsxs)(`div`,{ref:rootRef,className:ModelSelect_module_css_default.root,onKeyDown:onRootKeyDown,onBlur,onMouseDown:event=>{const target=event.target;if(target.closest?.(`button`)!=null||pane.kind!==`detail`&&menuRef.current?.contains(event.target)===true&&target.closest?.(`a[href], input, select, textarea, [role="button"], [contenteditable], [tabindex]`)===null)event.preventDefault()},children:[(0,react_jsx_runtime.jsxs)(`button`,{ref:triggerRef,type:`button`,className:ModelSelect_module_css_default.trigger,style:anchorStyle,"aria-label":triggerAria,"aria-haspopup":`menu`,"aria-expanded":open,"aria-controls":open?`${id}-menu`:void 0,title:triggerLabel,"aria-busy":busy,"data-selection-focus":selectionFocus?``:void 0,onBlur:()=>{setSelectionFocus(false)},disabled:locked,onClick:()=>{if(open)close(true);else show()},children:[(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconDataOutlineRegular,{className:ModelSelect_module_css_default.triggerIcon,size:16}),(0,react_jsx_runtime.jsx)(`span`,{className:ModelSelect_module_css_default.triggerLabel,children:currentChoice===void 0?modelLabel:renderModelLabel(currentChoice.group.provider,currentChoice.model,`trigger`,true)}),effortLabel!==void 0&&(0,react_jsx_runtime.jsx)(`span`,{className:ModelSelect_module_css_default.triggerEffort,children:effortLabel}),busy?(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.StateDot,{state:`ongoing`}):(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconChevronDownOutlineRegular,{className:clsx(ModelSelect_module_css_default.chevron,open&&ModelSelect_module_css_default.chevronOpen)})]}),open&&(0,react_jsx_runtime.jsx)(Portal,{children:(0,react_jsx_runtime.jsxs)(_deepseek_ai_dsh_client_ui_primitives_client.MenuSurface,{ref:menuRef,"data-model-menu":``,tabIndex:pane.kind===`detail`?-1:void 0,id:`${id}-menu`,className:clsx(ModelSelect_module_css_default.menu,(pane.kind===`root`||pane.kind===`detail`)&&ModelSelect_module_css_default.settingsMenu),style:anchorStyle,role:pane.kind===`model`||pane.kind===`detail`?`group`:`menu`,"aria-label":pane.kind===`detail`?pane.pane.title:t(`menu.aria`),"aria-busy":state.status===`loading`||busy,children:[pane.kind===`root`&&(0,react_jsx_runtime.jsxs)(react_jsx_runtime.Fragment,{children:[(0,react_jsx_runtime.jsxs)(`button`,{ref:itemRef(),type:`button`,role:`menuitem`,className:ModelSelect_module_css_default.cell,onClick:()=>{drill(MODEL_PANE)},children:[(0,react_jsx_runtime.jsx)(`span`,{className:ModelSelect_module_css_default.cellLabel,children:t(`menu.model`)}),(0,react_jsx_runtime.jsx)(`span`,{className:ModelSelect_module_css_default.cellValue,children:currentChoice===void 0?modelLabel:renderModelLabel(currentChoice.group.provider,currentChoice.model,`menu`,true)}),(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconChevronRightOutlineRegular,{className:ModelSelect_module_css_default.cellChevron})]}),reasoning!==void 0&&(0,react_jsx_runtime.jsxs)(`button`,{ref:itemRef(),type:`button`,role:`menuitem`,className:ModelSelect_module_css_default.cell,onClick:()=>{drill(EFFORT_PANE)},children:[(0,react_jsx_runtime.jsx)(`span`,{className:ModelSelect_module_css_default.cellLabel,children:t(`menu.effort`)}),(0,react_jsx_runtime.jsx)(`span`,{className:ModelSelect_module_css_default.cellValue,children:effortLabel}),(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconChevronRightOutlineRegular,{className:ModelSelect_module_css_default.cellChevron})]}),renderSlot(`conversation.input.model.options`,{...controls,openPane:pane=>{drill({kind:`detail`,pane})}})]}),pane.kind===`model`&&(0,react_jsx_runtime.jsxs)(react_jsx_runtime.Fragment,{children:[showSearch&&(0,react_jsx_runtime.jsxs)(`div`,{className:ModelSelect_module_css_default.searchRow,children:[(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Input,{ref:searchRef,className:clsx(ModelSelect_module_css_default.search,query!==``&&ModelSelect_module_css_default.searchWithQuery),type:`text`,role:`searchbox`,"aria-label":t(`search.placeholder`),"aria-controls":`${id}-models`,"aria-activedescendant":activeModelIndex<0?void 0:`${id}-model-${activeModelIndex}`,placeholder:t(`search.placeholder`),value:query,readOnly:busy,onChange:updateQuery}),query!==``&&(0,react_jsx_runtime.jsx)(`button`,{type:`button`,className:ModelSelect_module_css_default.searchClear,"aria-label":t(`search.clear`),disabled:busy,onClick:()=>{changeQuery(``);searchRef.current?.focus()},children:(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconCloseFillRegular,{})})]}),state.status===`loading`&&(0,react_jsx_runtime.jsx)(`div`,{className:ModelSelect_module_css_default.status,children:t(`status.loading`)}),state.error!==null&&lastActionRef.current===`load`&&(0,react_jsx_runtime.jsxs)(`div`,{className:ModelSelect_module_css_default.error,children:[(0,react_jsx_runtime.jsx)(`span`,{children:t(`error.action`,{message:state.error})}),(0,react_jsx_runtime.jsx)(`button`,{type:`button`,className:ModelSelect_module_css_default.retry,onClick:reload,children:t(`retry`)})]}),state.failures.map(failure=>(0,react_jsx_runtime.jsxs)(`div`,{className:ModelSelect_module_css_default.warning,children:[(0,react_jsx_runtime.jsx)(`span`,{children:t(`warning.groupLoad`,{name:failure.id===`deepseek-account`?t(`provider.account`):failure.name,message:failure.message})}),(0,react_jsx_runtime.jsx)(`button`,{type:`button`,className:ModelSelect_module_css_default.retry,onClick:reload,children:t(`retry`)})]},failure.id)),(0,react_jsx_runtime.jsx)(`div`,{ref:groupsRef,id:`${id}-models`,className:clsx(ModelSelect_module_css_default.groups,`scrollable`),role:`menu`,"aria-label":t(`menu.model`),hidden:filteredGroups.length===0,children:filteredGroups.map(group=>{return(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.MenuGroup,{label:group.provider.name,children:group.models.map(model=>{const index=modelIndex++;const selected=state.current?.provider===group.id&&state.current.model===model.id;return(0,react_jsx_runtime.jsxs)(`button`,{ref:itemRef(),type:`button`,role:`menuitemradio`,"aria-checked":selected,id:`${id}-model-${index}`,tabIndex:showSearch?-1:0,onFocus:()=>{setHighlightedIndex(index)},"data-highlighted":index===activeModelIndex?``:void 0,className:clsx(ModelSelect_module_css_default.option,ModelSelect_module_css_default.modelOption,selected&&ModelSelect_module_css_default.selected,index===activeModelIndex&&ModelSelect_module_css_default.optionActive),onMouseMove:busy||index===activeModelIndex?void 0:()=>{if(showSearch)setHighlightedIndex(index);else itemRefs.current[index]?.focus()},title:model.name,disabled:busy,onClick:()=>{choose({provider:group.id,model:model.id})},children:[(0,react_jsx_runtime.jsx)(`span`,{className:ModelSelect_module_css_default.optionCopy,children:(0,react_jsx_runtime.jsx)(`span`,{className:ModelSelect_module_css_default.modelName,children:renderModelLabel(group.provider,model,`option`,selected)})}),(0,react_jsx_runtime.jsx)(`span`,{className:ModelSelect_module_css_default.check,children:pending?.provider===group.id&&pending.model===model.id?(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.StateDot,{state:`ongoing`}):selected?(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconCheckOutlineRegular,{}):null})]},model.id)})},group.id)})}),state.status===`ready`&&filteredGroups.length===0&&(0,react_jsx_runtime.jsx)(`div`,{className:ModelSelect_module_css_default.empty,role:`status`,children:t(choices.length===0?`empty.models`:`search.empty`)})]}),pane.kind===`effort`&&(0,react_jsx_runtime.jsxs)(react_jsx_runtime.Fragment,{children:[state.error!==null&&lastActionRef.current===`load`&&(0,react_jsx_runtime.jsxs)(`div`,{className:ModelSelect_module_css_default.error,children:[(0,react_jsx_runtime.jsx)(`span`,{children:t(`error.action`,{message:state.error})}),(0,react_jsx_runtime.jsx)(`button`,{type:`button`,className:ModelSelect_module_css_default.retry,onClick:reload,children:t(`action.reload`)})]}),(0,react_jsx_runtime.jsx)(`div`,{className:clsx(ModelSelect_module_css_default.groups,`scrollable`),children:effortChoices.length===0?(0,react_jsx_runtime.jsx)(`div`,{className:ModelSelect_module_css_default.empty,children:t(`empty.efforts`)}):effortChoices.map(level=>(0,react_jsx_runtime.jsxs)(`button`,{ref:itemRef(),type:`button`,role:`menuitemradio`,"aria-checked":effectiveEffort===level.effort,className:clsx(ModelSelect_module_css_default.option,effectiveEffort===level.effort&&ModelSelect_module_css_default.selected),disabled:busy,onClick:()=>{chooseEffort(level.effort)},children:[(0,react_jsx_runtime.jsx)(`span`,{className:ModelSelect_module_css_default.optionCopy,children:(0,react_jsx_runtime.jsx)(`span`,{className:ModelSelect_module_css_default.modelName,children:level.label})}),(0,react_jsx_runtime.jsx)(`span`,{className:ModelSelect_module_css_default.check,children:pending!==null&&pending.provider===state.current?.provider&&pending.model===state.current.model&&pending.reasoningEffort===level.effort?(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.StateDot,{state:`ongoing`}):effectiveEffort===level.effort?(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconCheckOutlineRegular,{}):null})]},level.key))})]}),pane.kind===`detail`&&(0,react_jsx_runtime.jsx)(`div`,{className:clsx(ModelSelect_module_css_default.groups,`scrollable`),children:renderSlot(`conversation.input.model.pane`,controls,{entryKey:pane.pane.key})})]})}),toast!==null&&(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.Toast,{text:toast.text,icon:(0,react_jsx_runtime.jsx)(_deepseek_ai_dsh_client_ui_primitives_client.IconWarningOutlineRegular,{}),anchor:rootRef.current?.closest(`[data-spig-subagent-card]`)??null,onDone:dismissToast},toast.seq)]})}const zh={"provider.account":`DeepSeek 账号`,"command.label":`模型`,"command.description":`选择本会话使用的模型`,"option.loadError":`目录加载失败：{message}`,"trigger.fallback":`请选择模型`,"trigger.loading":`正在加载模型…`,"trigger.selectAria":`请选择模型`,"trigger.aria":`选择模型，当前 {model}`,"trigger.ariaEffort":`选择模型，当前 {model}，推理等级 {effort}`,"menu.aria":`模型与推理等级`,"menu.model":`模型`,"menu.effort":`推理等级`,"effort.providerDefault":`Default`,"status.loading":`正在刷新模型列表…`,"error.action":`模型操作失败：{message}`,"error.sessionInUse":`当前会话已被占用，可能是其他正在运行的 DSH 导致的（如其他 dsh web、桌面端），请退出其他正在运行的 DSH 后重试。`,"action.reload":`重新加载`,"warning.groupLoad":`{name} 加载失败：{message}`,"search.placeholder":`搜索模型…`,"search.clear":`清除搜索`,"search.empty":`没有匹配的模型。`,"empty.models":`暂无可用模型`,"empty.efforts":`当前模型未提供推理等级。`};const en={"provider.account":`DeepSeek Account`,"command.label":`Model`,"command.description":`Select the model for this conversation`,"option.loadError":`Catalog failed to load: {message}`,"trigger.fallback":`Select model`,"trigger.loading":`Loading models…`,"trigger.selectAria":`Select model`,"trigger.aria":`Select model, current {model}`,"trigger.ariaEffort":`Select model, current {model}, reasoning effort {effort}`,"menu.aria":`Model and reasoning effort`,"menu.model":`Model`,"menu.effort":`Effort`,"effort.providerDefault":`Default`,"status.loading":`Refreshing model list…`,"error.action":`Model operation failed: {message}`,"error.sessionInUse":`This session is already in use, possibly by another running DSH instance (such as dsh web or the desktop app). Quit other running DSH instances and try again.`,"action.reload":`Reload`,"warning.groupLoad":`{name} failed to load: {message}`,"search.placeholder":`Search models…`,"search.clear":`Clear search`,"search.empty":`No matching models.`,"empty.models":`No models available.`,"empty.efforts":`This model provides no reasoning effort levels.`};const ja={"provider.account":`DeepSeek アカウント`,"command.label":`モデル`,"command.description":`この会話で使用するモデルを選択`,"option.loadError":`カタログの読み込みに失敗しました: {message}`,"trigger.fallback":`モデルを選択`,"trigger.loading":`モデルを読み込み中…`,"trigger.selectAria":`モデルを選択`,"trigger.aria":`モデルを選択、現在 {model}`,"trigger.ariaEffort":`モデルを選択、現在 {model}、推論強度 {effort}`,"menu.aria":`モデルと推論強度`,"menu.model":`モデル`,"menu.effort":`強度`,"effort.providerDefault":`デフォルト`,"status.loading":`モデル一覧を更新中…`,"error.action":`モデル操作に失敗しました: {message}`,"error.sessionInUse":`このセッションは既に使用中です。別の DSH インスタンス（dsh web やデスクトップアプリなど）が実行中の可能性があります。他の DSH インスタンスを終了してから再試行してください。`,"action.reload":`再読み込み`,"warning.groupLoad":`{name} の読み込みに失敗しました: {message}`,"search.placeholder":`モデルを検索…`,"search.clear":`検索をクリア`,"search.empty":`一致するモデルがありません。`,"empty.models":`利用可能なモデルがありません。`,"empty.efforts":`このモデルには推論強度の設定がありません。`};const es={"provider.account":`Cuenta DeepSeek`,"command.label":`modelo`,"command.description":`Selecciona el modelo para esta conversación`,"option.loadError":`No se pudo cargar el catálogo: {message}`,"trigger.fallback":`Seleccionar modelo`,"trigger.loading":`Cargando modelos…`,"trigger.selectAria":`Seleccionar modelo`,"trigger.aria":`Seleccionar modelo, actual {model}`,"trigger.ariaEffort":`Seleccionar modelo, {model} actual, esfuerzo de razonamiento {effort}`,"menu.aria":`Esfuerzo de modelo y razonamiento.`,"menu.model":`modelo`,"menu.effort":`Esfuerzo`,"effort.providerDefault":`Predeterminado`,"status.loading":`Lista de modelos refrescante...`,"error.action":`Error en la operación del modelo: {message}`,"error.sessionInUse":`Esta sesión ya está en uso, posiblemente por otra instancia de DSH en ejecución (como la web dsh o la aplicación de escritorio). Salga de otras instancias de DSH en ejecución y vuelva a intentarlo.`,"action.reload":`recargar`,"warning.groupLoad":`{name} no pudo cargar: {message}`,"search.placeholder":`Buscar modelos…`,"search.clear":`Borrar búsqueda`,"search.empty":`No hay modelos coincidentes.`,"empty.models":`No hay modelos disponibles.`,"empty.efforts":`Este modelo no proporciona niveles de esfuerzo de razonamiento.`};const fr={"provider.account":`Compte DeepSeek`,"command.label":`Modèle`,"command.description":`Sélectionnez le modèle pour cette conversation`,"option.loadError":`Échec du chargement du catalogue\xA0: {message}`,"trigger.fallback":`Sélectionnez le modèle`,"trigger.loading":`Chargement des modèles…`,"trigger.selectAria":`Sélectionnez le modèle`,"trigger.aria":`Sélectionnez le modèle, {model} actuel`,"trigger.ariaEffort":`Sélectionnez le modèle, {model} actuel, effort de raisonnement {effort}`,"menu.aria":`Effort de modélisation et de raisonnement`,"menu.model":`Modèle`,"menu.effort":`Effort`,"effort.providerDefault":`Par défaut`,"status.loading":`Liste des modèles actualisée…`,"error.action":`Échec de l'opération du modèle\xA0: {message}`,"error.sessionInUse":`Cette session est déjà utilisée, éventuellement par une autre instance DSH en cours d'exécution (telle que le Web dsh ou l'application de bureau). Quittez les autres instances DSH en cours d'exécution et réessayez.`,"action.reload":`Recharger`,"warning.groupLoad":`Échec du chargement de {name}\xA0: {message}`,"search.placeholder":`Rechercher des modèles…`,"search.clear":`Effacer la recherche`,"search.empty":`Aucun modèle correspondant.`,"empty.models":`Aucun modèle disponible.`,"empty.efforts":`Ce modèle ne fournit aucun niveau d’effort de raisonnement.`};const de={"provider.account":`DeepSeek-Konto`,"command.label":`Modell`,"command.description":`Wählen Sie das Modell für dieses Gespräch aus`,"option.loadError":`Katalog konnte nicht geladen werden: {message}`,"trigger.fallback":`Modell auswählen`,"trigger.loading":`Modelle werden geladen…`,"trigger.selectAria":`Modell auswählen`,"trigger.aria":`Modell auswählen, aktuell {model}`,"trigger.ariaEffort":`Modell auswählen, aktuell {model}, Argumentationsaufwand {effort}`,"menu.aria":`Modell- und Argumentationsaufwand`,"menu.model":`Modell`,"menu.effort":`Aufwand`,"effort.providerDefault":`Standard`,"status.loading":`Erfrischende Modellliste…`,"error.action":`Modellvorgang fehlgeschlagen: {message}`,"error.sessionInUse":`Diese Sitzung wird bereits verwendet, möglicherweise von einer anderen laufenden DSH-Instanz (z. B. dsh Web oder der Desktop-App). Beenden Sie andere laufende DSH-Instanzen und versuchen Sie es erneut.`,"action.reload":`Neu laden`,"warning.groupLoad":`{name} konnte nicht geladen werden: {message}`,"search.placeholder":`Modelle suchen…`,"search.clear":`Suche löschen`,"search.empty":`Keine passenden Modelle.`,"empty.models":`Keine Modelle verfügbar.`,"empty.efforts":`Dieses Modell liefert keine Argumentationsaufwandsstufen.`};const ru={"provider.account":`DeepSeek Аккаунт`,"command.label":`Модель`,"command.description":`Выберите модель для этого разговора`,"option.loadError":`Не удалось загрузить каталог: {message}.`,"trigger.fallback":`Выберите модель`,"trigger.loading":`Загрузка моделей…`,"trigger.selectAria":`Выберите модель`,"trigger.aria":`Выберите модель, текущую {model}`,"trigger.ariaEffort":`Выберите модель, текущую версию {model}, аргументацию {effort}`,"menu.aria":`Модель и рассуждения`,"menu.model":`Модель`,"menu.effort":`Усилие`,"effort.providerDefault":`По умолчанию`,"status.loading":`Обновление списка моделей…`,"error.action":`Не удалось выполнить операцию модели: {message}.`,"error.sessionInUse":`Этот сеанс уже используется, возможно, другим работающим экземпляром DSH (например, веб-сайтом dsh или настольным приложением). Закройте другие работающие экземпляры DSH и повторите попытку.`,"action.reload":`Перезагрузить`,"warning.groupLoad":`{name} не удалось загрузить: {message}`,"search.placeholder":`Поиск моделей…`,"search.clear":`Очистить поиск`,"search.empty":`Нет подходящих моделей.`,"empty.models":`Нет доступных моделей.`,"empty.efforts":`Эта модель не обеспечивает обоснования уровней усилий.`};const pt={"provider.account":`DeepSeek Conta`,"command.label":`Modelo`,"command.description":`Selecione o modelo para esta conversa`,"option.loadError":`Falha ao carregar o catálogo: {message}`,"trigger.fallback":`Selecione o modelo`,"trigger.loading":`Carregando modelos…`,"trigger.selectAria":`Selecione o modelo`,"trigger.aria":`Selecione o modelo, atual {model}`,"trigger.ariaEffort":`Selecione modelo, atual {model}, esforço de raciocínio {effort}`,"menu.aria":`Modelo e esforço de raciocínio`,"menu.model":`Modelo`,"menu.effort":`Esforço`,"effort.providerDefault":`Padrão`,"status.loading":`Atualizando lista de modelos…`,"error.action":`Falha na operação do modelo: {message}`,"error.sessionInUse":`Esta sessão já está em uso, possivelmente por outra instância DSH em execução (como dsh web ou aplicativo de desktop). Saia de outras instâncias DSH em execução e tente novamente.`,"action.reload":`Recarregar`,"warning.groupLoad":`{name} falhou ao carregar: {message}`,"search.placeholder":`Pesquisar modelos…`,"search.clear":`Limpar pesquisa`,"search.empty":`Não há modelos correspondentes.`,"empty.models":`Nenhum modelo disponível.`,"empty.efforts":`Este modelo não fornece níveis de esforço de raciocínio.`};
 return { ModelSelect, modelPickerCss: css, modelPickerLocales: { zh, en, ja, es, fr, de, ru, pt } };
 }
 
@@ -1063,13 +1438,13 @@ function createSubagentSelectionClient(require, Slider, ModelSelect, { modelPick
           return;
         } catch (error) {
           if (!running || generation !== token) return;
-          if (typeof ctx.get("remote.session")?.modelCatalog !== "function") throw error;
+          if (typeof ctx.get("remote.models")?.catalog !== "function") throw error;
           bindInputs(false);
         }
       }
-      const remote = ctx.get("remote.session");
-      if (typeof remote?.modelCatalog !== "function") throw new Error("The Host model catalogue is unavailable");
-      const value = responseValue(await remote.modelCatalog());
+      const remote = ctx.get("remote.models");
+      if (typeof remote?.catalog !== "function") throw new Error("The Host model catalogue is unavailable");
+      const value = responseValue(await remote.catalog());
       if (!running || generation !== token) return;
       if (!Array.isArray(value?.groups)) throw new Error("Invalid model catalogue");
       defaultSelection = value.default ?? null;
@@ -1736,7 +2111,7 @@ function createSubagentSelectionClient(require, Slider, ModelSelect, { modelPick
     const t = ctx.locale.bind(namespace);
     if (host?.registerSettingsTab) {
       ctx.effect(() => host.registerSettingsTab({
-        id: "subagent", order: 30, label: "Subagent",
+        id: "subagent", order: 30, label: "Subagents",
         inject: () => ({ ctx, connection: ctx.get("connection") }), component: Section,
       }), "spig-dsh-toolkit: subagent settings tab");
     } else {
@@ -1869,6 +2244,7 @@ function createSearchGlobal(ctx, deps) {
   var SNIPPET_MAX = 240;
   var PAGE_SIZE = 50;
   var VIEW_KEY = 'dsh.workspace.view.v5';
+  var VISIBILITY_KEY = Symbol.for('spig.toolkit.sessionVisibility');
   var NATIVE_INPUT_SELECTOR = '[data-sidebar-workspace-header] input[type="text"]';
   var LIST_AREA_SELECTOR = '[data-sidebar-list-area]';
   var HEADER_SELECTOR = '[data-sidebar-workspace-header]';
@@ -1931,9 +2307,9 @@ function createSearchGlobal(ctx, deps) {
         try { sessions = snapOf(ctx.get('sessions')); } catch (_e) {}
         try { workspaces = snapOf(ctx.get('workspaces')); } catch (_e) {}
       }
-      if ((!sessions || !workspaces) && ctx && ctx.root && typeof ctx.root.get === 'function') {
-        try { if (!sessions) sessions = snapOf(ctx.root.get('sessions')); } catch (_e) {}
-        try { if (!workspaces) workspaces = snapOf(ctx.root.get('workspaces')); } catch (_e) {}
+      if ((!sessions || !workspaces) && ctx && ctx[Symbol.for('cordis.root')] && typeof ctx[Symbol.for('cordis.root')].get === 'function') {
+        try { if (!sessions) sessions = snapOf(ctx[Symbol.for('cordis.root')].get('sessions')); } catch (_e) {}
+        try { if (!workspaces) workspaces = snapOf(ctx[Symbol.for('cordis.root')].get('workspaces')); } catch (_e) {}
       }
     } catch (_e) {}
     var byId = (sessions && sessions.byId && typeof sessions.byId === 'object') ? sessions.byId : {};
@@ -1967,8 +2343,61 @@ function createSearchGlobal(ctx, deps) {
         if (typeof u === 'number' && u > maxUpdated) maxUpdated = u;
       }
     } catch (_e) {}
+    var visibility = readVisibility();
     return { byId: byId, ids: ids, items: items, archived: archived, archiveKnown: archiveKnown,
-      archiveReady: archiveReady, current: current, maxUpdated: maxUpdated };
+      archiveReady: archiveReady, current: current, maxUpdated: maxUpdated, visibility: visibility };
+  }
+
+  function visibilityHost() {
+    try {
+      var root = ctx && ctx[Symbol.for('cordis.root')] ? ctx[Symbol.for('cordis.root')] : ctx;
+      return root && typeof root === 'object' ? root : null;
+    } catch (_e) { return null; }
+  }
+
+  function ensureVisibilityRegistry() {
+    var host = visibilityHost();
+    if (!host) return null;
+    try {
+      var reg = host[VISIBILITY_KEY];
+      if (!reg) {
+        reg = { providers: new Set(), listeners: new Set() };
+        host[VISIBILITY_KEY] = reg;
+      }
+      return reg;
+    } catch (_e) { return null; }
+  }
+
+  function readVisibility() {
+    var host = visibilityHost();
+    var reg = host ? host[VISIBILITY_KEY] : null;
+    if (!reg || !reg.providers || reg.providers.size === 0) {
+      return { unknown: false, hidden: null };
+    }
+    var unknown = false;
+    var hidden = null;
+    reg.providers.forEach(function (provider) {
+      try {
+        var set = provider && typeof provider.getHiddenSnapshot === 'function' ? provider.getHiddenSnapshot() : null;
+        if (set === null || set === undefined) {
+          unknown = true;
+        } else if (typeof set.forEach === 'function') {
+          if (!hidden) hidden = new Set();
+          set.forEach(function (id) { if (typeof id === 'string' && id) hidden.add(id); });
+        }
+      } catch (_e) {
+        unknown = true;
+      }
+    });
+    return { unknown: unknown, hidden: hidden };
+  }
+
+  function isHiddenByVisibility(id, snap) {
+    var vis = snap && snap.visibility;
+    if (!vis) return false;
+    if (vis.hidden && vis.hidden.has(id)) return true;
+    if (vis.unknown && (!snap.archiveKnown || snap.archived[id] === true)) return true;
+    return false;
   }
 
   function readFilter() {
@@ -1988,15 +2417,22 @@ function createSearchGlobal(ctx, deps) {
     } catch (_e) { return 'default'; }
   }
 
-  function signatureOf(snap, filter) {
-    return filter + '|' + Object.keys(snap.archived).sort().join(',') + '|' + snap.ids.length + '|' + snap.maxUpdated;
+  function hiddenKeyOf(snap) {
+    var vis = snap && snap.visibility;
+    if (!vis) return '';
+    var list = vis.hidden ? Array.from(vis.hidden).sort().join(',') : '';
+    return (vis.unknown ? '1:' : '0:') + list;
   }
 
-  // Membership identity: order-insensitive id set + archive set + filter.
+  function signatureOf(snap, filter) {
+    return filter + '|' + Object.keys(snap.archived).sort().join(',') + '|' + snap.ids.length + '|' + snap.maxUpdated + '|' + hiddenKeyOf(snap);
+  }
+
+  // Membership identity: order-insensitive id set + archive set + filter + visibility exclusions.
   // Titles, order and recency are deliberately EXCLUDED: a rename or a pure
   // reorder must repaint WITHOUT a resubmit.
   function memberKeyOf(snap, filter) {
-    return JSON.stringify([filter, snap.archiveReady, snap.archiveKnown, snap.ids.slice().sort(), Object.keys(snap.archived).sort()]);
+    return JSON.stringify([filter, snap.archiveReady, snap.archiveKnown, snap.ids.slice().sort(), Object.keys(snap.archived).sort(), hiddenKeyOf(snap)]);
   }
 
   function sameIdSet(a, b) {
@@ -2052,9 +2488,9 @@ function createSearchGlobal(ctx, deps) {
         sessions = ctx.get('sessions');
         workspaces = ctx.get('workspaces');
       }
-      if ((!sessions || !workspaces) && ctx && ctx.root && typeof ctx.root.get === 'function') {
-        try { if (!sessions) sessions = ctx.root.get('sessions'); } catch (_e) {}
-        try { if (!workspaces) workspaces = ctx.root.get('workspaces'); } catch (_e) {}
+      if ((!sessions || !workspaces) && ctx && ctx[Symbol.for('cordis.root')] && typeof ctx[Symbol.for('cordis.root')].get === 'function') {
+        try { if (!sessions) sessions = ctx[Symbol.for('cordis.root')].get('sessions'); } catch (_e) {}
+        try { if (!workspaces) workspaces = ctx[Symbol.for('cordis.root')].get('workspaces'); } catch (_e) {}
       }
     } catch (_e) {}
     var lists = [storeListOf(sessions), storeListOf(workspaces)];
@@ -2089,6 +2525,7 @@ function createSearchGlobal(ctx, deps) {
   function sessionVisible(summary, snap, filter) {
     if (!summary) return false;
     if (summary.origin === 'subagent') return false;
+    if (isHiddenByVisibility(summary.id, snap)) return false;
     if (summary.blank && summary.id !== snap.current) return false;
     if (filter === 'show') return true;
     if (!snap.archiveKnown) return false;
@@ -2421,6 +2858,7 @@ function createSearchGlobal(ctx, deps) {
     var snap = readSnapshots();
     var summary = snap.byId[sessionId];
     if (!summary) return false;
+    if (isHiddenByVisibility(sessionId, snap)) return false;
     // Archived opening restriction (native parity): refuse, do not navigate.
     if (snap.archiveKnown && snap.archived[sessionId] === true) {
       setStatus('error', L(
@@ -3174,10 +3612,50 @@ function createSearchGlobal(ctx, deps) {
     } catch (_e) {}
   }
 
+  var visProviderSubs = new Map();
+  var visRegUnsub = null;
+  function syncVisibilitySubscriptions() {
+    if (state.disposed) return;
+    var reg = ensureVisibilityRegistry();
+    if (!reg) return;
+    var active = reg.providers;
+    visProviderSubs.forEach(function (unsub, provider) {
+      if (!active.has(provider)) {
+        disposeSub(unsub);
+        visProviderSubs.delete(provider);
+      }
+    });
+    active.forEach(function (provider) {
+      if (visProviderSubs.has(provider)) return;
+      if (provider && typeof provider.subscribe === 'function') {
+        try {
+          visProviderSubs.set(provider, provider.subscribe(onStoreChange));
+        } catch (_e) {}
+      }
+    });
+  }
+  function unsubscribeVisibility() {
+    if (visRegUnsub) { try { visRegUnsub(); } catch (_e) {} visRegUnsub = null; }
+    visProviderSubs.forEach(function (unsub) { disposeSub(unsub); });
+    visProviderSubs.clear();
+  }
+  function initVisibilitySubscription() {
+    var reg = ensureVisibilityRegistry();
+    if (!reg) return;
+    var onRegistryChange = function () {
+      syncVisibilitySubscriptions();
+      onStoreChange();
+    };
+    reg.listeners.add(onRegistryChange);
+    visRegUnsub = function () { reg.listeners.delete(onRegistryChange); };
+    syncVisibilitySubscriptions();
+  }
+
   function dispose() {
     state.disposed = true;
     abortScan();
     unsubscribeStores();
+    unsubscribeVisibility();
     state.requestId++;
     try { if (state.openController) state.openController.abort(); } catch (_e) {}
     state.openController = null;
@@ -3200,6 +3678,7 @@ function createSearchGlobal(ctx, deps) {
     removeSurface(true);
   }
 
+  initVisibilitySubscription();
   ensureSurface();
   ensureHeaderStatus();
   attachNative();
@@ -4780,7 +5259,7 @@ function createCompactionSelectorClient(require, Slider, ModelSelect, { Settings
     let catalogGroups;
     async function readCatalog() {
       try {
-        const result = await ctx?.get("remote.session")?.modelCatalog?.();
+        const result = await ctx?.get("remote.models")?.catalog?.();
         if (result?.ok && Array.isArray(result.value?.groups)) return result.value.groups;
       } catch { /* Legacy deployments still expose provider names through the preference RPC. */ }
     }
@@ -5550,31 +6029,14 @@ function createCompactionSelectorClient(require, Slider, ModelSelect, { Settings
 
 
 /**
- * Spig DSH Toolkit — General Configs Client Component.
- * Bundled into `lib/client.js` by `scripts/build.mjs`.
+ * General Configs feature: settings gear at the bottom of the sidebar.
+ * Bundled as a part of `general-configs` by `scripts/build.mjs`.
  */
-function createGeneralConfigsClient(require) {
-  const React = require("react");
+function createGeneralSettingsGear(React) {
   const h = React.createElement;
-
-  const NS = "settings.spigGeneralConfigs";
   const GEAR_ICON = "M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 0 1 0 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 0 1 0-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z";
 
-  const LOCALES = {
-    en: {
-      settingsLabel: "Settings",
-    },
-    "pt-BR": {
-      settingsLabel: "Configurações",
-    },
-  };
-
-  /* -------------------------------------------------------------------------- */
-  /* Settings Gear (single settings.launcher slot contribution)               */
-  /* -------------------------------------------------------------------------- */
-  // Always mounted while General Configs is active, in its own registration
-  // on the single `settings.launcher` slot. `wide` and `openSettings` come
-  // from the slot host; disposing the component restores the native launcher.
+  // `wide` and `openSettings` come from the slot host.
   function GearLauncher({ openSettings, wide, t }) {
     return h(
       "div",
@@ -5624,30 +6086,399 @@ function createGeneralConfigsClient(require) {
     );
   }
 
+  return {
+    id: "settings-gear",
+    section: "sidebarBottom",
+    key: "settingsGear",
+    inject: ["slots"],
+    locales: {
+      en: {
+        settingsLabel: "Settings",
+        settingsGearTitle: "Settings gear in the sidebar",
+        settingsGearNote: "Replaces the account menu at the bottom of the sidebar with a gear that opens Settings. When off, the original menu returns.",
+      },
+      "pt-BR": {
+        settingsLabel: "Configurações",
+        settingsGearTitle: "Engrenagem na barra lateral",
+        settingsGearNote: "Troca o menu da conta, no rodapé da barra lateral, por uma engrenagem que abre as Configurações. Desligada, o menu original volta.",
+      },
+    },
+    // A single `settings.launcher` contribution at priority -100 (lowest
+    // priority renders in SlotCore, shadowing the native AccountMenu at 0).
+    // Disposing the feature restores it. Never mount null: an empty
+    // registration would occupy the slot.
+    mount(ctx, t) {
+      ctx.slots.inject("settings.launcher", () => ctx.slots.register({
+        name: "settings.launcher",
+        priority: -100,
+        inject: () => ({ t }),
+      }, GearLauncher));
+    },
+  };
+}
+
+
+/**
+ * General Configs feature: one-click to-do list reminder in the conversation
+ * header. Bundled as a part of `general-configs` by `scripts/build.mjs`.
+ *
+ * The click goes through the public Session face, the same call the composer
+ * ends in: the Session keeps its own model and reasoning, a subagent Session
+ * routes to that subagent, and the composer draft is never touched.
+ */
+function createGeneralTodoReminder(React) {
+  const h = React.createElement;
+  const { useState, useEffect, useRef } = React;
+
+  const SECTION = "conversationHeader";
+  const MESSAGE_KEY = "todoReminderMessage";
+  const DEFAULT_MESSAGE = "Mantenha a to-do list aberta e atualizada até o fim.";
+  // The saved text goes out exactly as written; a blank one cannot be sent.
+  const messageOf = (preferences) => {
+    const saved = preferences.get(SECTION, MESSAGE_KEY);
+    return typeof saved === "string" && saved.trim() !== "" ? saved : DEFAULT_MESSAGE;
+  };
+  // Also the double-click guard: the button accepts the next click after this.
+  const FEEDBACK_MS = 1500;
+
+  // The header offers no centered seat, so the button registers as a utility
+  // and leaves the flow: centered in the column, level with the first tab's
+  // label wherever the current layout puts it. The fixed `top` is only for
+  // browsers without anchor positioning (10px inset + 30px title row + 10px
+  // margin + half a line). Container widths are the title row's: below 640px
+  // only the icon fits beside the tabs. Below 450px a mouse layout has no room
+  // for that either and the icon returns to the utilities; touch screens that
+  // narrow show fewer tabs, which leaves the center free.
+  const CSS = `
+header:has(.spig-todo-reminder) [data-conversation-tabs]>:first-child>span{anchor-name:--spig-todo-reminder}
+.spig-todo-reminder{position:absolute;top:58px;left:50%;z-index:2;transform:translate(-50%,-50%);box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:24px;padding:0 10px;border:.5px solid var(--dsw-alias-border-l2);border-radius:999px;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;line-height:16px;white-space:nowrap;cursor:pointer}
+@supports (top:anchor(--a center)){.spig-todo-reminder{top:anchor(--spig-todo-reminder center,58px)}}
+.spig-todo-reminder:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
+.spig-todo-reminder[aria-disabled="true"]{cursor:default}
+.spig-todo-reminder[data-state="error"]{color:var(--dsw-alias-state-error-primary,#e5484d)}
+.spig-todo-reminder svg{flex:none}
+@container (max-width:640px){
+.spig-todo-reminder{width:36px;padding:0}
+.spig-todo-reminder span{display:none}
+}
+@media not (pointer:coarse){@container (max-width:450px){
+.spig-todo-reminder{position:static;transform:none;flex:none;width:28px;height:28px;border:0;background:transparent}
+}}
+@media (pointer:coarse){.spig-todo-reminder::after{content:"";position:absolute;inset:-8px -4px}}`;
+
+  const ICONS = {
+    idle: "M3 5.5l1.5 1.5L7 4M3 12l1.5 1.5L7 10.5M3 18.5L4.5 20 7 17M11 6h10M11 12.5h10M11 19h10",
+    sent: "M5 12.5l4.5 4.5L19 7.5",
+    error: "M12 6v8M12 18v.01",
+  };
+
+  // Steer only reaches a running agent; an idle one takes an ordinary message.
+  // Same rule as the composer.
+  async function sendReminder(sessions, sessionId, message) {
+    const session = sessions?.binding(sessionId)?.session;
+    if (!session) throw new Error("session is not open");
+    const mode = session.getSnapshot().running ? "steer" : "queue";
+    const result = await session.prompt([{ type: "text", text: message }], mode);
+    if (!result?.ok) throw new Error(result?.error?.message ?? "prompt rejected");
+  }
+
+  function TodoReminderButton({ sessionId, useSession, send, preferences, t }) {
+    // One-shot subagents take no further messages.
+    const available = useSession(session => !session.removed
+      && (session.subagent === null || session.subagent.address.mode === "continuable"));
+    const [feedback, setFeedback] = useState(null);
+    const locked = useRef(new Set());
+    const timers = useRef(new Set());
+    const [message, setMessage] = useState(messageOf(preferences));
+    useEffect(() => {
+      const sync = () => setMessage(messageOf(preferences));
+      sync();
+      return preferences.subscribe(sync);
+    }, [preferences]);
+    useEffect(() => () => { for (const timer of timers.current) clearTimeout(timer); }, []);
+    if (!available) return null;
+
+    const state = feedback?.sessionId === sessionId ? feedback.state : "idle";
+    const click = async () => {
+      if (locked.current.has(sessionId)) return;
+      locked.current.add(sessionId);
+      setFeedback({ sessionId, state: "sending" });
+      let outcome = "sent";
+      try { await send(sessionId); } catch { outcome = "error"; }
+      setFeedback({ sessionId, state: outcome });
+      const timer = setTimeout(() => {
+        timers.current.delete(timer);
+        locked.current.delete(sessionId);
+        setFeedback(current => current?.sessionId === sessionId ? null : current);
+      }, FEEDBACK_MS);
+      timers.current.add(timer);
+    };
+    const label = t(`todoReminder_${state}`);
+    return h(React.Fragment, null, h("style", null, CSS), h("button", {
+      type: "button",
+      className: "spig-todo-reminder",
+      "data-spig-todo-reminder": "",
+      "data-state": state,
+      title: t("todoReminderHint", { message }),
+      "aria-label": state === "idle" ? t("todoReminderHint", { message }) : label,
+      "aria-disabled": state !== "idle",
+      onClick: click,
+    },
+      h("svg", { width: 14, height: 14, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true },
+        h("path", { d: ICONS[state] ?? ICONS.idle })),
+      h("span", { role: "status" }, label)));
+  }
+
+  function MessageEditor({ preferences, saving, t }) {
+    // Null while there is nothing unsaved, so a value loaded later shows up.
+    const [draft, setDraft] = useState(null);
+    const current = messageOf(preferences);
+    const text = draft ?? current;
+    const save = async (value) => {
+      if (await preferences.set(SECTION, MESSAGE_KEY, value)) setDraft(null);
+    };
+    const button = (label, disabled, onClick) => h("button", {
+      type: "button", disabled, onClick,
+      style: { minHeight: "32px", padding: "0 12px", border: ".5px solid var(--dsw-alias-border-l2)", borderRadius: "6px", background: "transparent", color: "inherit", font: "inherit", fontSize: "12px", cursor: disabled ? "default" : "pointer", opacity: disabled ? 0.5 : 1 },
+    }, label);
+    return h("div", { style: { display: "flex", flexDirection: "column", gap: "8px", minWidth: 0 } },
+      h("label", { style: { display: "flex", flexDirection: "column", gap: "6px", fontSize: "12px" } },
+        t("todoReminderMessageLabel"),
+        h("textarea", {
+          value: text, rows: 3, disabled: saving,
+          onChange: (event) => setDraft(event.target.value),
+          style: { boxSizing: "border-box", width: "100%", minWidth: 0, padding: "8px 10px", border: ".5px solid var(--dsw-alias-border-l2)", borderRadius: "6px", background: "var(--dsw-alias-bg-layer-1, transparent)", color: "var(--dsw-alias-label-primary)", font: "inherit", fontSize: "13px", lineHeight: "20px", resize: "vertical" },
+        })),
+      h("div", { style: { display: "flex", flexWrap: "wrap", gap: "8px" } },
+        button(t("todoReminderMessageSave"), saving || text === current || text.trim() === "", () => save(text)),
+        button(t("todoReminderMessageReset"), saving || text === DEFAULT_MESSAGE, () => current === DEFAULT_MESSAGE ? setDraft(null) : save(""))));
+  }
+
+  return {
+    id: "todo-reminder",
+    section: SECTION,
+    key: "todoReminder",
+    inject: ["slots", "sessions"],
+    Options: MessageEditor,
+    locales: {
+      en: {
+        todoReminderTitle: "To-do list reminder button",
+        todoReminderNote: "Shows a button at the top of the conversation that sends the message below to the open session or subagent. A working agent receives it at its next step, without being interrupted.",
+        todoReminderHint: "Send: “{message}”",
+        todoReminderMessageLabel: "Message sent by the button",
+        todoReminderMessageSave: "Save",
+        todoReminderMessageReset: "Restore default",
+        todoReminder_idle: "To-do list",
+        todoReminder_sending: "Sending…",
+        todoReminder_sent: "Sent",
+        todoReminder_error: "Not sent",
+      },
+      "pt-BR": {
+        todoReminderTitle: "Botão de lembrete da to-do list",
+        todoReminderNote: "Mostra um botão no topo da conversa que envia a mensagem abaixo para a sessão ou o subagente aberto. Se o agente estiver trabalhando, a mensagem entra no próximo passo, sem interrompê-lo.",
+        todoReminderHint: "Enviar: “{message}”",
+        todoReminderMessageLabel: "Mensagem enviada pelo botão",
+        todoReminderMessageSave: "Salvar",
+        todoReminderMessageReset: "Restaurar padrão",
+        todoReminder_idle: "To-do list",
+        todoReminder_sending: "Enviando…",
+        todoReminder_sent: "Enviado",
+        todoReminder_error: "Não enviado",
+      },
+    },
+    mount(ctx, t, preferences) {
+      ctx.slots.inject("conversation.session.header.utilities", () => ctx.slots.register({
+        name: "conversation.session.header.utilities",
+        id: "spig-todo-reminder",
+        order: 40,
+        inject: () => ({ t, preferences, send: sessionId => sendReminder(ctx.get("sessions"), sessionId, messageOf(preferences)) }),
+      }, TodoReminderButton));
+    },
+  };
+}
+
+
+/**
+ * Spig DSH Toolkit — General Configs Client Component.
+ * Bundled into `lib/client.js` by `scripts/build.mjs`.
+ *
+ * Shell for small features that do not justify a component of their own. Each
+ * feature lives in `general-configs/<feature>.js`, mounts in its own fork and
+ * has its own switch in the "General" tab, so none depends on another. To add
+ * one: its file, its entry in FEATURES, its build part and its key in
+ * `src/components/general-configs/store.js`.
+ *
+ * Feature: { id, section, key, inject, locales, mount(ctx, t, preferences) },
+ * where `section.key` is its boolean in the host settings and `<key>Title` /
+ * `<key>Note` are its texts in the tab. An optional `Options` component renders
+ * below its switch with { preferences, saving, t }.
+ */
+function createGeneralConfigsClient(require) {
+  const React = require("react");
+  const h = React.createElement;
+  const FEATURES = [
+    createGeneralSettingsGear(React),
+    createGeneralTodoReminder(React),
+  ];
+
+  const NS = "settings.spigGeneralConfigs";
+  const LOCALES = {
+    en: {
+      intro: "Small independent utilities. Changes apply immediately.",
+      loadError: "Saved preferences could not be read; showing the defaults.",
+      saveError: "The change could not be saved.",
+    },
+    "pt-BR": {
+      intro: "Pequenas utilidades independentes. As mudanças valem na hora.",
+      loadError: "Não foi possível ler as preferências salvas; mostrando o padrão.",
+      saveError: "Não foi possível salvar a mudança.",
+    },
+  };
+  for (const feature of FEATURES) {
+    for (const language of Object.keys(LOCALES)) Object.assign(LOCALES[language], feature.locales[language]);
+  }
 
   /* -------------------------------------------------------------------------- */
-  /* Settings gear: always on while this component is active                    */
+  /* Preferences: host settings seen by the tab and by the feature forks        */
   /* -------------------------------------------------------------------------- */
-  // A single `settings.launcher` contribution at priority -100 (lowest priority
-  // renders in SlotCore, shadowing the native AccountMenu at priority 0). It no
-  // longer has a toggle or a Settings page: the toolkit's Settings entry is the
-  // tab host in toolkit-client.js. Disposing this component restores the native
-  // launcher. Never mount null: an empty registration would occupy the slot.
-  function mountInToolkit(ctx) {
-    ctx.effect(() => ctx.locale.register(NS, LOCALES), "spig-dsh-toolkit:general-configs locales");
-    const t = ctx.locale.bind(NS);
-    ctx.slots.inject("settings.launcher", () => ctx.slots.register({
-      name: "settings.launcher",
-      priority: -100,
-      inject: () => ({ t }),
-    }, GearLauncher));
+  function createPreferences(connection) {
+    let snapshot = { settings: {}, saving: false, error: null };
+    let queue = Promise.resolve();
+    const listeners = new Set();
+    const publish = (patch) => {
+      snapshot = { ...snapshot, ...patch };
+      for (const listener of [...listeners]) listener();
+    };
+    // One request at a time, so an older answer never overwrites a newer one.
+    // Resolves to whether it succeeded; the failure itself shows in the tab.
+    const request = (endpoint, payload, error, accepted = () => true) => {
+      const run = queue.then(async () => {
+        try {
+          const result = await connection.rpc.call("/api", `spig-general.${endpoint}`, payload);
+          if (!result?.ok) throw new Error(result?.error?.message ?? endpoint);
+          const settings = result.value?.settings ?? {};
+          const ok = accepted(settings);
+          publish({ settings, saving: false, error: ok ? null : error });
+          return ok;
+        } catch {
+          publish({ saving: false, error });
+          return false;
+        }
+      });
+      queue = run;
+      return run;
+    };
+    return {
+      getSnapshot: () => snapshot,
+      subscribe(listener) { listeners.add(listener); return () => { listeners.delete(listener); }; },
+      // Everything is on by default, also before the host answers.
+      enabled: (feature) => snapshot.settings[feature.section]?.[feature.key] !== false,
+      get: (section, key) => snapshot.settings[section]?.[key],
+      load: () => request("get", {}, "loadError"),
+      set(section, key, value) {
+        publish({ saving: true, error: null });
+        // A host still running an older build answers ok but drops new keys.
+        return request("update", { [section]: { [key]: value } }, "saveError", (settings) => settings[section]?.[key] === value);
+      },
+    };
   }
+
+  /* -------------------------------------------------------------------------- */
+  /* "General" tab                                                              */
+  /* -------------------------------------------------------------------------- */
+  function Switch({ checked, disabled, label, onChange }) {
+    return h("button", {
+      type: "button", role: "switch", "aria-checked": checked, "aria-label": label, disabled,
+      onClick: () => onChange(!checked),
+      style: {
+        display: "inline-flex", alignItems: "center", flexShrink: 0, width: "44px", height: "24px", padding: "2px",
+        borderRadius: "999px", border: "1px solid var(--dsh-border, rgba(148,163,184,0.35))",
+        background: checked ? "var(--dsh-accent, #38bdf8)" : "var(--dsh-surface-muted, rgba(148,163,184,0.22))",
+        cursor: disabled ? "default" : "pointer", opacity: disabled ? 0.6 : 1, transition: "background 150ms ease",
+      },
+    }, h("span", { style: {
+      width: "18px", height: "18px", borderRadius: "50%", background: "#ffffff", boxShadow: "0 1px 2px rgba(0,0,0,0.25)",
+      transform: checked ? "translateX(20px)" : "none", transition: "transform 150ms ease",
+    } }));
+  }
+
+  function GeneralSettingsPage({ preferences, t }) {
+    const [state, setState] = React.useState(preferences.getSnapshot());
+    React.useEffect(() => {
+      const stop = preferences.subscribe(() => setState(preferences.getSnapshot()));
+      // Another browser tab may have changed them since this one loaded.
+      preferences.load();
+      return stop;
+    }, [preferences]);
+    return h("div", { "data-spig-general-settings": "", style: { display: "flex", flexDirection: "column", gap: "12px", maxWidth: "760px", minWidth: 0 } },
+      h("p", { style: { margin: 0, fontSize: "12px", lineHeight: "18px", color: "var(--dsw-alias-label-secondary)" } }, t("intro")),
+      state.error && h("div", { role: "alert", style: { fontSize: "12px", color: "var(--dsw-alias-state-error-primary, #e5484d)" } }, t(state.error)),
+      ...FEATURES.map((feature) => h("section", {
+        key: feature.id, "data-spig-general-feature": feature.id,
+        style: { display: "flex", flexDirection: "column", gap: "12px", padding: "14px 16px", border: ".5px solid var(--dsw-alias-border-l2)", borderRadius: "10px", minWidth: 0 },
+      },
+        h("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "16px", minWidth: 0 } },
+          h("div", { style: { minWidth: 0 } },
+            h("h3", { style: { margin: "0 0 4px", fontSize: "14px", fontWeight: 600 } }, t(`${feature.key}Title`)),
+            h("p", { style: { margin: 0, fontSize: "12px", lineHeight: "18px", color: "var(--dsw-alias-label-secondary)" } }, t(`${feature.key}Note`))),
+          h(Switch, {
+            checked: preferences.enabled(feature), disabled: state.saving, label: t(`${feature.key}Title`),
+            onChange: (value) => preferences.set(feature.section, feature.key, value),
+          })),
+        feature.Options && h(feature.Options, { preferences, saving: state.saving, t }))));
+  }
+
+  /* -------------------------------------------------------------------------- */
+  /* Feature forks                                                              */
+  /* -------------------------------------------------------------------------- */
+  function mountFeatures(ctx, preferences, t) {
+    const forks = new Map();
+    const retiring = new Set();
+    let disposed = false;
+    const sync = () => {
+      if (disposed) return;
+      for (const feature of FEATURES) {
+        const wanted = preferences.enabled(feature);
+        const fork = forks.get(feature.id);
+        if (wanted && !fork && !retiring.has(feature.id)) {
+          try {
+            forks.set(feature.id, ctx.plugin({
+              name: `spig-dsh-toolkit:client:general-configs:${feature.id}`,
+              inject: feature.inject,
+              apply: (featureCtx) => feature.mount(featureCtx, t, preferences),
+            }));
+          } catch (error) {
+            console.warn("[spig-dsh-toolkit] failed to mount general feature", feature.id, error);
+          }
+        } else if (!wanted && fork) {
+          // Cleanup may be asynchronous; remount only after the slot is free.
+          forks.delete(feature.id);
+          retiring.add(feature.id);
+          Promise.resolve(fork.dispose()).then(
+            () => { retiring.delete(feature.id); sync(); },
+            (error) => console.warn("[spig-dsh-toolkit] general feature cleanup incomplete; remount blocked", feature.id, error),
+          );
+        }
+      }
+    };
+    const stop = preferences.subscribe(sync);
+    sync();
+    // The forks are children of this context and leave with it.
+    return () => { disposed = true; stop(); };
+  }
+
   return {
     name: "spig-dsh-toolkit:client:general-configs",
-    inject: ["slots", "locale"],
-    mountInToolkit,
-    apply(ctx) {
-      mountInToolkit(ctx);
+    inject: ["slots", "connection", "locale"],
+    apply(ctx, host) {
+      ctx.effect(() => ctx.locale.register(NS, LOCALES), "spig-dsh-toolkit:general-configs locales");
+      const t = ctx.locale.bind(NS);
+      const preferences = createPreferences(ctx.get("connection"));
+      ctx.effect(() => mountFeatures(ctx, preferences, t), "spig-dsh-toolkit:general-configs features");
+      if (host?.registerSettingsTab) ctx.effect(() => host.registerSettingsTab({
+        id: "general", order: 50, label: "General settings", component: GeneralSettingsPage, inject: () => ({ preferences, t }),
+      }), "spig-dsh-toolkit:general-configs settings tab");
+      preferences.load();
     },
   };
 }
@@ -5655,6 +6486,7 @@ function createGeneralConfigsClient(require) {
 
 function createArchiveManagerClient(require) {
   const ALL_PROJECTS = '__all__';
+  const ALL_FOLDERS = '__all__';
   const SIDEBAR_PANEL_ID = 'spig-archive-manager';
   const namespace = 'spig-toolkit.archive-manager';
   const dictionaries = {
@@ -5684,6 +6516,9 @@ function createArchiveManagerClient(require) {
       noArchived: 'No archived conversations in this project.',
       noUnarchived: 'No unarchived conversations in this project.',
       noMatches: 'No matching archived conversations.',
+      noMatchesYet: 'Nothing matched in the sessions checked so far. Continue searching to check the rest.',
+      continueSearch: 'Continue searching',
+      searchUnreadable: '{count} conversation(s) could not be read during search.',
       emptyTrash: 'Trash is empty.',
       untitled: 'Untitled conversation',
       archive: 'Archive',
@@ -5696,6 +6531,7 @@ function createArchiveManagerClient(require) {
       unarchiving: 'Unarchiving…',
       unarchiveAndOpen: 'Unarchive & open',
       openArchived: 'Open (keep archived)',
+      openFailed: 'Could not open this conversation. Reload the page and try again.',
       moveToTrash: 'Move to trash',
       movingToTrash: 'Removing…',
       moveSelectedToTrash: 'Move selected to trash ({count})',
@@ -5725,12 +6561,59 @@ function createArchiveManagerClient(require) {
       confirmTitle: 'Delete permanently?',
       confirmBody: 'This permanently hides "{title}" ({project}) from Archive Manager and Toolkit Session Search. You will not be able to restore it here. Session files on disk are not deleted.',
       confirmPhysicalBody: 'This permanently deletes "{title}" ({project}), its logs, cache, and subagent descendants from disk. This cannot be undone.',
+      confirmDescendantsNote: 'Includes {count} known subagent descendant(s).',
       confirmAction: 'Delete permanently',
       cancel: 'Cancel',
       errorPrefix: 'Error: {error}',
-      safeNote: 'Safe: important conversations kept out of every search. They can never be deleted here.',
-      emptySafe: 'The Safe is empty.',
-      movedToSafe: 'Moved to the Safe.',
+      folders: 'Folders',
+      folderNote: 'Filed sessions stay archived, out of the sidebar and general search. Search across all folders or inside any folder and its subfolders.',
+      newFolder: 'New folder',
+      newSubfolder: 'New subfolder',
+      subfolders: 'Subfolders',
+      oneSubfolder: '1 subfolder',
+      subfolderCount: '{count} subfolders',
+      parentFolder: 'Parent folder',
+      topLevelFolder: 'Top level (root)',
+      moveToFolder: 'Move to folder',
+      moveMany: 'Move selection to folder ({count})',
+      movedToFolder: 'Moved to “{name}”.',
+      chooseFolder: 'Choose a destination',
+      createAndMove: 'Create and move',
+      folderCreated: 'Folder created.',
+      allFoldersSearch: 'Search titles, descriptions and messages in all folders…',
+      allFoldersNoMatches: 'No matches in any folder.',
+      folderSearch: 'Search titles, descriptions and messages in this folder…',
+      folderSubtreeSearch: 'Search titles, descriptions and messages in this folder and its subfolders…',
+      folderNoMatches: 'No matches in this folder.',
+      folderMore: 'Continue searching',
+      trashSearch: 'Search titles and messages in Trash…',
+      trashNoMatches: 'No matches in Trash.',
+      description: 'Description (optional)',
+      addDescription: 'Add description',
+      editDescription: 'Edit description',
+      descriptionHint: 'What would you like to remember about this session?',
+      descriptionSaved: 'Description saved.',
+      save: 'Save',
+      folderTrash: 'Moved to Trash. Restore it there to return it to Archived.',
+      partialCleanup: 'Some sessions could not be moved. Check the list and try again.',
+      folderName: 'Folder name',
+      duplicateFolder: 'That name is already in use. Choose another name.',
+      createFolder: 'Create folder',
+      oneSession: '1 session',
+      sessionCount: '{count} sessions',
+      emptyFolder: 'This folder is empty.',
+      fileHint: 'In Archived, choose “Move to folder” next to a session.',
+      backToArchive: 'Go to Archived',
+      moveToArchive: 'Return to archive',
+      folderUnavailable: 'No folders yet. Create one to organize your sessions.',
+      folderRestart: 'The server does not have the folder API. Fully quit and restart DeepSeek Harness, then reload this panel. Refreshing the page alone is not enough.',
+      renameFolder: 'Rename folder', deleteFolder: 'Delete folder',
+      confirmFolder: 'Delete the empty folder “{name}”?',
+      notEmpty: 'Move all sessions out of this folder before deleting it.',
+      folderHasSubfolders: 'Delete or move subfolders out before deleting this folder.',
+      folderDeleteCheckFailed: 'Could not verify whether this folder is empty. Try again.',
+      retryCheck: 'Try again',
+      folderDeleted: 'Folder deleted.', folderRenamed: 'Folder renamed.',
       movedToArchive: 'Moved back to the archived list.',
       sidebarToggle: 'Show shortcut in sidebar',
       favoritesOnly: 'Favorites only',
@@ -5760,18 +6643,21 @@ function createArchiveManagerClient(require) {
       idleNone: 'No idle sessions eligible (favorites, open, running, and pending chats are protected).',
       idleConfirm: 'Archive {count} idle session(s)',
       idleTitle: '{count} idle candidate(s) (≥ {days} days)',
+      idleInvalidDays: 'Enter a whole number of days between 1 and 36500.',
+      idleScopeChanged: 'Idle preview scope changed. Run Preview idle again before archiving.',
+      scopeMismatch: 'The displayed list does not match the current project or filters. Reload and try again.',
       move: 'Move',
       moving: 'Moving…',
       moveSelect: 'Move to workspace…',
       movedWorkspace: 'Moved session to "{workspace}".',
       movedWithBackup: 'Moved to "{workspace}". Review the retained backup on the Host for additional files or events. Do not repeat the move.',
       orphansTitle: 'Orphan subagents',
-      orphansDesc: 'Detect subagent sessions whose parent session was deleted externally and reclaim disk space.',
+      orphansDesc: 'Find subagents whose parent session no longer exists. Review them in Trash before deleting permanently.',
       orphansScan: 'Scan orphans',
-      orphansClean: 'Clean {count} orphan(s)',
+      orphansClean: 'Move {count} to Trash',
       orphansNone: 'No orphan subagents found.',
       orphansFound: '{count} orphan subagent(s) using {size}.',
-      orphansCleaned: 'Cleaned {count} orphan subagent(s).',
+      moreActions: 'More actions',
       cacheTitle: 'Session list cache',
       cacheDesc: 'Detect sessions missing list cache entries (blank titles) and rebuild them read-only.',
       cacheScan: 'Diagnose cache',
@@ -5779,6 +6665,10 @@ function createArchiveManagerClient(require) {
       cacheNone: 'All session list caches look healthy.',
       cacheFound: '{count} session(s) missing list cache.',
       cacheRebuilt: 'Rebuilt {count} cache entry(ies).',
+      cacheSummary: 'Rebuilt {rebuilt}, skipped {skipped}, missing source {missing}, failed {failed}.',
+      cacheRetryFailed: 'Retry failed ({count})',
+      cacheFailuresTitle: 'Failed cache entries:',
+      cacheMissingTitle: 'Missing source logs:',
       toolsUnavailable: 'Not supported by this host version.',
     },
     pt: {
@@ -5807,6 +6697,9 @@ function createArchiveManagerClient(require) {
       noArchived: 'Nenhuma conversa arquivada neste projeto.',
       noUnarchived: 'Nenhuma conversa não arquivada neste projeto.',
       noMatches: 'Nenhuma correspondência nas arquivadas.',
+      noMatchesYet: 'Nenhuma correspondência nas sessões verificadas até agora. Continue a busca para verificar o restante.',
+      continueSearch: 'Continuar busca',
+      searchUnreadable: '{count} conversa(s) não puderam ser lidas durante a busca.',
       emptyTrash: 'A lixeira está vazia.',
       untitled: 'Conversa sem título',
       archive: 'Arquivar',
@@ -5819,6 +6712,7 @@ function createArchiveManagerClient(require) {
       unarchiving: 'Desarquivando…',
       unarchiveAndOpen: 'Desarquivar e abrir',
       openArchived: 'Abrir (manter arquivada)',
+      openFailed: 'Não foi possível abrir esta conversa. Recarregue a página e tente novamente.',
       moveToTrash: 'Mover para a lixeira',
       movingToTrash: 'Removendo…',
       moveSelectedToTrash: 'Mandar selecionadas para a lixeira ({count})',
@@ -5848,12 +6742,59 @@ function createArchiveManagerClient(require) {
       confirmTitle: 'Excluir permanentemente?',
       confirmBody: 'Isso oculta permanentemente "{title}" ({project}) no Archive Manager e no Session Search do Toolkit. Não será possível restaurar por aqui. Os arquivos no disco não são apagados.',
       confirmPhysicalBody: 'Isso apaga permanentemente "{title}" ({project}), seus logs, cache e subagentes do disco. Esta ação não pode ser desfeita.',
+      confirmDescendantsNote: 'Inclui {count} subagente(s) descendente(s) conhecido(s).',
       confirmAction: 'Excluir permanentemente',
       cancel: 'Cancelar',
       errorPrefix: 'Erro: {error}',
-      safeNote: 'Safe: conversas importantes fora de todas as buscas. Aqui elas nunca podem ser excluídas.',
-      emptySafe: 'O Safe está vazio.',
-      movedToSafe: 'Movida para o Safe.',
+      folders: 'Pastas',
+      folderNote: 'As sessões nas pastas continuam arquivadas, fora da barra lateral e da busca geral. Busque em todas as pastas ou dentro de qualquer pasta e suas subpastas.',
+      newFolder: 'Nova pasta',
+      newSubfolder: 'Nova subpasta',
+      subfolders: 'Subpastas',
+      oneSubfolder: '1 subpasta',
+      subfolderCount: '{count} subpastas',
+      parentFolder: 'Pasta pai',
+      topLevelFolder: 'Nível principal (raiz)',
+      moveToFolder: 'Mover para pasta',
+      moveMany: 'Mover selecionadas para pasta ({count})',
+      movedToFolder: 'Movida(s) para “{name}”.',
+      chooseFolder: 'Escolha a pasta de destino',
+      createAndMove: 'Criar e mover',
+      folderCreated: 'Pasta criada.',
+      allFoldersSearch: 'Buscar títulos, descrições e mensagens em todas as pastas…',
+      allFoldersNoMatches: 'Nenhum resultado em nenhuma pasta.',
+      folderSearch: 'Buscar títulos, descrições e mensagens nesta pasta…',
+      folderSubtreeSearch: 'Buscar títulos, descrições e mensagens nesta pasta e subpastas…',
+      folderNoMatches: 'Nenhum resultado nesta pasta.',
+      folderMore: 'Continuar busca',
+      trashSearch: 'Buscar títulos e mensagens na Lixeira…',
+      trashNoMatches: 'Nenhum resultado na Lixeira.',
+      description: 'Descrição (opcional)',
+      addDescription: 'Adicionar descrição',
+      editDescription: 'Editar descrição',
+      descriptionHint: 'O que você quer lembrar sobre esta sessão?',
+      descriptionSaved: 'Descrição salva.',
+      save: 'Salvar',
+      folderTrash: 'Sessão movida para a Lixeira. Restaure por lá para voltar a Arquivadas.',
+      partialCleanup: 'Não foi possível mover todas as sessões. Confira a lista e tente novamente.',
+      folderName: 'Nome da pasta',
+      duplicateFolder: 'Já existe uma pasta com esse nome. Escolha outro.',
+      createFolder: 'Criar pasta',
+      oneSession: '1 sessão',
+      sessionCount: '{count} sessões',
+      emptyFolder: 'Esta pasta está vazia.',
+      fileHint: 'Em Arquivadas, escolha “Mover para pasta” ao lado de uma sessão.',
+      backToArchive: 'Ir para Arquivadas',
+      moveToArchive: 'Voltar para Arquivadas',
+      folderUnavailable: 'Nenhuma pasta ainda. Crie uma para organizar suas sessões.',
+      folderRestart: 'O servidor não reconhece as rotas de pastas. Encerre completamente o DeepSeek Harness, abra-o novamente e recarregue este painel. Atualizar só a página não basta.',
+      renameFolder: 'Renomear pasta', deleteFolder: 'Excluir pasta',
+      confirmFolder: 'Excluir a pasta vazia “{name}”?',
+      notEmpty: 'Mova todas as sessões para fora desta pasta antes de excluí-la.',
+      folderHasSubfolders: 'Exclua ou mova as subpastas antes de excluir esta pasta.',
+      folderDeleteCheckFailed: 'Não foi possível verificar se esta pasta está vazia. Tente novamente.',
+      retryCheck: 'Tentar novamente',
+      folderDeleted: 'Pasta excluída.', folderRenamed: 'Pasta renomeada.',
       movedToArchive: 'Devolvida à lista de arquivadas.',
       sidebarToggle: 'Mostrar atalho na barra lateral',
       favoritesOnly: 'Somente favoritas',
@@ -5883,18 +6824,21 @@ function createArchiveManagerClient(require) {
       idleNone: 'Nenhuma sessão ociosa elegível (favoritas, abertas, em execução e pendentes são protegidas).',
       idleConfirm: 'Arquivar {count} ociosa(s)',
       idleTitle: '{count} candidata(s) ociosa(s) (≥ {days} dias)',
+      idleInvalidDays: 'Informe um número inteiro de dias entre 1 e 36500.',
+      idleScopeChanged: 'O escopo da prévia de ociosas mudou. Execute a prévia novamente antes de arquivar.',
+      scopeMismatch: 'A lista exibida não corresponde ao projeto ou filtros atuais. Recarregue e tente novamente.',
       move: 'Mover',
       moving: 'Movendo…',
       moveSelect: 'Mover para workspace…',
       movedWorkspace: 'Sessão movida para "{workspace}".',
       movedWithBackup: 'Movida para "{workspace}". Confira se a cópia retida no Host contém arquivos ou eventos adicionais. Não repita a movimentação.',
       orphansTitle: 'Subagentes órfãos',
-      orphansDesc: 'Detecta subagentes cuja sessão pai foi apagada externamente e libera espaço em disco.',
+      orphansDesc: 'Encontre subagentes cuja sessão principal não existe mais. Revise os itens na Lixeira antes de excluir permanentemente.',
       orphansScan: 'Escanear órfãos',
-      orphansClean: 'Limpar {count} órfão(s)',
+      orphansClean: 'Mover para a Lixeira ({count})',
       orphansNone: 'Nenhum subagente órfão encontrado.',
       orphansFound: '{count} subagente(s) órfão(s) ocupando {size}.',
-      orphansCleaned: '{count} subagente(s) órfão(s) limpo(s).',
+      moreActions: 'Mais ações',
       cacheTitle: 'Cache de lista de sessões',
       cacheDesc: 'Detecta sessões sem cache de lista (títulos em branco) e reconstrói em modo somente-leitura.',
       cacheScan: 'Diagnosticar cache',
@@ -5902,6 +6846,10 @@ function createArchiveManagerClient(require) {
       cacheNone: 'Todos os caches de lista estão saudáveis.',
       cacheFound: '{count} sessão(ões) sem cache de lista.',
       cacheRebuilt: '{count} entrada(s) de cache reconstruída(s).',
+      cacheSummary: '{rebuilt} reconstruído(s), {skipped} ignorado(s), {missing} sem origem, {failed} com falha.',
+      cacheRetryFailed: 'Tentar falhas novamente ({count})',
+      cacheFailuresTitle: 'Falhas na reconstrução do cache:',
+      cacheMissingTitle: 'Logs de origem ausentes:',
       toolsUnavailable: 'Não suportado por esta versão do host.',
     },
   };
@@ -5916,7 +6864,7 @@ function createArchiveManagerClient(require) {
       body: JSON.stringify({ type: 'client-request', rpcId, method, payload }),
       signal,
     });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status });
     const json = await res.json();
     if (json?.result?.ok !== true) {
       const err = new Error(json?.result?.error?.message ?? 'Invalid Host response');
@@ -5992,11 +6940,10 @@ function createArchiveManagerClient(require) {
     for (const fn of sidebarListeners) { try { fn(sidebarEntryEnabled); } catch {} }
   }
 
-  /**
-   * Reversible wrapper around navigation.clearArchivedCurrent so clicking
-   * "Open (keep archived)" lets the user read/continue an archived conversation
-   * without unarchiving it.
-   */
+  // DSH closes the panel synchronously in openSession, then reconciles the
+  // selection on session/workspace updates. The guard belongs to the plugin,
+  // not to the React panel which initiated navigation.
+  let componentNavigator;
   const navigationOwners = new WeakMap();
   function createArchivedNavigator(ctx) {
     let navigation;
@@ -6004,7 +6951,8 @@ function createArchiveManagerClient(require) {
     const owner = { ctx };
 
     function resolveNav() {
-      const nav = ctx?.get?.('navigation') ?? ctx?.get?.('uiWorkspace')?.navigation;
+      const workspace = ctx?.get?.('uiWorkspace');
+      const nav = typeof workspace?.openSession === 'function' ? workspace : workspace?.navigation ?? ctx?.get?.('navigation');
       if (!nav || nav === navigation) return navigation;
       restore();
       navigation = nav;
@@ -6017,11 +6965,23 @@ function createArchiveManagerClient(require) {
           state.wrapped = function (...args) {
             const current = state.current;
             if (current?.allowedId) {
+              const id = current.allowedId;
               const sessions = current.ctx?.get?.('sessions');
-              const row = sessions?.list?.getSnapshot?.()?.byId?.[current.allowedId];
-              if ((row?.retainedBy?.mainView ?? 0) > 0) return false;
+              // mainReference is the exact reference that DSH would release.
+              // A subsequent selection (even of the same ID) is not exempt.
+              const selected = 'mainReference' in nav
+                ? nav.mainReference?.sessionId === id && (!current.reference || nav.mainReference === current.reference)
+                : (sessions?.retainInfo?.(id)?.getSnapshot?.()?.retainedBy?.mainView
+                  ?? sessions?.list?.getSnapshot?.()?.byId?.[id]?.retainedBy?.mainView ?? 0) > 0;
+              const archived = current.ctx?.get?.('workspaces')?.list?.getSnapshot?.()?.archivedSessionIds;
+              // The unarchive RPC may settle before the client sees the change.
+              // Stop protecting immediately once the new snapshot arrives.
+              if (selected && (archived ? archived.includes(id) : current.keepArchived)) return false;
+              if (!current.opening) {
+                current.reference = undefined;
+                state.current = undefined;
+              }
             }
-            state.current = undefined;
             return original.apply(this, args);
           };
           try { nav.clearArchivedCurrent = state.wrapped; } catch { state.wrapped = undefined; }
@@ -6035,17 +6995,25 @@ function createArchiveManagerClient(require) {
 
     function open(sessionId, { keepArchived = true } = {}) {
       const nav = resolveNav();
-      const opener = nav?.openSession ?? ctx?.get?.('uiWorkspace')?.openSession;
-      if (typeof opener !== 'function') return false;
-      owner.allowedId = keepArchived ? sessionId : undefined;
-      if (shared) shared.current = owner;
+      if (!sessionId || typeof nav?.openSession !== 'function') return false;
+      const archived = ctx?.get?.('workspaces')?.list?.getSnapshot?.()?.archivedSessionIds;
+      const protect = archived ? archived.includes(sessionId) : keepArchived;
+      if (protect && typeof nav.clearArchivedCurrent === 'function' && !shared.wrapped) return false;
+      const previous = shared.current;
+      const guard = { ctx, owner, allowedId: sessionId, keepArchived, opening: true };
+      shared.current = protect ? guard : undefined;
       try {
-        opener.call(nav ?? ctx?.get?.('uiWorkspace'), sessionId);
+        nav.openSession(sessionId);
+        guard.reference = nav.mainReference;
+        if ('mainReference' in nav && guard.reference?.sessionId !== sessionId) {
+          shared.current = previous;
+          return false;
+        }
         return true;
       } catch {
-        owner.allowedId = undefined;
+        shared.current = previous;
         return false;
-      }
+      } finally { guard.opening = false; }
     }
 
     function restore() {
@@ -6053,7 +7021,7 @@ function createArchiveManagerClient(require) {
       const nav = navigation, state = shared;
       navigation = shared = undefined;
       state.owners.delete(owner);
-      if (state.current === owner) state.current = undefined;
+      if (state.current?.owner === owner) state.current = undefined;
       if (state.owners.size) return;
       navigationOwners.delete(nav);
       if (state.wrapped && Object.getOwnPropertyDescriptor(nav, 'clearArchivedCurrent')?.value === state.wrapped) {
@@ -6086,17 +7054,39 @@ function createArchiveManagerClient(require) {
     background: active ? 'var(--dsw-alias-bg-layer-2, rgba(148,163,184,0.18))' : 'transparent',
     color, fontSize: '12px', fontWeight: active ? 600 : 400, cursor: 'pointer',
   });
-  const SAFE_BLUE = '#3b82f6';
-  // Safe labels stay in English in every locale.
-  const SAFE_LABELS = Object.freeze({
-    tabSafe: 'Safe', moveToSafe: 'Move to Safe', movingToSafe: 'Saving…',
-    moveToArchive: 'Move to archive', movingToArchive: 'Moving…',
-    safeUnarchive: 'Unarchive', safeUnarchiving: 'Unarchiving…',
+  const brand = 'var(--dsw-alias-brand-primary)';
+  const secondary = 'var(--dsw-alias-label-secondary)';
+  const flow = { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' };
+  const stack = { display: 'flex', flexDirection: 'column', gap: '10px', minWidth: 0 };
+  const accentButton = disabled => ({
+    ...btnStyle(false, disabled), display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: 550,
+    color: brand, borderColor: `color-mix(in srgb, ${brand} 40%, transparent)`,
+    background: `color-mix(in srgb, ${brand} 8%, transparent)`,
   });
-  const safeBtnStyle = (disabled = false) => ({
-    ...btnStyle(false, disabled),
-    border: '1px solid rgba(59,130,246,0.45)', background: 'rgba(59,130,246,0.1)', color: SAFE_BLUE,
-  });
+  const folderCSS = `
+    .spig-archive-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,174px),1fr)); gap:10px }
+    .spig-archive-tile { display:flex; align-items:center; gap:12px; padding:15px 14px; text-align:start; cursor:pointer;
+      min-width:0; min-height:78px; color:inherit; background:var(--dsw-alias-bg-layer-1);
+      border:1px solid var(--dsw-alias-border-l1); border-radius:12px; font:inherit }
+    .spig-archive-tile:hover:not(:disabled), .spig-archive-tile:focus-visible {
+      border-color:var(--dsw-alias-brand-primary); background:color-mix(in srgb,var(--dsw-alias-brand-primary) 6%,var(--dsw-alias-bg-layer-1)) }
+    .spig-archive-tile:focus-visible { outline:2px solid var(--dsw-alias-brand-primary); outline-offset:2px }
+    .spig-archive-tile:disabled { cursor:wait; opacity:.6 }
+    .spig-archive-more { margin-inline-start:auto }
+    .spig-archive-more[open] { flex-basis:100% }
+    .spig-archive-more summary { width:fit-content; margin-inline-start:auto }
+    .spig-archive-dialog { box-sizing:border-box; width:min(480px,92vw); max-height:85vh; overflow:auto; overflow-wrap:anywhere;
+      margin:auto; padding:18px; color:var(--dsw-alias-label-primary); background:var(--dsw-alias-bg-overlay);
+      border:1px solid var(--dsw-alias-border-l2); border-radius:14px; font-size:13px }
+    .spig-archive-dialog::backdrop { background:color-mix(in srgb,var(--dsw-alias-bg-base) 65%,transparent) }
+  `;
+
+  function folderIcon(h, size = 32) {
+    return h('svg', { width: size, height: size, viewBox: '0 0 32 32', 'aria-hidden': true, style: { color: brand, flexShrink: 0 } },
+      h('path', { d: 'M2 9a3 3 0 0 1 3-3h7l4 4h11a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3Z', fill: 'currentColor', fillOpacity: 0.28, stroke: 'currentColor', strokeWidth: 1.5 }),
+      h('path', { d: 'M2 14h28v10a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3Z', fill: 'currentColor', fillOpacity: 0.68 }),
+    );
+  }
 
   function fmtDate(ms) {
     if (!ms) return '';
@@ -6128,7 +7118,7 @@ function createArchiveManagerClient(require) {
     const t = (key, params) => {
       const raw = locale?.bind?.(namespace)?.(key, params) ?? dictionaries.en[key] ?? key;
       if (!params) return raw;
-      return Object.entries(params).reduce((acc, [k, v]) => acc.replaceAll(`{${k}}`, String(v)), raw);
+      return Object.entries(params).reduce((acc, [k, v]) => acc.replaceAll(`{${k}}`, () => String(v)), raw);
     };
 
     const [tab, setTab] = useState('archived');
@@ -6143,10 +7133,43 @@ function createArchiveManagerClient(require) {
     const [dateTo, setDateTo] = useState('');
     const [sort, setSort] = useState('updatedDesc');
     const [items, setItems] = useState([]);
+    const [listScope, setListScope] = useState(null);
+    const [listError, setListError] = useState(null);
+    const [unreadableCount, setUnreadableCount] = useState(0);
     const [nextCursor, setNextCursor] = useState(undefined);
     const [complete, setComplete] = useState(true);
     const [trashItems, setTrashItems] = useState([]);
-    const [safeItems, setSafeItems] = useState([]);
+    const [trashInput, setTrashInput] = useState('');
+    const [trashTerm, setTrashTerm] = useState('');
+    const [trashCursor, setTrashCursor] = useState();
+    const [trashUnreadableCount, setTrashUnreadableCount] = useState(0);
+    const [folders, setFolders] = useState([]);
+    const [folderApiMissing, setFolderApiMissing] = useState(false);
+    async function folderRpc(method, payload, signal) {
+      try {
+        const result = await rpc(method, payload, signal);
+        if (!signal?.aborted && method === 'spig-archive.listFolders') setFolderApiMissing(false);
+        return result;
+      } catch (e) {
+        if (signal?.aborted || e.status !== 404) throw e;
+        setFolderApiMissing(true);
+        setFolders([]);
+        throw new Error(t('folderRestart'));
+      }
+    }
+    const [folder, setFolder] = useState(null);
+    const [folderItems, setFolderItems] = useState([]);
+    const [folderUnreadableCount, setFolderUnreadableCount] = useState(0);
+    const [folderInput, setFolderInput] = useState('');
+    const [folderTerm, setFolderTerm] = useState('');
+    const [folderCursor, setFolderCursor] = useState();
+    const previewGen = useRef(0);
+    const [folderDialog, setFolderDialog] = useState(null);
+    const [draft, setDraft] = useState('');
+    const [draftParentId, setDraftParentId] = useState('');
+    const [dialogError, setDialogError] = useState(null);
+    const [choosing, setChoosing] = useState(false);
+    const pickerGen = useRef(0);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
     const [notice, setNotice] = useState(null);
@@ -6159,16 +7182,55 @@ function createArchiveManagerClient(require) {
     const [previewLoading, setPreviewLoading] = useState(false);
     const [idleDays, setIdleDays] = useState(30);
     const [idlePreviewData, setIdlePreviewData] = useState(null);
+    const [idleLoading, setIdleLoading] = useState(false);
     const [movingSessionId, setMovingSessionId] = useState(null);
     const [orphanDiag, setOrphanDiag] = useState(null);
     const [cacheDiag, setCacheDiag] = useState(null);
+    const [cacheReport, setCacheReport] = useState(null);
 
     const reqGen = useRef(0);
+    const idleReqGen = useRef(0);
+    const idleAbortRef = useRef(null);
+    const deleteCheckGen = useRef(0);
     const trashAllScopeRef = useRef(null);
     const abortRef = useRef(null);
     const panelSignal = useRef(null);
+
+    function getCurrentSessionId() {
+      try {
+        const ws = ctx?.get?.('uiWorkspace') ?? ctx?.root?.get?.('uiWorkspace');
+        const fromWs = ws?.mainReference?.sessionId ?? ws?.navigation?.mainReference?.sessionId;
+        if (typeof fromWs === 'string' && fromWs) return fromWs;
+        const nav = ctx?.get?.('navigation') ?? ctx?.root?.get?.('navigation');
+        if (typeof nav?.mainReference?.sessionId === 'string' && nav.mainReference.sessionId) return nav.mainReference.sessionId;
+        const sessions = ctx?.get?.('sessions') ?? ctx?.root?.get?.('sessions');
+        const snap = sessions?.list?.getSnapshot?.();
+        if (snap?.byId && typeof snap.byId === 'object') {
+          for (const row of Object.values(snap.byId)) {
+            if (row?.retainedBy?.mainView > 0 && typeof row.id === 'string' && row.id) return row.id;
+          }
+        }
+      } catch {}
+      return undefined;
+    }
+
+    function invalidatePendingList() {
+      abortRef.current?.abort();
+      reqGen.current += 1;
+      setLoading(false);
+    }
+
+    function parseIdleDays(value) {
+      const raw = String(value ?? '').trim();
+      if (!/^\d+$/.test(raw)) return null;
+      const n = Number(raw);
+      return Number.isSafeInteger(n) && n >= 1 && n <= 36500 ? n : null;
+    }
     const navRef = useRef(null);
-    if (!navRef.current) navRef.current = injectedNav ?? createArchivedNavigator(ctx);
+    if (!navRef.current) navRef.current = injectedNav ?? componentNavigator ?? createArchivedNavigator(ctx);
+    function openConversation(sessionId, keepArchived) {
+      if (navRef.current?.open(sessionId, { keepArchived }) === false) setError(t('openFailed'));
+    }
 
     // A pagination cursor is bound to the exact ordered/filtered ID set; any
     // membership change (including local mutations) makes it stale. callRpc
@@ -6179,8 +7241,25 @@ function createArchiveManagerClient(require) {
     // against. Any filter, project, cursor, or membership change afterwards
     // (reload, local mutation, failed reload) must abort the confirm — the
     // destructive target must never silently widen or drift.
-    const trashAllScopeSignature = () => JSON.stringify([projectId, activeTerm, favoritesOnly, dateFrom, dateTo, sort, nextCursor ?? '', items.map((it) => it.sessionId).join('\u0001')]);
+    const scopeMatches = Boolean(
+      listScope
+      && listScope.tab === tab
+      && listScope.projectId === projectId
+      && listScope.activeTerm === (tab === 'archived' ? activeTerm : '')
+      && listScope.favoritesOnly === favoritesOnly
+      && listScope.dateFrom === dateFrom
+      && listScope.dateTo === dateTo
+      && listScope.sort === sort,
+    );
+    const trashAllScopeSignature = () => JSON.stringify([
+      listScope?.projectId ?? '', projectId, activeTerm, favoritesOnly, dateFrom, dateTo, sort,
+      nextCursor ?? '', items.map((it) => it.sessionId).join('\u0001'),
+    ]);
     function openTrashAllConfirm() {
+      if (!scopeMatches || listError || !items.length) {
+        setError(t('scopeMismatch'));
+        return;
+      }
       trashAllScopeRef.current = trashAllScopeSignature();
       setConfirmingTrashAll(true);
     }
@@ -6215,13 +7294,40 @@ function createArchiveManagerClient(require) {
       }
     }
 
-    async function loadSessionList(scope, wsId, query, cursor, append = false) {
-      if (!wsId) { setItems([]); setNextCursor(undefined); setComplete(true); return; }
+    async function loadSessionList(scope, wsId, query, cursor, append = false, retried = false) {
+      if (!wsId) {
+        setItems([]);
+        setListScope(null);
+        setListError(null);
+        setUnreadableCount(0);
+        setNextCursor(undefined);
+        setComplete(true);
+        return;
+      }
       if (panelSignal.current?.aborted) return;
       const { gen, signal } = startRequest();
       setLoading(true);
       setError(null);
-      if (!append) setSelectedIds(new Set());
+      if (!append) {
+        setItems([]);
+        setListScope(null);
+        setListError(null);
+        setUnreadableCount(0);
+        setNextCursor(undefined);
+        setComplete(true);
+        setSelectedIds(new Set());
+        setConfirmingTrashAll(false);
+        closePreview();
+      }
+      const appliedScope = {
+        tab: scope,
+        projectId: wsId,
+        activeTerm: scope === 'archived' ? query : '',
+        favoritesOnly,
+        dateFrom,
+        dateTo,
+        sort,
+      };
       try {
         const isSearch = scope === 'archived' && Boolean(query);
         const method = isSearch
@@ -6229,68 +7335,141 @@ function createArchiveManagerClient(require) {
           : scope === 'unarchived'
             ? 'spig-archive.listUnarchived'
             : 'spig-archive.listArchived';
-        const payload = isSearch
-          ? { workspaceId: wsId, term: query, cursor }
-          : {
-            workspaceId: wsId,
-            ...(cursor ? { cursor } : {}),
-            ...(dateFrom ? { dateFrom } : {}),
-            ...(dateTo ? { dateTo } : {}),
-            ...(favoritesOnly ? { favoritesOnly: true } : {}),
-            ...(sort ? { sort } : {}),
-          };
+        const payload = {
+          workspaceId: wsId,
+          ...(isSearch ? { term: query } : {}),
+          ...(cursor ? { cursor } : {}),
+          ...(dateFrom ? { dateFrom } : {}),
+          ...(dateTo ? { dateTo } : {}),
+          ...(favoritesOnly ? { favoritesOnly: true } : {}),
+          ...(sort ? { sort } : {}),
+        };
         const res = await rpc(method, payload, signal);
         if (reqGen.current !== gen) return;
         setItems((prev) => (append ? [...prev, ...(res.items ?? [])] : (res.items ?? [])));
+        setListScope(appliedScope);
+        setListError(null);
         setNextCursor(res.nextCursor);
-        setComplete(res.complete !== false);
+        setComplete(res.complete !== false && !res.nextCursor);
+        const bad = Array.isArray(res.unreadable) ? res.unreadable.length : 0;
+        setUnreadableCount((prev) => (append ? prev + bad : bad));
       } catch (e) {
         if (reqGen.current !== gen || e.name === 'AbortError' || e.code === 'archive/cancelled') return;
-        // BUG11: a dead cursor must not stay attached to "Load more" (every
-        // retry fails identically). Invalidate it and restart once from
-        // page 1 with a fresh fingerprint; a no-cursor call cannot loop.
-        if (cursor && isStaleCursorError(e)) {
+        // BUG11/BUG12: a dead cursor or mid-flight concurrent move must not
+        // linger. Invalidate and restart once from page 1 with a fresh scope.
+        if ((cursor && isStaleCursorError(e)) || (!cursor && !retried && (e?.code ?? e?.details?.code) === 'archive/stale')) {
           setNextCursor(undefined);
           setComplete(false);
-          void loadSessionList(scope, wsId, query);
+          void loadSessionList(scope, wsId, query, undefined, false, true);
           return;
         }
+        if (!append) {
+          setItems([]);
+          setListScope(null);
+        }
+        setListError(e.message);
         setError(e.message);
       } finally {
         if (reqGen.current === gen) setLoading(false);
       }
     }
 
-    async function loadTrash({ preserveError = false } = {}) {
+    async function loadTrash({ preserveError = false, cursor, query = trashTerm } = {}) {
       if (panelSignal.current?.aborted) return;
       const { gen, signal } = startRequest();
       setLoading(true);
       // preserveError: a reload triggered by a failed confirmPurge must show
       // the fresh (possibly `purging`) list without erasing its error.
       if (!preserveError) setError(null);
+      if (!cursor) {
+        setTrashCursor(undefined);
+        setTrashUnreadableCount(0);
+        if (query) setTrashItems([]);
+      }
       try {
-        const res = await rpc('spig-archive.listTrash', {}, signal);
+        const payload = query ? { term: query, ...(cursor ? { cursor } : {}) } : {};
+        const res = await rpc('spig-archive.listTrash', payload, signal);
         if (reqGen.current !== gen) return;
-        setTrashItems(res.items ?? []);
+        setTrashItems((prev) => (cursor ? [...prev, ...(res.items ?? [])] : (res.items ?? [])));
+        setTrashCursor(res.nextCursor);
+        const bad = Array.isArray(res.unreadable) ? res.unreadable.length : 0;
+        setTrashUnreadableCount((prev) => (cursor ? prev + bad : bad));
       } catch (e) {
-        if (reqGen.current !== gen || e.name === 'AbortError') return;
+        if (reqGen.current !== gen || e.name === 'AbortError' || e.code === 'archive/cancelled') return;
+        if (cursor && isStaleCursorError(e)) return void loadTrash({ preserveError, cursor: undefined, query });
         setError(e.message);
       } finally {
         if (reqGen.current === gen) setLoading(false);
       }
     }
 
-    async function loadSafe() {
+    function navigate(nextTab, nextFolder = null) {
+      if (tab === nextTab && folder === nextFolder && !folderTerm && !trashTerm) return;
+      abortRef.current?.abort();
+      reqGen.current += 1;
+      idleAbortRef.current?.abort();
+      idleReqGen.current += 1;
+      setLoading(false);
+      setNotice(null);
+      setError(null);
+      setListError(null);
+      setListScope(null);
+      setUnreadableCount(0);
+      setIdlePreviewData(null);
+      setIdleLoading(false);
+      closePreview();
+      setConfirmingTrashAll(false);
+      setSelectedIds(new Set());
+      setFolderInput('');
+      setFolderTerm('');
+      setFolderCursor(undefined);
+      setFolderItems([]);
+      setFolderUnreadableCount(0);
+      setTrashInput('');
+      setTrashTerm('');
+      setTrashCursor(undefined);
+      setTrashUnreadableCount(0);
+      setFolder(nextFolder);
+      setTab(nextTab);
+    }
+
+    async function loadFolders(cursor, query = folderTerm) {
       if (panelSignal.current?.aborted) return;
       const { gen, signal } = startRequest();
       setLoading(true);
       setError(null);
+      if (!cursor) {
+        setFolderItems([]);
+        setFolderCursor(undefined);
+        setFolderUnreadableCount(0);
+      }
       try {
-        const res = await rpc('spig-archive.listSafe', {}, signal);
-        if (reqGen.current !== gen) return;
-        setSafeItems(res.items ?? []);
+        if (folder) {
+          const [res, listRes] = await Promise.all([
+            folderRpc('spig-archive.listSafe', { folderId: folder.id, ...(query ? { term: query, cursor } : {}) }, signal),
+            !cursor && !query ? folderRpc('spig-archive.listFolders', {}, signal).catch(() => null) : Promise.resolve(null),
+          ]);
+          if (reqGen.current !== gen) return;
+          if (Array.isArray(listRes?.folders)) setFolders(listRes.folders);
+          setFolderItems(prev => cursor ? [...prev, ...(res.items ?? [])] : (res.items ?? []));
+          setFolderCursor(res.nextCursor);
+          const bad = Array.isArray(res.unreadable) ? res.unreadable.length : 0;
+          setFolderUnreadableCount(prev => cursor ? prev + bad : bad);
+        } else if (query) {
+          const res = await folderRpc('spig-archive.listSafe', { folderId: ALL_FOLDERS, term: query, ...(cursor ? { cursor } : {}) }, signal);
+          if (reqGen.current !== gen) return;
+          setFolderItems(prev => cursor ? [...prev, ...(res.items ?? [])] : (res.items ?? []));
+          setFolderCursor(res.nextCursor);
+          const bad = Array.isArray(res.unreadable) ? res.unreadable.length : 0;
+          setFolderUnreadableCount(prev => cursor ? prev + bad : bad);
+        } else {
+          const res = await folderRpc('spig-archive.listFolders', {}, signal);
+          if (reqGen.current !== gen) return;
+          setFolders(res.folders ?? []);
+        }
       } catch (e) {
-        if (reqGen.current !== gen || e.name === 'AbortError') return;
+        if (reqGen.current !== gen || e.name === 'AbortError' || e.code === 'archive/cancelled') return;
+        if (cursor && isStaleCursorError(e)) return void loadFolders(undefined, query);
         setError(e.message);
       } finally {
         if (reqGen.current === gen) setLoading(false);
@@ -6300,7 +7479,7 @@ function createArchiveManagerClient(require) {
     const reloadTab = () => {
       if (tab === 'archived') void loadSessionList('archived', projectId, activeTerm);
       else if (tab === 'unarchived') void loadSessionList('unarchived', projectId, '');
-      else if (tab === 'safe') void loadSafe();
+      else if (tab === 'folders') void loadFolders();
       else if (tab === 'trash') void loadTrash();
     };
 
@@ -6316,21 +7495,49 @@ function createArchiveManagerClient(require) {
         sidebarListeners.delete(onSync);
         reqGen.current += 1;
         abortRef.current?.abort();
-        if (!injectedNav) navRef.current?.dispose?.();
+        idleReqGen.current += 1;
+        idleAbortRef.current?.abort();
+        deleteCheckGen.current += 1;
+        if (!injectedNav && navRef.current !== componentNavigator) navRef.current?.dispose?.();
       };
     }, []);
 
-    useEffect(() => { reloadTab(); }, [tab, projectId, activeTerm, favoritesOnly, dateFrom, dateTo, sort]);
+    useEffect(() => { reloadTab(); }, [tab, folder, projectId, activeTerm, favoritesOnly, dateFrom, dateTo, sort]);
 
     // A filter/project change invalidates the scope a dangling Move-all
-    // confirmation was opened against: close it so it cannot be confirmed
-    // against the new list under the old scope.
-    useEffect(() => { setConfirmingTrashAll(false); }, [favoritesOnly, dateFrom, dateTo, sort, projectId, activeTerm]);
+    // confirmation or preview was opened against (BUG-06).
+    useEffect(() => {
+      setConfirmingTrashAll(false);
+      closePreview();
+    }, [favoritesOnly, dateFrom, dateTo, sort, projectId, activeTerm]);
+
+    // Changing project, threshold days, or tab invalidates any idle preview
+    // and cancels in-flight idleRequests so late replies cannot land under B (BUG-05).
+    useEffect(() => {
+      idleReqGen.current += 1;
+      idleAbortRef.current?.abort();
+      setIdleLoading(false);
+      setIdlePreviewData(null);
+    }, [projectId, idleDays, tab]);
+
+    // Reconcile selection whenever the rendered list changes so filtered-out
+    // rows cannot remain invisibly selected (BUG-09).
+    useEffect(() => {
+      const visible = new Set(items.map((it) => it.sessionId));
+      setSelectedIds((prev) => {
+        let changed = false;
+        for (const id of prev) { if (!visible.has(id)) { changed = true; break; } }
+        if (!changed) return prev;
+        const next = new Set();
+        for (const id of prev) { if (visible.has(id)) next.add(id); }
+        return next;
+      });
+    }, [items]);
 
     useEffect(() => {
       if (!confirming && !confirmingTrashAll && !previewData) return;
       const onKey = (e) => {
-        if (e.key === 'Escape') { setConfirming(null); setConfirmingTrashAll(false); setPreviewData(null); }
+        if (e.key === 'Escape') { setConfirming(null); setConfirmingTrashAll(false); closePreview(); }
       };
       window.addEventListener('keydown', onKey);
       return () => window.removeEventListener('keydown', onKey);
@@ -6380,21 +7587,37 @@ function createArchiveManagerClient(require) {
         setItems((prev) => prev
           .map((it) => (it.sessionId === item.sessionId ? { ...it, favorite: nextFav } : it))
           .filter((it) => !favoritesOnly || it.favorite));
+        if (favoritesOnly && !nextFav) {
+          setSelectedIds((prev) => {
+            if (!prev.has(item.sessionId)) return prev;
+            const next = new Set(prev);
+            next.delete(item.sessionId);
+            return next;
+          });
+        }
       } catch (e) { setError(e.message); } finally { setBusyRow(null); }
     }
 
+    function closePreview() {
+      previewGen.current++;
+      setPreviewData(null);
+    }
+
     async function handlePreview(item) {
+      const gen = ++previewGen.current;
+      const query = tab === 'folders' ? folderTerm : tab === 'trash' ? trashTerm : activeTerm;
       setError(null);
       setPreviewLoading(true);
       setPreviewData({ sessionId: item.sessionId, title: item.title || t('untitled'), messages: [] });
       try {
-        const res = await rpc('spig-archive.preview', { sessionId: item.sessionId, term: activeTerm || '' });
-        setPreviewData({ ...res, title: item.title || t('untitled'), term: activeTerm || '' });
+        const res = await rpc('spig-archive.preview', { sessionId: item.sessionId, term: query });
+        if (gen === previewGen.current) setPreviewData({ ...res, title: item.title || t('untitled'), term: query });
       } catch (e) {
+        if (gen !== previewGen.current) return;
         setPreviewData(null);
         setError(e.message);
       } finally {
-        setPreviewLoading(false);
+        if (gen === previewGen.current) setPreviewLoading(false);
       }
     }
 
@@ -6418,10 +7641,18 @@ function createArchiveManagerClient(require) {
     }
 
     async function handleArchiveOne(item) {
+      if (!scopeMatches || listError || (projectId !== ALL_PROJECTS && item.workspaceId && item.workspaceId !== projectId)) {
+        setError(t('scopeMismatch'));
+        return;
+      }
       setError(null);
       setBusyRow({ id: item.sessionId, action: 'archive' });
       try {
-        await rpc('spig-archive.archive', { sessionId: item.sessionId });
+        await rpc('spig-archive.archive', {
+          sessionId: item.sessionId,
+          ...(projectId !== ALL_PROJECTS ? { workspaceId: projectId } : {}),
+        });
+        invalidatePendingList();
         setItems((prev) => prev.filter((it) => it.sessionId !== item.sessionId));
         setSelectedIds((prev) => { const n = new Set(prev); n.delete(item.sessionId); return n; });
         setNotice({ text: t('archivedNote'), undoArchiveIds: [item.sessionId] });
@@ -6429,7 +7660,7 @@ function createArchiveManagerClient(require) {
       } catch (e) { setError(e.message); } finally { setBusyRow(null); }
     }
 
-    async function archiveBatch(sessionIds) {
+    async function archiveBatch(sessionIds, extraPayload = {}) {
       if (sessionIds.length === 0) return;
       setError(null);
       setBatchProgress({ done: 0, total: sessionIds.length });
@@ -6438,8 +7669,9 @@ function createArchiveManagerClient(require) {
       try {
         for (const sid of sessionIds) {
           try {
-            await rpc('spig-archive.archive', { sessionId: sid });
+            await rpc('spig-archive.archive', { sessionId: sid, ...extraPayload });
             succeeded.push(sid);
+            invalidatePendingList();
             setItems((prev) => prev.filter((it) => it.sessionId !== sid));
             setSelectedIds((prev) => { const n = new Set(prev); n.delete(sid); return n; });
           } catch (e) {
@@ -6475,19 +7707,56 @@ function createArchiveManagerClient(require) {
     }
 
     async function handlePreviewIdle() {
-      const days = Math.max(1, Math.min(36500, Math.floor(Number(idleDays) || 30)));
+      const days = parseIdleDays(idleDays);
+      if (days === null) {
+        setIdlePreviewData(null);
+        setError(t('idleInvalidDays'));
+        return;
+      }
+      if (panelSignal.current?.aborted) return;
+      idleAbortRef.current?.abort();
+      const ac = new AbortController();
+      idleAbortRef.current = ac;
+      const gen = ++idleReqGen.current;
+      const requestedProject = projectId;
+      const currentSessionId = getCurrentSessionId();
       setError(null);
-      setLoading(true);
+      setIdlePreviewData(null);
+      setIdleLoading(true);
       try {
-        const res = await rpc('spig-archive.idleCandidates', { workspaceId: projectId, days });
-        setIdlePreviewData(res);
-      } catch (e) { setError(e.message); } finally { setLoading(false); }
+        const payload = {
+          workspaceId: requestedProject,
+          days,
+          ...(currentSessionId ? { currentSessionId } : {}),
+        };
+        const res = await rpc('spig-archive.idleCandidates', payload, ac.signal);
+        if (idleReqGen.current !== gen || panelSignal.current?.aborted) return;
+        setIdlePreviewData({ ...res, workspaceId: requestedProject, days });
+      } catch (e) {
+        if (idleReqGen.current !== gen || e.name === 'AbortError' || e.code === 'archive/cancelled') return;
+        setError(e.message);
+      } finally {
+        if (idleReqGen.current === gen) setIdleLoading(false);
+      }
     }
 
     async function handleConfirmIdleArchive() {
-      const ids = (idlePreviewData?.items ?? []).map((it) => it.sessionId);
+      const currentDays = parseIdleDays(idleDays);
+      if (!idlePreviewData || idlePreviewData.workspaceId !== projectId || idlePreviewData.days !== currentDays) {
+        setIdlePreviewData(null);
+        setError(t('idleScopeChanged'));
+        return;
+      }
+      const snapshot = idlePreviewData;
+      const ids = (snapshot.items ?? []).map((it) => it.sessionId);
       setIdlePreviewData(null);
-      await archiveBatch(ids);
+      const currentSessionId = getCurrentSessionId();
+      await archiveBatch(ids, {
+        workspaceId: snapshot.workspaceId,
+        idleOnly: true,
+        days: snapshot.days,
+        ...(currentSessionId ? { currentSessionId } : {}),
+      });
     }
 
     async function handleMoveSession(item, targetWorkspaceId) {
@@ -6507,10 +7776,15 @@ function createArchiveManagerClient(require) {
     }
 
     async function handleTrash(item) {
+      if (!scopeMatches || listError || (projectId !== ALL_PROJECTS && item.workspaceId && item.workspaceId !== projectId)) {
+        setError(t('scopeMismatch'));
+        return;
+      }
       setError(null);
       setBusyRow({ id: item.sessionId, action: 'trash' });
       try {
         const entry = await rpc('spig-archive.trash', { sessionId: item.sessionId, workspaceId: item.workspaceId || projectId });
+        invalidatePendingList();
         updateSidebarTrash?.([item.sessionId], true);
         setItems((prev) => prev.filter((it) => it.sessionId !== item.sessionId));
         setSelectedIds((prev) => { const n = new Set(prev); n.delete(item.sessionId); return n; });
@@ -6519,42 +7793,186 @@ function createArchiveManagerClient(require) {
       } catch (e) { setError(e.message); } finally { setBusyRow(null); }
     }
 
-    async function handleMoveToSafe(item) {
-      setError(null);
-      setBusyRow({ id: item.sessionId, action: 'safe' });
+    function closeFolderDialog() {
+      pickerGen.current++;
+      deleteCheckGen.current++;
+      setFolderDialog(null);
+      setDialogError(null);
+      setDraft('');
+      setDraftParentId('');
+      setChoosing(false);
+    }
+
+    async function openDeleteFolderDialog() {
+      if (!folder) return;
+      const gen = ++deleteCheckGen.current;
+      if (folders.some((f) => f.parentId === folder.id)) {
+        setFolderDialog({ deleting: true, checkingDelete: false, deleteCount: 0, hasSubfolders: true, deleteCheckError: null });
+        return;
+      }
+      if (!folderTerm && !error) {
+        setFolderDialog({ deleting: true, checkingDelete: false, deleteCount: folderItems.length, hasSubfolders: false, deleteCheckError: null });
+        return;
+      }
+      setFolderDialog({ deleting: true, checkingDelete: true, deleteCount: null, hasSubfolders: false, deleteCheckError: null });
       try {
-        await rpc('spig-archive.moveToSafe', { sessionId: item.sessionId, workspaceId: item.workspaceId || projectId });
-        setItems((prev) => prev.filter((it) => it.sessionId !== item.sessionId));
-        setSelectedIds((prev) => { const n = new Set(prev); n.delete(item.sessionId); return n; });
-        setNotice({ text: t('movedToSafe') });
+        const res = await folderRpc('spig-archive.listSafe', { folderId: folder.id }, panelSignal.current);
+        if (deleteCheckGen.current !== gen || panelSignal.current?.aborted) return;
+        setFolderDialog({ deleting: true, checkingDelete: false, deleteCount: (res?.items ?? []).length, hasSubfolders: false, deleteCheckError: null });
+      } catch (e) {
+        if (deleteCheckGen.current !== gen || panelSignal.current?.aborted || e.name === 'AbortError') return;
+        setFolderDialog({ deleting: true, checkingDelete: false, deleteCount: null, hasSubfolders: false, deleteCheckError: e.message });
+      }
+    }
+
+    async function chooseDestination(rows) {
+      const gen = ++pickerGen.current;
+      const signal = panelSignal.current;
+      setFolderDialog({ rows });
+      setChoosing(true);
+      setDialogError(null);
+      try {
+        const res = await folderRpc('spig-archive.listFolders', {}, signal);
+        if (gen !== pickerGen.current || signal?.aborted) return;
+        setFolders(res.folders ?? []);
+      } catch (e) {
+        if (gen === pickerGen.current && !signal?.aborted) {
+          setFolders([]);
+          setDialogError(e.message);
+        }
+      } finally { if (gen === pickerGen.current) setChoosing(false); }
+    }
+
+    async function fileSessions(destination) {
+      const rows = folderDialog.rows;
+      const fromArchive = rows.some((r) => r.entryId === undefined);
+      if (fromArchive && (!scopeMatches || listError || (projectId !== ALL_PROJECTS && rows.some((r) => r.workspaceId && r.workspaceId !== projectId)))) {
+        throw new Error(t('scopeMismatch'));
+      }
+      const targets = rows.map(({ sessionId, workspaceId, entryId, revision }) => entryId
+        ? { sessionId, entryId, revision } : { sessionId, workspaceId: workspaceId || projectId });
+      await folderRpc('spig-archive.moveToFolder', { folderId: destination.id, items: targets });
+      invalidatePendingList();
+      const moved = new Set(rows.map(row => row.sessionId));
+      updateSidebarTrash?.(moved, true);
+      setItems(prev => prev.filter(it => !moved.has(it.sessionId)));
+      setSelectedIds(prev => new Set([...prev].filter(id => !moved.has(id))));
+      setFolderItems(prev => prev.filter(it => !moved.has(it.sessionId)));
+      setFolders(prev => prev.map((f) => {
+        let delta = f.id === destination.id ? rows.length : 0;
+        for (const r of rows) { if (r.folderId && r.folderId === f.id) delta -= 1; }
+        return delta ? { ...f, count: Math.max(0, (f.count ?? 0) + delta) } : f;
+      }));
+      closePreview();
+      setError(null);
+      setNotice({ text: t('movedToFolder', { name: destination.name }), destination });
+      void loadProjects();
+    }
+
+    async function changeFolder(action) {
+      if (busy) return;
+      setBusyRow({ action });
+      setDialogError(null);
+      try {
+        const updated = await folderRpc('spig-archive.updateFolder', {
+          action, folderId: folder.id, previous: folder.name,
+          ...(action === 'rename' ? { name: draft.trim() } : {}),
+        });
+        closeFolderDialog();
+        if (action === 'delete') {
+          const parentFolder = folder.parentId ? (folders.find((f) => f.id === folder.parentId) ?? null) : null;
+          setFolders((prev) => prev.filter((f) => f.id !== folder.id));
+          navigate('folders', parentFolder);
+        } else {
+          setFolders((prev) => prev.map((f) => (f.id === updated.id ? { ...f, ...updated } : f)));
+          setFolder(updated);
+        }
+        setNotice({ text: t(action === 'delete' ? 'folderDeleted' : 'folderRenamed') });
+      } catch (e) {
+        const notEmptyMsg = e.message?.toLowerCase?.().includes('subfolder') ? t('folderHasSubfolders') : t('notEmpty');
+        setDialogError(e.code === 'archive/folder-not-empty' ? notEmptyMsg : e.code === 'archive/duplicate-folder' ? t('duplicateFolder') : e.message);
+      } finally { setBusyRow(null); }
+    }
+
+    async function saveFolder(destination) {
+      if (busy) return;
+      setBusyRow({ action: 'filing' });
+      setDialogError(null);
+      try {
+        if (!destination) {
+          const parentId = draftParentId || undefined;
+          destination = await folderRpc('spig-archive.createFolder', {
+            name: draft.trim(),
+            ...(parentId ? { parentId } : {}),
+          });
+          setFolders(prev => [...prev, { ...destination, count: 0 }]);
+          setDraft('');
+          setDraftParentId('');
+          setFolderDialog(prev => ({ ...prev, creating: false }));
+        }
+        if (folderDialog.rows) await fileSessions(destination);
+        else setNotice({ text: t('folderCreated'), destination });
+        closeFolderDialog();
+      } catch (e) {
+        setDialogError(e.code === 'archive/duplicate-folder' ? t('duplicateFolder') : e.message);
+      } finally { setBusyRow(null); }
+    }
+
+    async function leaveFolder(entry, method, message) {
+      setError(null);
+      setBusyRow({ id: entry.entryId, action: method });
+      try {
+        await folderRpc(method, { entryId: entry.entryId, revision: entry.revision });
+        invalidatePendingList();
+        updateSidebarTrash?.([entry.sessionId], method === 'spig-archive.folderToTrash');
+        setFolderItems(prev => prev.filter(it => it.entryId !== entry.entryId));
+        if (entry.folderId) {
+          setFolders(prev => prev.map((f) => (f.id === entry.folderId ? { ...f, count: Math.max(0, (f.count ?? 0) - 1) } : f)));
+        }
+        closePreview();
+        setNotice({ text: t(message) });
         void loadProjects();
       } catch (e) { setError(e.message); } finally { setBusyRow(null); }
     }
 
-    async function handleSafeToArchive(entry) {
-      setError(null);
-      setBusyRow({ id: entry.entryId, action: 'toArchive' });
+    async function saveDescription(entry) {
+      if (busy) return;
+      setBusyRow({ id: entry.entryId, action: 'description' });
+      setDialogError(null);
       try {
-        await rpc('spig-archive.safeToArchive', { entryId: entry.entryId, revision: entry.revision });
-        setSafeItems((prev) => prev.filter((it) => it.entryId !== entry.entryId));
-        setNotice({ text: t('movedToArchive') });
-        void loadProjects();
-      } catch (e) { setError(e.message); } finally { setBusyRow(null); }
+        await folderRpc('spig-archive.setDescription', {
+          sessionId: entry.sessionId, entryId: entry.entryId, revision: entry.revision,
+          previous: entry.description ?? '', description: draft,
+        });
+        setFolderItems(prev => prev.map(it => it.entryId === entry.entryId ? { ...it, description: draft } : it));
+        if (folderTerm) void loadFolders();
+        setNotice({ text: t('descriptionSaved') });
+        closeFolderDialog();
+      } catch (e) { setDialogError(e.message); } finally { setBusyRow(null); }
     }
 
-    async function handleSafeUnarchive(entry) {
-      setError(null);
-      setBusyRow({ id: entry.entryId, action: 'unarchive' });
-      try {
-        await rpc('spig-archive.safeUnarchive', { entryId: entry.entryId, revision: entry.revision });
-        setSafeItems((prev) => prev.filter((it) => it.entryId !== entry.entryId));
-        setNotice({ text: t('unarchivedNote') });
-        void loadProjects();
-      } catch (e) { setError(e.message); } finally { setBusyRow(null); }
+    function searchFolder(query) {
+      if (busy) return;
+      setFolderTerm(query);
+      setNotice(null);
+      closePreview();
+      void loadFolders(undefined, query);
+    }
+
+    function searchTrash(query) {
+      if (busy) return;
+      setTrashTerm(query);
+      setNotice(null);
+      closePreview();
+      void loadTrash({ query });
     }
 
     async function trashBatch(targets) {
       if (targets.length === 0) return;
+      if (!scopeMatches || listError || (projectId !== ALL_PROJECTS && targets.some((it) => it.workspaceId && it.workspaceId !== projectId))) {
+        setError(t('scopeMismatch'));
+        return;
+      }
       setError(null);
       setBatchProgress({ done: 0, total: targets.length });
       let done = 0;
@@ -6562,6 +7980,7 @@ function createArchiveManagerClient(require) {
         for (const item of targets) {
           await rpc('spig-archive.trash', { sessionId: item.sessionId, workspaceId: item.workspaceId || projectId });
           done += 1;
+          invalidatePendingList();
           setItems((prev) => prev.filter((it) => it.sessionId !== item.sessionId));
           setSelectedIds((prev) => { const n = new Set(prev); n.delete(item.sessionId); return n; });
           setBatchProgress({ done, total: targets.length });
@@ -6581,8 +8000,8 @@ function createArchiveManagerClient(require) {
       setConfirmingTrashAll(false);
       if (!projectId) return;
       // Defense in depth: abort if the scope drifted since the dialog opened
-      // or the visible list is a previous result sitting in a reload error.
-      if (error || !trashAllScopeRef.current || trashAllScopeRef.current !== trashAllScopeSignature()) {
+      // or the visible list does not match the current project/filters (BUG-06).
+      if (error || listError || !scopeMatches || !trashAllScopeRef.current || trashAllScopeRef.current !== trashAllScopeSignature()) {
         setError(t('trashAllScopeChanged'));
         return;
       }
@@ -6640,6 +8059,7 @@ function createArchiveManagerClient(require) {
       setBusyRow({ id: entry.entryId, action: 'restore' });
       try {
         await rpc('spig-archive.restore', { entryId: entry.entryId, revision: entry.revision });
+        invalidatePendingList();
         updateSidebarTrash?.([entry.sessionId], false);
         setTrashItems((prev) => prev.filter((it) => it.entryId !== entry.entryId));
         setNotice({ text: t('restoredNote') });
@@ -6649,15 +8069,20 @@ function createArchiveManagerClient(require) {
     }
 
     async function handleUnarchive(item, openAfter = false) {
+      if (!scopeMatches || listError || (projectId !== ALL_PROJECTS && item.workspaceId && item.workspaceId !== projectId)) {
+        setError(t('scopeMismatch'));
+        return;
+      }
       setError(null);
       setBusyRow({ id: item.sessionId, action: 'unarchive' });
       try {
         await rpc('spig-archive.unarchive', { sessionId: item.sessionId });
+        invalidatePendingList();
         setItems((prev) => prev.filter((it) => it.sessionId !== item.sessionId));
         setSelectedIds((prev) => { const n = new Set(prev); n.delete(item.sessionId); return n; });
         setNotice({ text: t('unarchivedNote') });
         void loadProjects();
-        if (openAfter && !panelSignal.current?.aborted) navRef.current?.open(item.sessionId, { keepArchived: false });
+        if (openAfter && !panelSignal.current?.aborted) openConversation(item.sessionId, false);
       } catch (e) { setError(e.message); } finally { setBusyRow(null); }
     }
 
@@ -6677,6 +8102,7 @@ function createArchiveManagerClient(require) {
       setBusyRow({ id: entryId, action: 'purge' });
       try {
         const res = await rpc('spig-archive.confirmPurge', { token });
+        invalidatePendingList();
         setTrashItems((prev) => prev.filter((it) => it.entryId !== entryId));
         setNotice({ text: t(res?.physicallyDeleted ? 'purgedPhysicalNote' : 'purgedNote') });
         void loadProjects();
@@ -6703,34 +8129,63 @@ function createArchiveManagerClient(require) {
       setLoading(true);
       try {
         const res = await rpc('spig-archive.cleanOrphans', { sessionIds: orphanDiag.items.map((i) => i.sessionId) });
-        setNotice({ text: t('orphansCleaned', { count: res.cleanedSessionIds?.length ?? 0 }) });
+        const ids = res.cleanedSessionIds ?? [];
+        updateSidebarTrash?.(ids, true);
+        setNotice({ text: t('movedAllToTrash', { count: ids.length }) });
+        if (res.failures?.length) setError(t('partialCleanup'));
+        void loadProjects();
         setOrphanDiag(await rpc('spig-archive.diagnoseOrphans'));
       } catch (e) { setError(e.message); } finally { setLoading(false); }
     }
 
     async function handleScanCaches() {
       setError(null);
+      setCacheReport(null);
       setLoading(true);
       try { setCacheDiag(await rpc('spig-archive.diagnoseCaches')); }
       catch (e) { setError(e.message); }
       finally { setLoading(false); }
     }
 
-    async function handleRebuildCaches() {
-      const list = cacheDiag?.items ?? [];
+    async function handleRebuildCaches(overrideItems = null) {
+      const list = Array.isArray(overrideItems) ? overrideItems : (cacheDiag?.items ?? []);
       if (list.length === 0) return;
+      const byId = new Map(list.map((it) => [it.sessionId, it]));
       setError(null);
       setBatchProgress({ done: 0, total: list.length });
-      let rebuiltTotal = 0;
+      const rebuiltSessionIds = [];
+      const missingSourceSessionIds = [];
+      const skippedSessionIds = [];
+      const failures = [];
       try {
         for (let i = 0; i < list.length; i += 20) {
           const chunk = list.slice(i, i + 20);
           const res = await rpc('spig-archive.rebuildCaches', { items: chunk });
-          rebuiltTotal += res.rebuiltSessionIds?.length ?? 0;
+          const missing = new Set(res?.missingSourceSessionIds ?? []);
+          for (const id of res?.rebuiltSessionIds ?? []) rebuiltSessionIds.push(id);
+          for (const id of missing) missingSourceSessionIds.push(id);
+          for (const id of res?.skippedSessionIds ?? []) { if (!missing.has(id)) skippedSessionIds.push(id); }
+          for (const f of res?.failures ?? []) {
+            const orig = byId.get(f.sessionId);
+            failures.push({ ...f, ...(orig?.identity ? { identity: orig.identity } : {}) });
+          }
           setBatchProgress({ done: Math.min(i + chunk.length, list.length), total: list.length });
         }
-        setNotice({ text: t('cacheRebuilt', { count: rebuiltTotal }) });
-        setCacheDiag(await rpc('spig-archive.diagnoseCaches'));
+        const report = { rebuiltSessionIds, skippedSessionIds, missingSourceSessionIds, failures };
+        setCacheReport(report);
+        const hasExtra = skippedSessionIds.length > 0 || missingSourceSessionIds.length > 0 || failures.length > 0;
+        setNotice({
+          text: hasExtra
+            ? t('cacheSummary', {
+              rebuilt: rebuiltSessionIds.length,
+              skipped: skippedSessionIds.length,
+              missing: missingSourceSessionIds.length,
+              failed: failures.length,
+            })
+            : t('cacheRebuilt', { count: rebuiltSessionIds.length }),
+        });
+        if (failures.length > 0) setError(failures.map((f) => `${f.sessionId} (${f.stage || 'error'}): ${f.message}`).join('; '));
+        try { setCacheDiag(await rpc('spig-archive.diagnoseCaches')); } catch {}
       } catch (e) { setError(e.message); } finally { setBatchProgress(null); }
     }
 
@@ -6739,6 +8194,7 @@ function createArchiveManagerClient(require) {
     const realWorkspaces = projects.filter((p) => !p.unassigned && p.path);
     const selectedProject = projects.find((p) => p.id === projectId);
     const busy = Boolean(busyRow) || Boolean(batchProgress);
+    const visibleSelected = items.filter((it) => selectedIds.has(it.sessionId));
     const trashAllFiltered = Boolean(favoritesOnly || dateFrom || dateTo);
     const currentProjectLabel = projectId === ALL_PROJECTS
       ? t('allProjects')
@@ -6746,8 +8202,8 @@ function createArchiveManagerClient(require) {
 
     const statusText = batchProgress
       ? (batchProgress.total > 0 ? t('removingProgress', batchProgress) : t('loadingSessions'))
-      : loading
-        ? (activeTerm ? t('searching') : t('loadingSessions'))
+      : (loading || idleLoading)
+        ? ((tab === 'folders' ? folderTerm : tab === 'trash' ? trashTerm : activeTerm) ? t('searching') : t('loadingSessions'))
         : tab === 'archived'
           ? (activeTerm
             ? t(complete ? 'statusFound' : 'statusFoundPartial', { count: items.length })
@@ -6756,11 +8212,343 @@ function createArchiveManagerClient(require) {
             ? t('statusUnarchived', { count: items.length })
             : tab === 'tools'
               ? ''
-              : `${tab === 'safe' ? safeItems.length : trashItems.length}`;
+              : tab === 'folders'
+                ? ''
+                : trashTerm
+                  ? `${t(trashCursor ? 'statusFoundPartial' : 'statusFound', { count: trashItems.length })} · “${trashTerm}”`
+                  : `${trashItems.length}`;
 
     const showProjectBar = tab === 'archived' || tab === 'unarchived';
 
+    const folderById = new Map(folders.map((f) => [f.id, f]));
+    const childrenOf = (parentId = null) => folders.filter((f) => (f.parentId ?? null) === (parentId ?? null));
+    const breadcrumbsOf = (target) => {
+      if (!target) return [];
+      const chain = [];
+      const seen = new Set();
+      let cur = folderById.get(target.id) ?? target;
+      while (cur && !seen.has(cur.id)) {
+        seen.add(cur.id);
+        chain.unshift(cur);
+        cur = cur.parentId ? folderById.get(cur.parentId) : null;
+      }
+      return chain;
+    };
+    const pathLabelOf = (target) => breadcrumbsOf(target).map((f) => f.name).join(' / ');
+    const subtreeStats = (rootId) => {
+      const visited = new Set([rootId]);
+      const queue = [rootId];
+      let totalCount = 0;
+      let directSubfolders = 0;
+      while (queue.length > 0) {
+        const id = queue.shift();
+        const node = folderById.get(id);
+        if (node) totalCount += node.count ?? 0;
+        for (const child of folders) {
+          if (child.parentId === id) {
+            if (id === rootId) directSubfolders += 1;
+            if (!visited.has(child.id)) {
+              visited.add(child.id);
+              queue.push(child.id);
+            }
+          }
+        }
+      }
+      return { totalCount, directSubfolders };
+    };
+    const orderedFolderTree = () => {
+      const out = [];
+      const visited = new Set();
+      const walk = (parentId, depth, prefix) => {
+        for (const f of childrenOf(parentId)) {
+          if (visited.has(f.id)) continue;
+          visited.add(f.id);
+          const path = prefix ? `${prefix} / ${f.name}` : f.name;
+          out.push({ folder: f, depth, path });
+          walk(f.id, depth + 1, path);
+        }
+      };
+      walk(null, 0, '');
+      for (const f of folders) {
+        if (!visited.has(f.id)) out.push({ folder: f, depth: 0, path: f.name });
+      }
+      return out;
+    };
+
+    const countText = count => count === 1 ? t('oneSession') : t('sessionCount', { count });
+    const subfolderCountText = count => count === 1 ? t('oneSubfolder') : t('subfolderCount', { count });
+    const tileStatsText = (f) => {
+      const { totalCount, directSubfolders } = subtreeStats(f.id);
+      if (directSubfolders > 0) return `${countText(totalCount)} · ${subfolderCountText(directSubfolders)}`;
+      return countText(f.count ?? 0);
+    };
+    const folderGrid = (picker = false, listOverride = null) => {
+      if (picker) {
+        const rows = folderDialog?.rows;
+        const excludedFolderId = rows?.length && rows.every((r) => r.folderId && r.folderId === rows[0].folderId)
+          ? rows[0].folderId
+          : folder?.id;
+        return h('div', { className: 'spig-archive-grid' },
+          orderedFolderTree().filter(({ folder: f }) => f.id !== excludedFolderId).map(({ folder: f, depth, path }) =>
+            h('button', {
+              key: f.id, type: 'button', className: 'spig-archive-tile', disabled: busy,
+              'data-spig-archive-folder': f.id, title: path,
+              onClick: () => void saveFolder(f),
+            }, folderIcon(h),
+            h('span', { style: { ...stack, gap: '3px' } },
+              h('strong', { style: { fontSize: '14px', overflowWrap: 'anywhere' } }, f.name),
+              depth > 0 && h('span', { style: { fontSize: '11px', color: secondary, overflowWrap: 'anywhere' } }, path),
+              h('span', { style: { fontSize: '12px', color: secondary } }, countText(f.count ?? 0)),
+            )),
+          ),
+        );
+      }
+      const visibleFolders = listOverride ?? childrenOf(null);
+      return h('div', { className: 'spig-archive-grid' },
+        visibleFolders.map(f =>
+          h('button', {
+            key: f.id, type: 'button', className: 'spig-archive-tile', disabled: busy,
+            'data-spig-archive-folder': f.id, title: pathLabelOf(f) || f.name,
+            onClick: () => navigate('folders', f),
+          }, folderIcon(h),
+          h('span', { style: { ...stack, gap: '4px' } },
+            h('strong', { style: { fontSize: '14px', overflowWrap: 'anywhere' } }, f.name),
+            h('span', { style: { fontSize: '12px', color: secondary } }, tileStatsText(f)),
+          )),
+        ),
+      );
+    };
+    const newFolderButton = h('button', {
+      type: 'button', 'data-spig-archive-action': 'new-folder', disabled: busy || loading || choosing || folderApiMissing,
+      style: accentButton(busy || loading || choosing || folderApiMissing),
+      onClick: () => { setDraft(''); setDraftParentId(''); setDialogError(null); setFolderDialog(prev => ({ ...prev, creating: true, parentId: '' })); },
+    }, '+ ', t('newFolder'));
+    const newSubfolderButton = folder && h('button', {
+      type: 'button', 'data-spig-archive-action': 'new-subfolder', disabled: busy || loading || choosing || folderApiMissing,
+      style: accentButton(busy || loading || choosing || folderApiMissing),
+      onClick: () => { setDraft(''); setDraftParentId(folder.id); setDialogError(null); setFolderDialog({ creating: true, parentId: folder.id }); },
+    }, '+ ', t('newSubfolder'));
+    const moveButton = (rows, batch = false) => h('button', {
+      type: 'button', 'data-spig-archive-action': batch ? 'move-selected' : 'move-to-folder',
+      style: accentButton(busy || loading), disabled: busy || loading, onClick: () => void chooseDestination(rows),
+    }, folderIcon(h, 16), batch ? t('moveMany', { count: rows.length }) : t('moveToFolder'));
+
+    function renderFolderItemsList(showFolderBadge) {
+      return h('ul', { style: { ...stack, listStyle: 'none', margin: 0, padding: 0 } },
+        folderItems.map(entry => {
+          const entryFolder = entry.folderId ? folderById.get(entry.folderId) : null;
+          const entryFolderLabel = entry.folderPath || (entryFolder ? pathLabelOf(entryFolder) : entry.folderId);
+          const badgeVisible = showFolderBadge && Boolean(entryFolderLabel) && (!folder || entry.folderId !== folder.id);
+          return h('li', {
+            key: entry.entryId, style: { ...stack, border: '1px solid var(--dsw-alias-border-l1)', borderRadius: '10px', padding: '12px', overflowWrap: 'anywhere' },
+          },
+            h('div', { style: { ...flow, justifyContent: 'space-between' } },
+              h('strong', { style: { fontSize: '14px' } }, entry.title || t('untitled')),
+              h('span', { style: { color: secondary, fontSize: '12px' } }, `${entry.projectTitle || t('unassigned')} · ${fmtDate(entry.savedAt)}`),
+            ),
+            badgeVisible && h('div', { style: flow },
+              h('button', {
+                type: 'button', 'data-spig-archive-action': 'open-result-folder', disabled: busy,
+                style: { ...btnStyle(false, busy), display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '2px 8px', fontSize: '11px', color: secondary },
+                onClick: () => navigate('folders', entryFolder ?? { id: entry.folderId, name: entryFolderLabel }),
+              }, folderIcon(h, 13), entryFolderLabel),
+            ),
+            h('button', {
+              type: 'button', 'data-spig-archive-action': 'description', disabled: busy || loading,
+              onClick: () => { setDraft(entry.description ?? ''); setFolderDialog({ entry }); },
+              style: { ...stack, alignItems: 'flex-start', gap: '4px', padding: '8px 10px', borderRadius: '7px', border: 0,
+                color: 'inherit', background: 'var(--dsw-alias-bg-layer-2)', fontSize: '13px', cursor: 'pointer', textAlign: 'start' },
+            },
+              entry.description && h('span', { style: { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxHeight: '9em', overflowY: 'auto', width: '100%' } }, renderHighlighted(h, entry.description, folderTerm)),
+              h('span', { style: { color: brand, fontSize: '12px' } }, t(entry.description ? 'editDescription' : 'addDescription')),
+            ),
+            entry.snippet && h('span', { style: { fontSize: '12px', color: secondary } }, renderHighlighted(h, entry.snippet, folderTerm)),
+            h('div', { style: flow },
+              moveButton([entry]),
+              h('button', { type: 'button', style: btnStyle(false, busy), disabled: busy, onClick: () => void handlePreview(entry) }, t('preview')),
+              h('button', { type: 'button', style: btnStyle(false, busy), disabled: busy, onClick: () => openConversation(entry.sessionId, true) }, t('openArchived')),
+              h('details', { className: 'spig-archive-more' },
+                h('summary', { style: { ...btnStyle(), color: secondary } }, t('moreActions')),
+                h('div', { style: { ...flow, paddingTop: '8px' } },
+                  h('button', { type: 'button', 'data-spig-archive-action': 'safe-to-archive', style: btnStyle(false, busy || loading), disabled: busy || loading, onClick: () => void leaveFolder(entry, 'spig-archive.safeToArchive', 'movedToArchive') }, t('moveToArchive')),
+                  h('button', { type: 'button', 'data-spig-archive-action': 'safe-unarchive', style: btnStyle(false, busy || loading), disabled: busy || loading, onClick: () => void leaveFolder(entry, 'spig-archive.safeUnarchive', 'unarchivedNote') }, t('unarchive')),
+                  h('button', { type: 'button', 'data-spig-archive-action': 'folder-to-trash', style: { ...btnStyle(true, busy || loading), marginLeft: 'auto' }, disabled: busy || loading, onClick: () => void leaveFolder(entry, 'spig-archive.folderToTrash', 'folderTrash') }, t('moveToTrash')),
+                ),
+              ),
+            ),
+          );
+        }),
+      );
+    }
+
+    function renderFolders() {
+      if (!folder) {
+        const rootFolders = childrenOf(null);
+        return h('div', { style: stack },
+          h('div', { style: { ...flow, justifyContent: 'space-between' } },
+            h('div', { style: flow },
+              h('strong', { style: { fontSize: '14px' } }, t('folders')),
+              folderTerm && !loading && h('span', { role: 'status', style: { fontSize: '12px', color: secondary, overflowWrap: 'anywhere' } },
+                `${t(folderCursor ? 'statusFoundPartial' : 'statusFound', { count: folderItems.length })} · “${folderTerm}”`),
+            ),
+            newFolderButton,
+          ),
+          !folderApiMissing && h('form', {
+            'data-spig-archive-form': 'folder-search', style: flow,
+            onSubmit: e => { e.preventDefault(); searchFolder(folderInput.trim()); },
+          },
+            h('input', {
+              'data-spig-archive-input': 'folder-search', type: 'search', value: folderInput,
+              placeholder: t('allFoldersSearch'), 'aria-label': t('allFoldersSearch'), disabled: busy,
+              style: { ...inputStyle, minWidth: 0, flex: '1 1 230px', padding: '8px 10px', fontSize: '13px' },
+              onChange: e => { setFolderInput(e.target.value); if (!e.target.value && folderTerm) searchFolder(''); },
+            }),
+            h('button', { type: 'submit', disabled: busy, style: accentButton(busy) }, t('searchButton')),
+            folderTerm && h('button', { type: 'button', disabled: busy, style: btnStyle(false, busy), onClick: () => { setFolderInput(''); searchFolder(''); } }, t('clearSearch')),
+          ),
+          folderTerm
+            ? h('div', { style: stack },
+              folderUnreadableCount > 0 && h('span', { role: 'status', style: { fontSize: '12px', color: 'var(--dsw-alias-state-warning-secondary, #b45309)' } }, t('searchUnreadable', { count: folderUnreadableCount })),
+              !folderItems.length && !loading && !error && folderCursor && h('span', { role: 'status', style: { fontSize: '13px', color: secondary } }, t('noMatchesYet')),
+              !folderItems.length && !loading && !error && !folderCursor && h('span', { role: 'status', style: { fontSize: '13px', color: secondary } }, t('allFoldersNoMatches')),
+              folderItems.length > 0 && renderFolderItemsList(true),
+              folderCursor && h('button', { type: 'button', 'data-spig-archive-action': 'continue-folder-search', disabled: busy || loading, style: btnStyle(false, busy || loading), onClick: () => void loadFolders(folderCursor) }, t('folderMore')),
+            )
+            : h('div', { style: stack },
+              !loading && !error && !rootFolders.length && h('span', { role: 'status' }, t(folderApiMissing ? 'folderRestart' : 'folderUnavailable')),
+              folderGrid(false, rootFolders),
+            ),
+        );
+      }
+      const directSubfolders = childrenOf(folder.id);
+      const chain = breadcrumbsOf(folder);
+      const ancestors = chain.slice(0, -1);
+      const searchPlaceholder = directSubfolders.length > 0 ? t('folderSubtreeSearch') : t('folderSearch');
+      return h('div', { style: stack },
+        h('div', { style: flow },
+          h('button', { type: 'button', 'data-spig-archive-action': 'all-folders', style: btnStyle(false, busy), disabled: busy, onClick: () => navigate('folders') }, '← ', t('folders')),
+          ancestors.map((anc) => h('span', { key: anc.id, style: flow },
+            h('span', { style: { color: secondary, fontSize: '12px' } }, '/'),
+            h('button', {
+              type: 'button', 'data-spig-archive-breadcrumb': anc.id, style: btnStyle(false, busy), disabled: busy,
+              onClick: () => navigate('folders', anc),
+            }, anc.name),
+          )),
+          ancestors.length > 0 && h('span', { style: { color: secondary, fontSize: '12px' } }, '/'),
+          folderIcon(h, 22), h('strong', { style: { fontSize: '15px', overflowWrap: 'anywhere' } }, folder.name),
+          !loading && h('span', { role: 'status', style: { fontSize: '12px', color: secondary, overflowWrap: 'anywhere' } }, folderTerm
+            ? `${t(folderCursor ? 'statusFoundPartial' : 'statusFound', { count: folderItems.length })} · “${folderTerm}”` : countText(folderItems.length)),
+        ),
+        h('div', { style: flow },
+          newSubfolderButton,
+          h('button', { type: 'button', 'data-spig-archive-action': 'rename-folder', style: btnStyle(false, busy), disabled: busy,
+            onClick: () => { setDraft(folder.name); setFolderDialog({ renaming: true }); } }, t('renameFolder')),
+          h('button', { type: 'button', 'data-spig-archive-action': 'delete-folder', style: btnStyle(true, busy || loading), disabled: busy || loading,
+            onClick: () => void openDeleteFolderDialog() }, t('deleteFolder')),
+        ),
+        h('form', {
+          'data-spig-archive-form': 'folder-search', style: flow,
+          onSubmit: e => { e.preventDefault(); searchFolder(folderInput.trim()); },
+        },
+          h('input', {
+            'data-spig-archive-input': 'folder-search', type: 'search', value: folderInput,
+            placeholder: searchPlaceholder, 'aria-label': searchPlaceholder, disabled: busy,
+            style: { ...inputStyle, minWidth: 0, flex: '1 1 230px', padding: '8px 10px', fontSize: '13px' },
+            onChange: e => { setFolderInput(e.target.value); if (!e.target.value && folderTerm) searchFolder(''); },
+          }),
+          h('button', { type: 'submit', disabled: busy, style: accentButton(busy) }, t('searchButton')),
+          folderTerm && h('button', { type: 'button', disabled: busy, style: btnStyle(false, busy), onClick: () => { setFolderInput(''); searchFolder(''); } }, t('clearSearch')),
+        ),
+        !folderTerm && directSubfolders.length > 0 && h('div', { style: stack },
+          h('span', { style: { fontSize: '12px', fontWeight: 600, color: secondary } }, t('subfolders')),
+          folderGrid(false, directSubfolders),
+        ),
+        folderUnreadableCount > 0 && h('span', { role: 'status', style: { fontSize: '12px', color: 'var(--dsw-alias-state-warning-secondary, #b45309)' } }, t('searchUnreadable', { count: folderUnreadableCount })),
+        !folderItems.length && !loading && !error && folderTerm && folderCursor && h('span', { role: 'status', style: { fontSize: '13px', color: secondary } }, t('noMatchesYet')),
+        !folderItems.length && !loading && !error && !folderCursor && (folderTerm
+          ? h('span', { role: 'status', style: { fontSize: '13px', color: secondary } }, t('folderNoMatches'))
+          : directSubfolders.length === 0 && h('div', { style: { ...stack, padding: '28px 12px', alignItems: 'center', textAlign: 'center', fontSize: '13px' } },
+          folderIcon(h, 40), h('strong', null, t('emptyFolder')),
+          h('span', { style: { color: secondary } }, t('fileHint')),
+          h('button', { type: 'button', style: accentButton(busy), disabled: busy, onClick: () => navigate('archived') }, t('backToArchive')),
+        )),
+        folderItems.length > 0 && renderFolderItemsList(Boolean(folderTerm)),
+        folderCursor && h('button', { type: 'button', 'data-spig-archive-action': 'continue-folder-search', disabled: busy || loading, style: btnStyle(false, busy || loading), onClick: () => void loadFolders(folderCursor) }, t('folderMore')),
+      );
+    }
+
+    function renderFolderDialog() {
+      const { creating, rows, entry, renaming, deleting, checkingDelete, deleteCount, hasSubfolders, deleteCheckError } = folderDialog;
+      const isSubfolderCreate = creating && Boolean(draftParentId);
+      const heading = t(deleting ? 'deleteFolder' : renaming ? 'renameFolder' : entry ? 'description' : isSubfolderCreate ? 'newSubfolder' : creating ? 'newFolder' : 'chooseFolder');
+      const parentOptions = creating ? orderedFolderTree() : [];
+      return h('dialog', {
+        className: 'spig-archive-dialog', 'aria-label': heading,
+        ref: node => { if (node && !node.open) node.showModal(); },
+        onCancel: event => { event.preventDefault(); if (!busy) closeFolderDialog(); },
+        onKeyDown: e => { if (e.key === 'Escape') e.stopPropagation(); },
+      }, h('div', { style: { ...stack, gap: '14px' } },
+        h('div', { style: { ...flow, justifyContent: 'space-between' } },
+          h('strong', { style: { fontSize: '15px' } }, heading),
+          rows && !creating && newFolderButton,
+        ),
+        rows && h('span', { style: { color: secondary } }, rows.length === 1 ? rows[0].title || t('untitled') : countText(rows.length)),
+        deleting ? (checkingDelete
+          ? h('span', { role: 'status' }, t('loadingSessions'))
+          : deleteCheckError
+            ? h('div', { style: stack },
+              h('span', { role: 'alert', style: { color: 'var(--dsw-alias-state-error-primary)' } }, `${t('folderDeleteCheckFailed')} (${deleteCheckError})`),
+              h('button', { type: 'button', 'data-spig-archive-action': 'retry-delete-check', style: btnStyle(false, busy), disabled: busy, onClick: () => void openDeleteFolderDialog() }, t('retryCheck')),
+            )
+            : hasSubfolders
+              ? h('span', null, t('folderHasSubfolders'))
+              : deleteCount > 0
+                ? h('span', null, t('notEmpty'))
+                : h('div', { style: stack },
+                  h('span', null, t('confirmFolder', { name: folder.name })),
+                  h('button', { type: 'button', 'data-spig-archive-action': 'confirm-delete-folder', style: btnStyle(true, busy), disabled: busy, onClick: () => void changeFolder('delete') }, t('deleteFolder')),
+                )) : entry ? h('form', {
+          'data-spig-archive-form': 'description', style: stack,
+          onSubmit: e => { e.preventDefault(); void saveDescription(entry); },
+        },
+          h('span', { style: { color: secondary } }, entry.title || t('untitled')),
+          h('textarea', {
+            'data-spig-archive-input': 'description', 'aria-label': t('description'), autoFocus: true,
+            placeholder: t('descriptionHint'), value: draft, rows: 5, maxLength: 10000, disabled: busy,
+            onChange: e => setDraft(e.target.value),
+            style: { ...inputStyle, padding: '10px', resize: 'vertical', font: 'inherit', lineHeight: 1.5 },
+          }),
+          h('button', { type: 'submit', disabled: busy, style: { ...accentButton(busy), justifyContent: 'center', padding: '8px' } }, t('save')),
+        ) : creating || renaming ? h('form', {
+          'data-spig-archive-form': 'folder-name', style: stack,
+          onSubmit: e => { e.preventDefault(); if (draft.trim()) void (renaming ? changeFolder('rename') : saveFolder()); },
+        },
+          creating && parentOptions.length > 0 && h('label', { style: { ...stack, gap: '4px', fontSize: '12px', color: secondary } },
+            t('parentFolder'),
+            h('select', {
+              'data-spig-archive-input': 'folder-parent', value: draftParentId, disabled: busy,
+              onChange: e => setDraftParentId(e.target.value),
+              style: { ...inputStyle, padding: '7px 9px', color: 'var(--dsw-alias-label-primary, inherit)' },
+            },
+              h('option', { value: '' }, t('topLevelFolder')),
+              parentOptions.map(({ folder: pf, path }) => h('option', { key: pf.id, value: pf.id }, path)),
+            ),
+          ),
+          h('input', {
+            'data-spig-archive-input': 'folder-name', type: 'text', autoFocus: true, required: true,
+            value: draft, maxLength: 120, placeholder: t('folderName'), 'aria-label': t('folderName'),
+            onChange: e => setDraft(e.target.value), style: { ...inputStyle, padding: '9px' }, disabled: busy,
+          }),
+          h('button', { type: 'submit', disabled: busy || !draft.trim(), style: { ...accentButton(busy || !draft.trim()), justifyContent: 'center', padding: '8px' } }, t(renaming ? 'save' : rows ? 'createAndMove' : 'createFolder')),
+        ) : choosing ? h('span', { role: 'status' }, t('loadingSessions')) : folderGrid(true),
+        dialogError && h('span', { role: 'alert', style: { color: 'var(--dsw-alias-state-error-primary)' } }, dialogError),
+        h('button', { type: 'button', autoFocus: deleting, disabled: busy, style: { ...btnStyle(false, busy), alignSelf: 'flex-end' }, onClick: closeFolderDialog }, t('cancel')),
+      ));
+    }
+
     return h('section', { 'aria-label': t('title'), style: cardStyle(wide) },
+      h('style', null, folderCSS),
+      folderDialog && renderFolderDialog(),
       h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', flexWrap: 'wrap' } },
         h('div', null,
           h('h2', { style: { margin: '0 0 4px', fontSize: '16px', fontWeight: 600 } }, t('title')),
@@ -6781,14 +8569,16 @@ function createArchiveManagerClient(require) {
         ),
       ),
       h('p', { style: { margin: 0, fontSize: '11px', opacity: 0.72 } },
-        t(tab === 'safe' ? 'safeNote' : caps.physicalDeleteSupported ? 'physicalNote' : 'simulatedNote'),
+        t(tab === 'folders' ? 'folderNote' : caps.physicalDeleteSupported ? 'physicalNote' : 'simulatedNote'),
       ),
       h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' } },
-        h('button', { type: 'button', 'data-spig-archive-tab': 'archived', style: tabStyle(tab === 'archived'), disabled: busy, onClick: () => setTab('archived') }, t('tabArchived')),
-        h('button', { type: 'button', 'data-spig-archive-tab': 'unarchived', style: tabStyle(tab === 'unarchived'), disabled: busy, onClick: () => setTab('unarchived') }, t('tabUnarchived')),
-        h('button', { type: 'button', 'data-spig-archive-tab': 'trash', style: tabStyle(tab === 'trash'), disabled: busy, onClick: () => setTab('trash') }, t('tabTrash')),
-        h('button', { type: 'button', 'data-spig-archive-tab': 'safe', style: tabStyle(tab === 'safe', SAFE_BLUE), disabled: busy, onClick: () => setTab('safe') }, SAFE_LABELS.tabSafe),
-        h('button', { type: 'button', 'data-spig-archive-tab': 'tools', style: tabStyle(tab === 'tools'), disabled: busy, onClick: () => setTab('tools') }, t('tabTools')),
+        [['archived', 'tabArchived'], ['folders', 'folders'], ['unarchived', 'tabUnarchived'], ['trash', 'tabTrash'], ['tools', 'tabTools']].map(([id, label]) =>
+          h('button', {
+            key: id, type: 'button', 'data-spig-archive-tab': id, 'aria-pressed': tab === id,
+            style: { ...tabStyle(tab === id, tab === id ? brand : 'inherit'), display: 'inline-flex', alignItems: 'center', gap: '6px' },
+            disabled: busy, onClick: () => navigate(id),
+          }, id === 'folders' ? folderIcon(h, 16) : null, t(label)),
+        ),
         showProjectBar && h('div', { style: { display: 'flex', alignItems: 'center', gap: '6px', marginLeft: 'auto', flexWrap: 'wrap' } },
           h('label', { style: { display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px' } },
             t('projectLabel'),
@@ -6840,7 +8630,7 @@ function createArchiveManagerClient(require) {
             style: { ...inputStyle, width: '76px' },
           }),
         ),
-        h('button', { type: 'button', style: btnStyle(false, busy || loading), disabled: busy || loading, onClick: () => void handlePreviewIdle() }, t('idlePreview')),
+        h('button', { type: 'button', style: btnStyle(false, busy || loading || idleLoading), disabled: busy || loading || idleLoading, onClick: () => void handlePreviewIdle() }, t('idlePreview')),
       ),
       idlePreviewData && tab === 'unarchived' && h('div', { role: 'region', style: { padding: '10px 12px', borderRadius: '8px', border: '1px solid rgba(59,130,246,0.4)', background: 'rgba(59,130,246,0.06)', display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '12px' } },
         h('strong', null, t('idleTitle', { count: idlePreviewData.items?.length ?? 0, days: idlePreviewData.days })),
@@ -6856,26 +8646,27 @@ function createArchiveManagerClient(require) {
       ),
       statusText && h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' } },
         h('div', { role: 'status', style: { fontSize: '12px', fontWeight: batchProgress || loading ? 600 : 400, opacity: 0.85 } }, statusText),
-        showProjectBar && items.length > 0 && h('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } },
+        showProjectBar && items.length > 0 && scopeMatches && !listError && h('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } },
           h('button', {
             type: 'button', style: btnStyle(false, busy || loading), disabled: busy || loading,
             onClick: () => {
-              if (selectedIds.size === items.length) setSelectedIds(new Set());
+              if (visibleSelected.length === items.length) setSelectedIds(new Set());
               else setSelectedIds(new Set(items.map((i) => i.sessionId)));
             },
-          }, selectedIds.size === items.length ? t('clearSelection') : t('selectAllVisible', { count: items.length })),
-          tab === 'archived' && selectedIds.size > 0 && h('button', {
+          }, visibleSelected.length === items.length ? t('clearSelection') : t('selectAllVisible', { count: items.length })),
+          tab === 'archived' && visibleSelected.length > 0 && moveButton(visibleSelected, true),
+          tab === 'archived' && visibleSelected.length > 0 && h('button', {
             type: 'button', style: btnStyle(true, busy || loading), disabled: busy || loading,
-            onClick: () => void trashBatch(items.filter((it) => selectedIds.has(it.sessionId))),
-          }, t('moveSelectedToTrash', { count: selectedIds.size })),
+            onClick: () => void trashBatch(visibleSelected),
+          }, t('moveSelectedToTrash', { count: visibleSelected.length })),
           tab === 'archived' && !activeTerm && h('button', {
             type: 'button', style: btnStyle(true, busy || loading), disabled: busy || loading,
             onClick: () => openTrashAllConfirm(),
           }, t('moveAllToTrash')),
-          tab === 'unarchived' && selectedIds.size > 0 && h('button', {
+          tab === 'unarchived' && visibleSelected.length > 0 && h('button', {
             type: 'button', style: btnStyle(false, busy || loading), disabled: busy || loading,
-            onClick: () => void archiveBatch([...selectedIds]),
-          }, t('archiveSelected', { count: selectedIds.size })),
+            onClick: () => void archiveBatch(visibleSelected.map((it) => it.sessionId), projectId !== ALL_PROJECTS ? { workspaceId: projectId } : {}),
+          }, t('archiveSelected', { count: visibleSelected.length })),
         ),
       ),
       confirmingTrashAll && h('div', { role: 'dialog', 'aria-modal': 'true', 'aria-label': t('confirmTrashAllTitle'), style: { padding: '12px 14px', borderRadius: '8px', border: '1px solid rgba(239,68,68,0.45)', background: 'rgba(239,68,68,0.08)', display: 'flex', flexDirection: 'column', gap: '10px' } },
@@ -6899,7 +8690,8 @@ function createArchiveManagerClient(require) {
         activeTerm && h('button', { type: 'button', style: btnStyle(false, busy), disabled: busy, onClick: () => { setTerm(''); setActiveTerm(''); } }, t('clearSearch')),
       ),
       notice && h('div', { role: 'status', style: { display: 'flex', alignItems: 'center', gap: '10px', fontSize: '12px', padding: '8px 10px', borderRadius: '7px', border: '1px solid var(--dsw-alias-border-l2, rgba(148,163,184,0.3))' } },
-        h('span', null, notice.text),
+        h('span', { style: { overflowWrap: 'anywhere' } }, notice.text),
+        notice.destination && h('button', { type: 'button', style: btnStyle(false, busy), disabled: busy, onClick: () => navigate('folders', notice.destination) }, t('openFolder')),
         notice.path && h('input', {
           type: 'text', readOnly: true, value: notice.path, 'aria-label': t('projectLabel'),
           onFocus: e => e.currentTarget.select(), style: { ...inputStyle, minWidth: 0, flex: 1 },
@@ -6908,10 +8700,11 @@ function createArchiveManagerClient(require) {
         notice.undoArchiveIds && h('button', { type: 'button', style: btnStyle(false, busy), disabled: busy, onClick: () => void handleUndoArchiveBatch(notice.undoArchiveIds) }, t('undoBatch')),
       ),
       error && h('div', { role: 'alert', style: { fontSize: '12px', color: 'var(--dsw-alias-state-error-primary, #ef4444)' } }, t('errorPrefix', { error })),
+      tab === 'archived' && activeTerm && unreadableCount > 0 && h('div', { role: 'status', style: { fontSize: '12px', color: 'var(--dsw-alias-state-warning-secondary, #b45309)' } }, t('searchUnreadable', { count: unreadableCount })),
       previewData && h('div', { role: 'dialog', 'aria-label': t('previewTitle'), style: { padding: '12px 14px', borderRadius: '8px', border: '1px solid var(--dsw-alias-border-l2, rgba(148,163,184,0.35))', background: 'var(--dsw-alias-bg-layer-2, rgba(148,163,184,0.06))', display: 'flex', flexDirection: 'column', gap: '8px' } },
         h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' } },
           h('strong', { style: { fontSize: '13px' } }, `${t('previewTitle')}: ${previewData.title}`),
-          h('button', { type: 'button', style: btnStyle(), onClick: () => setPreviewData(null) }, t('close')),
+          h('button', { type: 'button', style: btnStyle(), onClick: closePreview }, t('close')),
         ),
         previewLoading
           ? h('p', { style: { margin: 0, fontSize: '12px', opacity: 0.75 } }, t('previewLoading'))
@@ -6931,7 +8724,7 @@ function createArchiveManagerClient(require) {
       ),
       (tab === 'archived' || tab === 'unarchived')
         ? (items.length === 0 && !loading
-          ? h('p', { style: { margin: 0, fontSize: '12px', opacity: 0.7 } }, tab === 'unarchived' ? t('noUnarchived') : (activeTerm ? t('noMatches') : t('noArchived')))
+          ? h('p', { style: { margin: 0, fontSize: '12px', opacity: 0.7 } }, tab === 'unarchived' ? t('noUnarchived') : (activeTerm ? ((!complete || nextCursor) ? t('noMatchesYet') : t('noMatches')) : t('noArchived')))
           : h('ul', { style: { listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: '8px' } },
             items.map((item) => {
               const rowBusy = busyRow?.id === item.sessionId;
@@ -6964,15 +8757,13 @@ function createArchiveManagerClient(require) {
                   h('button', { type: 'button', style: btnStyle(false, busy), disabled: busy, onClick: () => void handlePreview(item) }, t('preview')),
                   tab === 'archived' && h('button', {
                     type: 'button', style: btnStyle(false, busy), disabled: busy,
-                    onClick: () => navRef.current?.open(item.sessionId, { keepArchived: true }),
+                    onClick: () => openConversation(item.sessionId, true),
                   }, t('openArchived')),
                   tab === 'archived' && h('button', { type: 'button', style: btnStyle(false, busy), disabled: busy, onClick: () => void handleUnarchive(item, false) },
                     rowBusy && busyRow.action === 'unarchive' ? t('unarchiving') : t('unarchive'),
                   ),
                   tab === 'archived' && h('button', { type: 'button', style: btnStyle(false, busy), disabled: busy, onClick: () => void handleUnarchive(item, true) }, t('unarchiveAndOpen')),
-                  tab === 'archived' && h('button', { type: 'button', 'data-spig-archive-action': 'move-to-safe', style: safeBtnStyle(busy), disabled: busy, onClick: () => void handleMoveToSafe(item) },
-                    rowBusy && busyRow.action === 'safe' ? SAFE_LABELS.movingToSafe : SAFE_LABELS.moveToSafe,
-                  ),
+                  tab === 'archived' && moveButton([item]),
                   tab === 'archived' && h('button', { type: 'button', style: btnStyle(true, busy), disabled: busy, onClick: () => void handleTrash(item) },
                     rowBusy && busyRow.action === 'trash' ? t('movingToTrash') : t('moveToTrash'),
                   ),
@@ -6997,29 +8788,8 @@ function createArchiveManagerClient(require) {
               );
             }),
           ))
-        : tab === 'safe'
-        ? (safeItems.length === 0 && !loading
-          ? h('p', { style: { margin: 0, fontSize: '12px', opacity: 0.7 } }, t('emptySafe'))
-          : h('ul', { 'data-spig-archive-safe': '', style: { listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: '8px' } },
-            safeItems.map((entry) => {
-              const rowBusy = busyRow?.id === entry.entryId;
-              // No delete action exists in the Safe, by design.
-              return h('li', { key: entry.entryId, style: { padding: '10px 12px', borderRadius: '8px', border: '1px solid rgba(59,130,246,0.35)', display: 'flex', flexDirection: 'column', gap: '6px', opacity: rowBusy ? 0.65 : 1 } },
-                h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' } },
-                  h('strong', { style: { fontSize: '13px' } }, entry.title || t('untitled')),
-                  h('span', { style: { fontSize: '11px', opacity: 0.65 } }, `${entry.projectTitle || t('unassigned')} · ${fmtDate(entry.savedAt)}`),
-                ),
-                h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } },
-                  h('button', { type: 'button', 'data-spig-archive-action': 'safe-to-archive', style: btnStyle(false, busy), disabled: busy, onClick: () => void handleSafeToArchive(entry) },
-                    rowBusy && busyRow.action === 'toArchive' ? SAFE_LABELS.movingToArchive : SAFE_LABELS.moveToArchive,
-                  ),
-                  h('button', { type: 'button', 'data-spig-archive-action': 'safe-unarchive', style: btnStyle(false, busy), disabled: busy, onClick: () => void handleSafeUnarchive(entry) },
-                    rowBusy && busyRow.action === 'unarchive' ? SAFE_LABELS.safeUnarchiving : SAFE_LABELS.safeUnarchive,
-                  ),
-                ),
-              );
-            }),
-          ))
+        : tab === 'folders'
+        ? renderFolders()
         : tab === 'tools'
         ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: '12px' } },
           h('div', { style: { padding: '12px', borderRadius: '8px', border: '1px solid var(--dsw-alias-border-l2, rgba(148,163,184,0.25))', display: 'flex', flexDirection: 'column', gap: '8px' } },
@@ -7040,45 +8810,89 @@ function createArchiveManagerClient(require) {
             h('p', { style: { margin: 0, fontSize: '12px', opacity: 0.8 } }, t('cacheDesc')),
             !caps.canRebuildCache
               ? h('p', { style: { margin: 0, fontSize: '12px', opacity: 0.65 } }, t('toolsUnavailable'))
-              : h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' } },
-                h('button', { type: 'button', style: btnStyle(false, loading || busy), disabled: loading || busy, onClick: () => void handleScanCaches() }, t('cacheScan')),
-                cacheDiag && cacheDiag.count > 0 && h('button', { type: 'button', style: btnStyle(false, loading || busy), disabled: loading || busy, onClick: () => void handleRebuildCaches() }, t('cacheRebuild', { count: cacheDiag.count })),
-                cacheDiag && h('span', { style: { fontSize: '12px' } },
-                  cacheDiag.count === 0 ? t('cacheNone') : t('cacheFound', { count: cacheDiag.count }),
+              : h('div', { style: { display: 'flex', flexDirection: 'column', gap: '8px' } },
+                h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' } },
+                  h('button', { type: 'button', style: btnStyle(false, loading || busy), disabled: loading || busy, onClick: () => void handleScanCaches() }, t('cacheScan')),
+                  cacheDiag && cacheDiag.count > 0 && h('button', { type: 'button', style: btnStyle(false, loading || busy), disabled: loading || busy, onClick: () => void handleRebuildCaches() }, t('cacheRebuild', { count: cacheDiag.count })),
+                  cacheDiag && h('span', { style: { fontSize: '12px' } },
+                    cacheDiag.count === 0 ? t('cacheNone') : t('cacheFound', { count: cacheDiag.count }),
+                  ),
+                ),
+                cacheReport && h('div', { 'data-spig-archive-report': 'cache', style: { display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12px', padding: '8px 10px', borderRadius: '7px', border: '1px solid var(--dsw-alias-border-l2, rgba(148,163,184,0.25))' } },
+                  h('span', { role: 'status' }, t('cacheSummary', {
+                    rebuilt: cacheReport.rebuiltSessionIds.length,
+                    skipped: cacheReport.skippedSessionIds.length,
+                    missing: cacheReport.missingSourceSessionIds.length,
+                    failed: cacheReport.failures.length,
+                  })),
+                  cacheReport.missingSourceSessionIds.length > 0 && h('div', { style: { opacity: 0.85 } },
+                    `${t('cacheMissingTitle')} ${cacheReport.missingSourceSessionIds.join(', ')}`,
+                  ),
+                  cacheReport.failures.length > 0 && h('div', { style: { display: 'flex', flexDirection: 'column', gap: '4px' } },
+                    h('strong', { style: { fontSize: '12px', color: 'var(--dsw-alias-state-error-primary, #ef4444)' } }, t('cacheFailuresTitle')),
+                    h('ul', { style: { margin: 0, paddingLeft: '18px' } },
+                      cacheReport.failures.map((f) => h('li', { key: `${f.sessionId}-${f.stage ?? ''}` }, `${f.sessionId} [${f.stage || 'error'}]: ${f.message}`)),
+                    ),
+                    cacheReport.failures.some((f) => f.identity) && h('button', {
+                      type: 'button', 'data-spig-archive-action': 'retry-cache-failures',
+                      style: { ...btnStyle(false, loading || busy), alignSelf: 'flex-start' },
+                      disabled: loading || busy,
+                      onClick: () => void handleRebuildCaches(cacheReport.failures.filter((f) => f.identity).map((f) => ({ sessionId: f.sessionId, identity: f.identity }))),
+                    }, t('cacheRetryFailed', { count: cacheReport.failures.filter((f) => f.identity).length })),
+                  ),
                 ),
               ),
           ),
         )
-        : (trashItems.length === 0 && !loading
-          ? h('p', { style: { margin: 0, fontSize: '12px', opacity: 0.7 } }, t('emptyTrash'))
-          : h('ul', { style: { listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: '8px' } },
-            trashItems.map((entry) => {
-              const rowBusy = busyRow?.id === entry.entryId;
-              // `purging`: deletion was reserved durably but interrupted (or
-              // is still running). Warn, block restore, offer retry — the
-              // retry re-confirms via preparePurge with the fresh revision.
-              const purging = entry.state === 'purging';
-              return h('li', { key: entry.entryId, style: { padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--dsw-alias-border-l2, rgba(148,163,184,0.22))', display: 'flex', flexDirection: 'column', gap: '6px', opacity: rowBusy ? 0.65 : 1 } },
-                h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' } },
-                  h('strong', { style: { fontSize: '13px' } }, entry.title || t('untitled')),
-                  h('span', { style: { fontSize: '11px', opacity: 0.65 } }, `${entry.projectTitle || t('unassigned')} · ${fmtDate(entry.trashedAt)}`),
-                ),
-                purging && h('p', { role: 'status', style: { margin: 0, fontSize: '12px', color: 'var(--dsw-alias-state-warning-secondary, #b45309)' } }, t('purgeInterrupted')),
-                h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } },
-                  h('button', { type: 'button', style: btnStyle(false, busy || purging), disabled: busy || purging, onClick: () => void handleRestore(entry) },
-                    rowBusy && busyRow.action === 'restore' ? t('restoring') : t('restore'),
-                  ),
-                  h('button', { type: 'button', style: btnStyle(true, busy), disabled: busy, onClick: () => void handlePreparePurge(entry) },
-                    rowBusy && busyRow.action === 'purge' ? t('purging') : purging ? t('retryPurge') : t('purge'),
-                  ),
-                ),
-              );
+        : h('div', { style: stack },
+          h('form', {
+            'data-spig-archive-form': 'trash-search', style: flow,
+            onSubmit: e => { e.preventDefault(); searchTrash(trashInput.trim()); },
+          },
+            h('input', {
+              'data-spig-archive-input': 'trash-search', type: 'search', value: trashInput,
+              placeholder: t('trashSearch'), 'aria-label': t('trashSearch'), disabled: busy,
+              style: { ...inputStyle, minWidth: 0, flex: '1 1 230px', padding: '8px 10px', fontSize: '13px' },
+              onChange: e => { setTrashInput(e.target.value); if (!e.target.value && trashTerm) searchTrash(''); },
             }),
-          )),
+            h('button', { type: 'submit', disabled: busy, style: accentButton(busy) }, t('searchButton')),
+            trashTerm && h('button', { type: 'button', disabled: busy, style: btnStyle(false, busy), onClick: () => { setTrashInput(''); searchTrash(''); } }, t('clearSearch')),
+          ),
+          trashUnreadableCount > 0 && h('span', { role: 'status', style: { fontSize: '12px', color: 'var(--dsw-alias-state-warning-secondary, #b45309)' } }, t('searchUnreadable', { count: trashUnreadableCount })),
+          trashItems.length === 0 && !loading
+            ? h('p', { style: { margin: 0, fontSize: '12px', opacity: 0.7 } },
+              trashTerm ? (trashCursor ? t('noMatchesYet') : t('trashNoMatches')) : t('emptyTrash'))
+            : h('ul', { style: { listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: '8px' } },
+              trashItems.map((entry) => {
+                const rowBusy = busyRow?.id === entry.entryId;
+                // `purging`: deletion was reserved durably but interrupted (or
+                // is still running). Warn, block restore, offer retry — the
+                // retry re-confirms via preparePurge with the fresh revision.
+                const purging = entry.state === 'purging';
+                return h('li', { key: entry.entryId, style: { padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--dsw-alias-border-l2, rgba(148,163,184,0.22))', display: 'flex', flexDirection: 'column', gap: '6px', opacity: rowBusy ? 0.65 : 1 } },
+                  h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' } },
+                    h('strong', { style: { fontSize: '13px' } }, entry.title || t('untitled')),
+                    h('span', { style: { fontSize: '11px', opacity: 0.65 } }, `${entry.projectTitle || t('unassigned')} · ${fmtDate(entry.trashedAt)}`),
+                  ),
+                  entry.snippet && h('span', { style: { fontSize: '12px', color: secondary } }, renderHighlighted(h, entry.snippet, trashTerm)),
+                  purging && h('p', { role: 'status', style: { margin: 0, fontSize: '12px', color: 'var(--dsw-alias-state-warning-secondary, #b45309)' } }, t('purgeInterrupted')),
+                  h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } },
+                    h('button', { type: 'button', style: btnStyle(false, busy || purging), disabled: busy || purging, onClick: () => void handleRestore(entry) },
+                      rowBusy && busyRow.action === 'restore' ? t('restoring') : t('restore'),
+                    ),
+                    h('button', { type: 'button', style: btnStyle(true, busy), disabled: busy, onClick: () => void handlePreparePurge(entry) },
+                      rowBusy && busyRow.action === 'purge' ? t('purging') : purging ? t('retryPurge') : t('purge'),
+                    ),
+                  ),
+                );
+              }),
+            ),
+          trashCursor && h('button', { type: 'button', 'data-spig-archive-action': 'continue-trash-search', disabled: busy || loading, style: btnStyle(false, busy || loading), onClick: () => void loadTrash({ cursor: trashCursor, query: trashTerm }) }, t('continueSearch')),
+        ),
       showProjectBar && nextCursor && h('button', {
         type: 'button', style: btnStyle(false, loading || busy), disabled: loading || busy,
         onClick: () => void loadSessionList(tab, projectId, activeTerm, nextCursor, true),
-      }, t('loadMore')),
+      }, tab === 'archived' && activeTerm ? t('continueSearch') : t('loadMore')),
       // A normal-flow confirmation below the Trash list can be off screen.
       confirming && h('dialog', {
         'aria-label': t('confirmTitle'),
@@ -7097,6 +8911,9 @@ function createArchiveManagerClient(require) {
             title: confirming.title || t('untitled'),
             project: confirming.projectTitle || t('unassigned'),
           }),
+        ),
+        confirming.physicalDeleteSupported && confirming.descendantCount > 0 && h('p', { style: { margin: '0 0 14px', fontSize: '12px', color: 'var(--dsw-alias-state-warning-secondary, #b45309)' } },
+          t('confirmDescendantsNote', { count: confirming.descendantCount }),
         ),
         h('div', { style: { display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: '8px' } },
           h('button', { type: 'button', autoFocus: true, style: btnStyle(), onClick: () => setConfirming(null) }, t('cancel')),
@@ -7132,44 +8949,95 @@ function createArchiveManagerClient(require) {
     return { ...list, ids: list.ids.filter(id => !hidden.has(id)), byId };
   }
 
+  const VISIBILITY_KEY = Symbol.for('spig.toolkit.sessionVisibility');
   let updateSidebarTrash;
   function setupSidebarTrash(ctx) {
     const { slots } = ctx;
     if (!slots.entriesOfSlot || !slots.provideRoot) return () => {};
     const { createElement: h, useMemo, useSyncExternalStore } = require('react');
     let hidden = null;
+    let disposed = false;
+    let retryTimer = null;
     const listeners = new Set();
     const subscribe = fn => { listeners.add(fn); return () => listeners.delete(fn); };
     const snapshot = () => hidden;
     const publish = next => {
       hidden = next;
-      for (const fn of listeners) fn();
+      for (const fn of listeners) { try { fn(); } catch {} }
     };
+    // Publish hidden-session visibility via the neutral per-context registry
+    // so sibling surfaces (such as Global Search) exclude folders/Trash without
+    // coupling directly to Archive Manager (BUG-17 / BUG-18).
+    const visHost = ctx?.[Symbol.for('cordis.root')] ?? ctx;
+    let visReg = null;
+    const visProvider = { getHiddenSnapshot: snapshot, subscribe };
+    if (visHost && typeof visHost === 'object') {
+      try {
+        visReg = visHost[VISIBILITY_KEY];
+        if (!visReg) {
+          visReg = { providers: new Set(), listeners: new Set() };
+          visHost[VISIBILITY_KEY] = visReg;
+        }
+        visReg.providers.add(visProvider);
+        for (const fn of visReg.listeners) { try { fn(); } catch {} }
+      } catch { visReg = null; }
+    }
     // Reapply successful local writes if a boot/focus snapshot was already in flight.
     let pending;
     const update = (ids, trashed) => {
-      const next = new Set(hidden);
+      const next = hidden ? new Set(hidden) : null;
       for (const id of ids) {
         pending?.changes.set(id, trashed);
-        if (trashed) next.add(id); else next.delete(id);
+        if (next) { if (trashed) next.add(id); else next.delete(id); }
       }
-      if (hidden) publish(next);
+      if (next) publish(next);
     };
     updateSidebarTrash = update;
+    const clearRetry = () => {
+      if (retryTimer !== null) { clearTimeout(retryTimer); retryTimer = null; }
+    };
+    const scheduleRetry = () => {
+      if (disposed || retryTimer !== null) return;
+      retryTimer = setTimeout(() => {
+        retryTimer = null;
+        if (!disposed) void refresh();
+      }, 3000);
+      retryTimer?.unref?.();
+    };
     async function refresh() {
+      if (disposed) return;
+      clearRetry();
       pending?.controller.abort();
       const controller = new AbortController();
       const changes = new Map();
       pending = { controller, changes };
       let next;
+      let failed = false;
       try {
         const data = await callRpc('spig-archive.listTrash', { idsOnly: true }, controller.signal);
+        if (data?.corrupt === true) {
+          // Fail closed on corrupt registry: hide all archived sessions until fixed.
+          if (!controller.signal.aborted && !disposed) {
+            pending = undefined;
+            if (hidden !== null) publish(null);
+          }
+          return;
+        }
         next = new Set(data.sessionIds ?? data.items.map(item => item.sessionId));
       } catch {
+        failed = true;
+      }
+      if (controller.signal.aborted || disposed) return;
+      pending = undefined;
+      if (failed) {
+        // BUG-18: NEVER convert an initial unknown state (`null`) into an empty
+        // Set on fetch failure — keep fail-closed (`null`) and retry.
+        if (hidden === null) {
+          scheduleRetry();
+          return;
+        }
         next = new Set(hidden);
       }
-      if (controller.signal.aborted) return;
-      pending = undefined;
       for (const [id, trashed] of changes) {
         if (trashed) next.add(id); else next.delete(id);
       }
@@ -7203,9 +9071,15 @@ function createArchiveManagerClient(require) {
       };
     });
     return () => {
+      disposed = true;
+      clearRetry();
       globalThis.removeEventListener?.('focus', refresh);
       pending?.controller.abort();
       if (updateSidebarTrash === update) updateSidebarTrash = undefined;
+      if (visReg) {
+        visReg.providers.delete(visProvider);
+        for (const fn of visReg.listeners) { try { fn(); } catch {} }
+      }
       detach();
     };
   }
@@ -7280,13 +9154,21 @@ function createArchiveManagerClient(require) {
   }
 
   function apply(ctx, host) {
+    ctx.effect(() => {
+      const navigator = createArchivedNavigator(ctx);
+      componentNavigator = navigator;
+      return () => {
+        navigator.dispose();
+        if (componentNavigator === navigator) componentNavigator = undefined;
+      };
+    }, 'spig-dsh-toolkit: archive session navigation');
     ctx.effect(() => ctx.locale.register(namespace, dictionaries), 'spig-dsh-toolkit: archive manager locale');
     const t = ctx.locale.bind(namespace);
     ctx.effect(() => setupSidebarTrash(ctx), 'spig-dsh-toolkit: hide trash in workspace browser');
     ctx.effect(() => setupSidebarEntry(ctx, t), 'spig-dsh-toolkit: archive manager sidebar entry');
     if (host?.registerSettingsTab) {
       ctx.effect(() => host.registerSettingsTab({
-        id: 'archive', order: 40, label: 'Archive',
+        id: 'archive', order: 40, label: 'Archive Manager',
         inject: () => ({ ctx }), component: ArchiveManagerPanel,
       }), 'spig-dsh-toolkit: archive settings tab');
       return;
@@ -7573,7 +9455,8 @@ function cache(rpc) {
 	if (!value) {
 		value = {
 			values: /* @__PURE__ */ new Map(),
-			listeners: /* @__PURE__ */ new Set()
+			listeners: /* @__PURE__ */ new Set(),
+			rosterListeners: /* @__PURE__ */ new Set()
 		};
 		caches.set(rpc, value);
 	}
@@ -7601,6 +9484,15 @@ function subscribeUsage(rpc, listener) {
 		cache(rpc).listeners.delete(listener);
 	};
 }
+function publishRoster(rpc, providers) {
+	for (const listener of cache(rpc).rosterListeners) listener(providers);
+}
+function subscribeRoster(rpc, listener) {
+	cache(rpc).rosterListeners.add(listener);
+	return () => {
+		cache(rpc).rosterListeners.delete(listener);
+	};
+}
 /** Called after a status read so logout cannot leave recoverable account history. */
 function retainUsageAccounts(rpc, live) {
 	for (const key of cache(rpc).values.keys()) if (!live.has(key)) cache(rpc).values.delete(key);
@@ -7624,6 +9516,55 @@ const en = {
 	agyTransportHint: "Tool permissions stay restricted. CLI fallback honors your compaction settings.",
 	agyToolBridgeLabel: "Run DSH tools (shell, files) through the harness",
 	agyToolBridgeHint: "DSH runs the tools with its own sandbox; agy's tools stay blocked.",
+	agyFastModeLabel: "Fast Mode (Beta)",
+	agyFastModeHint: "Batch searches and reads from your next request. This may reopen the ACP context without losing your conversation. Same model and permissions.",
+	agyFastModeCliHint: "Batch searches and reads and shorten large results from your next request. Same model and permissions.",
+	agyFastModeBridgeHint: "Enable the DSH tool bridge above to use Fast Mode. Your saved preference resumes when the bridge is on.",
+	agyMetricsTitle: "Local Fast Mode metrics (30 days)",
+	agyMetricsDisclaimer: "Daily totals (UTC), stored locally without prompts. Counts successful Google calls, including corrections. Tasks may differ; this is not a bill or a savings estimate. Pause or clear applies to every provider's local metrics.",
+	agyMetricsColumn: "Metric",
+	agyMetricsPeriod: "Period (UTC)",
+	agyMetricsTransport: "Transport",
+	agyMetricsRefresh: "Refresh",
+	agyMetricsLoading: "Loading metrics…",
+	agyMetricsPause: "Pause",
+	agyMetricsResume: "Resume",
+	agyMetricsPausedBadge: "Paused",
+	agyMetricsClear: "Clear",
+	agyMetricsClearConfirm: "Clear all providers (30 days)",
+	agyMetricsClearCancel: "Cancel",
+	agyMetricsStorageError: "Local metrics storage error.",
+	agyMetricsPeriodToday: "Today",
+	agyMetricsPeriod7d: "7d",
+	agyMetricsPeriod30d: "30d",
+	agyMetricsTransportAll: "All",
+	agyMetricsTransportAcp: "ACP",
+	agyMetricsTransportCli: "CLI",
+	agyMetricsOff: "Fast Mode OFF",
+	agyMetricsOn: "Fast Mode ON",
+	agyMetricsRequests: "Successful prompts",
+	agyMetricsMeasured: "With tokens",
+	agyMetricsInputTokens: "New tokens",
+	agyMetricsAvgInputTokens: "Avg new tokens / prompt",
+	agyMetricsCacheReadTokens: "Cache read tokens",
+	agyMetricsCacheWriteTokens: "Cache write tokens",
+	agyMetricsOutputTokens: "Output tokens",
+	providerMetricsTitle: "Local usage metrics (30 days)",
+	providerMetricsDisclaimer: "Daily totals (UTC), stored locally without prompts or IDs. Counts successful requests. Pause or clear applies to all local metrics; this is not a bill or a savings estimate.",
+	providerMetricsTotal: "Total",
+	providerMetricsLostPause: "Cache lost: over 5 min idle",
+	providerMetricsLostModel: "Cache lost: model changed",
+	providerMetricsLostEffort: "Cache lost: effort changed",
+	providerMetricsLostOther: "Cache lost: other",
+	providerMetricsLostHint: "Cache lost = tokens of the earlier conversation processed again (times it happened). They are already part of the new or cache write tokens above. The first request after restarting DSH is not compared.",
+	agyMetricsAvgDuration: "Avg duration",
+	agyMetricsPromptBytes: "ACP/CLI bytes",
+	agyMetricsAvgPromptBytes: "Avg bytes / prompt",
+	agyMetricsSavedBytes: "Raw bytes avoided",
+	agyMetricsOptimizations: "Optimizations",
+	agyMetricsRereads: "Rereads replaced",
+	agyMetricsDelegated: "Delegated",
+	agyMetricsEmpty: "No local metrics recorded for this filter.",
 	agyFixLabel: "Avoid empty replies (shell off)",
 	agyFixHint: "The CLI's command executor fails on this host, and with it granted the model can end a turn with an empty reply. This keeps the route shell-free so it answers in text; turning it off gives the CLI every tool.",
 	agyPromptGuardLabel: "Avoid replies to an older topic (long prompts)",
@@ -7711,6 +9652,12 @@ const en = {
 	claudePromptCacheTtlDefault: "Follow config ({ttl})",
 	claudePromptCacheTtl5m: "5 minutes",
 	claudePromptCacheTtl1h: "1 hour",
+	claudeDeferTools: "Defer tool definitions (tool search)",
+	claudeDeferToolsHint: "Off by default. Marks matching tools with defer_loading and adds Anthropic’s server-side tool search so Claude loads schemas on demand. Use comma-separated names or prefix wildcards (e.g. mcp__*, *). Applies from the next turn.",
+	claudeDeferToolsPatterns: "Deferred tool patterns",
+	claudeDeferToolsPlaceholder: "mcp__*",
+	claudeDeferToolsInvalid: "Enter one or more comma-separated tool names or prefix* patterns (no spaces or control characters), or turn deferred loading off.",
+	claudeDeferToolsConfigNote: "Plugin config default: {patterns}",
 	accountsHint: "Choose which accounts serve pooled LLM requests. Pool exclusion applies only to LLM routing, not tools or session-wide isolation.",
 	accountsTabs: "Connected accounts",
 	scrollProvidersLeft: "Scroll providers left",
@@ -7944,6 +9891,55 @@ const zh = {
 	agyTransportHint: "工具权限始终受限；回退 CLI 时遵循历史压缩设置。",
 	agyToolBridgeLabel: "通过 DSH 运行工具（shell、文件）",
 	agyToolBridgeHint: "DSH 在自己的沙箱中执行工具；agy 自带工具保持禁用。",
+	agyFastModeLabel: "快速模式（Beta）",
+	agyFastModeHint: "从下一次请求起批量搜索和读取。可能会重新建立 ACP 上下文，但不会丢失对话。模型和权限保持不变。",
+	agyFastModeCliHint: "从下一次请求起批量搜索、读取并缩短过长的结果。模型和权限保持不变。",
+	agyFastModeBridgeHint: "请先启用上方的 DSH 工具桥接，快速模式会恢复已保存的设置。",
+	agyMetricsTitle: "本地快速模式指标（30 天）",
+	agyMetricsDisclaimer: "仅在本地保存每日汇总（UTC），不含提示词。统计成功的 Google 请求，包括纠正请求。任务可能不同，不代表账单或节省估算。暂停或清除适用于所有提供商的本地指标。",
+	agyMetricsColumn: "指标",
+	agyMetricsPeriod: "时间范围（UTC）",
+	agyMetricsTransport: "传输方式",
+	agyMetricsRefresh: "刷新",
+	agyMetricsLoading: "正在加载指标…",
+	agyMetricsPause: "暂停",
+	agyMetricsResume: "恢复",
+	agyMetricsPausedBadge: "已暂停",
+	agyMetricsClear: "清除",
+	agyMetricsClearConfirm: "清除所有提供商 30 天的记录",
+	agyMetricsClearCancel: "取消",
+	agyMetricsStorageError: "本地指标存储错误。",
+	agyMetricsPeriodToday: "今天",
+	agyMetricsPeriod7d: "7 天",
+	agyMetricsPeriod30d: "30 天",
+	agyMetricsTransportAll: "全部",
+	agyMetricsTransportAcp: "ACP",
+	agyMetricsTransportCli: "CLI",
+	agyMetricsOff: "快速模式关闭",
+	agyMetricsOn: "快速模式开启",
+	agyMetricsRequests: "成功提示数",
+	agyMetricsMeasured: "含 Token 统计",
+	agyMetricsInputTokens: "新增 Token",
+	agyMetricsAvgInputTokens: "平均新增 Token / 提示",
+	agyMetricsCacheReadTokens: "缓存读取 Token",
+	agyMetricsCacheWriteTokens: "缓存写入 Token",
+	agyMetricsOutputTokens: "输出 Token",
+	providerMetricsTitle: "本地用量指标（30 天）",
+	providerMetricsDisclaimer: "仅在本地保存每日汇总（UTC），不含提示词或 ID。统计成功的请求。暂停或清除适用于全部本地指标；不代表账单或节省估算。",
+	providerMetricsTotal: "总计",
+	providerMetricsLostPause: "缓存丢失：空闲超过 5 分钟",
+	providerMetricsLostModel: "缓存丢失：更换模型",
+	providerMetricsLostEffort: "缓存丢失：更改推理强度",
+	providerMetricsLostOther: "缓存丢失：其他",
+	providerMetricsLostHint: "缓存丢失 = 重新处理的先前对话 Token（发生次数），已包含在上方的新增或缓存写入 Token 中。重启 DSH 后的首个请求不参与比较。",
+	agyMetricsAvgDuration: "平均耗时",
+	agyMetricsPromptBytes: "ACP/CLI 字节",
+	agyMetricsAvgPromptBytes: "平均字节 / 提示",
+	agyMetricsSavedBytes: "避免的原始字节",
+	agyMetricsOptimizations: "优化次数",
+	agyMetricsRereads: "替换的重复读取",
+	agyMetricsDelegated: "委托次数",
+	agyMetricsEmpty: "当前筛选条件下暂无本地指标。",
 	agyFixLabel: "避免空回复（不使用 shell）",
 	agyFixHint: "本机的 CLI 命令执行器会失败；授予该权限后，模型可能以空回复结束本轮。开启后该路由不带 shell，模型以文本回复；关闭则授予 CLI 全部工具。",
 	agyPromptGuardLabel: "避免回复旧话题（长提示）",
@@ -8032,6 +10028,12 @@ const zh = {
 	claudePromptCacheTtlDefault: "跟随配置（{ttl}）",
 	claudePromptCacheTtl5m: "5 分钟",
 	claudePromptCacheTtl1h: "1 小时",
+	claudeDeferTools: "延迟加载工具定义（工具搜索）",
+	claudeDeferToolsHint: "默认关闭。将匹配的工具标记为 defer_loading 并启用 Anthropic 服务端工具搜索，让 Claude 按需加载定义。使用逗号分隔的工具名或前缀通配符（如 mcp__*、*）。保存后从下一轮对话生效。",
+	claudeDeferToolsPatterns: "延迟加载工具模式",
+	claudeDeferToolsPlaceholder: "mcp__*",
+	claudeDeferToolsInvalid: "请输入一个或多个逗号分隔的工具名或前缀*模式（不含空格或控制字符），或关闭延迟加载。",
+	claudeDeferToolsConfigNote: "插件配置默认值：{patterns}",
 	accountsHint: "选择参与账号池 LLM 请求的账号。退出账号池仅影响 LLM 路由，不影响工具，也不代表整个会话隔离。",
 	accountsTabs: "已连接账号",
 	scrollProvidersLeft: "向左滚动服务商",
@@ -8465,6 +10467,77 @@ function visibleUsageWindows(provider, windows, visibleModels) {
 */
 const SUBSCRIPTIONS_AUTH_CHANNEL = "/api";
 const SUBSCRIPTIONS_AUTH_PREFIX = "subscriptions-auth.";
+// Share a single light roster poll while either multi-account list is visible.
+// Do not fetch usage or CLI/catalog data just to observe a rotation.
+const orderPolls = new WeakMap();
+function watchAccountOrder(rpc, listener) {
+	let poll = orderPolls.get(rpc);
+	if (!poll) {
+		const listeners = new Set();
+		let pending = false;
+		const update = async () => {
+			if (pending || document.hidden) return;
+			pending = true;
+			try {
+				const { providers } = await callSubscriptionsAuth(rpc, "statusAccounts", {});
+				for (const notify of listeners) notify(providers);
+			} catch { /* A failed read must not reset the last known queue. */ }
+			finally { pending = false; }
+		};
+		poll = { listeners, timer: setInterval(update, 3000), update };
+		orderPolls.set(rpc, poll);
+	}
+	poll.listeners.add(listener);
+	void poll.update();
+	return () => {
+		poll.listeners.delete(listener);
+		if (!poll.listeners.size) {
+			clearInterval(poll.timer);
+			orderPolls.delete(rpc);
+		}
+	};
+}
+/** Reorder existing rows and sync roster metadata (such as isDefault) without reassigning cached usage. */
+function syncAccountOrder(view, status) {
+	const rows = view.accounts;
+	const order = status?.accounts;
+	if (!order || rows.length !== order.length) return view;
+	const keyed = new Map(rows.map((row) => [row.key, row]));
+	let changed = false;
+	const accounts = [];
+	for (let i = 0; i < order.length; i++) {
+		const next = order[i];
+		const existing = keyed.get(next.key);
+		if (!existing) return view;
+		const nextDefault = next.isDefault === true;
+		const nextAccount = next.account !== void 0 ? next.account : existing.account;
+		const nextPlan = next.plan !== void 0 ? next.plan : existing.plan;
+		const rowChanged = existing.isDefault !== nextDefault
+			|| existing.account !== nextAccount
+			|| (existing.usage?.plan === void 0 && existing.plan !== nextPlan);
+		if (rows[i]?.key !== next.key || rowChanged) changed = true;
+		accounts.push(rowChanged ? {
+			...existing,
+			isDefault: nextDefault,
+			...(nextAccount === void 0 ? {} : { account: nextAccount }),
+			...(existing.usage?.plan === void 0 && nextPlan !== void 0 ? { plan: nextPlan } : {})
+		} : existing);
+	}
+	return changed ? { ...view, accounts } : view;
+}
+/** True when any provider gained or lost an account key between two snapshots. */
+function rosterMembershipChanged(previousProviders, nextProviders) {
+	if (!previousProviders || !nextProviders) return false;
+	const ids = new Set([...Object.keys(previousProviders), ...Object.keys(nextProviders)]);
+	for (const id of ids) {
+		const prev = previousProviders[id]?.accounts ?? [];
+		const next = nextProviders[id]?.accounts ?? [];
+		if (prev.length !== next.length) return true;
+		const prevKeys = new Set(prev.map((account) => account.key));
+		for (const account of next) if (!prevKeys.has(account.key)) return true;
+	}
+	return false;
+}
 /** Business error returned by a `subscriptions-auth` endpoint (error branch message). */
 var SubscriptionsAuthError = class extends Error {};
 /**
@@ -8501,6 +10574,9 @@ async function callSubscriptionsAuth(rpc, endpoint, payload) {
 	if (endpoint === "status") {
 		const status = result.value;
 		retainUsageAccounts(rpc, new Set(Object.entries(status.providers).flatMap(([provider, state]) => state.accounts.map((account) => `${provider}:${account.key}`))));
+		publishRoster(rpc, status.providers);
+	} else if (endpoint === "logout" || endpoint === "setDefault") {
+		publishRoster(rpc, void 0);
 	}
 	return value;
 }
@@ -8585,7 +10661,7 @@ function rotationPreferencesPayload(provider, accountOrder, rotationAllowed, rot
 }
 /** Preserve preferences managed outside the model editor. */
 function mergeLatestAccounts(draft, latest) {
-	const { accounts: _accounts, agyTransport: _transport, agyFix: _fix, agyPromptGuard: _guard, agyToolBridge: _bridge, fastAllowed: _fast, rotationAllowed: _rotation, accountOrder: _order, rotationAtPercent: _at, rotationNextMaxPercent: _next, ...settings } = draft;
+	const { accounts: _accounts, agyTransport: _transport, agyFix: _fix, agyPromptGuard: _guard, agyToolBridge: _bridge, agyFastMode: _fastMode, fastAllowed: _fast, rotationAllowed: _rotation, accountOrder: _order, rotationAtPercent: _at, rotationNextMaxPercent: _next, ...settings } = draft;
 	return {
 		...settings,
 		...latest.accounts === void 0 ? {} : { accounts: latest.accounts },
@@ -8593,6 +10669,7 @@ function mergeLatestAccounts(draft, latest) {
 		...latest.agyFix === void 0 ? {} : { agyFix: latest.agyFix },
 		...latest.agyPromptGuard === void 0 ? {} : { agyPromptGuard: latest.agyPromptGuard },
 		...latest.agyToolBridge === void 0 ? {} : { agyToolBridge: latest.agyToolBridge },
+		...latest.agyFastMode === void 0 ? {} : { agyFastMode: latest.agyFastMode },
 		...latest.fastAllowed === void 0 ? {} : { fastAllowed: latest.fastAllowed },
 		...latest.rotationAllowed === void 0 ? {} : { rotationAllowed: latest.rotationAllowed },
 		...latest.accountOrder === void 0 ? {} : { accountOrder: latest.accountOrder },
@@ -9884,6 +11961,8 @@ function ProviderAccountManager({ provider, name, accountsVersion, cliManaged, r
 	const title = (0, react.useId)();
 	const description = (0, react.useId)();
 	const cacheTtlId = (0, react.useId)();
+	const deferToolsId = (0, react.useId)();
+	const deferPatternsId = (0, react.useId)();
 	const displayNameId = (0, react.useId)();
 	const tabIdPrefix = (0, react.useId)();
 	const [selectedAccount, setSelectedAccount] = (0, react.useState)();
@@ -9907,6 +11986,10 @@ function ProviderAccountManager({ provider, name, accountsVersion, cliManaged, r
 	/** '' follows the plugin config; otherwise an explicit TTL. */
 	const [cacheTtl, setCacheTtl] = (0, react.useState)("");
 	const [cacheTtlDirty, setCacheTtlDirty] = (0, react.useState)(false);
+	const [deferEnabled, setDeferEnabled] = (0, react.useState)(false);
+	const [deferPatternsText, setDeferPatternsText] = (0, react.useState)("");
+	const [deferDirty, setDeferDirty] = (0, react.useState)(false);
+	const [deferSubmitted, setDeferSubmitted] = (0, react.useState)(false);
 	const [contextWindow, setContextWindow] = (0, react.useState)("");
 	const [outputReserve, setOutputReserve] = (0, react.useState)("");
 	const [contextDirty, setContextDirty] = (0, react.useState)(false);
@@ -9935,6 +12018,9 @@ function ProviderAccountManager({ provider, name, accountsVersion, cliManaged, r
 				if (!initialized.current) {
 					setDisplayName(data.settings.displayName ?? "");
 					setCacheTtl(data.settings.promptCacheTtl ?? "");
+					const initialDefer = data.settings.claudeDeferTools ?? data.claudeDeferToolsDefault ?? [];
+					setDeferEnabled(initialDefer.length > 0);
+					setDeferPatternsText(initialDefer.join(", "));
 					setContextWindow(data.settings.contextWindow?.toString() ?? "");
 					setOutputReserve(data.settings.defaultMaxTokens?.toString() ?? "");
 					initialized.current = true;
@@ -9974,6 +12060,12 @@ function ProviderAccountManager({ provider, name, accountsVersion, cliManaged, r
 		const parsed = Number(value);
 		return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : void 0;
 	}
+	function parseDeferPatterns(value) {
+		const parts = value.split(/[,\n]/).map((item) => item.trim()).filter(Boolean);
+		if (parts.length === 0 || parts.some((pattern) => /[\s\u0000-\u001f\u007f]/.test(pattern))) return void 0;
+		return [...new Set(parts)];
+	}
+	const deferInvalid = deferEnabled && parseDeferPatterns(deferPatternsText) === void 0;
 	const contextInvalid = contextWindow !== "" && parseBudget(contextWindow) === void 0;
 	const reserveInvalid = outputReserve !== "" && parseBudget(outputReserve) === void 0;
 	function edit(key, next) {
@@ -9991,6 +12083,10 @@ function ProviderAccountManager({ provider, name, accountsVersion, cliManaged, r
 		if (saveLock.current) return;
 		if (provider === "codex" && (contextInvalid || reserveInvalid)) {
 			setBudgetSubmitted(true);
+			return;
+		}
+		if (provider === "claude" && deferDirty && deferInvalid) {
+			setDeferSubmitted(true);
 			return;
 		}
 		const models = editor.current === null ? { efforts: [] } : editor.current.collect();
@@ -10011,15 +12107,18 @@ function ProviderAccountManager({ provider, name, accountsVersion, cliManaged, r
 			}
 			const latest = await callSubscriptionsAuth(rpc, "providerSettings", { provider });
 			if (!alive.current) return;
-			const { displayName: _staleName, promptCacheTtl: _staleTtl, contextWindow: _staleContext, defaultMaxTokens: _staleReserve,...rest } = mergeAccountChanges(models.settings === void 0 ? latest.settings : mergeLatestAccounts(models.settings, latest.settings), changes);
+			const { displayName: _staleName, promptCacheTtl: _staleTtl, claudeDeferTools: _staleDefer, contextWindow: _staleContext, defaultMaxTokens: _staleReserve,...rest } = mergeAccountChanges(models.settings === void 0 ? latest.settings : mergeLatestAccounts(models.settings, latest.settings), changes);
 			const savedName = nameDirty ? displayName.trim() : latest.settings.displayName;
 			const savedTtl = cacheTtlDirty ? cacheTtl : latest.settings.promptCacheTtl;
+			const configDeferDefault = latest.claudeDeferToolsDefault ?? [];
+			const savedDefer = deferDirty ? deferEnabled ? parseDeferPatterns(deferPatternsText) : configDeferDefault.length > 0 ? [] : void 0 : latest.settings.claudeDeferTools;
 			const savedContext = contextDirty ? parseBudget(contextWindow) : latest.settings.contextWindow;
 			const savedReserve = reserveDirty ? parseBudget(outputReserve) : latest.settings.defaultMaxTokens;
 			const settings = {
 				...rest,
 				...savedName ? { displayName: savedName } : {},
 				...savedTtl ? { promptCacheTtl: savedTtl } : {},
+				...savedDefer === void 0 ? {} : { claudeDeferTools: savedDefer },
 				...savedContext === void 0 ? {} : { contextWindow: savedContext },
 				...savedReserve === void 0 ? {} : { defaultMaxTokens: savedReserve }
 			};
@@ -10180,6 +12279,68 @@ function ProviderAccountManager({ provider, name, accountsVersion, cliManaged, r
 								/* @__PURE__ */ (0, react_jsx_runtime.jsx)("small", {
 									className: "dsh-subscription-hint",
 									children: t("claudePromptCacheTtlHint")
+								})
+							]
+						}),
+						provider === "claude" && /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("section", {
+							style: {
+								...stack,
+								gap: 6,
+								paddingBottom: 8
+							},
+							children: [
+								/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("label", {
+									htmlFor: deferToolsId,
+									style: actions,
+									children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("input", {
+										id: deferToolsId,
+										type: "checkbox",
+										checked: deferEnabled,
+										onChange: (event) => {
+											const next = event.target.checked;
+											setDeferEnabled(next);
+											if (next && !deferPatternsText.trim()) setDeferPatternsText("mcp__*");
+											setDeferDirty(true);
+										}
+									}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("strong", { children: t("claudeDeferTools") })]
+								}),
+								deferEnabled && /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+									style: {
+										...stack,
+										gap: 6
+									},
+									children: [
+										/* @__PURE__ */ (0, react_jsx_runtime.jsx)("label", {
+											htmlFor: deferPatternsId,
+											className: "dsh-subscription-label",
+											children: t("claudeDeferToolsPatterns")
+										}),
+										/* @__PURE__ */ (0, react_jsx_runtime.jsx)("input", {
+											id: deferPatternsId,
+											type: "text",
+											value: deferPatternsText,
+											placeholder: t("claudeDeferToolsPlaceholder"),
+											"aria-describedby": deferSubmitted && deferInvalid ? deferPatternsId + "-error" : void 0,
+											"aria-invalid": deferSubmitted && deferInvalid || void 0,
+											onChange: (event) => {
+												setDeferPatternsText(event.target.value);
+												setDeferDirty(true);
+											}
+										}),
+										deferSubmitted && deferInvalid && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("small", {
+											id: deferPatternsId + "-error",
+											role: "alert",
+											children: t("claudeDeferToolsInvalid")
+										})
+									]
+								}),
+								(catalog.claudeDeferToolsDefault?.length ?? 0) > 0 && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("small", {
+									className: "dsh-subscription-hint",
+									children: t("claudeDeferToolsConfigNote", { patterns: catalog.claudeDeferToolsDefault.join(", ") })
+								}),
+								/* @__PURE__ */ (0, react_jsx_runtime.jsx)("small", {
+									className: "dsh-subscription-hint",
+									children: t("claudeDeferToolsHint")
 								})
 							]
 						}),
@@ -10512,7 +12673,7 @@ function ProviderAccountManager({ provider, name, accountsVersion, cliManaged, r
 						}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
 							type: "button",
 							className: "dsh-subscription-primary",
-							disabled: loading || saving || !Object.keys(changes).length && !modelsDirty && !nameDirty && !cacheTtlDirty && !contextDirty && !reserveDirty,
+							disabled: loading || saving || !Object.keys(changes).length && !modelsDirty && !nameDirty && !cacheTtlDirty && !deferDirty && !contextDirty && !reserveDirty,
 							onClick: () => {
 								save();
 							},
@@ -11199,7 +13360,10 @@ function messageColor(tone) {
 * @param props - current value, busy flag, change handler and section translate.
 * @returns the switch row.
 */
-function AgyFixSwitch({ on, busy, onChange, t, labelKey = "agyFixLabel", hintKey = "agyFixHint" }) {
+function AgyFixSwitch({ on, busy, disabled = false, onChange, t, labelKey = "agyFixLabel", hintKey = "agyFixHint", disabledHintKey }) {
+	const descriptionId = (0, react.useId)();
+	const blocked = busy || disabled;
+	const shownHintKey = disabled && disabledHintKey ? disabledHintKey : hintKey;
 	return (0, react_jsx_runtime.jsxs)("div", {
 		style: styles$5.agyFixRow,
 		children: [(0, react_jsx_runtime.jsxs)("div", {
@@ -11207,23 +13371,28 @@ function AgyFixSwitch({ on, busy, onChange, t, labelKey = "agyFixLabel", hintKey
 			children: [(0, react_jsx_runtime.jsx)("span", {
 				style: styles$5.agyFixLabel,
 				children: t(labelKey)
-			}), hintKey ? (0, react_jsx_runtime.jsx)("span", {
+			}), shownHintKey ? (0, react_jsx_runtime.jsx)("span", {
+				id: descriptionId,
 				style: styles$5.agyFixHint,
-				children: t(hintKey)
+				children: t(shownHintKey)
 			}) : null]
 		}), (0, react_jsx_runtime.jsx)("button", {
 			type: "button",
 			role: "switch",
 			"aria-checked": on,
 			"aria-label": t(labelKey),
-			disabled: busy,
-			onClick: () => onChange(!on),
+			"aria-describedby": shownHintKey ? descriptionId : void 0,
+			"aria-busy": Boolean(busy),
+			disabled: blocked,
+			onClick: () => {
+				if (!blocked) onChange(!on);
+			},
 			style: {
 				...styles$5.toggle,
 				...(on ? styles$5.toggleOn : {}),
-				...(busy ? {
+				...(blocked ? {
 					opacity: .6,
-					cursor: "wait"
+					cursor: disabled ? "not-allowed" : "wait"
 				} : {})
 			},
 			children: (0, react_jsx_runtime.jsx)("span", { style: on ? {
@@ -11233,7 +13402,7 @@ function AgyFixSwitch({ on, busy, onChange, t, labelKey = "agyFixLabel", hintKey
 		})]
 	});
 }
-function AntigravityTransportSetting({ status, busy, onTransportChange, fixBusy, onFixChange, guardBusy, onGuardChange, bridgeBusy, onBridgeChange, t }) {
+function AntigravityTransportSetting({ status, busy, onTransportChange, fixBusy, onFixChange, guardBusy, onGuardChange, bridgeBusy, onBridgeChange, fastBusy, onFastChange, t }) {
 	const hintId = (0, react.useId)();
 	const mode = status?.agyTransport ?? "compaction";
 	// The DSH tool bridge works on both transports. While it is on, tool calls
@@ -11249,7 +13418,7 @@ function AntigravityTransportSetting({ status, busy, onTransportChange, fixBusy,
 				children: t("agyTransportLabel")
 			}), (0, react_jsx_runtime.jsxs)("select", {
 				value: mode,
-				disabled: !status || busy || fixBusy || guardBusy || bridgeBusy,
+				disabled: !status || busy || fixBusy || guardBusy || bridgeBusy || fastBusy,
 				"aria-describedby": hintId,
 				onChange: (event) => onTransportChange(event.target.value),
 				children: [(0, react_jsx_runtime.jsx)("option", {
@@ -11272,11 +13441,24 @@ function AntigravityTransportSetting({ status, busy, onTransportChange, fixBusy,
 			})]
 		}), (0, react_jsx_runtime.jsx)(AgyFixSwitch, {
 			on: bridgeOn,
-			busy: !status || busy || bridgeBusy,
+			busy: !status || busy || bridgeBusy || fastBusy,
 			onChange: onBridgeChange,
 			labelKey: "agyToolBridgeLabel",
 			hintKey: "agyToolBridgeHint",
 			t
+		}), (0, react_jsx_runtime.jsx)(AgyFixSwitch, {
+			on: bridgeOn && status?.agyFastMode === true,
+			busy: !status || busy || bridgeBusy || fastBusy,
+			disabled: !bridgeOn,
+			onChange: onFastChange,
+			labelKey: "agyFastModeLabel",
+			hintKey: mode === "acp" ? "agyFastModeHint" : "agyFastModeCliHint",
+			disabledHintKey: "agyFastModeBridgeHint",
+			t
+		}), fastBusy && (0, react_jsx_runtime.jsx)("span", {
+			role: "status",
+			style: styles$5.statusLine,
+			children: t("modelDefaultsSaving")
 		}), mode === "compaction" && !bridgeOn && (0, react_jsx_runtime.jsx)(AgyFixSwitch, {
 			on: status?.agyFix !== false,
 			busy: !status || busy || fixBusy,
@@ -11361,6 +13543,215 @@ function ProviderApiKeyForm({ provider, t, hintKey, keyValue, setKeyValue, label
 		]
 	});
 }
+function AgyMetricsPanel({ provider = "antigravity", rpc, t }) {
+	const panelId = (0, react.useId)();
+	const [expanded, setExpanded] = (0, react.useState)(false);
+	const [snapshot, setSnapshot] = (0, react.useState)(null);
+	const [loading, setLoading] = (0, react.useState)(false);
+	const [busy, setBusy] = (0, react.useState)(false);
+	const [error, setError] = (0, react.useState)("");
+	const [period, setPeriod] = (0, react.useState)("30d");
+	const [transport, setTransport] = (0, react.useState)("all");
+	const [confirmClear, setConfirmClear] = (0, react.useState)(false);
+	const lock = (0, react.useRef)(false);
+	const runAction = async (action) => {
+		if (!rpc || lock.current || busy || loading || (action && !snapshot)) return;
+		lock.current = true;
+		const pending = action ? setBusy : setLoading;
+		pending(true);
+		setConfirmClear(false);
+		setError("");
+		try {
+			const next = action ? await callSubscriptionsAuth(rpc, "setAgyMetrics", { action }) : await callSubscriptionsAuth(rpc, "agyMetrics", {});
+			setSnapshot(next);
+		} catch (err) {
+			setError(messageOf(err));
+		} finally {
+			lock.current = false;
+			pending(false);
+		}
+	};
+	const loadMetrics = () => runAction();
+	const toggleExpand = () => {
+		const next = !expanded;
+		setExpanded(next);
+		setConfirmClear(false);
+		if (next && !loading) return loadMetrics();
+	};
+	const isAgy = provider === "antigravity";
+	const titleKey = isAgy ? "agyMetricsTitle" : "providerMetricsTitle";
+	const disclaimerKey = isAgy ? "agyMetricsDisclaimer" : "providerMetricsDisclaimer";
+	const cutoffDate = (daysBack) => new Date(Date.now() - daysBack * 86400000).toISOString().slice(0, 10);
+	const minDate = period === "today" ? cutoffDate(0) : period === "7d" ? cutoffDate(6) : cutoffDate(29);
+	const days = Array.isArray(snapshot?.days) ? snapshot.days.filter((d) => d && typeof d.date === "string" && d.date >= minDate && (d.provider ?? "antigravity") === provider && (!isAgy || transport === "all" || d.transport === transport)) : [];
+	const sumGroup = (fastFlag) => {
+		const acc = { requests: 0, measured: 0, inputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, outputTokens: 0, promptBytes: 0, savedBytes: 0, optimizations: 0, rereads: 0, durationMs: 0, delegated: 0, cacheLostPause: 0, cacheLostPauseTokens: 0, cacheLostModel: 0, cacheLostModelTokens: 0, cacheLostEffort: 0, cacheLostEffortTokens: 0, cacheLostOther: 0, cacheLostOtherTokens: 0 };
+		for (const d of days) {
+			if (fastFlag !== void 0 && Boolean(d.fast) !== fastFlag) continue;
+			for (const k of Object.keys(acc)) acc[k] += Number(d[k]) || 0;
+		}
+		return acc;
+	};
+	const off = sumGroup(false);
+	const on = sumGroup(true);
+	const total = isAgy ? off : sumGroup(void 0);
+	const fmt = (n) => Number(n || 0).toLocaleString();
+	const fmtMs = (ms, req) => req > 0 ? `${Math.round(ms / req)} ms` : "—";
+	const fmtTok = (tok, measured) => measured > 0 ? fmt(tok) : "—";
+	const disabled = loading || busy;
+	const button = { color: "inherit", font: "inherit", background: "transparent", padding: "5px 9px", borderRadius: 8, border: "1px solid var(--dsw-alias-border-l2)", cursor: disabled ? "default" : "pointer" };
+	const selected = { ...button, fontWeight: 600, borderColor: "var(--dsw-alias-label-secondary)", background: "var(--dsw-alias-bg-layer-3)" };
+	const filter = (name, values, current, change) => (0, react_jsx_runtime.jsx)("div", {
+		role: "group", "aria-label": t(name), style: { display: "flex", gap: 4, flexWrap: "wrap" },
+		children: values.map(([val, key]) => (0, react_jsx_runtime.jsx)("button", {
+			type: "button", "aria-pressed": current === val, style: current === val ? selected : button,
+			disabled, onClick: () => { setConfirmClear(false); change(val); }, children: t(key)
+		}, val))
+	});
+	const rows = isAgy ? [
+		[t("agyMetricsRequests"), fmt(off.requests), fmt(on.requests)],
+		[t("agyMetricsMeasured"), fmt(off.measured), fmt(on.measured)],
+		[t("agyMetricsInputTokens"), fmtTok(off.inputTokens, off.measured), fmtTok(on.inputTokens, on.measured)],
+		[t("agyMetricsAvgInputTokens"), off.measured > 0 ? fmt(Math.round(off.inputTokens / off.measured)) : "—", on.measured > 0 ? fmt(Math.round(on.inputTokens / on.measured)) : "—"],
+		[t("agyMetricsCacheReadTokens"), fmtTok(off.cacheReadTokens, off.measured), fmtTok(on.cacheReadTokens, on.measured)],
+		[t("agyMetricsOutputTokens"), fmtTok(off.outputTokens, off.measured), fmtTok(on.outputTokens, on.measured)],
+		[t("agyMetricsAvgDuration"), fmtMs(off.durationMs, off.requests), fmtMs(on.durationMs, on.requests)],
+		[t("agyMetricsPromptBytes"), fmt(off.promptBytes), fmt(on.promptBytes)],
+		[t("agyMetricsAvgPromptBytes"), off.requests > 0 ? fmt(Math.round(off.promptBytes / off.requests)) : "—", on.requests > 0 ? fmt(Math.round(on.promptBytes / on.requests)) : "—"],
+		[t("agyMetricsSavedBytes"), fmt(off.savedBytes), fmt(on.savedBytes)],
+		[t("agyMetricsOptimizations"), fmt(off.optimizations), fmt(on.optimizations)],
+		[t("agyMetricsRereads"), fmt(off.rereads), fmt(on.rereads)],
+		[t("agyMetricsDelegated"), fmt(off.delegated), fmt(on.delegated)]
+	] : [
+		[t("agyMetricsRequests"), fmt(total.requests)],
+		[t("agyMetricsMeasured"), fmt(total.measured)],
+		[t("agyMetricsInputTokens"), fmtTok(total.inputTokens, total.measured)],
+		[t("agyMetricsAvgInputTokens"), total.measured > 0 ? fmt(Math.round(total.inputTokens / total.measured)) : "—"],
+		[t("agyMetricsCacheReadTokens"), fmtTok(total.cacheReadTokens, total.measured)],
+		...provider === "claude" ? [[t("agyMetricsCacheWriteTokens"), fmtTok(total.cacheWriteTokens, total.measured)]] : [],
+		[t("agyMetricsOutputTokens"), fmtTok(total.outputTokens, total.measured)],
+		[t("agyMetricsAvgDuration"), fmtMs(total.durationMs, total.requests)],
+		[t("agyMetricsDelegated"), fmt(total.delegated)],
+		...["Pause", "Model", "Effort", "Other"].map((cause) => [t(`providerMetricsLost${cause}`), total[`cacheLost${cause}`] > 0 ? `${fmt(total[`cacheLost${cause}Tokens`])} (${fmt(total[`cacheLost${cause}`])}×)` : "0"])
+	];
+	return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+		style: { marginTop: 8, fontSize: 12 },
+		children: [
+			/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("button", {
+				type: "button",
+				"aria-expanded": expanded,
+				"aria-controls": panelId,
+				onClick: toggleExpand,
+				style: { ...button, border: 0, paddingLeft: 0, fontWeight: 500 },
+				children: [expanded ? "▾ " : "▸ ", t(titleKey), !expanded && snapshot?.paused ? ` · ${t("agyMetricsPausedBadge")}` : ""]
+			}),
+			expanded && /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+				id: panelId,
+				style: { marginTop: 6, paddingTop: 8, borderTop: "1px solid var(--dsw-alias-border-l2)", overflowX: "auto" },
+				children: [
+					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("p", {
+						style: styles$5.statusLine,
+						children: t(disclaimerKey)
+					}),
+					snapshot?.paused && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+						role: "status",
+						style: styles$5.statusLine,
+						children: t("agyMetricsPausedBadge")
+					}),
+					snapshot?.storageError && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("p", {
+						role: "alert",
+						style: styles$5.errorLine,
+						children: t("agyMetricsStorageError")
+					}),
+					error && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("p", {
+						role: "alert",
+						style: styles$5.errorLine,
+						children: error
+					}),
+					/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+						style: { display: "flex", flexWrap: "wrap", gap: 6, margin: "6px 0" },
+						children: [
+							filter("agyMetricsPeriod", [["today", "agyMetricsPeriodToday"], ["7d", "agyMetricsPeriod7d"], ["30d", "agyMetricsPeriod30d"]], period, setPeriod),
+							isAgy && filter("agyMetricsTransport", [["all", "agyMetricsTransportAll"], ["acp", "agyMetricsTransportAcp"], ["cli", "agyMetricsTransportCli"]], transport, setTransport),
+							/* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+								type: "button",
+								disabled, style: button,
+								onClick: loadMetrics,
+								children: t("agyMetricsRefresh")
+							}),
+							/* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+								type: "button",
+								disabled: disabled || !snapshot, style: button,
+								onClick: () => runAction(snapshot?.paused ? "resume" : "pause"),
+								children: t(snapshot?.paused ? "agyMetricsResume" : "agyMetricsPause")
+							}),
+							!confirmClear ? /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+								type: "button",
+								disabled: disabled || !snapshot, style: button,
+								onClick: () => setConfirmClear(true),
+								children: t("agyMetricsClear")
+							}) : /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("span", {
+								style: { display: "inline-flex", gap: 4 },
+								children: [
+									/* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+										type: "button",
+										disabled, style: { ...button, color: "var(--dsw-alias-state-error-primary)", borderColor: "currentColor" },
+										onClick: () => runAction("clear"),
+										children: t("agyMetricsClearConfirm")
+									}),
+									/* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+										type: "button",
+										disabled, style: button,
+										onClick: () => setConfirmClear(false),
+										children: t("agyMetricsClearCancel")
+									})
+								]
+							})
+						]
+					}),
+					loading && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("p", {
+						role: "status",
+						style: styles$5.statusLine,
+						children: t("agyMetricsLoading")
+					}),
+					!loading && days.length === 0 ? /* @__PURE__ */ (0, react_jsx_runtime.jsx)("p", {
+						style: styles$5.statusLine,
+						children: t("agyMetricsEmpty")
+					}) : !loading && /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("table", {
+						"aria-label": t(titleKey),
+						style: { width: "100%", borderCollapse: "collapse", lineHeight: "20px", fontSize: 12, fontVariantNumeric: "tabular-nums" },
+						children: [
+							/* @__PURE__ */ (0, react_jsx_runtime.jsx)("thead", {
+								children: /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("tr", {
+									children: isAgy ? [
+										(0, react_jsx_runtime.jsx)("th", { scope: "col", style: { textAlign: "left", padding: "2px 4px" }, children: t("agyMetricsColumn") }),
+										(0, react_jsx_runtime.jsx)("th", { scope: "col", style: { textAlign: "right", padding: "2px 4px" }, children: t("agyMetricsOff") }),
+										(0, react_jsx_runtime.jsx)("th", { scope: "col", style: { textAlign: "right", padding: "2px 4px" }, children: t("agyMetricsOn") })
+									] : [
+										(0, react_jsx_runtime.jsx)("th", { scope: "col", style: { textAlign: "left", padding: "2px 4px" }, children: t("agyMetricsColumn") }),
+										(0, react_jsx_runtime.jsx)("th", { scope: "col", style: { textAlign: "right", padding: "2px 4px" }, children: t("providerMetricsTotal") })
+									]
+								})
+							}),
+							/* @__PURE__ */ (0, react_jsx_runtime.jsx)("tbody", {
+								children: rows.map(([label, ...values]) => /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("tr", {
+									children: [
+										/* @__PURE__ */ (0, react_jsx_runtime.jsx)("th", { scope: "row", style: { textAlign: "left", fontWeight: 400, padding: "2px 4px" }, children: label }),
+										...values.map((val, idx) => /* @__PURE__ */ (0, react_jsx_runtime.jsx)("td", { style: { textAlign: "right", padding: "2px 4px" }, children: val }, idx))
+									]
+								}, label))
+							})
+						]
+					}),
+					!isAgy && !loading && days.length > 0 && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("p", {
+						style: styles$5.statusLine,
+						children: t("providerMetricsLostHint")
+					})
+				]
+			})
+		]
+	});
+}
 /**
 * The Subscriptions settings page component.
 * @param props - the slot inject face ({@link SubscriptionsSectionInjected}).
@@ -11375,6 +13766,7 @@ function SubscriptionsSection(props) {
 	const [agyTransportBusy, setAgyTransportBusy] = (0, react.useState)(false);
 	const [agyFixBusy, setAgyFixBusy] = (0, react.useState)(false);
 	const [agyBridgeBusy, setAgyBridgeBusy] = (0, react.useState)(false);
+	const [agyFastBusy, setAgyFastBusy] = (0, react.useState)(false);
 	const [agyGuardBusy, setAgyGuardBusy] = (0, react.useState)(false);
 	const [codexRotationBusy, setCodexRotationBusy] = (0, react.useState)(false);
 	const [codexFastBusy, setCodexFastBusy] = (0, react.useState)(false);
@@ -11398,6 +13790,18 @@ function SubscriptionsSection(props) {
 	}, [statuses]);
 	const sortedProviders = sortedSubscriptionProviders(statuses);
 	const activeProvider = selectedProvider ?? sortedProviders[0].id;
+	const watchQueue = statuses[activeProvider]?.accounts.length > 1 && !rotationSaving[activeProvider];
+	(0, react.useEffect)(() => {
+		if (!rpc || !watchQueue) return;
+		return watchAccountOrder(rpc, (providers) => {
+			setStatuses((prev) => {
+				const row = prev[activeProvider];
+				if (!row) return prev;
+				const next = syncAccountOrder(row, providers[activeProvider]);
+				return row === next ? prev : { ...prev, [activeProvider]: next };
+			});
+		});
+	}, [rpc, activeProvider, watchQueue]);
 	const [errors, setErrors] = (0, react.useState)({});
 	const [manualDrafts, setManualDrafts] = (0, react.useState)({
 		codex: "",
@@ -11451,6 +13855,9 @@ function SubscriptionsSection(props) {
 	}, [resetConfirmation]);
 	const resetInflight = (0, react.useRef)(false);
 	const mountedRef = (0, react.useRef)(true);
+	const statusesRef = (0, react.useRef)(statuses);
+	statusesRef.current = statuses;
+	const agyFastSaveLock = (0, react.useRef)(false);
 	const pollersRef = (0, react.useRef)(/* @__PURE__ */ new Map());
 	/** Accounts with a `usage` call in flight; guards the auto-fetch effect against re-entry. */
 	const usageInflightRef = (0, react.useRef)(/* @__PURE__ */ new Set());
@@ -11504,50 +13911,57 @@ function SubscriptionsSection(props) {
 	};
 	// A slow status response from before a move must not undo the saved order.
 	const statusGeneration = (0, react.useRef)(0);
+	const activeRefreshGenRef = (0, react.useRef)(0);
 	/** Refetch every provider's status; stop a provider's poller once its attempt settles. */
-	const refresh = (0, react.useCallback)(async () => {
+	const refresh = (0, react.useCallback)(async (options) => {
 		if (rpc === void 0) return;
+		if (options?.fromPoll === true && activeRefreshGenRef.current !== 0 && activeRefreshGenRef.current === statusGeneration.current) return;
 		const generation = ++statusGeneration.current;
+		activeRefreshGenRef.current = generation;
 		try {
-			const fast = await callSubscriptionsAuth(rpc, "statusAccounts", {});
+			try {
+				const fast = await callSubscriptionsAuth(rpc, "statusAccounts", {});
+				if (generation !== statusGeneration.current || !mountedRef.current) return;
+				if (fast && typeof fast === "object" && fast.providers) {
+					const normalized = withProviderDefaults(fast.providers);
+					setStatuses(normalized);
+					setSelectedProvider((current) => current ?? sortedSubscriptionProviders(normalized)[0].id);
+				}
+			} catch {
+			}
+			let response;
+			try {
+				response = await callSubscriptionsAuth(rpc, "status", {});
+			} catch (error) {
+				const message = error instanceof Error ? error.message : String(error);
+				if (generation === statusGeneration.current && mountedRef.current) for (const { id } of PROVIDERS) setProviderError(id, message);
+				return;
+			}
 			if (generation !== statusGeneration.current || !mountedRef.current) return;
-			if (fast && typeof fast === "object" && fast.providers) {
-				const normalized = withProviderDefaults(fast.providers);
-				setStatuses(normalized);
-				setSelectedProvider((current) => current ?? sortedSubscriptionProviders(normalized)[0].id);
+			const focused = document.activeElement;
+			const provider = focused instanceof HTMLElement ? focused.closest("[data-subscription-provider]")?.dataset.subscriptionProvider : void 0;
+			focusToRestore.current = focused instanceof HTMLElement && provider ? {
+				element: focused,
+				provider
+			} : null;
+			const normalized = withProviderDefaults(response.providers);
+			setStatuses(normalized);
+			setSelectedProvider((current) => current ?? sortedSubscriptionProviders(normalized)[0].id);
+			for (const { id } of PROVIDERS) setProviderError(id, void 0);
+			for (const { id } of PROVIDERS) {
+				const status = normalized[id];
+				if (status === void 0 || !status.busy) {
+					stopPolling(id);
+					setDeviceCodes((prev) => {
+						if (prev[id] === void 0) return prev;
+						const next = { ...prev };
+						delete next[id];
+						return next;
+					});
+				}
 			}
-		} catch {
-		}
-		let response;
-		try {
-			response = await callSubscriptionsAuth(rpc, "status", {});
-		} catch (error) {
-			const message = error instanceof Error ? error.message : String(error);
-			if (generation === statusGeneration.current && mountedRef.current) for (const { id } of PROVIDERS) setProviderError(id, message);
-			return;
-		}
-		if (generation !== statusGeneration.current || !mountedRef.current) return;
-		const focused = document.activeElement;
-		const provider = focused instanceof HTMLElement ? focused.closest("[data-subscription-provider]")?.dataset.subscriptionProvider : void 0;
-		focusToRestore.current = focused instanceof HTMLElement && provider ? {
-			element: focused,
-			provider
-		} : null;
-		const normalized = withProviderDefaults(response.providers);
-		setStatuses(normalized);
-		setSelectedProvider((current) => current ?? sortedSubscriptionProviders(normalized)[0].id);
-		for (const { id } of PROVIDERS) setProviderError(id, void 0);
-		for (const { id } of PROVIDERS) {
-			const status = normalized[id];
-			if (status === void 0 || status.accounts.length > 0 || !status.busy) {
-				stopPolling(id);
-				setDeviceCodes((prev) => {
-					if (prev[id] === void 0) return prev;
-					const next = { ...prev };
-					delete next[id];
-					return next;
-				});
-			}
+		} finally {
+			if (activeRefreshGenRef.current === generation) activeRefreshGenRef.current = 0;
 		}
 	}, [
 		rpc,
@@ -11763,6 +14177,41 @@ function SubscriptionsSection(props) {
 		refresh,
 		setProviderError
 	]);
+	/** Persist the Antigravity Fast Mode switch, then re-read the route status. */
+	const setAgyFastMode = (0, react.useCallback)(async (enabled) => {
+		if (rpc === void 0 || agyFastSaveLock.current) return;
+		const status = statusesRef.current?.antigravity;
+		if (status === void 0 || status.agyToolBridge === false) return;
+		agyFastSaveLock.current = true;
+		setAgyFastBusy(true);
+		setProviderError("antigravity", void 0);
+		try {
+			await callSubscriptionsAuth(rpc, "setAgyFastMode", { value: enabled });
+			if (!mountedRef.current) return;
+			// Keep newer account, bridge and display-name updates from a status reload.
+			setStatuses((prev) => {
+				const current = prev.antigravity;
+				if (current === void 0) return prev;
+				return {
+					...prev,
+					antigravity: {
+						...current,
+						agyFastMode: enabled
+					}
+				};
+			});
+			await refresh();
+		} catch (error) {
+			if (mountedRef.current) setProviderError("antigravity", messageOf(error));
+		} finally {
+			agyFastSaveLock.current = false;
+			if (mountedRef.current) setAgyFastBusy(false);
+		}
+	}, [
+		rpc,
+		refresh,
+		setProviderError
+	]);
 	/** Persist the Antigravity empty-reply switch, then re-read the route status. */
 	const setAgyFix = (0, react.useCallback)(async (enabled) => {
 		if (rpc === void 0) return;
@@ -11783,7 +14232,7 @@ function SubscriptionsSection(props) {
 	const startPolling = (0, react.useCallback)((provider) => {
 		if (pollersRef.current.has(provider)) return;
 		pollersRef.current.set(provider, setInterval(() => {
-			refresh();
+			refresh({ fromPoll: true });
 		}, POLL_INTERVAL_MS$1));
 	}, [refresh]);
 	(0, react.useEffect)(() => {
@@ -11937,6 +14386,7 @@ function SubscriptionsSection(props) {
 			}
 			if (typeof response.authorizeUrl !== "string") throw new SubscriptionsAuthError(t("loginMissingUrl"));
 			if (!mountedRef.current) return;
+			statusGeneration.current++;
 			setStatuses((prev) => ({
 				...prev,
 				[provider]: {
@@ -12470,6 +14920,7 @@ function SubscriptionsSection(props) {
 									children: status.detail
 								}),
 								errors[id] !== void 0 && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("p", {
+									role: "alert",
 									style: styles$5.errorLine,
 									children: errors[id]
 								}),
@@ -12921,6 +15372,17 @@ function SubscriptionsSection(props) {
 									onGuardChange: setAgyPromptGuard,
 									bridgeBusy: agyBridgeBusy,
 									onBridgeChange: setAgyToolBridge,
+									fastBusy: agyFastBusy,
+									onFastChange: setAgyFastMode,
+									t
+								}),
+								id === "antigravity" && /* @__PURE__ */ (0, react_jsx_runtime.jsx)(AgyMetricsPanel, {
+									rpc,
+									t
+								}),
+								(id === "codex" || id === "claude" || id === "muse") && /* @__PURE__ */ (0, react_jsx_runtime.jsx)(AgyMetricsPanel, {
+									provider: id,
+									rpc,
 									t
 								}),
 								(rotationAllowed || accounts.length > 1) && /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
@@ -14515,13 +16977,9 @@ function expandedDisplays(displays, current) {
 	const match = displays.find((d) => d.provider === normalized);
 	return match === void 0 ? displays : [match, ...displays.filter((d) => d !== match)];
 }
-/**
-* A provider's logged-in accounts, configured default first. Do not invent a
-* default flag when the server does not report one.
-*/
+/** The star marks the direct login, not priority in the rotation queue. */
 function accountsOf(status) {
-	if (status === void 0 || status.accounts.length === 0) return [];
-	return [...status.accounts].sort((a, b) => Number(b.isDefault) - Number(a.isDefault));
+	return status?.accounts ?? [];
 }
 /** English-dictionary fallback for a missing inject `t` (standalone renders). */
 function fallbackTranslate(key, params) {
@@ -14553,6 +17011,8 @@ function SubscriptionUsageBadge({ rpc, currentModel, t }) {
 	const [hover, setHover] = (0, react.useState)(false);
 	const inflightRef = (0, react.useRef)(false);
 	const cacheSyncRequested = (0, react.useRef)(false);
+	const fullSyncRequested = (0, react.useRef)(false);
+	const ownStatusInflight = (0, react.useRef)(false);
 	const mountedRef = (0, react.useRef)(true);
 	const rootRef = (0, react.useRef)(null);
 	const panelRef = (0, react.useRef)(null);
@@ -14564,18 +17024,31 @@ function SubscriptionUsageBadge({ rpc, currentModel, t }) {
 	const namesRevision = (0, react.useRef)(0);
 	const recentNames = (0, react.useRef)(/* @__PURE__ */ new Map());
 	const statusRef = (0, react.useRef)();
+	const [queueStatus, setQueueStatus] = (0, react.useState)();
 	const refresh = (0, react.useCallback)(async (cacheOnly = false) => {
 		if (rpc === void 0) return;
 		if (inflightRef.current) {
 			if (cacheOnly) cacheSyncRequested.current = true;
+			else fullSyncRequested.current = true;
 			return;
 		}
 		inflightRef.current = true;
 		const revision = namesRevision.current;
 		try {
-			const statusResp = cacheOnly ? statusRef.current : await callSubscriptionsAuth(rpc, "status", {});
+			let statusResp;
+			if (cacheOnly) {
+				statusResp = statusRef.current;
+			} else {
+				ownStatusInflight.current = true;
+				try {
+					statusResp = await callSubscriptionsAuth(rpc, "status", {});
+				} finally {
+					ownStatusInflight.current = false;
+				}
+			}
 			if (!statusResp) return;
 			statusRef.current = statusResp;
+			if (!cacheOnly) setQueueStatus(void 0);
 			if (!mountedRef.current) return;
 			const roster = [];
 			for (const provider of Object.keys(statusResp.providers)) for (const account of accountsOf(statusResp.providers[provider])) roster.push({
@@ -14666,7 +17139,13 @@ function SubscriptionUsageBadge({ rpc, currentModel, t }) {
 			})));
 		} finally {
 			inflightRef.current = false;
-			if (cacheSyncRequested.current && mountedRef.current) {
+			if (fullSyncRequested.current && mountedRef.current) {
+				fullSyncRequested.current = false;
+				cacheSyncRequested.current = false;
+				queueMicrotask(() => {
+					refresh(false);
+				});
+			} else if (cacheSyncRequested.current && mountedRef.current) {
 				cacheSyncRequested.current = false;
 				queueMicrotask(() => {
 					refresh(true);
@@ -14674,21 +17153,47 @@ function SubscriptionUsageBadge({ rpc, currentModel, t }) {
 			}
 		}
 	}, [rpc]);
+	const handleRosterUpdate = (0, react.useCallback)((providers) => {
+		if (!providers) {
+			refresh(false);
+			return;
+		}
+		if (ownStatusInflight.current) return;
+		if (rosterMembershipChanged(statusRef.current?.providers, providers)) {
+			refresh(false);
+			return;
+		}
+		setQueueStatus(providers);
+	}, [refresh]);
+	const watchQueue = open && displays.length > 0;
+	(0, react.useEffect)(() => {
+		if (!rpc || !watchQueue) return;
+		return watchAccountOrder(rpc, handleRosterUpdate);
+	}, [rpc, watchQueue, handleRosterUpdate]);
 	(0, react.useEffect)(() => {
 		if (!rpc || displayMode === "hidden") return;
-		const sync = () => {
+		const syncCache = () => {
 			refresh(true);
 		};
-		const unsubscribe = subscribeUsage(rpc, sync);
-		window.addEventListener("focus", sync);
+		const syncFocus = () => {
+			refresh(true);
+			callSubscriptionsAuth(rpc, "statusAccounts", {}).then((res) => {
+				if (mountedRef.current && res?.providers) handleRosterUpdate(res.providers);
+			}).catch(() => {});
+		};
+		const unsubscribeUsage = subscribeUsage(rpc, syncCache);
+		const unsubscribeRoster = subscribeRoster(rpc, handleRosterUpdate);
+		window.addEventListener("focus", syncFocus);
 		return () => {
-			unsubscribe();
-			window.removeEventListener("focus", sync);
+			unsubscribeUsage();
+			unsubscribeRoster();
+			window.removeEventListener("focus", syncFocus);
 		};
 	}, [
 		rpc,
 		displayMode,
-		refresh
+		refresh,
+		handleRosterUpdate
 	]);
 	(0, react.useEffect)(() => {
 		const update = (event) => {
@@ -14782,7 +17287,8 @@ function SubscriptionUsageBadge({ rpc, currentModel, t }) {
 		style: styles.seat,
 		"aria-hidden": true
 	});
-	const collapsed = collapsedDisplays(displays, badgeSelection?.provider);
+	const syncedDisplays = displays.map((row) => syncAccountOrder(row, queueStatus?.[row.provider]));
+	const collapsed = collapsedDisplays(syncedDisplays, badgeSelection?.provider);
 	const visible = displayMode !== "hidden" && collapsed.length > 0;
 	const shownAccount = visible ? pillAccountOf(collapsed[0], badgeSelection?.model, badgeSelection?.servingAccount) : void 0;
 	const selectedMuse = badgeSelection?.provider === "muse" && shownAccount?.usage?.supported ? shownAccount.key : void 0;
@@ -14799,7 +17305,7 @@ function SubscriptionUsageBadge({ rpc, currentModel, t }) {
 	}, [visible]);
 	if (!visible) return seat;
 	const label = compactSegment(collapsed[0], badgeSelection?.model, translate, quotaMode, badgeSelection?.servingAccount);
-	const expanded = expandedDisplays(displays, badgeSelection?.provider);
+	const expanded = expandedDisplays(syncedDisplays, badgeSelection?.provider);
 	const title = [translate("usageBadgeTitle"), collapsed[0].accounts.length > 1 ? shownAccount?.account : void 0].filter(Boolean).join(" · ");
 	const toggle = () => {
 		const next = !open;
@@ -15266,9 +17772,14 @@ function apply(ctx, host) {
 		id: "subscriptions",
 		order: 10,
 		label: "Subscriptions",
-		// Publish only route metadata, never account state. The composer uses
-		// LLM ids, not the bare account ids of the three aggregators.
-		providerRoutes: Object.entries(PROVIDER_ROUTE_ALIASES).map(([id, provider]) => ({ id, name: PROVIDER_NAMES[provider] })),
+		// Only full status distinguishes a connected CLI from its placeholder account.
+		// Expose route availability, never account details or bare aggregator ids.
+		providerRoutes: async () => {
+			const status = await callSubscriptionsAuth(connection.rpc, "status", {}).catch(() => null);
+			return Object.entries(PROVIDER_ROUTE_ALIASES).map(([id, provider]) => ({
+				id, name: PROVIDER_NAMES[provider], connected: status ? hasAccount(status.providers[provider]) : null
+			}));
+		},
 		inject: injected,
 		component: SubscriptionsSection
 	}), "dsh-plugin-subscriptions: toolkit settings tab");
@@ -16958,7 +19469,7 @@ function asModelDirectories(value) {
 * @returns Whether the session Remote generation is installed.
 */
 function hasSessionRemote(context) {
-	return hasMethods(context.get("remote.session"), ["modelCatalog"]);
+	return hasMethods(context.get("remote.models"), ["catalog"]);
 }
 /**
 * Build the exact Cordis dependencies for the official model-directory
@@ -16975,7 +19486,8 @@ function modelDirectoryCompatibility(context) {
 			"modelDirectories",
 			"sessions",
 			"remote",
-			"remote.session"
+			"remote.session",
+			"remote.models"
 		]
 	} : {
 		generation: "connection",
@@ -26807,6 +29319,7 @@ const composerMenuCss = `
 [data-composer-menu] ._S8UJW_modelSearch { box-sizing: border-box; min-width: 0; }
 [data-composer-menu] ._S8UJW_modelGroupLabel,
 [data-composer-menu] ._S8UJW_modelOption { white-space: normal; overflow-wrap: anywhere; }
+._S8UJW_modelGroupToggle:disabled { cursor: default; background-image: none; }
 `;
 const tagId = "spig-dsh-thinking-provider/slider.module.css";
 var slider_module_css_default = {
@@ -26929,6 +29442,7 @@ function Slider({ directory, load, select, locked = false, t, placement, provide
 	const modelSearchRef = (0, react.useRef)(null);
 	const wasOpenRef = (0, react.useRef)(false);
 	const wasModelOpenRef = (0, react.useRef)(false);
+	const rangeChangedRef = (0, react.useRef)(false);
 	const current = state.current;
 	const model = currentModelOf(state);
 	/** Provider group of the current selection, for the "provider: model" seat label. */
@@ -26949,11 +29463,12 @@ function Slider({ directory, load, select, locked = false, t, placement, provide
 		group,
 		models: group.models.filter((option) => normalizedModelQuery.length === 0 || `${option.name} ${option.id}`.toLocaleLowerCase().includes(normalizedModelQuery))
 	})).filter(({ models }) => models.length > 0);
-	const effectiveEffort = (state.pending ?? current)?.reasoningEffort ?? reasoning?.defaultEffort;
+	const selectedEffort = (state.pending ?? current)?.reasoningEffort;
+	const effectiveEffort = selectedEffort ?? reasoning?.defaultEffort;
 	const effortIndex = efforts.findIndex(({ id }) => id === effectiveEffort);
 	const rangeValue = effortIndex < 0 ? 0 : effortIndex;
 	const rangeEffort = efforts[rangeValue];
-	const followingModelDefault = current !== null && current.reasoningEffort === void 0 && reasoning?.defaultEffort === void 0;
+	const followingModelDefault = current !== null && selectedEffort === void 0 && reasoning?.defaultEffort === void 0;
 	const currentEffortLabel = followingModelDefault ? t("seatFollowDefault") : rangeEffort?.name ?? t("seatNoEfforts");
 	const hasDirectoryError = state.status === "error" && state.error !== null;
 	const busy = locked || state.status === "selecting" || select === void 0;
@@ -27060,9 +29575,9 @@ function Slider({ directory, load, select, locked = false, t, placement, provide
 		if (locked || select === void 0) return;
 		select(selection).then(() => {}, () => {});
 	};
-	const onRangeChange = (event) => {
+	const commitEffort = (index) => {
 		if (current === null) return;
-		const effort = efforts[Number(event.currentTarget.value)];
+		const effort = efforts[index];
 		if (effort === void 0) return;
 		submit({
 			provider: current.provider,
@@ -27070,13 +29585,17 @@ function Slider({ directory, load, select, locked = false, t, placement, provide
 			reasoningEffort: effort.id
 		});
 	};
+	const onRangeChange = (event) => {
+		commitEffort(Number(event.currentTarget.value));
+	};
 	const submitModel = (choice) => {
-		const reasoningEffort = choice.provider === current?.provider && choice.model.id === current?.model ? current?.reasoningEffort ?? choice.model.reasoning?.defaultEffort : choice.model.reasoning?.defaultEffort;
-		submit({
-			provider: choice.provider,
-			model: choice.model.id,
-			...reasoningEffort === void 0 ? {} : { reasoningEffort }
-		});
+		const sameModel = choice.provider === current?.provider && choice.model.id === current?.model;
+		if (!sameModel) {
+			submit({
+				provider: choice.provider,
+				model: choice.model.id
+			});
+		}
 		setModelOpen(false);
 		setModelQuery("");
 		queueMicrotask(() => {
@@ -27187,15 +29706,18 @@ function Slider({ directory, load, select, locked = false, t, placement, provide
 			setModelQuery(event.currentTarget.value);
 		}
 	}), visibleModelGroups.length === 0 ? (0, react.createElement)("div", { className: slider_module_css_default.modelNoResults }, t("seatNoModelResults")) : visibleModelGroups.map(({ group, models }) => {
-		const expanded = modelQuery.trim().length > 0 || group.id === expandedModelGroup;
+		const isSearching = normalizedModelQuery.length > 0;
+		const expanded = isSearching || group.id === expandedModelGroup;
 		return (0, react.createElement)("div", {
 			className: slider_module_css_default.modelGroup,
 			key: group.id
 		}, (0, react.createElement)("button", {
 			className: slider_module_css_default.modelGroupToggle,
 			type: "button",
+			disabled: isSearching,
 			"aria-expanded": expanded,
 			onClick: () => {
+				if (isSearching) return;
 				setExpandedModelGroup((value) => value === group.id ? null : group.id);
 			}
 		}, (0, react.createElement)("span", { className: slider_module_css_default.modelGroupLabel }, providerGroupLabel(group, t)), (0, react.createElement)("span", {
@@ -27243,7 +29765,28 @@ function Slider({ directory, load, select, locked = false, t, placement, provide
 			disabled: rangeBusy,
 			"aria-label": t("seatSliderLabel"),
 			"aria-valuetext": currentEffortLabel,
-			onChange: onRangeChange
+			onPointerDown: () => {
+				rangeChangedRef.current = false;
+			},
+			onMouseDown: () => {
+				rangeChangedRef.current = false;
+			},
+			onChange: (event) => {
+				rangeChangedRef.current = true;
+				onRangeChange(event);
+			},
+			onClick: (event) => {
+				const changed = rangeChangedRef.current;
+				rangeChangedRef.current = false;
+				if (followingModelDefault && !changed) onRangeChange(event);
+			},
+			onKeyDown: (event) => {
+				if (!followingModelDefault || rangeBusy) return;
+				if (event.key === "ArrowLeft" || event.key === "ArrowDown" || event.key === "Home" || event.key === "Enter" || event.key === " ") {
+					event.preventDefault();
+					onRangeChange(event);
+				}
+			}
 		})),
 		(0, react.createElement)("div", {
 			className: slider_module_css_default.scale,
@@ -27253,7 +29796,10 @@ function Slider({ directory, load, select, locked = false, t, placement, provide
 			className: !followingModelDefault && index === effortIndex ? `${slider_module_css_default.tick} ${slider_module_css_default.activeTick}` : slider_module_css_default.tick,
 			...!followingModelDefault && index === effortIndex ? { "data-seat-active": "true" } : {},
 			key: effort.id,
-			style: { left: `${index / Math.max(efforts.length - 1, 1) * 100}%` }
+			style: { left: `${index / Math.max(efforts.length - 1, 1) * 100}%`, cursor: rangeBusy ? "default" : "pointer" },
+			onClick: () => {
+				if (!rangeBusy) commitEffort(index);
+			}
 		}, effort.name))),
 		/** Fork: the "Follow model default" toggle is intentionally not rendered. */
 		hasDirectoryError ? (0, react.createElement)("div", {
@@ -27273,7 +29819,7 @@ function Slider({ directory, load, select, locked = false, t, placement, provide
 	}, (0, react.createElement)("div", {
 		className: slider_module_css_default.reasoning,
 		"data-seat-reasoning": "true"
-	}, (0, react.createElement)("span", { className: slider_module_css_default.reasoningLabel }, t("seatReasoningLabel")), followingModelDefault ? null : (0, react.createElement)("span", { className: slider_module_css_default.currentEffort }, currentEffortLabel)), content, modelSelect, modelMenu) : modelTrigger();
+	}, (0, react.createElement)("span", { className: slider_module_css_default.reasoningLabel }, t("seatReasoningLabel")), (0, react.createElement)("span", { className: slider_module_css_default.currentEffort }, currentEffortLabel)), content, modelSelect, modelMenu) : modelTrigger();
 	return (0, react.createElement)("div", {
 		className: slider_module_css_default.root,
 		ref: rootRef,
@@ -27349,7 +29895,7 @@ function apply$1(context, switches, selectAddressed, providerOrder) {
 	};
 	registerWhenReady();
 	context.on("internal/service", (serviceName) => {
-		if (serviceName === "modelDirectories" || serviceName === "remote.session") registerWhenReady();
+		if (serviceName === "modelDirectories" || serviceName === "remote.models") registerWhenReady();
 	});
 }
 //#endregion
@@ -27462,24 +30008,27 @@ function mountProviderOrder(context, registerSettingsTab, providerOrder) {
 	const t = locale.bind(ns);
 	const translate = locale.bind(LOCALE_NS);
 	const loadProviders = async () => {
-		let catalog;
-		try {
-			const result = await context.get('remote.session')?.modelCatalog?.();
-			if (result?.ok && Array.isArray(result.value?.groups)) catalog = result.value;
-		} catch { /* The optional module can still supply its own routes. */ }
-		const routes = providerOrder.getSubscriptionRoutes?.() ?? [];
-		if (!catalog && !routes.length) throw new Error(t('failed'));
+		const loadRoutes = providerOrder.getSubscriptionRoutes?.();
+		const [models, subscriptions] = await Promise.allSettled([
+			Promise.resolve().then(() => context.get('remote.models')?.catalog?.()),
+			loadRoutes?.() ?? []
+		]);
+		const result = models.value;
+		const catalog = result?.ok && Array.isArray(result.value?.groups) ? result.value : null;
+		const routes = subscriptions.value ?? [];
+		if (!catalog && !routes.some(route => route.connected)) throw new Error(t('failed'));
 		const rows = new Map();
 		for (const group of catalog?.groups ?? []) {
 			rows.set(group.id, { id: group.id, name: providerGroupLabel(group, translate) || group.id });
 		}
 		for (const route of routes) {
-			rows.set(route.id, { ...(rows.get(route.id) ?? route), subscription: true });
+			if (!route.connected) rows.delete(route.id);
+			else rows.set(route.id, { id: route.id, name: rows.get(route.id)?.name ?? route.name, subscription: true });
 		}
-		return { rows: [...rows.values()], partial: !catalog || Boolean(catalog.failures?.length) };
+		return { rows: [...rows.values()], partial: subscriptions.status === 'rejected' || routes.some(route => route.connected === null) || !catalog || Boolean(catalog.failures?.length) };
 	};
 	context.effect(() => registerSettingsTab({
-		id: 'thinking-provider', order: 15, label: 'Thinking Provider', component: ProviderOrderTab,
+		id: 'thinking-provider', order: 15, label: 'Model Picker', component: ProviderOrderTab,
 		inject: () => ({ providerOrder, loadProviders, subscriptionRoutes: providerOrder.getSubscriptionRoutes?.(), t })
 	}), 'Thinking: provider order tab');
 }
@@ -29135,7 +31684,7 @@ const MOBILE_STYLE_LAYOUT = `
     position: static !important;
   }
 
-  [data-mobile-nav="frame"] [data-phase] header:has([class*="_headerLeading"]) [class*="_titleCluster"] :is(button, [role="button"]):not([class*="QsffPG_trigger"]):not([class*="ZKlsPq_root"] button) {
+  [data-mobile-nav="frame"] [data-phase] header:has([class*="_headerLeading"]) [class*="_titleCluster"] :is(button, [role="button"]):not([class*="QsffPG_trigger"]):not([class*="l8Yn8G_root"] button) {
     min-width: 0 !important;
     min-height: 0 !important;
   }
@@ -29279,7 +31828,7 @@ const MOBILE_STYLE_LAYOUT = `
     min-height: 32px !important;
   }
 
-  [data-mobile-nav="frame"] [data-phase] header:has([class*="_headerLeading"]) [class*="ZKlsPq_root"] {
+  [data-mobile-nav="frame"] [data-phase] header:has([class*="_headerLeading"]) [class*="l8Yn8G_root"] {
     height: 21px !important;
     min-height: 21px !important;
     align-items: stretch !important;
@@ -29288,7 +31837,7 @@ const MOBILE_STYLE_LAYOUT = `
     max-width: min(32vw, 116px) !important;
     flex: 0 0 auto !important;
   }
-  [data-mobile-nav="frame"] [data-phase] header:has([class*="_headerLeading"]) [class*="ZKlsPq_root"] > button {
+  [data-mobile-nav="frame"] [data-phase] header:has([class*="_headerLeading"]) [class*="l8Yn8G_root"] > button {
     height: 21px !important;
     min-height: 21px !important;
     line-height: 16px !important;
@@ -29296,8 +31845,8 @@ const MOBILE_STYLE_LAYOUT = `
     align-items: center !important;
   }
 
-  [data-mobile-nav="frame"] [data-phase] header:has([class*="_headerLeading"]):has([role="tablist"] button:nth-of-type(3)) [class*="ZKlsPq_root"]:not([class*="_switcherRoot"]),
-  [data-mobile-nav="frame"] [data-phase] header:has([class*="_headerLeading"]):has([role="tablist"] > button:nth-child(3)) [class*="ZKlsPq_root"]:not([class*="_switcherRoot"]) {
+  [data-mobile-nav="frame"] [data-phase] header:has([class*="_headerLeading"]):has([role="tablist"] button:nth-of-type(3)) [class*="l8Yn8G_root"]:not([class*="_switcherRoot"]),
+  [data-mobile-nav="frame"] [data-phase] header:has([class*="_headerLeading"]):has([role="tablist"] > button:nth-child(3)) [class*="l8Yn8G_root"]:not([class*="_switcherRoot"]) {
     left: auto !important;
     right: 8px !important;
     margin: 0 !important;
@@ -29324,7 +31873,7 @@ const MOBILE_STYLE_LAYOUT = `
     min-width: 0 !important;
   }
 
-  [data-mobile-nav="frame"] [data-phase] header:has([class*="_headerLeading"]) [class*="ZKlsPq_root"][class*="_switcherRoot"] {
+  [data-mobile-nav="frame"] [data-phase] header:has([class*="_headerLeading"]) [class*="l8Yn8G_root"][class*="_switcherRoot"] {
     position: absolute !important;
     left: auto !important;
     right: 8px !important;
@@ -29335,7 +31884,7 @@ const MOBILE_STYLE_LAYOUT = `
     z-index: 3 !important;
   }
 
-  [data-mobile-nav="frame"] [data-phase] header:has([class*="_headerLeading"]) [class*="ZKlsPq_root"]:not([class*="_switcherRoot"]) {
+  [data-mobile-nav="frame"] [data-phase] header:has([class*="_headerLeading"]) [class*="l8Yn8G_root"]:not([class*="_switcherRoot"]) {
     position: absolute !important;
     left: auto !important;
     right: 8px !important;
@@ -29346,11 +31895,11 @@ const MOBILE_STYLE_LAYOUT = `
     z-index: 3 !important;
   }
 
-  [data-mobile-nav="frame"] [data-phase] header:has([class*="_headerLeading"]):has([role="tablist"]):has([class*="viewsMoreAnchor"]) [class*="ZKlsPq_root"]:not([class*="_switcherRoot"]) {
+  [data-mobile-nav="frame"] [data-phase] header:has([class*="_headerLeading"]):has([role="tablist"]):has([class*="viewsMoreAnchor"]) [class*="l8Yn8G_root"]:not([class*="_switcherRoot"]) {
     right: 34px !important;
   }
 
-  [data-mobile-nav="frame"] [data-phase] header:has([class*="_headerLeading"]) [class*="ZKlsPq_root"] span {
+  [data-mobile-nav="frame"] [data-phase] header:has([class*="_headerLeading"]) [class*="l8Yn8G_root"] span {
     display: block !important;
     overflow: hidden !important;
     text-overflow: ellipsis !important;
@@ -29435,8 +31984,8 @@ const MOBILE_STYLE_LAYOUT = `
       display: none !important;
     }
 
-    [data-mobile-nav="frame"] [data-phase] header:has([class*="_headerLeading"]) [class*="ZKlsPq_root"]:not([class*="_switcherRoot"]),
-    [data-mobile-nav="frame"] [data-phase] header:has([class*="_headerLeading"]) [class*="ZKlsPq_root"][class*="_switcherRoot"] {
+    [data-mobile-nav="frame"] [data-phase] header:has([class*="_headerLeading"]) [class*="l8Yn8G_root"]:not([class*="_switcherRoot"]),
+    [data-mobile-nav="frame"] [data-phase] header:has([class*="_headerLeading"]) [class*="l8Yn8G_root"][class*="_switcherRoot"] {
       top: auto !important;
       bottom: -2px !important;
     }
@@ -31251,11 +33800,11 @@ const MOBILE_STYLE_COMPAT = `@media (max-width: 1023px) and (pointer: coarse) {
      left-anchors at left:12px, leaving 12/18px asymmetric gaps), add a
      drag-handle affordance, breathing room, and softer top radius; the
      inner viewport keeps scrolling. Scoped to the agent-preset item class
-     (cubgiG_*) so other role=menu dropdowns (model/access mode) are
+     (_5cW4aa_*) so other role=menu dropdowns (model/access mode) are
      untouched. Desktop ≥1024px is outside the media query, so it keeps the
      official large dropdown. */
-  /* agent-preset 菜单依赖 @deepseek-ai/dsh-client-ui-agent-preset 的 CSS Module 哈希 (cubgiG_*)，升级该包时需验证此选择器是否仍有效 */
-  [role="menu"]:has([class*="cubgiG_item"]) {
+  /* agent-preset 菜单依赖 @deepseek-ai/dsh-client-ui-agent-preset 的 CSS Module 哈希 (_5cW4aa_*)，升级该包时需验证此选择器是否仍有效 */
+  [role="menu"]:has([class*="_5cW4aa_item"]) {
     top: auto !important;
     left: 50% !important;
     right: auto !important;
@@ -31267,7 +33816,7 @@ const MOBILE_STYLE_COMPAT = `@media (max-width: 1023px) and (pointer: coarse) {
     padding: 30px 6px 10px !important;
     border-radius: 16px !important;
   }
-  [role="menu"]:has([class*="cubgiG_item"])::before {
+  [role="menu"]:has([class*="_5cW4aa_item"])::before {
     content: '';
     position: absolute;
     top: 10px;
@@ -31282,18 +33831,18 @@ const MOBILE_STYLE_COMPAT = `@media (max-width: 1023px) and (pointer: coarse) {
   /* 菜单内部滚动条：默认 WebKit 滚动条在竖屏太粗,会占 ~15px 宽度把文字描述
      挤窄,导致描述换行/截断不自然。压成 4px 细条(与表情网格一致),文字区域
      恢复自适应宽度。 */
-  [role="menu"]:has([class*="cubgiG_item"]) [class*="_viewport_"] {
+  [role="menu"]:has([class*="_5cW4aa_item"]) [class*="_viewport_"] {
     scrollbar-width: thin !important;
     scrollbar-color: var(--dsw-alias-label-tertiary, rgba(0, 0, 0, .3)) transparent !important;
   }
-  [role="menu"]:has([class*="cubgiG_item"]) [class*="_viewport_"]::-webkit-scrollbar {
+  [role="menu"]:has([class*="_5cW4aa_item"]) [class*="_viewport_"]::-webkit-scrollbar {
     width: 4px !important;
   }
-  [role="menu"]:has([class*="cubgiG_item"]) [class*="_viewport_"]::-webkit-scrollbar-thumb {
+  [role="menu"]:has([class*="_5cW4aa_item"]) [class*="_viewport_"]::-webkit-scrollbar-thumb {
     background: var(--dsw-alias-label-tertiary, rgba(0, 0, 0, .3)) !important;
     border-radius: 999px !important;
   }
-  [role="menu"]:has([class*="cubgiG_item"]) [class*="_viewport_"]::-webkit-scrollbar-track {
+  [role="menu"]:has([class*="_5cW4aa_item"]) [class*="_viewport_"]::-webkit-scrollbar-track {
     background: transparent !important;
   }
 
@@ -39519,7 +42068,7 @@ function closeDrawerAnimated(ctx) {
 
 const SUBAGENT_CHIP_TRIGGER_SELECTOR =
   '[data-mobile-nav="frame"] button[class*="_trigger"][aria-haspopup="tree"][aria-expanded]:not([class*="_switcherTrigger"])';
-const SUBAGENT_CHIP_HOVER_SUBTREE_SELECTOR = '[class*="ZKlsPq_root"], [class*="ZKlsPq_menu"]';
+const SUBAGENT_CHIP_HOVER_SUBTREE_SELECTOR = '[class*="l8Yn8G_root"], [class*="l8Yn8G_menu"]';
 const SUBAGENT_CHIP_SWALLOW_WINDOW_MS = 800;
 const SUBAGENT_CHIP_CLICK_GRACE_MS = 1000;
 const SUBAGENT_CHIP_SWALLOWED_TYPES = [
@@ -45104,10 +47653,1239 @@ function createMobileClient(require) {
 }
 
 return createMobileClient;
+})(),
+  "stt": (() => {
+/**
+ * Wire protocol of each live STT provider, as pure data in / data out.
+ *
+ * `open(credential, language)` → `{ url, protocols }` (browsers cannot send
+ * headers, so the credential travels in the query, subprotocol or first frame).
+ * `connect(credential, language)` → per-connection handler:
+ *   - `hello`: first text frame, if any;
+ *   - `readyOnOpen`: audio may start as soon as the socket opens;
+ *   - `audio(bytes)`: frame for one PCM16 LE 16 kHz mono chunk;
+ *   - `end()`: frames that close the audio stream;
+ *   - `receive(message, out)`: maps one JSON event to
+ *     `out.ready()`, `out.text(turnId, text, final)`, `out.done()`, `out.fail(text)`.
+ * `socket()` replaces the WebSocket for a provider that has none, and
+ * `finishMs` lets its last answer take longer than a live socket's.
+ * `replay: false` drops audio captured while disconnected; `paced` limits how
+ * fast queued audio may be sent; `tailSilence` is the silence sent before `end`.
+ */
+const STT_SAMPLE_RATE = 16000;
+const STT_CHUNK_SAMPLES = 1600; // 100 ms
+
+const STT_LANGUAGE_CODES = {
+  deepgram: { pt: "pt-BR", en: "en", es: "es", multi: "multi" },
+  muse: { pt: "Portuguese", en: "English", es: "Spanish" },
+  gemini: { pt: "pt-BR", en: "en-US", es: "es-419" },
+};
+
+function sttBase64(bytes) {
+  let text = "";
+  for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return btoa(text);
+}
+
+function sttUrl(base, params) {
+  const query = new URLSearchParams();
+  for (const [name, value] of Object.entries(params)) if (value !== undefined) query.append(name, String(value));
+  return `${base}?${query}`;
+}
+
+const sttSingleLanguage = (language) => language === "multi" ? undefined : language;
+const sttRaw = (bytes) => bytes;
+
+const STT_PROTOCOLS = {
+  deepgram: {
+    open: (credential, language) => ({
+      url: sttUrl("wss://api.deepgram.com/v1/listen", {
+        model: "nova-3", language: STT_LANGUAGE_CODES.deepgram[language], smart_format: false, numerals: false, punctuate: true,
+        encoding: "linear16", sample_rate: STT_SAMPLE_RATE, channels: 1, interim_results: true, endpointing: 900,
+      }),
+      protocols: [credential.scheme === "temporary" ? "bearer" : "token", credential.value],
+    }),
+    connect() {
+      let turn = 0;
+      return {
+        readyOnOpen: true, audio: sttRaw, end: () => [JSON.stringify({ type: "CloseStream" })],
+        receive(message, out) {
+          if (message.type === "Results") {
+            const text = message.channel?.alternatives?.find((item) => item.transcript?.trim())?.transcript ?? "";
+            const final = message.is_final === true || message.speech_final === true;
+            if (text) out.text(turn, text, final);
+            if (final) turn++;
+          } else if (message.type === "Metadata") out.done();
+          else if (message.type === "Error") out.fail(message.description ?? message.message);
+        },
+      };
+    },
+  },
+
+  assemblyai: {
+    open: (credential, language) => ({
+      url: sttUrl("wss://streaming.assemblyai.com/v3/ws", {
+        speech_model: "universal-3-5-pro", encoding: "pcm_s16le", sample_rate: STT_SAMPLE_RATE, continuous_partials: true,
+        language_codes: sttSingleLanguage(language), token: credential.value,
+      }),
+    }),
+    connect() {
+      let turn = 0;
+      return {
+        // An invalid token still opens the socket, so wait for Begin.
+        audio: sttRaw, end: () => [JSON.stringify({ type: "Terminate" })],
+        receive(message, out) {
+          if (message.type === "Begin") out.ready();
+          else if (message.type === "Turn") {
+            const id = message.turn_order ?? turn;
+            if (message.transcript?.trim()) out.text(id, message.transcript, message.end_of_turn === true);
+            if (message.end_of_turn === true) turn++;
+          } else if (message.type === "Termination") out.done();
+          else if (message.type === "Error" || message.error) out.fail(message.error);
+        },
+      };
+    },
+  },
+
+  elevenlabs: {
+    open: (credential, language) => ({
+      url: sttUrl("wss://api.elevenlabs.io/v1/speech-to-text/realtime", {
+        model_id: "scribe_v2_realtime", audio_format: "pcm_16000", language_code: sttSingleLanguage(language),
+        commit_strategy: "vad", vad_silence_threshold_secs: "1.0", token: credential.value,
+      }),
+    }),
+    connect() {
+      let turn = 0, ending = false;
+      const audio = (bytes, commit = false) => JSON.stringify({
+        message_type: "input_audio_chunk", audio_base_64: sttBase64(bytes), commit, sample_rate: STT_SAMPLE_RATE,
+      });
+      return {
+        audio: (bytes) => audio(bytes),
+        end() { ending = true; return [audio(new Uint8Array(STT_CHUNK_SAMPLES * 2), true)]; },
+        receive(message, out) {
+          const type = message.message_type;
+          if (type === "session_started") out.ready();
+          else if (type === "partial_transcript" || type === "final_transcript") {
+            if (message.text?.trim()) out.text(turn, message.text, false);
+          } else if (type === "committed_transcript") {
+            out.text(turn++, message.text ?? "", true);
+            if (ending) out.done();
+          } else if (message.error) out.fail(message.error);
+        },
+      };
+    },
+  },
+
+  xai: {
+    open: (credential, language) => ({
+      url: sttUrl("wss://api.x.ai/v1/stt", {
+        sample_rate: STT_SAMPLE_RATE, encoding: "pcm", interim_results: true, language: sttSingleLanguage(language),
+        format: true, smart_turn: 0.65, endpointing: 900, filler_words: false,
+      }),
+      protocols: [`xai-client-secret.${credential.value}`],
+    }),
+    connect() {
+      // Chunk finals lock ~3 s of speech; the utterance final (speech_final)
+      // restates the whole utterance, so the chunks are provisional until then.
+      let turn = 0, locked = "", heard = false;
+      const stitch = (text) => !locked || text.startsWith(locked) ? text : `${locked} ${text}`;
+      return {
+        audio: sttRaw, end: () => [JSON.stringify({ type: "audio.done" })],
+        receive(message, out) {
+          const text = message.text?.trim() ?? "";
+          if (message.type === "transcript.created") out.ready();
+          else if (message.type === "transcript.partial") {
+            if (!text && !message.speech_final) return;
+            heard ||= text !== "";
+            if (message.speech_final) {
+              out.text(turn++, text || locked, true);
+              locked = "";
+            } else {
+              const all = stitch(text);
+              if (message.is_final) locked = all;
+              out.text(turn, all, false);
+            }
+          } else if (message.type === "transcript.done") {
+            if (!heard && text) out.text(turn, text, true);
+            out.done();
+          } else if (message.type === "error") out.fail(message.message);
+        },
+      };
+    },
+  },
+
+  muse: {
+    replay: false, paced: true,
+    open: () => ({ url: "wss://api.meta.ai/v1/asr/realtime" }),
+    connect(credential, language) {
+      const bias = STT_LANGUAGE_CODES.muse[language];
+      let turn = 0;
+      return {
+        hello: JSON.stringify({
+          authorization: { accessToken: credential.value }, audioEncoding: "PCM_16KHZ", model: "muse-voice-transcribe-1.0",
+          mode: "ENDPOINTING", partialMode: "CUMULATIVE", emitAudioProgress: false, ...(bias ? { languageBias: [bias] } : {}),
+        }),
+        audio: sttRaw, end: () => [JSON.stringify({ type: "endStream" })],
+        receive(message, out) {
+          if (message.type === undefined && message.sessionId) out.ready();
+          // Partials carry no turnId: they belong to the latest speechStart.
+          else if (message.type === "speechStart") turn = message.turnId ?? turn + 1;
+          else if (message.type === "transcript") {
+            if (message.transcript?.trim()) out.text(turn, message.transcript, false);
+          } else if (message.type === "speechComplete") out.text(message.turnId ?? turn, message.transcript ?? "", true);
+          else if (message.type === "error") out.fail(message.message);
+        },
+      };
+    },
+  },
+
+  alibaba: {
+    // `api_key` is undocumented but is the only header-free form the endpoint accepts.
+    open: (credential) => ({ url: sttUrl("wss://dashscope-intl.aliyuncs.com/api-ws/v1/inference", { api_key: credential.value }) }),
+    connect(_credential, language) {
+      const task_id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+      const hint = sttSingleLanguage(language);
+      let turn = 0;
+      return {
+        hello: JSON.stringify({
+          header: { action: "run-task", task_id, streaming: "duplex" },
+          payload: {
+            task_group: "audio", task: "asr", function: "recognition", model: "qwen-audio-3.0-asr-flash-streaming",
+            parameters: { format: "pcm", sample_rate: STT_SAMPLE_RATE, heartbeat: true, ...(hint ? { language_hints: [hint] } : {}) },
+            input: {},
+          },
+        }),
+        audio: sttRaw,
+        end: () => [JSON.stringify({ header: { action: "finish-task", task_id, streaming: "duplex" }, payload: { input: {} } })],
+        receive(message, out) {
+          const event = message.header?.event;
+          if (event === "task-started") out.ready();
+          else if (event === "result-generated") {
+            const sentence = message.payload?.output?.sentence;
+            if (!sentence?.text?.trim() || sentence.heartbeat === true) return;
+            const final = sentence.sentence_end === true || (sentence.end_time !== undefined && sentence.end_time !== null);
+            out.text(turn, sentence.text, final);
+            if (final) turn++;
+          } else if (event === "task-finished") out.done();
+          else if (event === "task-failed") out.fail(message.header.error_message ?? message.header.error_code);
+        },
+      };
+    },
+  },
+
+  gemini: {
+    paced: true, tailSilence: 20, rotateAfterMs: 540_000,
+    open: (credential) => ({
+      url: sttUrl("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent", { key: credential.value }),
+    }),
+    connect(_credential, language) {
+      const code = STT_LANGUAGE_CODES.gemini[language];
+      let turn = 0;
+      return {
+        hello: JSON.stringify({ setup: {
+          model: "models/gemini-3.5-transcribe-live", generationConfig: { responseModalities: ["TEXT"] },
+          inputAudioTranscription: { mode: "VERBATIM", ...(code ? { languageCodes: [code] } : {}) },
+        } }),
+        audio: (bytes) => JSON.stringify({ realtimeInput: { audio: { data: sttBase64(bytes), mimeType: `audio/pcm;rate=${STT_SAMPLE_RATE}` } } }),
+        end: () => [JSON.stringify({ realtimeInput: { audioStreamEnd: true } })],
+        receive(message, out) {
+          if (message.error) { out.fail(message.error.message); return; }
+          if (message.setupComplete) out.ready();
+          const draft = message.serverContent?.interimInputTranscription?.text;
+          const final = message.serverContent?.inputTranscription?.text;
+          if (draft?.trim()) out.text(turn, draft, false);
+          if (final?.trim()) out.text(turn++, final, true);
+          if (message.goAway) out.rotate();
+        },
+      };
+    },
+  },
+
+  nemotron: {
+    finishMs: 100_000,
+    socket: () => createSttWindowSocket(),
+    connect: () => ({
+      readyOnOpen: true, audio: sttRaw, end: () => ["end"],
+      receive(message, out) {
+        if (message.error !== undefined) out.fail(message.error, message.code);
+        else if (message.finished) out.done();
+        else if (message.text.trim() || message.final) out.text(message.turn, message.text, message.final);
+      },
+    }),
+  },
+};
+
+/**
+ * Order overlapping turns: a later turn may open before an earlier one is
+ * final (Muse). `emit(text, final)` receives finals in order, and otherwise the
+ * joined text of every open turn.
+ */
+function createSttTurns(emit) {
+  let open = [], closed = new Set();
+  const joined = (turns) => turns.map((turn) => turn.text).filter(Boolean).join(" ");
+  return {
+    set(id, text, final) {
+      if (closed.has(id)) return;
+      let turn = open.find((item) => item.id === id);
+      if (!turn) open.push(turn = { id, text: "", final: false });
+      // An empty final keeps the words already shown instead of erasing them.
+      turn.text = text.replace(/\s+/g, " ").trim() || (final ? turn.text : "");
+      turn.final = final;
+      while (open[0]?.final) {
+        const { id: done, text: finished } = open.shift();
+        closed.add(done);
+        emit(finished, true);
+      }
+      if (open.length > 0) emit(joined(open), false);
+    },
+    /** Keep what is on screen when the connection that owned these turns ends. */
+    commit() {
+      const text = joined(open);
+      open = [];
+      closed = new Set();
+      if (text) emit(text, true);
+    },
+  };
+}
+
+
+/**
+ * Nemotron has no live socket: this object looks like a WebSocket to the
+ * session and turns the audio into 30 s windows of REST requests.
+ *
+ * While a window is open its audio so far is transcribed again and again as a
+ * draft; when it closes, or the dictation stops, the whole window is
+ * transcribed once more and that refined text replaces the draft.
+ *
+ * One request runs at a time. The server takes 1-4 s per draft, so replacing a
+ * running draft every second would mean no draft ever finishing.
+ */
+const STT_WINDOW_CHUNKS = 300; // 30 s; longer audio comes back truncated
+const STT_DRAFT_CHUNKS = 10; // at least 1 s of new audio per draft
+const STT_CUT_CHUNKS = 50; // close a window at the quietest of its last 5 s
+
+function sttWav(chunks) {
+  const length = chunks.reduce((total, chunk) => total + chunk.length, 0);
+  const bytes = new Uint8Array(44 + length), view = new DataView(bytes.buffer);
+  const text = (at, value) => { for (let i = 0; i < value.length; i++) bytes[at + i] = value.charCodeAt(i); };
+  text(0, "RIFF"); view.setUint32(4, 36 + length, true); text(8, "WAVEfmt ");
+  view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+  view.setUint32(24, STT_SAMPLE_RATE, true); view.setUint32(28, STT_SAMPLE_RATE * 2, true);
+  view.setUint16(32, 2, true); view.setUint16(34, 16, true); text(36, "data"); view.setUint32(40, length, true);
+  let at = 44;
+  for (const chunk of chunks) { bytes.set(chunk, at); at += chunk.length; }
+  return bytes;
+}
+
+async function sttTranscribeWindow(wav, signal) {
+  const response = await fetch("/api/spig-stt.transcribe", { method: "POST", headers: { "content-type": "audio/wav" }, body: wav, signal });
+  const result = await response.json().catch(() => null);
+  if (!result?.ok) throw sttError(result?.error?.code ?? "stt/error", result?.error?.message ?? `HTTP ${response.status}`);
+  return result.value.text;
+}
+
+function sttQuietestCut(chunks) {
+  let cut = chunks.length, lowest = Infinity;
+  for (let i = chunks.length - STT_CUT_CHUNKS; i < chunks.length; i++) {
+    const samples = new Int16Array(chunks[i].buffer, chunks[i].byteOffset, chunks[i].length >> 1);
+    let energy = 0;
+    for (const sample of samples) energy += sample * sample;
+    if (energy < lowest) { lowest = energy; cut = i + 1; }
+  }
+  return cut;
+}
+
+function createSttWindowSocket(transcribe = sttTranscribeWindow) {
+  let open = [], turn = 0, drafted = 0, ending = false, closed = false, busy = false, failures = 0;
+  let draft = null; // AbortController of the running draft
+  const finals = [];
+  const socket = {
+    bufferedAmount: 0, onopen: null, onmessage: null, onclose: null, onerror: null,
+    send(data) {
+      if (typeof data === "string") { ending = true; seal(open.length); }
+      else {
+        open.push(data);
+        if (open.length >= STT_WINDOW_CHUNKS) seal(sttQuietestCut(open));
+      }
+      pump();
+    },
+    close() { closed = true; current?.abort(); },
+  };
+  let current = null;
+  const emit = (message) => { if (!closed) socket.onmessage?.({ data: JSON.stringify(message) }); };
+
+  /** Close the open window: its refined pass outranks any running draft. */
+  function seal(count) {
+    if (count === 0) return;
+    finals.push({ turn: turn++, chunks: open.slice(0, count), final: true, retried: false });
+    open = open.slice(count);
+    drafted = 0;
+    draft?.abort();
+  }
+
+  async function pump() {
+    if (busy || closed) return;
+    let job = finals[0];
+    if (!job && !ending && open.length - drafted >= STT_DRAFT_CHUNKS) {
+      drafted = open.length;
+      job = { turn, chunks: open.slice(), final: false };
+    }
+    if (!job) { if (ending) emit({ finished: true }); return; }
+    busy = true;
+    current = new AbortController();
+    draft = job.final ? null : current;
+    try {
+      const text = await transcribe(sttWav(job.chunks), current.signal);
+      failures = 0;
+      if (job.final) finals.shift();
+      // A draft of a window that has just closed must not replace anything.
+      if (job.final || job.turn === turn) emit({ turn: job.turn, text, final: job.final });
+    } catch (error) {
+      if (!current.signal.aborted) {
+        failures++;
+        if (job.final ? job.retried : failures >= 3) {
+          emit({ error: error?.message ?? "", code: error?.code });
+          closed = true;
+        } else job.retried = true;
+      }
+    }
+    draft = null;
+    busy = false;
+    void pump();
+  }
+
+  queueMicrotask(() => { if (!closed) socket.onopen?.(); });
+  return socket;
+}
+
+/**
+ * One dictation: a microphone capture feeding one provider WebSocket at a time.
+ *
+ * Capture starts with the click (iOS requires the gesture), and audio is queued
+ * until the provider confirms the session. An established connection that drops
+ * is reopened with a fresh ticket; a connection that never became ready fails
+ * at once, because that is a key, plan or network problem the user must see.
+ *
+ * `onText(text, final)`: `text` replaces the previous non-final text.
+ * `onState("connecting" | "recording" | "reconnecting" | "finishing")`.
+ * `onEnd(error | null)` runs exactly once.
+ */
+const STT_MAX_QUEUE = 80; // 8 s
+const STT_MAX_RETRIES = 7;
+const STT_MAX_BUFFERED = 1024 * 1024;
+
+function sttError(code, message = code) {
+  return Object.assign(new Error(message), { code });
+}
+
+function createSttSession({ capture, getTicket, onText, onState, onEnd, WebSocket = globalThis.WebSocket }) {
+  let state = "connecting", ended = false, stopping = false;
+  let socket = null, protocol = null, handler = null, providerId, ready = false, everReady = false;
+  let queue = [], retries = 0, rotateDue = false, endSent = false;
+  const timers = { connect: 0, retry: 0, rotate: 0, pace: 0, idle: 0, cap: 0 };
+  const clear = (...names) => { for (const name of names) { clearTimeout(timers[name]); timers[name] = 0; } };
+  const after = (name, ms, run) => { clear(name); timers[name] = setTimeout(run, ms); };
+  const setState = (next) => { if (state !== next && !ended) { state = next; onState(next); } };
+
+  const turns = createSttTurns((text, final) => {
+    if (text) retries = 0;
+    onText(text, final);
+    if (final && rotateDue) rotate();
+  });
+
+  function detach() {
+    const old = socket;
+    socket = null;
+    ready = false;
+    clear("connect", "rotate");
+    if (!old) return;
+    old.onopen = old.onmessage = old.onclose = old.onerror = null;
+    try { old.close(); } catch {}
+  }
+
+  function finish(error = null, { discard = false } = {}) {
+    if (ended) return;
+    detach();
+    clear(...Object.keys(timers));
+    if (!discard) turns.commit();
+    ended = true;
+    queue = [];
+    void capture.dispose();
+    onEnd(error);
+  }
+
+  function send(limit) {
+    let sent = 0;
+    while (ready && queue.length > 0 && sent < limit && socket.bufferedAmount < STT_MAX_BUFFERED) {
+      socket.send(handler.audio(queue.shift()));
+      sent++;
+    }
+  }
+
+  /** After stop: drain the queue, add trailing silence, then close the stream. */
+  function drainAndEnd() {
+    if (ended || !ready || endSent) return;
+    send(protocol.paced ? 2 : Infinity);
+    if (queue.length > 0) { after("pace", 100, drainAndEnd); return; }
+    let silence = protocol.tailSilence ?? 0;
+    const close = () => {
+      if (ended || !ready) return;
+      if (silence-- > 0) {
+        socket.send(handler.audio(new Uint8Array(STT_CHUNK_SAMPLES * 2)));
+        after("pace", 100, close);
+        return;
+      }
+      endSent = true;
+      for (const frame of handler.end()) socket.send(frame);
+      if (!protocol.finishMs) after("idle", 3000, () => finish());
+      after("cap", protocol.finishMs ?? 10_000, () => finish());
+    };
+    close();
+  }
+
+  function disconnected(reason) {
+    if (ended) return;
+    const wasReady = ready;
+    detach();
+    if (stopping && (endSent || everReady)) { finish(); return; }
+    if (!wasReady && !everReady) { finish(sttError("connection", reason)); return; }
+    if (retries >= STT_MAX_RETRIES) { finish(sttError("lost", reason)); return; }
+    turns.commit();
+    setState("reconnecting");
+    after("retry", Math.min(500 * 2 ** retries++, 7000), () => void connect());
+  }
+
+  /** Planned renewal of a session the provider limits in time. */
+  function rotate() {
+    if (ended || stopping || !socket) return;
+    rotateDue = false;
+    turns.commit();
+    detach();
+    setState("reconnecting");
+    void connect();
+  }
+
+  async function connect() {
+    let ticket;
+    try {
+      ticket = await getTicket(providerId);
+    } catch (error) {
+      if (ended) return;
+      if (everReady && error?.code === "stt/unreachable") disconnected(error.message);
+      else finish(error);
+      return;
+    }
+    if (ended) return;
+    providerId = ticket.provider;
+    protocol = STT_PROTOCOLS[providerId];
+    if (!protocol) { finish(sttError("connection", `unsupported provider ${providerId}`)); return; }
+    let current;
+    try {
+      if (protocol.socket) current = protocol.socket();
+      else {
+        const { url, protocols } = protocol.open(ticket.credential, ticket.language);
+        current = protocols ? new WebSocket(url, protocols) : new WebSocket(url);
+      }
+    } catch {
+      // Never surface the constructor message: it can quote the URL or token.
+      finish(sttError("connection", ""));
+      return;
+    }
+    socket = current;
+    current.binaryType = "arraybuffer";
+    handler = protocol.connect(ticket.credential, ticket.language);
+    const active = handler;
+    const out = {
+      ready() {
+        if (ready || current !== socket) return;
+        ready = everReady = true;
+        clear("connect");
+        if (protocol.replay === false) queue = [];
+        if (protocol.rotateAfterMs) after("rotate", protocol.rotateAfterMs, () => { rotateDue = true; });
+        if (stopping) drainAndEnd();
+        else { setState("recording"); send(protocol.paced ? 2 : Infinity); }
+      },
+      text(id, text, final) {
+        turns.set(id, text, final);
+        if (endSent && !ended && !protocol.finishMs) after("idle", 3000, () => finish());
+      },
+      done() { if (endSent) finish(); },
+      fail(message, code = "provider") { finish(sttError(code, String(message ?? ""))); },
+      rotate,
+    };
+    after("connect", 20_000, () => { if (current === socket) disconnected("timeout"); });
+    current.onopen = () => {
+      if (active.hello) current.send(active.hello);
+      if (active.readyOnOpen) out.ready();
+    };
+    current.onmessage = async ({ data }) => {
+      let message;
+      try {
+        // Gemini answers with binary frames that carry JSON.
+        message = JSON.parse(typeof data === "string" ? data : new TextDecoder().decode(data));
+      } catch { return; }
+      if (current === socket && !ended && message !== null) active.receive(message, out);
+    };
+    current.onclose = (event) => { if (current === socket) disconnected(event?.reason ?? ""); };
+  }
+
+  function onChunk(bytes) {
+    if (ended || (stopping && endSent)) return;
+    queue.push(bytes);
+    if (queue.length > STT_MAX_QUEUE) queue.shift();
+    if (ready && !stopping) send(protocol.paced ? 2 : Infinity);
+  }
+
+  return {
+    get state() { return state; },
+    start() {
+      onState(state);
+      capture.start(onChunk, (error) => finish(error)).catch((error) => finish(error));
+      void connect();
+    },
+    /** Stop listening and wait for the provider's last words. */
+    async stop() {
+      if (ended || stopping) return;
+      stopping = true;
+      setState("finishing");
+      after("cap", 25_000, () => finish());
+      await capture.stop();
+      if (ended) return;
+      if (!everReady && queue.length === 0) { finish(); return; }
+      if (ready) drainAndEnd();
+      else if (timers.retry) finish();
+    },
+    /** Drop everything now, without waiting for or writing more text. */
+    abort() { finish(null, { discard: true }); },
+  };
+}
+
+
+/**
+ * Microphone of the device showing this page → 100 ms PCM16 LE 16 kHz chunks.
+ */
+
+/**
+ * Average input samples down to 16 kHz and cut fixed chunks. Self-contained:
+ * its source also runs inside the AudioWorklet.
+ */
+function createSttResampler(inputRate, chunkSamples, emit) {
+  const ratio = inputRate / 16000;
+  let chunk = new Int16Array(chunkSamples), filled = 0;
+  let sum = 0, weight = 0;
+  const push = (value) => {
+    const clipped = Math.max(-1, Math.min(1, value));
+    chunk[filled++] = Math.round(clipped * (clipped < 0 ? 32768 : 32767));
+    if (filled === chunkSamples) {
+      emit(chunk);
+      chunk = new Int16Array(chunkSamples);
+      filled = 0;
+    }
+  };
+  return {
+    write(samples) {
+      if (ratio === 1) { for (const sample of samples) push(sample); return; }
+      for (const sample of samples) {
+        // Each input sample spans one unit; an output sample spans `ratio` units.
+        let left = 1;
+        while (weight + left >= ratio) {
+          const part = ratio - weight;
+          push((sum + sample * part) / ratio);
+          left -= part;
+          sum = 0;
+          weight = 0;
+        }
+        sum += sample * left;
+        weight += left;
+      }
+    },
+    /** Emit the last partial chunk padded with silence: some providers reject short ones. */
+    flush() {
+      if (filled === 0) return;
+      emit(chunk);
+      chunk = new Int16Array(chunkSamples);
+      filled = 0;
+    },
+  };
+}
+
+const sttWorkletSource = () => `const createResampler = ${createSttResampler.toString()};
+registerProcessor("spig-stt-capture", class extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    this.done = false;
+    const resampler = createResampler(sampleRate, ${STT_CHUNK_SAMPLES}, (chunk) => this.port.postMessage(chunk.buffer, [chunk.buffer]));
+    this.resampler = resampler;
+    this.port.onmessage = () => { this.done = true; resampler.flush(); this.port.postMessage(null); };
+  }
+  process(inputs) {
+    if (!this.done && inputs[0][0]) this.resampler.write(inputs[0][0]);
+    return !this.done;
+  }
+});`;
+
+function createSttCapture() {
+  let context, stream, node, disposed = false, stopped = null;
+
+  async function dispose() {
+    if (disposed) return;
+    disposed = true;
+    stream?.getTracks().forEach((track) => track.stop());
+    node?.disconnect();
+    if (context && context.state !== "closed") await context.close().catch(() => {});
+  }
+
+  /** Firefox refuses a microphone source in a context with another rate; use the device rate there. */
+  async function openGraph(rate) {
+    const opened = context ?? new AudioContext(rate ? { sampleRate: rate } : {});
+    context = opened;
+    void opened.resume();
+    const url = URL.createObjectURL(new Blob([sttWorkletSource()], { type: "text/javascript" }));
+    try { await opened.audioWorklet.addModule(url); } finally { URL.revokeObjectURL(url); }
+    if (disposed) return;
+    const source = opened.createMediaStreamSource(stream);
+    node = new AudioWorkletNode(opened, "spig-stt-capture", { numberOfInputs: 1, numberOfOutputs: 1 });
+    source.connect(node);
+    // The worklet writes silence; the connection only keeps the graph running.
+    node.connect(opened.destination);
+  }
+
+  return {
+    async start(onChunk, onError) {
+      if (globalThis.isSecureContext === false) throw sttError("insecure");
+      if (!navigator.mediaDevices?.getUserMedia || typeof AudioWorkletNode === "undefined") throw sttError("unavailable");
+      // Both calls belong to the click: Safari ignores them after an await.
+      context = new AudioContext({ sampleRate: STT_SAMPLE_RATE });
+      void context.resume();
+      const pending = navigator.mediaDevices.getUserMedia({
+        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false,
+      });
+      try {
+        stream = await pending;
+      } catch (error) {
+        throw sttError(error?.name === "NotAllowedError" ? "permission"
+          : error?.name === "NotFoundError" || error?.name === "OverconstrainedError" ? "no-device" : "unavailable");
+      }
+      if (disposed) { stream.getTracks().forEach((track) => track.stop()); return; }
+      stream.getAudioTracks()[0].addEventListener("ended", () => { if (!disposed && !stopped) onError(sttError("interrupted")); });
+      try {
+        await openGraph(STT_SAMPLE_RATE);
+      } catch {
+        if (disposed) return;
+        await context.close().catch(() => {});
+        context = undefined;
+        try { await openGraph(); } catch { throw sttError("unavailable"); }
+      }
+      if (disposed) return;
+      node.port.onmessage = ({ data }) => { if (data) onChunk(new Uint8Array(data)); else stopped?.(); };
+    },
+    /** Deliver the last partial chunk, then release the microphone. */
+    async stop() {
+      if (node && !disposed) {
+        await new Promise((resolve) => {
+          stopped = resolve;
+          node.port.postMessage("stop");
+          setTimeout(resolve, 300);
+        });
+      }
+      await dispose();
+    },
+    dispose,
+  };
+}
+
+
+/**
+ * Writes live text into the composer, replacing only its own provisional text.
+ *
+ * The public composer actions insert at a revision-guarded span. Between two
+ * updates the user may edit the draft: edits elsewhere move our span, edits
+ * inside our text hand that text over to the user, and only words recognized
+ * after it are added.
+ */
+function createSttDraft(actions, getInput) {
+  let region = null; // { start, end, shown, body, rev, base }
+  let owned = 0; // words of the current utterance the user has taken over
+  let started = false;
+
+  const countWords = (text) => text === "" ? 0 : text.split(" ").length;
+  const open = (start, end, rev, base) => ({ start, end, shown: "", body: "", rev, base });
+
+  /** Where our text sits after the user changed `base` into `draft`. */
+  function relocate({ start, end, shown, base }, draft) {
+    // Reference chips make draft offsets differ from editor offsets.
+    if (base === null || base.slice(start, end) !== shown) return null;
+    const max = Math.min(base.length, draft.length);
+    let head = 0, tail = 0;
+    while (head < max && base[head] === draft[head]) head++;
+    while (tail < max - head && base[base.length - 1 - tail] === draft[draft.length - 1 - tail]) tail++;
+    const changedEnd = base.length - tail, shift = draft.length - base.length;
+    if (head >= end) return { start, end, intact: true };
+    if (changedEnd <= start) return { start: start + shift, end: end + shift, intact: true };
+    const at = changedEnd <= end ? end + shift : draft.length - tail;
+    return { start: at, end: at, intact: false };
+  }
+
+  /** @returns false when the composer cannot take the text yet; call again. */
+  function write(text, final) {
+    const caret = actions.captureInsertion();
+    const input = getInput();
+    const draft = input.draftRev === caret.draftRev ? input.draft : null;
+    if (region === null) {
+      if (text === "") return true;
+      // A selection is replaced only when dictation starts on it.
+      region = open(started ? caret.end : caret.start, caret.end, caret.draftRev, draft);
+    } else if (region.rev !== caret.draftRev) {
+      if (draft === null) return false;
+      const moved = relocate(region, draft);
+      if (moved?.intact) region = { ...region, start: moved.start, end: moved.end, rev: caret.draftRev, base: draft };
+      else {
+        owned += countWords(region.body);
+        const at = moved?.end ?? caret.end;
+        region = open(at, at, caret.draftRev, draft);
+      }
+    }
+    const body = owned === 0 ? text : text.split(" ").slice(owned).join(" ");
+    if (body !== region.body) {
+      const { start, end, base } = region;
+      const before = base === null ? "" : base[start - 1] ?? "", next = base === null ? "" : base[end] ?? "";
+      const lead = base === null ? start > 0 : before !== "" && !/\s/.test(before);
+      const full = body === "" ? "" : `${lead ? " " : ""}${body}${/[\p{L}\p{N}]/u.test(next) ? " " : ""}`;
+      if (!actions.insertText(full, { start, end, draftRev: caret.draftRev })) return false;
+      started = true;
+      region = {
+        start, end: start + full.length, shown: full, body, rev: actions.captureInsertion().draftRev,
+        base: base === null ? null : base.slice(0, start) + full + base.slice(end),
+      };
+    }
+    if (final) {
+      region = null;
+      owned = 0;
+    }
+    return true;
+  }
+
+  // Finals must all land, in order; only the newest provisional text matters.
+  let pending = [], timer = 0, disposed = false, attempts = 0;
+  function flush() {
+    timer = 0;
+    while (pending.length > 0) {
+      if (!write(pending[0].text, pending[0].final)) {
+        // The composer publishes its state right after an edit; a frozen one is
+        // sending, and the owner ends the dictation then.
+        if (attempts++ < 40) timer = setTimeout(flush, 50);
+        else pending = [];
+        return;
+      }
+      attempts = 0;
+      pending.shift();
+    }
+  }
+  return {
+    update(text, final) {
+      if (disposed) return;
+      if (pending.at(-1)?.final === false) pending.pop();
+      pending.push({ text, final });
+      if (!timer) flush();
+    },
+    dispose() {
+      disposed = true;
+      pending = [];
+      clearTimeout(timer);
+    },
+  };
+}
+
+
+/**
+ * Spig DSH Toolkit — Spig STT client component.
+ * Bundled into `lib/client.js` by `scripts/build.mjs` after its `stt/` parts.
+ *
+ * Contributes the composer microphone (`conversation.input.left`, right after
+ * the paperclip) and the "Spig STT" tab. Everything heard here comes from the
+ * device showing this page and goes straight from it to the provider (through the host for local Nemotron).
+ */
+function createSttClient(require) {
+  const React = require("react");
+  const h = React.createElement;
+  const { useState, useEffect, useLayoutEffect, useRef, useCallback } = React;
+
+  const NS = "settings.spigStt";
+  const LOCALES = {
+    en: {
+      start: "Dictate",
+      connecting: "Connecting… (click to cancel)",
+      recording: "Stop dictation",
+      reconnecting: "Reconnecting… (click to stop)",
+      finishing: "Finishing transcription…",
+      title: "Spig STT",
+      subtitle: "Dictate into the composer. The microphone is always the one on the device you are using, and its audio goes straight from that device to the provider (through the DSH host for Nemotron).",
+      activeTitle: "Transcription",
+      provider: "Provider",
+      noProvider: "Save an API key below to choose a provider.",
+      language: "Language",
+      pt: "Portuguese",
+      en: "English",
+      es: "Spanish",
+      multi: "Automatic / multilingual",
+      serverTitle: "Local server",
+      serverNote: "Drafts appear while you speak; every 30 seconds, and when you stop, the refined text replaces them. Leave the address blank to hide this provider.",
+      serverAddress: "Nemotron server address",
+      keysTitle: "API keys",
+      keysNote: "Keys are stored on the DSH host. Only providers with a key can be selected.",
+      directKey: "This provider has no temporary tokens: the key itself is sent to the device that is dictating.",
+      placeholder: "Paste the API key",
+      saved: "Saved",
+      savedMasked: "Saved: {masked}",
+      save: "Save",
+      remove: "Remove",
+      keyFor: "{provider} API key",
+      saveFor: "Save {provider} key",
+      removeFor: "Remove {provider} key",
+      loading: "Loading…",
+      retry: "Try again",
+      errInsecure: "The browser only allows the microphone over HTTPS or on localhost. Open DSH through an HTTPS address on this device.",
+      errPermission: "Microphone access was denied. Allow it for this site in the browser settings.",
+      errNoDevice: "No microphone was found on this device.",
+      errUnavailable: "This browser could not open the microphone.",
+      errInterrupted: "The microphone was disconnected.",
+      errConnection: "The provider refused or dropped the connection. Check the API key, plan and network.",
+      errLost: "The connection to the provider was lost.",
+      errProvider: "The provider reported an error",
+      errNoProvider: "No API key saved. Add one in Settings → Spig Toolkit → Spig STT.",
+      errKeyRejected: "The provider rejected the API key. Check it in Settings → Spig Toolkit → Spig STT.",
+      errUnreachable: "The DSH host could not reach the provider.",
+      errAddress: "Invalid address. Use something like http://servidor:8100.",
+      errOther: "Spig STT failed",
+    },
+    "pt-BR": {
+      start: "Ditar",
+      connecting: "Conectando… (clique para cancelar)",
+      recording: "Parar ditado",
+      reconnecting: "Reconectando… (clique para parar)",
+      finishing: "Finalizando transcrição…",
+      title: "Spig STT",
+      subtitle: "Dite direto na caixa de texto. O microfone é sempre o do aparelho que você está usando, e o áudio vai direto dele para o provedor (no Nemotron, passa pelo host do DSH).",
+      activeTitle: "Transcrição",
+      provider: "Provedor",
+      noProvider: "Salve uma API key abaixo para escolher um provedor.",
+      language: "Idioma",
+      pt: "Português",
+      en: "Inglês",
+      es: "Espanhol",
+      multi: "Automático / multilíngue",
+      serverTitle: "Servidor local",
+      serverNote: "Os rascunhos aparecem enquanto você fala; a cada 30 segundos, e ao parar, o texto refinado os substitui. Deixe o endereço vazio para esconder este provedor.",
+      serverAddress: "Endereço do servidor Nemotron",
+      keysTitle: "API keys",
+      keysNote: "As chaves ficam guardadas no host do DSH. Só provedores com chave podem ser selecionados.",
+      directKey: "Este provedor não tem token temporário: a própria chave é enviada ao aparelho que está ditando.",
+      placeholder: "Cole a API key",
+      saved: "Salva",
+      savedMasked: "Salva: {masked}",
+      save: "Salvar",
+      remove: "Remover",
+      keyFor: "API key de {provider}",
+      saveFor: "Salvar chave de {provider}",
+      removeFor: "Remover chave de {provider}",
+      loading: "Carregando…",
+      retry: "Tentar de novo",
+      errInsecure: "O navegador só libera o microfone em HTTPS ou localhost. Abra o DSH por um endereço HTTPS neste aparelho.",
+      errPermission: "O acesso ao microfone foi negado. Libere-o para este site nas configurações do navegador.",
+      errNoDevice: "Nenhum microfone foi encontrado neste aparelho.",
+      errUnavailable: "Este navegador não conseguiu abrir o microfone.",
+      errInterrupted: "O microfone foi desconectado.",
+      errConnection: "O provedor recusou ou derrubou a conexão. Confira a API key, o plano e a rede.",
+      errLost: "A conexão com o provedor foi perdida.",
+      errProvider: "O provedor informou um erro",
+      errNoProvider: "Nenhuma API key salva. Adicione uma em Configurações → Spig Toolkit → Spig STT.",
+      errKeyRejected: "O provedor recusou a API key. Confira em Configurações → Spig Toolkit → Spig STT.",
+      errUnreachable: "O host do DSH não conseguiu acessar o provedor.",
+      errAddress: "Endereço inválido. Use algo como http://servidor:8100.",
+      errOther: "Falha no Spig STT",
+    },
+  };
+
+  // DSH ships Portuguese as `pt`; language packs may add `pt-BR`.
+  LOCALES.pt = LOCALES["pt-BR"];
+
+  const ERROR_KEYS = {
+    insecure: "errInsecure", permission: "errPermission", "no-device": "errNoDevice", unavailable: "errUnavailable",
+    interrupted: "errInterrupted", connection: "errConnection", lost: "errLost",
+    "stt/no-provider": "errNoProvider", "stt/no-key": "errNoProvider", "stt/key-rejected": "errKeyRejected", "stt/unreachable": "errUnreachable",
+    "stt/bad-address": "errAddress",
+  };
+  const describeError = (error, t) => {
+    const known = ERROR_KEYS[error?.code];
+    // Provider close reasons are useful and carry no credentials.
+    if (known) return error.code === "connection" && error.message ? `${t(known)} (${error.message})` : t(known);
+    return `${t(error?.code === "provider" ? "errProvider" : "errOther")}${error?.message ? `: ${error.message}` : ""}`;
+  };
+
+  // The key itself reaches the browser only for these (see providers.js on the host).
+  const DIRECT_KEY = new Set(["muse", "gemini"]);
+
+  const CSS = `
+[data-spig-stt-mic]{position:relative;display:grid;place-items:center;flex:none;width:28px;height:28px;padding:0;border:0;border-radius:999px;corner-shape:round;background:transparent;color:var(--dsw-alias-label-secondary,inherit);cursor:pointer}
+[data-spig-stt-mic]:disabled{opacity:.5;cursor:default}
+@media (hover:hover){[data-spig-stt-mic]:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}}
+@media (pointer:coarse){[data-spig-stt-mic]::after{content:"";position:absolute;inset:-7px -4px}}
+[data-spig-stt-mic="recording"]{background:var(--dsw-alias-state-error-primary,#e5484d);color:#fff;animation:spig-stt-pulse 1.4s ease-in-out infinite}
+@media (hover:hover){[data-spig-stt-mic="recording"]:hover:not(:disabled){background:var(--dsw-alias-state-error-primary,#e5484d)}}
+[data-spig-stt-mic="connecting"]::before,[data-spig-stt-mic="reconnecting"]::before,[data-spig-stt-mic="finishing"]::before{content:"";position:absolute;inset:1px;border:2px solid var(--dsw-alias-state-business-primary,#3964fe);border-right-color:transparent;border-radius:50%;animation:spig-stt-spin .8s linear infinite}
+@keyframes spig-stt-pulse{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--dsw-alias-state-error-primary,#e5484d) 25%,transparent)}}
+@keyframes spig-stt-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){[data-spig-stt-mic],[data-spig-stt-mic]::before{animation-duration:3s!important}}
+[data-spig-stt-error]{position:fixed;z-index:2147483000;box-sizing:border-box;width:max-content;max-width:min(320px,calc(100vw - 24px));padding:8px 12px;border:.5px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-bg-layer-3,Canvas);color:var(--dsw-alias-label-primary,CanvasText);box-shadow:var(--dsw-elevation-soft,0 4px 16px rgba(0,0,0,.2));font-size:12px;line-height:18px;overflow-wrap:anywhere;cursor:pointer}
+.spig-stt-page{display:flex;flex-direction:column;gap:16px;max-width:760px;min-width:0;font-size:13px}
+.spig-stt-page h3{margin:0;font-size:14px;font-weight:600}
+.spig-stt-page p{margin:0;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary)}
+.spig-stt-card{display:flex;flex-direction:column;gap:12px;padding:14px 16px;border:.5px solid var(--dsw-alias-border-l2);border-radius:10px;min-width:0}
+.spig-stt-fields{display:flex;flex-wrap:wrap;gap:12px}
+.spig-stt-fields label{display:flex;flex-direction:column;gap:4px;flex:1 1 200px;min-width:0;font-size:12px}
+.spig-stt-page select,.spig-stt-page input{box-sizing:border-box;width:100%;min-width:0;min-height:32px;padding:5px 10px;border:.5px solid var(--dsw-alias-border-l3,var(--dsw-alias-border-l2));border-radius:6px;background:var(--dsw-alias-bg-layer-1,transparent);color:inherit;font:inherit;font-size:13px}
+@media (pointer:coarse){.spig-stt-page select,.spig-stt-page input{font-size:16px;min-height:40px}}
+.spig-stt-key{display:flex;flex-direction:column;gap:6px;min-width:0}
+.spig-stt-key-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
+.spig-stt-key-head span{font-size:12px;color:var(--dsw-alias-label-tertiary)}
+.spig-stt-key-row{display:flex;gap:8px;min-width:0}
+.spig-stt-page button{flex:none;min-height:32px;padding:0 12px;border:.5px solid var(--dsw-alias-border-l3,var(--dsw-alias-border-l2));border-radius:6px;background:transparent;color:inherit;font:inherit;font-size:12px;cursor:pointer}
+.spig-stt-page button:disabled{opacity:.5;cursor:default}
+.spig-stt-page [role="alert"]{color:var(--dsw-alias-state-error-primary,#e5484d);font-size:12px}`;
+
+  function createApi(connection) {
+    const call = async (endpoint, payload = {}) => {
+      const result = await connection.rpc.call("/api", `spig-stt.${endpoint}`, payload);
+      if (!result?.ok) throw sttError(result?.error?.code ?? "error", result?.error?.message ?? "");
+      return result.value;
+    };
+    return {
+      get: () => call("get"),
+      setKey: (provider, key) => call("setKey", { provider, key }),
+      update: (patch) => call("update", patch),
+      ticket: (provider) => call("ticket", provider ? { provider } : {}),
+    };
+  }
+
+  function MicIcon() {
+    return h("svg", { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true },
+      h("rect", { x: 9, y: 3, width: 6, height: 11, rx: 3 }),
+      h("path", { d: "M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M9 21h6" }));
+  }
+
+  function ErrorBubble({ anchor, text }) {
+    const rect = anchor.getBoundingClientRect();
+    const bubble = h("div", {
+      role: "alert", "data-spig-stt-error": "",
+      style: { left: `${Math.max(12, Math.min(rect.left, window.innerWidth - 332))}px`, bottom: `${window.innerHeight - rect.top + 8}px` },
+    }, text);
+    // The docked composer contains fixed children, so the bubble leaves it.
+    return require("react-dom").createPortal(bubble, document.body);
+  }
+
+  const FROZEN = new Set(["adjudicating", "submitting", "sending"]);
+
+  function MicButton({ sessionId, inputActions, useInput, api, sessions, t }) {
+    const input = useInput((value) => value);
+    const latest = useRef(input);
+    latest.current = input;
+    const [state, setState] = useState("idle");
+    const [error, setError] = useState(null);
+    const button = useRef(null);
+    const active = useRef(null);
+    const frozen = FROZEN.has(input.phase);
+
+    const abort = useCallback(() => {
+      const current = active.current;
+      if (!current) return;
+      active.current = null;
+      current.draft.dispose();
+      current.session.abort();
+      setState("idle");
+    }, []);
+
+    // Sending freezes the draft and then clears it: late words must not leak
+    // into the next message. Leaving the session ends its dictation too.
+    useLayoutEffect(() => { if (frozen) abort(); }, [frozen, abort]);
+    useEffect(() => {
+      const hidden = () => { if (document.hidden) void active.current?.session.stop(); };
+      document.addEventListener("visibilitychange", hidden);
+      return () => { document.removeEventListener("visibilitychange", hidden); abort(); };
+    }, [sessionId, abort]);
+    useEffect(() => {
+      if (error === null) return undefined;
+      // The bubble floats above everything: the next press anywhere closes it.
+      const dismiss = () => setError(null);
+      const timer = setTimeout(dismiss, 10_000);
+      document.addEventListener("pointerdown", dismiss, true);
+      return () => { clearTimeout(timer); document.removeEventListener("pointerdown", dismiss, true); };
+    }, [error]);
+
+    const start = () => {
+      setError(null);
+      const draft = createSttDraft(inputActions, () => latest.current);
+      const run = {
+        draft,
+        session: createSttSession({
+          capture: createSttCapture(),
+          getTicket: api.ticket,
+          onText: draft.update,
+          onState: (next) => { if (active.current === run) setState(next); },
+          onEnd: (failure) => {
+            sessions.delete(run);
+            if (active.current !== run) return;
+            active.current = null;
+            setState("idle");
+            if (failure) setError(describeError(failure, t));
+          },
+        }),
+      };
+      active.current = run;
+      sessions.add(run);
+      run.session.start();
+    };
+    const click = () => {
+      const session = active.current?.session;
+      if (!session) start();
+      else if (state === "connecting") abort();
+      else void session.stop();
+    };
+
+    const label = t(state === "idle" ? "start" : state);
+    return h(React.Fragment, null,
+      h("button", {
+        ref: button, type: "button", "data-spig-stt-mic": state, title: label, "aria-label": label,
+        "aria-pressed": state !== "idle", disabled: frozen || state === "finishing",
+        // Keep the composer caret (and the phone keyboard) where it is.
+        onMouseDown: (event) => event.preventDefault(),
+        onClick: click,
+      }, h(MicIcon)),
+      error !== null && button.current && h(ErrorBubble, { anchor: button.current, text: error }));
+  }
+
+  function KeyField({ provider, busy, onSave, t }) {
+    const [value, setValue] = useState("");
+    const names = { provider: provider.label };
+    const save = async (event) => {
+      event.preventDefault();
+      if (value.trim() && await onSave(provider.id, value)) setValue("");
+    };
+    return h("form", { className: "spig-stt-key", onSubmit: save, "data-spig-stt-key": provider.id },
+      h("div", { className: "spig-stt-key-head" }, h("strong", null, provider.label), h("span", null, provider.model)),
+      h("div", { className: "spig-stt-key-row" },
+        h("input", {
+          type: "password", value, autoComplete: "off", spellCheck: false, disabled: busy || !provider.writable,
+          "aria-label": t("keyFor", names),
+          placeholder: provider.configured ? (provider.masked ? t("savedMasked", { masked: provider.masked }) : t("saved")) : t("placeholder"),
+          onChange: (event) => setValue(event.target.value),
+        }),
+        h("button", { type: "submit", disabled: busy || !value.trim(), "aria-label": t("saveFor", names) }, t("save")),
+        provider.configured && provider.writable && h("button", {
+          type: "button", disabled: busy, "aria-label": t("removeFor", names), onClick: () => onSave(provider.id, ""),
+        }, t("remove"))),
+      DIRECT_KEY.has(provider.id) && h("p", null, t("directKey")));
+  }
+
+  function ServerField({ provider, busy, onSave, t }) {
+    const [value, setValue] = useState(provider.address);
+    useEffect(() => setValue(provider.address), [provider.address]);
+    return h("form", { className: "spig-stt-key", "data-spig-stt-server": "", onSubmit: (event) => { event.preventDefault(); void onSave(value); } },
+      h("div", { className: "spig-stt-key-row" },
+        h("input", {
+          type: "text", inputMode: "url", value, autoComplete: "off", autoCapitalize: "off", spellCheck: false, disabled: busy,
+          "aria-label": t("serverAddress"), placeholder: "http://servidor:8100", onChange: (event) => setValue(event.target.value),
+        }),
+        h("button", { type: "submit", disabled: busy || value.trim() === provider.address }, t("save"))));
+  }
+
+  function SttSettingsPage({ api, t }) {
+    const [data, setData] = useState(null);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState(null);
+    const mounted = useRef(true);
+    const run = useCallback(async (operation) => {
+      setBusy(true);
+      setError(null);
+      try {
+        const next = await operation();
+        if (mounted.current) setData(next);
+        return true;
+      } catch (failure) {
+        if (mounted.current) setError(describeError(failure, t));
+        return false;
+      } finally {
+        if (mounted.current) setBusy(false);
+      }
+    }, [t]);
+    useEffect(() => {
+      mounted.current = true;
+      void run(api.get);
+      return () => { mounted.current = false; };
+    }, [api, run]);
+
+    const usable = data?.providers.filter((provider) => provider.configured) ?? [];
+    return h("div", { className: "spig-stt-page", "data-spig-stt-settings": "" },
+      h("p", null, t("subtitle")),
+      error && h("div", { role: "alert" }, error),
+      data === null
+        ? error ? h("div", null, h("button", { type: "button", onClick: () => void run(api.get) }, t("retry"))) : h("p", null, t("loading"))
+        : h(React.Fragment, null,
+          h("section", { className: "spig-stt-card" },
+            h("h3", null, t("activeTitle")),
+            h("div", { className: "spig-stt-fields" },
+              h("label", null, t("provider"), usable.length === 0
+                ? h("p", null, t("noProvider"))
+                : h("select", { value: data.active, disabled: busy, "data-spig-stt-provider": "", onChange: (event) => { const provider = event.target.value; void run(() => api.update({ provider })); } },
+                  usable.map((provider) => h("option", { key: provider.id, value: provider.id }, provider.address === undefined ? `${provider.label} — ${provider.model}` : provider.label)))),
+              h("label", null, t("language"),
+                h("select", { value: data.language, disabled: busy, "data-spig-stt-language": "", onChange: (event) => { const language = event.target.value; void run(() => api.update({ language })); } },
+                  ["pt", "en", "es", "multi"].map((code) => h("option", { key: code, value: code }, t(code))))))),
+          data.providers.filter((provider) => provider.address !== undefined).map((provider) => h("section", { className: "spig-stt-card", key: provider.id },
+            h("h3", null, t("serverTitle")),
+            h("p", null, t("serverNote")),
+            h(ServerField, { provider, busy, t, onSave: (nemotronAddress) => run(() => api.update({ nemotronAddress })) }))),
+          h("section", { className: "spig-stt-card" },
+            h("h3", null, t("keysTitle")),
+            h("p", null, t("keysNote")),
+            data.providers.filter((provider) => provider.address === undefined).map((provider) => h(KeyField, {
+              key: provider.id, provider, busy, t, onSave: (id, key) => run(() => api.setKey(id, key)),
+            })))));
+  }
+
+  return {
+    name: "spig-dsh-toolkit:client:stt",
+    inject: ["slots", "connection", "locale"],
+    apply(ctx, host) {
+      ctx.effect(() => ctx.locale.register(NS, LOCALES), "spig-dsh-toolkit:stt locales");
+      const t = ctx.locale.bind(NS);
+      const api = createApi(ctx.get("connection"));
+      const sessions = new Set();
+      ctx.effect(() => {
+        const style = document.createElement("style");
+        style.dataset.plugin = "spig-dsh-toolkit-stt";
+        style.textContent = CSS;
+        document.head.append(style);
+        return () => style.remove();
+      }, "spig-dsh-toolkit:stt styles");
+      // Turning the component off releases the microphone at once.
+      ctx.effect(() => () => {
+        for (const { draft, session } of [...sessions]) { draft.dispose(); session.abort(); }
+      }, "spig-dsh-toolkit:stt dictations");
+      ctx.slots.inject("conversation.input.left", () => ctx.slots.register({
+        name: "conversation.input.left", id: "spig-stt-mic", order: 11, inject: () => ({ api, sessions, t }),
+      }, MicButton));
+      if (host?.registerSettingsTab) ctx.effect(() => host.registerSettingsTab({
+        id: "stt", order: 35, label: "Spig STT", component: SttSettingsPage, inject: () => ({ api, t }),
+      }), "spig-dsh-toolkit:stt settings tab");
+    },
+  };
+}
+
+return createSttClient;
 })()
 };
 
-const TOOLKIT_CLIENT_IDENTITY = {"version":"2.4.0-rc.1","buildId":"92100487962c830d"};
+const TOOLKIT_CLIENT_IDENTITY = {"version":"2.5.0-rc.1","buildId":"e4625b638da7d529"};
 const toolkitExports = createToolkitClient(require, TOOLKIT_CLIENT_FACTORIES, TOOLKIT_CLIENT_IDENTITY);
 exports.name = toolkitExports.name;
 exports.inject = toolkitExports.inject;

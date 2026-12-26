@@ -73,8 +73,14 @@ public final class RuntimePackageCommandsAndroidTest {
 
     @org.robolectric.annotation.Implementation
     public String readLink(File file) throws java.io.IOException {
-      if (dormantLinks.contains(file.getAbsolutePath()))
-        return "../../usr/local/lib/node_modules/@deepseek-ai/dsh/node_modules";
+      if (dormantLinks.contains(file.getAbsolutePath())) {
+        String target = "../../usr/local/lib/node_modules/@deepseek-ai/dsh/node_modules";
+        // The toolkit keeps a private undici and links only these two shared peers.
+        String name = file.getName();
+        return name.equals("@deepseek-ai") || name.equals("yaml")
+            ? "../" + target + "/" + name
+            : target;
+      }
       return super.readLink(file);
     }
   }
@@ -239,7 +245,13 @@ public final class RuntimePackageCommandsAndroidTest {
       Path directory =
           root.resolve(com.deepseekharness.app.util.BuiltinPlugins.entityDir(name).substring(1));
       Files.createDirectories(directory);
-      dormantLinks.add(directory.resolve("node_modules").toFile().getAbsolutePath());
+      Path dependencies = directory.resolve("node_modules");
+      if (name.equals("spig-dsh-toolkit")) {
+        Files.createDirectories(dependencies.resolve("undici"));
+        Files.writeString(dependencies.resolve("undici/package.json"), "{}");
+        for (String peer : new String[] {"@deepseek-ai", "yaml"})
+          dormantLinks.add(dependencies.resolve(peer).toFile().getAbsolutePath());
+      } else dormantLinks.add(dependencies.toFile().getAbsolutePath());
     }
     Path integration = root.resolve("root/dsha-app-integration");
     Files.createDirectories(integration);
@@ -371,7 +383,15 @@ public final class RuntimePackageCommandsAndroidTest {
     assertTrue(ManagedRuntimeLayout.paths().contains("root/.dsha-pnpm-version"));
     assertTrue(ManagedRuntimeLayout.paths().contains("root/dsh-bin/pnpm"));
     assertTrue(ManagedRuntimeLayout.paths().contains("opt/gh/bin/gh"));
+    // DSH 0.3.0 needs a newer Node than the shared base; it must move and roll back with DSH.
+    assertTrue(ManagedRuntimeLayout.paths().contains("usr/local/bin/node"));
     assertFalse(ManagedRuntimeLayout.paths().contains("usr/local/bin/pnpm"));
+  }
+
+  @Test
+  public void onlyTheNodeArchiveMayExceedTheOriginalMemberLimit() {
+    assertEquals(64L * 1024 * 1024, RuntimeTools.extractLimit("gh-cli.tar.gz"));
+    assertEquals(160L * 1024 * 1024, RuntimeTools.extractLimit("node-runtime.tar.gz"));
   }
 
   @Test

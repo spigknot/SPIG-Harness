@@ -1,3 +1,3 @@
-# SPIG Harness 0.2.2-20261225.1415-dsh0.2.2-rc.5 / build361
+# SPIG Harness 0.3.0-20261226.0312-dsh0.3.0-rc.5 / build362
 
-插件页新增第三方插件更新检查与任务进度时间线，补齐多语言进度与结果提示，修复 spig-dsh-toolkit 注册链接，并允许受信任的远程 HTTPS 标签页使用麦克风。
+内置 DSH 升级到 0.3.0-rc.5，仅主运行时覆盖 Node 24.24.0；spig-dsh-toolkit 更新到 2.5.0-rc.1。暂不提供 apply_patch 与远程执行主机。升级后的会话不能用旧版本打开。

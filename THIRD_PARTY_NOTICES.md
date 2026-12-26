@@ -4,8 +4,8 @@
 
 ## DSH 与 npm 依赖
 
-- 当前 `@deepseek-ai/dsh` 为 **0.2.2-rc.5**。完整版本、来源与 integrity 见 `tools/dsh-runtime/package-lock.json`；各包原许可文件保留在运行归档中。
-- Office 入口 `@deepseek-ai/libreoffice-kit` **0.2.3**、WASM **0.2.3**：保留上游 NOTICE、licenses、sources 与预构建说明。DSHA 的字体路径适配见 `assets/office-fonts-patch.json`。
+- 当前 `@deepseek-ai/dsh` 为 **0.3.0-rc.5**。完整版本、来源与 integrity 见 `tools/dsh-runtime/package-lock.json`；各包原许可文件保留在运行归档中。
+- Office 入口 `@deepseek-ai/libreoffice-kit` **0.2.5**、linux-arm64 原生引擎 **0.2.4**（MPL-2.0；源码说明与第三方声明随包）：保留上游 NOTICE、licenses、sources 与预构建说明。DSHA 的字体路径适配见 `assets/office-fonts-patch.json`。
 - pnpm **10.34.5**（MIT）和 certifi **2026.7.22**（MPL-2.0）：版本和原包摘要由 `tools/runtime-tools.lock.json` 固定。CA 未关闭 TLS 核验。
 - 许可目录和实际依赖需结合归档成员检查；锁文件内其他平台可选依赖不等于已进入 arm64 APK。
 - core-js **3.50.0**（MIT），原包来源 `https://registry.npmjs.org/core-js/-/core-js-3.50.0.tgz`，全文为 `assets/web-integration/core-js.LICENSE`。
@@ -80,6 +80,7 @@
 ## 受管命令行工具
 
 - GitHub CLI（gh）v2.103.3：MIT，官方 `https://github.com/cli/cli` release 的 linux-arm64 归档，固定输入 `app/src/main/assets/gh-cli.tar.gz` 的版本、URL、归档与成员摘要见 `tools/gh-cli/packages.lock.json`；许可全文 `assets/licenses/gh-MIT.txt`（SHA-256 `6da4adc42392c8485e40b4251c7e332fc3352df1947c9ffade71dd60b14a7a4f`）。受管安装只提取固定成员并二次校验摘要，不执行归档中的其它内容。
+- Node.js v24.24.0：官方 linux-arm64 发布包中的 `bin/node`，仅覆盖主运行时；固定输入与摘要见 `tools/node-runtime/lock.json`，许可与内含组件声明全文 `assets/licenses/node-LICENSE.txt`（SHA-256 `0d3371e921ea91519c5fb046f169eb2fb3ac3a9cee53d06a7e87604425dc491b`）。
 
 ## npm 锁中需另核对的许可声明
 
@@ -87,12 +88,13 @@
 
 | 锁内路径 | 版本 | 上游声明 | 原包来源 |
 |---|---|---|---|
-| `node_modules/@deepseek-ai/libreoffice-kit` | 0.2.3 | MPL-2.0 | https://registry.npmjs.org/@deepseek-ai/libreoffice-kit/-/libreoffice-kit-0.2.3.tgz |
-| `node_modules/@deepseek-ai/libreoffice-kit-darwin-arm64` | 0.2.3 | MPL-2.0 | https://registry.npmjs.org/@deepseek-ai/libreoffice-kit-darwin-arm64/-/libreoffice-kit-darwin-arm64-0.2.3.tgz |
-| `node_modules/@deepseek-ai/libreoffice-kit-darwin-x64` | 0.2.3 | MPL-2.0 | https://registry.npmjs.org/@deepseek-ai/libreoffice-kit-darwin-x64/-/libreoffice-kit-darwin-x64-0.2.3.tgz |
-| `node_modules/@deepseek-ai/libreoffice-kit-wasm` | 0.2.3 | MPL-2.0 | https://registry.npmjs.org/@deepseek-ai/libreoffice-kit-wasm/-/libreoffice-kit-wasm-0.2.3.tgz |
-| `node_modules/@deepseek-ai/libreoffice-kit-win32-arm64` | 0.2.3 | MPL-2.0 | https://registry.npmjs.org/@deepseek-ai/libreoffice-kit-win32-arm64/-/libreoffice-kit-win32-arm64-0.2.3.tgz |
-| `node_modules/@deepseek-ai/libreoffice-kit-win32-x64` | 0.2.3 | MPL-2.0 | https://registry.npmjs.org/@deepseek-ai/libreoffice-kit-win32-x64/-/libreoffice-kit-win32-x64-0.2.3.tgz |
+| `node_modules/@deepseek-ai/libreoffice-kit` | 0.2.5 | MPL-2.0 | https://registry.npmjs.org/@deepseek-ai/libreoffice-kit/-/libreoffice-kit-0.2.5.tgz |
+| `node_modules/@deepseek-ai/libreoffice-kit-darwin-arm64` | 0.2.4 | MPL-2.0 | https://registry.npmjs.org/@deepseek-ai/libreoffice-kit-darwin-arm64/-/libreoffice-kit-darwin-arm64-0.2.4.tgz |
+| `node_modules/@deepseek-ai/libreoffice-kit-darwin-x64` | 0.2.4 | MPL-2.0 | https://registry.npmjs.org/@deepseek-ai/libreoffice-kit-darwin-x64/-/libreoffice-kit-darwin-x64-0.2.4.tgz |
+| `node_modules/@deepseek-ai/libreoffice-kit-linux-arm64-glibc` | 0.2.4 | MPL-2.0 | https://registry.npmjs.org/@deepseek-ai/libreoffice-kit-linux-arm64-glibc/-/libreoffice-kit-linux-arm64-glibc-0.2.4.tgz |
+| `node_modules/@deepseek-ai/libreoffice-kit-linux-x64-glibc` | 0.2.4 | MPL-2.0 | https://registry.npmjs.org/@deepseek-ai/libreoffice-kit-linux-x64-glibc/-/libreoffice-kit-linux-x64-glibc-0.2.4.tgz |
+| `node_modules/@deepseek-ai/libreoffice-kit-win32-arm64` | 0.2.4 | MPL-2.0 | https://registry.npmjs.org/@deepseek-ai/libreoffice-kit-win32-arm64/-/libreoffice-kit-win32-arm64-0.2.4.tgz |
+| `node_modules/@deepseek-ai/libreoffice-kit-win32-x64` | 0.2.4 | MPL-2.0 | https://registry.npmjs.org/@deepseek-ai/libreoffice-kit-win32-x64/-/libreoffice-kit-win32-x64-0.2.4.tgz |
 | `node_modules/@img/sharp-libvips-darwin-arm64` | 1.3.4 | LGPL-3.0-or-later | https://registry.npmjs.org/@img/sharp-libvips-darwin-arm64/-/sharp-libvips-darwin-arm64-1.3.4.tgz |
 | `node_modules/@img/sharp-libvips-darwin-x64` | 1.3.4 | LGPL-3.0-or-later | https://registry.npmjs.org/@img/sharp-libvips-darwin-x64/-/sharp-libvips-darwin-x64-1.3.4.tgz |
 | `node_modules/@img/sharp-libvips-linux-arm` | 1.3.4 | LGPL-3.0-or-later | https://registry.npmjs.org/@img/sharp-libvips-linux-arm/-/sharp-libvips-linux-arm-1.3.4.tgz |
@@ -125,6 +127,10 @@
 | `node_modules/@ubjs/node-win32-arm64-msvc` | 0.31.0-3 | MPL-2.0 | https://registry.npmjs.org/@ubjs/node-win32-arm64-msvc/-/node-win32-arm64-msvc-0.31.0-3.tgz |
 | `node_modules/@ubjs/node-win32-x64-msvc` | 0.31.0-3 | MPL-2.0 | https://registry.npmjs.org/@ubjs/node-win32-x64-msvc/-/node-win32-x64-msvc-0.31.0-3.tgz |
 | `node_modules/argparse` | 2.0.1 | Python-2.0 | https://registry.npmjs.org/argparse/-/argparse-2.0.1.tgz |
-| `node_modules/lru-cache` | 11.6.0 | BlueOak-1.0.0 | https://registry.npmjs.org/lru-cache/-/lru-cache-11.6.0.tgz |
+| `node_modules/chownr` | 3.0.0 | BlueOak-1.0.0 | https://registry.npmjs.org/chownr/-/chownr-3.0.0.tgz |
+| `node_modules/lru-cache` | 11.6.8 | BlueOak-1.0.0 | https://registry.npmjs.org/lru-cache/-/lru-cache-11.6.8.tgz |
+| `node_modules/minipass` | 7.1.3 | BlueOak-1.0.0 | https://registry.npmjs.org/minipass/-/minipass-7.1.3.tgz |
+| `node_modules/tar` | 7.5.24 | BlueOak-1.0.0 | https://registry.npmjs.org/tar/-/tar-7.5.24.tgz |
+| `node_modules/yallist` | 5.0.0 | BlueOak-1.0.0 | https://registry.npmjs.org/yallist/-/yallist-5.0.0.tgz |
 
 GPL、MPL、LGPL 等组件的具体再分发义务应按相应包和修改范围核对。源码入口与许可副本不等于已证明所有上游二进制可逐字节重现。

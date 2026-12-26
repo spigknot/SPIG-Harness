@@ -36,6 +36,9 @@ def digest(value):
     return hashlib.sha256(value).hexdigest()
 
 
+NODE_BODY = b'\x7fELF fixture node executable\n'
+
+
 def gzip_tar(member=GH_MEMBER, body=GH_BODY):
     raw = io.BytesIO()
     with tarfile.open(fileobj=raw, mode='w') as archive:
@@ -53,6 +56,7 @@ def fixture_root(base, archive=None, member_sha=None, member_bytes=None):
     assets.mkdir(parents=True)
     source = gzip_tar() if archive is None else archive
     (assets / 'gh-cli.tar.gz').write_bytes(source)
+    (assets / 'node-runtime.tar.gz').write_bytes(gzip_tar('bin/node', NODE_BODY))
     (assets / 'plain.txt').write_bytes(b'plain managed asset\n')
     (assets / 'tree').mkdir()
     (assets / 'tree/entry.js').write_bytes(b'// tree entry\n')
@@ -62,6 +66,8 @@ def fixture_root(base, archive=None, member_sha=None, member_bytes=None):
             {'asset': 'plain.txt', 'target': 'root/plain.txt', 'executable': False},
             {'asset': 'gh-cli.tar.gz', 'target': 'opt/gh/bin/gh', 'executable': True,
              'extract': {'member': GH_MEMBER, 'sha256': digest(GH_BODY)}},
+            {'asset': 'node-runtime.tar.gz', 'target': 'usr/local/bin/node', 'executable': True,
+             'extract': {'member': 'bin/node', 'sha256': digest(NODE_BODY)}},
         ],
         'assetFiles': ['gh-cli.tar.gz'],
         'assetTrees': ['tree'],
@@ -73,12 +79,12 @@ def fixture_root(base, archive=None, member_sha=None, member_bytes=None):
         'schema': 1,
         'packagedFiles': ['managed-runtime-inputs.json', 'plain.txt'],
         'packagedTrees': ['tree'],
-        'sourceInputs': ['gh-cli.tar.gz'],
+        'sourceInputs': ['gh-cli.tar.gz', 'node-runtime.tar.gz'],
         'sourceOnlyTrees': [],
-        'generatedFiles': ['gh-cli.bin'],
+        'generatedFiles': ['gh-cli.bin', 'node-runtime.bin'],
         'externalGeneratedFiles': [],
         'dynamicReaders': [],
-        'sourceTransforms': {'gh-cli.tar.gz': 'gh-cli.bin'},
+        'sourceTransforms': {'gh-cli.tar.gz': 'gh-cli.bin', 'node-runtime.tar.gz': 'node-runtime.bin'},
     }
     (root / 'tools/gh-cli').mkdir(parents=True)
     (root / 'tools/asset-deployment.json').write_text(
@@ -88,6 +94,10 @@ def fixture_root(base, archive=None, member_sha=None, member_bytes=None):
             'binaryBytes': len(GH_BODY) if member_bytes is None else member_bytes}
     (root / 'tools/gh-cli/packages.lock.json').write_text(
         json.dumps(lock), encoding='utf-8')
+    (root / 'tools/node-runtime').mkdir()
+    (root / 'tools/node-runtime/lock.json').write_text(json.dumps(
+        {'version': '24.24.0', 'member': 'bin/node', 'binarySha256': digest(NODE_BODY),
+         'binaryBytes': len(NODE_BODY)}), encoding='utf-8')
     return root
 
 
@@ -107,6 +117,7 @@ class ManagedApkAssetsGate(unittest.TestCase):
             'assets/plain.txt': (self.assets / 'plain.txt').read_bytes(),
             'assets/tree/entry.js': (self.assets / 'tree/entry.js').read_bytes(),
             'assets/gh-cli.bin': (self.assets / 'gh-cli.tar.gz').read_bytes(),
+            'assets/node-runtime.bin': (self.assets / 'node-runtime.tar.gz').read_bytes(),
         }
         for name in overrides.pop('omit', ()):
             files.pop(name, None)
@@ -130,8 +141,21 @@ class ManagedApkAssetsGate(unittest.TestCase):
         report = GATE.verify(self.apk(self.packaged()), self.root)
         self.assertEqual(report['gh'], {'member': GH_MEMBER, 'bytes': len(GH_BODY),
                                         'sha256': digest(GH_BODY)})
-        self.assertEqual(report['managedMembers'], 4)
+        self.assertEqual(report['managedMembers'], 5)
         self.assertEqual(report['generatedReferences'], 0)
+        self.assertEqual(report['node'], {'version': '24.24.0', 'bytes': len(NODE_BODY),
+                                          'sha256': digest(NODE_BODY)})
+
+    def test_node_overlay_must_be_present_exact_and_not_gunzipped(self):
+        self.assert_rejected(self.apk(self.packaged(omit=['assets/node-runtime.bin'])),
+                             'APK_MANAGED_ASSET_MISSING: assets/node-runtime.bin')
+        files = self.packaged()
+        files['assets/node-runtime.tar'] = b'gunzipped by the packager'
+        self.assert_rejected(self.apk(files), 'APK_NODE_ARCHIVE_GUNZIPPED')
+        lock = self.root / 'tools/node-runtime/lock.json'
+        data = json.loads(lock.read_text(encoding='utf-8'))
+        lock.write_text(json.dumps(dict(data, binaryBytes=data['binaryBytes'] + 1)), encoding='utf-8')
+        self.assert_rejected(self.apk(self.packaged()), 'APK_NODE_MEMBER')
 
     def test_generated_member_is_compared_with_the_build_directory(self):
         # descriptor 的 generatedFiles 由生成器重写（如离线 rootfs 被重新打包），

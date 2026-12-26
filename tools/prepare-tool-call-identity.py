@@ -50,8 +50,8 @@ def main():
                 } : chunk.block;'''),
       ('id: partial.toolCallId ?? brandString(`call-${index}`),', "id: partial.toolCallId ?? '',")])
     # 0.2.2 moved executeToolBatch (`const planned = toolCalls.map`) from dsh-agent-loop to
-    # dsh-tools/lib/pipeline.js, shared by the native and PTC executors; it imports HarnessError, not LlmError.
-    recipe('tool-dispatch-validation-pipeline-patch.json', '@deepseek-ai/dsh-tools/lib/pipeline.js', [
+    # dsh-tools; 0.3.0 keeps the code in a shared chunk that lib/pipeline.js re-exports.
+    recipe('tool-dispatch-validation-pipeline-patch.json', '@deepseek-ai/dsh-tools/lib/shared-DQyaYz78.js', [
       ('\tconst settlement = new BatchSettlement(input);\n\ttry {\n\t\tconst planned = toolCalls.map((block) => ({', '''\t// DSHA_TOOL_DISPATCH_IDENTITY_V2: preflight the whole batch before the first session event or side effect.
 \tif (toolCalls.some(block => !('''+valid+'''))) throw new HarnessError("DSHA_INVALID_TOOL_CALL: missing name/id; this step was not dispatched. No automatic replay.", "INVALID_RESPONSE");
 \tconst settlement = new BatchSettlement(input);

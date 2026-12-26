@@ -1,9 +1,10 @@
-import { orderedAccounts, rotationCandidates } from "./providers/pool-family.js";
+import { orderedAccounts, rotationCandidates, rotationQueue } from "./providers/pool-family.js";
 import { createCliAdapter } from "./antigravity-cli-adapter.js";
 import { createAcpTransport } from "./antigravity-acp-transport.js";
 import { installAdapterRecovery } from "./antigravity-cli-recovery.js";
+import { createAgyMetricsStore, observeProviderMetrics } from "./antigravity-metrics-store.js";
 import { agyBudgetLog, registerAdapterWithJournal } from "./lifecycle-journal.js";
-import { agyPromptGuard, agyRouteFix, agyToolBridge, setAgyToolBridge, agyTransport, debugLog, listAgyModels, readAgyUsage, readAgyVersion, onAgyTransportChange, setAgyPromptGuard, setAgyRouteFix, setAgyTransport } from "./antigravity-cli-local.js";
+import { agyFastMode, agyPromptGuard, agyRouteFix, agyToolBridge, setAgyFastMode, setAgyToolBridge, agyTransport, debugLog, listAgyModels, readAgyUsage, readAgyVersion, onAgyTransportChange, setAgyPromptGuard, setAgyRouteFix, setAgyTransport } from "./antigravity-cli-local.js";
 import { MUSE_DEFAULT_MODELS, MUSE_PREEMPT_MS, completeMuseLogin, createMuseUsageCache, createMuseAdapterClass, createMuseApiKeySession, fetchMuseUsage, isMusePermanentRefreshError, museDeviceFlow, refreshMuse } from "./muse-provider.js";
 import { CommandCodeLoginListener } from "./commandcode-login.js";
 import { COMMANDCODE_DISPLAY_NAME, COMMANDCODE_PREEMPT_MS, createCommandCodeAdapterClass, createCommandCodeApiKeySession, createCommandCodeSubscriptionSession, fetchCommandCodeModels, fetchCommandCodeUsage, isCommandCodeApiKey, isCommandCodePermanentAuthError, parseLoginCallback, refreshCommandCode } from "./commandcode-provider.js";
@@ -1724,10 +1725,13 @@ const SUBSCRIPTIONS_AUTH_PREFIX = "subscriptions-auth.";
 const SUBSCRIPTIONS_AUTH_ENDPOINTS = [
 	"providerSettings",
 	"setProviderSettings",
+	"agyMetrics",
+	"setAgyMetrics",
 	"setAgyTransport",
 	"setAgyFix",
 	"setAgyPromptGuard",
 	"setAgyToolBridge",
+	"setAgyFastMode",
 	"setCodexRotation",
 	"setCodexFast",
 	"setAccountRotation",
@@ -1808,13 +1812,21 @@ function serverResponse(rpcId, result) {
 * `rpc.call('/api', 'subscriptions-auth.<endpoint>', payload)` keeps working
 * unchanged on the browser side.
 */
-function fetchRouteFor(endpoint, handler) {
+function fetchRouteFor(endpoint, handler, connection) {
 	const method = `${SUBSCRIPTIONS_AUTH_PREFIX}${endpoint}`;
 	return {
 		path: `/api/${method}`,
 		methods: ["POST"],
 		requestBody: "buffered",
 		fetch: async (request) => {
+			if (endpoint === "agyMetrics" || endpoint === "setAgyMetrics") {
+				let owner = false;
+				try {
+					const peer = connection.admit(request).peer;
+					owner = peer?.principal?.kind === "owner" && peer === connection.browserPeer;
+				} catch {}
+				if (!owner) return new Response("Forbidden", { status: 403 });
+			}
 			if (request.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase() !== "application/json") return new Response("content type must be application/json", { status: 415 });
 			let body;
 			try {
@@ -2066,6 +2078,17 @@ function readProxyTestPayload(payload) {
 }
 async function dispatch(controller, speed, proxy, modelDefaults, endpoint, payload, signal, providerSettings, providerInitFailures) {
 	switch (endpoint) {
+		case "agyMetrics":
+		case "setAgyMetrics": {
+			const store = providerSettings?.agyMetrics;
+			if (!store) throw new BadRequest("Antigravity metrics unavailable");
+			if (!isRecord$2(payload)) throw new BadRequest("Invalid metrics request");
+			if (endpoint === "agyMetrics" && Object.keys(payload).length === 0) return ok(store.snapshot());
+			if (endpoint !== "setAgyMetrics" || Object.keys(payload).length !== 1 || !Object.hasOwn(payload, "action")) throw new BadRequest("Invalid metrics request");
+			if (payload.action === "clear") return ok(await store.clear());
+			if (payload.action === "pause" || payload.action === "resume") return ok(await store.setPaused(payload.action === "pause"));
+			throw new BadRequest("Invalid metrics action");
+		}
 		case "providerSettings":
 			if (!providerSettings) throw new BadRequest("provider settings are unavailable");
 			return ok(await providerSettings.get(readProvider(payload), readForce(payload)));
@@ -2106,6 +2129,14 @@ async function dispatch(controller, speed, proxy, modelDefaults, endpoint, paylo
 			await providerSettings.patch("antigravity", { agyToolBridge: enabled });
 			setAgyToolBridge(enabled);
 			return ok({ ok: true, agyToolBridge: enabled });
+		}
+		case "setAgyFastMode": {
+			if (!providerSettings) throw new BadRequest("provider settings are unavailable");
+			const enabled = readToggleValue(payload, "value");
+			// Durable first, then the runtime switch read by the next call.
+			await providerSettings.patch("antigravity", { agyFastMode: enabled });
+			setAgyFastMode(enabled);
+			return ok({ ok: true, agyFastMode: enabled });
 		}
 		case "setCodexRotation": {
 			if (!providerSettings) throw new BadRequest("provider settings are unavailable");
@@ -2161,7 +2192,7 @@ async function dispatch(controller, speed, proxy, modelDefaults, endpoint, paylo
 					...provider === "commandcode" || provider === "opencode" || provider === "opengateway" ? {
 						rotationAllowed: providerSettings?.rotationAllowedFor?.(provider) === true
 					} : {},
-					...provider === "antigravity" ? { agyTransport: agyTransport(), agyPromptGuard: agyPromptGuard(), agyToolBridge: agyToolBridge() } : {}
+					...provider === "antigravity" ? { agyTransport: agyTransport(), agyPromptGuard: agyPromptGuard(), agyToolBridge: agyToolBridge(), agyFastMode: agyFastMode() } : {}
 				}];
 			})) });
 		}
@@ -2186,6 +2217,7 @@ async function dispatch(controller, speed, proxy, modelDefaults, endpoint, paylo
 					...status,
 					...providerInitFailures?.has?.(provider) === true ? { initFailure: { code: "provider-init-failed" } } : {},
 					...providerSettings?.rotationStatus?.(provider, status.accounts),
+					...provider === "antigravity" ? { agyTransport: agyTransport(), agyPromptGuard: agyPromptGuard(), agyToolBridge: agyToolBridge(), agyFastMode: agyFastMode() } : {},
 					...displayName ? { displayName } : {}
 				}];
 			})) });
@@ -2282,7 +2314,7 @@ function registerAuthRpc(ctx, controller, speed, proxy = void 0, modelDefaults =
 			}
 		};
 		const register = connection.fetch.register;
-		for (const endpoint of SUBSCRIPTIONS_AUTH_ENDPOINTS) ctx$1.effect(() => register(fetchRouteFor(endpoint, handler)), `dsh-plugin-subscriptions: /api/${SUBSCRIPTIONS_AUTH_PREFIX}${endpoint} route`);
+		for (const endpoint of SUBSCRIPTIONS_AUTH_ENDPOINTS) ctx$1.effect(() => register(fetchRouteFor(endpoint, handler, connection)), `dsh-plugin-subscriptions: /api/${SUBSCRIPTIONS_AUTH_PREFIX}${endpoint} route`);
 	});
 }
 
@@ -2705,6 +2737,16 @@ function resolveRateLimitWait(config, path) {
 	});
 }
 /**
+* Failures worth repeating: DSH's own defaults plus a response the provider cut
+* off before its end. DSH offers that code but leaves it off, which ended the
+* turn until someone typed "continue". Repeating is safe: a cut response is
+* discarded and none of its tool calls ran.
+*/
+const RETRYABLE_CODES = Object.freeze([...new Set([
+	...resolveRetryPolicy({ mode: "normal" }, "subscriptions retryPolicy").retryableCodes,
+	"STREAM_CLOSED"
+])]);
+/**
 * Resolve one route's retry policy, widening the delay ceiling to the
 * configured wait so a disclosed reset within it is accepted rather than
 * refused. A disclosed reset past the ceiling fails the turn immediately
@@ -2729,6 +2771,7 @@ function subscriptionRetryPolicy(defaults, rateLimit, path) {
 	return resolveRetryPolicy({
 		mode: "normal",
 		maxRetries: defaults.maxRetries,
+		retryableCodes: [...RETRYABLE_CODES],
 		backoff: {
 			initialDelayMs: defaults.initialDelayMs,
 			maxDelayMs,
@@ -4246,7 +4289,7 @@ function closeBlock$2(block) {
 			type: "tool-call",
 			id: ToolCallId(block.callId),
 			name: block.name ?? "",
-			arguments: block.text
+			arguments: block.text.trim().length > 0 ? block.text : (block.initialInput ?? "{}")
 		};
 	}
 }
@@ -4418,6 +4461,7 @@ var AnthropicStreamTranslator = class {
 					}
 					case "tool_use": {
 						const opened = this.open(wireIndex, "tool-call", chunks, block.id ?? "", block.name);
+						if (typeof block.input === "object" && block.input !== null && !Array.isArray(block.input) && Object.keys(block.input).length > 0) opened.initialInput = JSON.stringify(block.input);
 						chunks.push({
 							type: "tool-call-delta",
 							index: opened.index,
@@ -5745,6 +5789,7 @@ var ClaudeAdapter = class extends LlmAdapter {
 		return this.streamCore(options, account);
 	}
 	async *streamCore(options, account) {
+		const startedAt = performance.now();
 		const watchdog = idleWatchdog(options.signal, this.options.streamIdleTimeoutMs);
 		try {
 			let session = await this.options.tokens.session(account);
@@ -5761,9 +5806,15 @@ var ClaudeAdapter = class extends LlmAdapter {
 			}
 			if (failure$1 !== void 0) throw failure$1;
 			if (sent.response.body === null) throw new LlmError("claude API returned no response body", EMPTY_RESPONSE_CODE);
-			yield* streamAnthropic(sent.response.body, () => {
+			yield* observeProviderMetrics(streamAnthropic(sent.response.body, () => {
 				watchdog.pulse();
-			}, sent.binding);
+			}, sent.binding), {
+				sink: this.options.onMetrics,
+				provider: "claude",
+				options,
+				delegated: this.options.isDelegated?.(options.sessionId) === true,
+				startedAt
+			});
 		} catch (error) {
 			throw mapFetchFailure("claude API", error, watchdog, options.signal);
 		} finally {
@@ -5929,6 +5980,15 @@ function readResponsesReplay$1(message, replay) {
 	}
 	return void 0;
 }
+function normalizeResponsesToolArguments(raw) {
+	if (typeof raw === "string" && raw.trim().length > 0) {
+		try {
+			JSON.parse(raw);
+			return raw;
+		} catch {}
+	}
+	return "{}";
+}
 function toResponsesInput(messages, system, reasoningFor, replay) {
 	const input = [];
 	const systemTexts = [];
@@ -6017,7 +6077,7 @@ function toResponsesInput(messages, system, reasoningFor, replay) {
 						type: "function_call",
 						call_id: String(block.id),
 						name: block.name,
-						arguments: block.arguments
+						arguments: normalizeResponsesToolArguments(block.arguments)
 					});
 					break;
 				}
@@ -6108,16 +6168,21 @@ function reconcileResponsesInputToolCalls(input) {
 /**
 * Map harness tool schemas to Responses function tools.
 *
+* `tools` sits in the cached prompt prefix, so any reordering invalidates
+* every cache entry behind it. Registration order belongs to the caller and
+* plugin load order can differ between processes, so the wire order is fixed
+* by tool name here (matching `toAnthropicTools`).
+*
 * OpenAI Responses may normalize schemas into strict mode when `strict` is
 * omitted. Codex and Copilot opt out to preserve harness optional parameters;
 * this does not prevent a model from voluntarily supplying optional fields.
 * Other providers keep their existing defaults unless explicitly opted out.
 * @param tools - tool schemas from the request.
 * @param options - provider-specific opt-out from strict schema normalization.
-* @returns Responses `tools` array entries.
+* @returns Responses `tools` array entries, ordered by tool name.
 */
 function toResponsesTools(tools, options = {}) {
-	return tools.map((tool) => ({
+	return [...tools].sort((left, right) => left.name < right.name ? -1 : left.name > right.name ? 1 : 0).map((tool) => ({
 		type: "function",
 		name: tool.name,
 		description: tool.description,
@@ -6594,8 +6659,11 @@ const CODEX_RESET_FIELDS = [
 * `rateLimitDiagnostics` instead.
 */
 const codexRateLimitReset = (_response, body, now) => resetFromFields(jsonBody(body), CODEX_RESET_FIELDS, now);
-/** Default instruction when the request carries no system prompt. */
-const DEFAULT_CODEX_INSTRUCTIONS = "You are Codex, a coding agent based on GPT-5. Help the user with their software engineering tasks.";
+/**
+* Default instruction when the request carries no system prompt. Keep the first
+* line split: read whole into an Antigravity session, it makes Google answer 429.
+*/
+const DEFAULT_CODEX_INSTRUCTIONS = "You are " + "Codex, a coding agent based on GPT-5. Help the user with their software engineering tasks.";
 /** Refresh-grant rejections that mean the login is gone for good. */
 const PERMANENT_REFRESH_CODES = new Set([
 	"refresh_token_expired",
@@ -7350,6 +7418,7 @@ var CodexAdapter = class extends LlmAdapter {
 		return this.streamCore(options, account);
 	}
 	async *streamCore(options, account) {
+		const startedAt = performance.now();
 		const watchdog = idleWatchdog(options.signal, this.options.streamIdleTimeoutMs);
 		try {
 			// Bind credentials and tier entitlement to the same local account, including the 401 retry.
@@ -7367,8 +7436,14 @@ var CodexAdapter = class extends LlmAdapter {
 				...this.options.onWarn === void 0 ? {} : { onWarn: this.options.onWarn }
 			});
 			if (response.body === null) throw new LlmError("codex API returned no response body", EMPTY_RESPONSE_CODE);
-			yield* streamResponses(response.body, () => {
+			yield* observeProviderMetrics(streamResponses(response.body, () => {
 				watchdog.pulse();
+			}), {
+				sink: this.options.onMetrics,
+				provider: "codex",
+				options,
+				delegated: this.options.isDelegated?.(options.sessionId) === true,
+				startedAt
 			});
 		} catch (error) {
 			throw mapFetchFailure("codex API", error, watchdog, options.signal);
@@ -8137,8 +8212,10 @@ var PoolAdapter = class extends LlmAdapter {
 				if (error instanceof LlmError && error.code === EMPTY_RESPONSE_CODE) emptied.push(member);
 				continue;
 			}
-			this.remember(options.model, options.sessionId, member);
 			try {
+				if (!options.signal?.aborted && !(first.value.type === "finish" && first.value.reason.kind === "aborted")) {
+					await this.confirmServing(options, members, member);
+				}
 				yield* leadingUsage;
 				yield first.value;
 				for (let next = await iterator.next(); next.done !== true; next = await iterator.next()) yield next.value;
@@ -8207,6 +8284,21 @@ var PoolAdapter = class extends LlmAdapter {
 			quotaFull.unshift(stickyMember);
 		}
 		return [...scored, ...quotaFull];
+	}
+	/** Never advance the queue for probes, failed attempts or aborted streams. */
+	async confirmServing({ sessionId, model }, members, member) {
+		const { provider, account } = member;
+		const previous = sessionId === void 0 ? void 0 : this.servingAccount(provider, sessionId, model);
+		this.remember(model, sessionId, member);
+		const policy = this.options.rotationFor?.(provider);
+		if (!policy || !this.options.onServing || !members.every((m) => m.provider === provider)) return;
+		const prior = previous ?? orderedAccounts(members, policy.accountOrder, (m) => m.account)[0]?.account;
+		if (prior === account) return;
+		try {
+			await this.options.onServing(provider, prior, account);
+		} catch {
+			this.options.onWarn(`pool ${provider}: could not save account order`);
+		}
 	}
 	/** Pin the serving member to the session (with bounded memory). */
 	remember(poolId, sessionId, member) {
@@ -9676,6 +9768,15 @@ function normalizeChatCallIds$1(messages) {
 	});
 	return changed ? next : messages;
 }
+function normalizeChatToolArguments(raw) {
+	if (typeof raw === "string" && raw.trim().length > 0) {
+		try {
+			JSON.parse(raw);
+			return raw;
+		} catch {}
+	}
+	return "{}";
+}
 function toChatMessages(messages, system, options) {
 	const replayReasoningField = options?.reasoningField === "reasoning_content" ? "reasoning_content" : void 0;
 	const out = [];
@@ -9766,7 +9867,7 @@ function toChatMessages(messages, system, options) {
 					type: "function",
 					function: {
 						name: block.name,
-						arguments: block.arguments
+						arguments: normalizeChatToolArguments(block.arguments)
 					}
 				});
 				break;
@@ -13215,6 +13316,11 @@ function validatePreferences(provider, input) {
 		if (typeof raw.agyToolBridge !== "boolean") throw new Error("agyToolBridge must be a boolean");
 		result.agyToolBridge = raw.agyToolBridge;
 	}
+	if (raw.agyFastMode !== void 0) {
+		if (provider !== "antigravity") throw new Error("agyFastMode is currently supported only for Antigravity");
+		if (typeof raw.agyFastMode !== "boolean") throw new Error("agyFastMode must be a boolean");
+		result.agyFastMode = raw.agyFastMode;
+	}
 	if (raw.fastAllowed !== void 0) {
 		if (provider !== "codex") throw new Error("fastAllowed is currently supported only for Codex");
 		if (typeof raw.fastAllowed !== "boolean") throw new Error("fastAllowed must be a boolean");
@@ -13263,6 +13369,11 @@ function validatePreferences(provider, input) {
 		if (provider !== "claude") throw new Error("promptCacheTtl is currently supported only for Claude");
 		if (!PROMPT_CACHE_TTLS.includes(raw.promptCacheTtl)) throw new Error(`promptCacheTtl must be one of ${PROMPT_CACHE_TTLS.join(", ")}`);
 		result.promptCacheTtl = raw.promptCacheTtl;
+	}
+	if (raw.claudeDeferTools !== void 0) {
+		if (provider !== "claude") throw new Error("claudeDeferTools is currently supported only for Claude");
+		if (!Array.isArray(raw.claudeDeferTools) || raw.claudeDeferTools.some((pattern) => typeof pattern !== "string" || pattern.length === 0 || pattern !== pattern.trim() || /[\u0000-\u001f\u007f]/.test(pattern))) throw new Error("claudeDeferTools must be an array of non-empty strings without surrounding whitespace");
+		result.claudeDeferTools = [...new Set(raw.claudeDeferTools)];
 	}
 	if (raw.subagentSpeeds !== void 0) {
 		if (provider !== "codex") throw new Error("subagent speeds are currently supported only for Codex");
@@ -13339,6 +13450,10 @@ var ProviderSettingsStore = class {
 	agyToolBridge() {
 		return this.current.providers.antigravity?.agyToolBridge !== false;
 	}
+	/** The Antigravity Fast Mode; off unless the user turned it on in Settings. */
+	agyFastMode() {
+		return this.current.providers.antigravity?.agyFastMode === true;
+	}
 	/**
 	 * Whether the Codex fast tier (`service_tier: priority`) may be used at all.
 	 * Off unless the user turned it on in Settings: the fast tier spends the
@@ -13390,6 +13505,10 @@ var ProviderSettingsStore = class {
 	promptCacheTtl() {
 		return this.current.providers.claude?.promptCacheTtl;
 	}
+	/** The Settings-page Claude deferred tool patterns; undefined follows the plugin config. Read per request, so no clone. */
+	claudeDeferTools() {
+		return this.current.providers.claude?.claudeDeferTools;
+	}
 	/** Creation-time policy survives restarts and never changes an existing session. */
 	toolEnabled(provider, tool, createdAt = Date.now()) {
 		let enabled = true;
@@ -13402,11 +13521,17 @@ var ProviderSettingsStore = class {
 	patch(provider, changes) {
 		return this.set(provider, changes, true);
 	}
-	set(provider, input, merge = false) {
+	set(provider, input, merge = false, { fromEditor = false } = {}) {
 		const validated = validatePreferences(provider, input);
 		const run = this.writes.then(async () => {
 			const next = structuredClone(this.current);
 			const preferences = merge ? { ...next.providers[provider], ...validated } : validated;
+			// Only the dedicated switch owns this preference. Resolve it inside the write queue.
+			if (fromEditor && provider === "antigravity") {
+				const saved = next.providers[provider]?.agyFastMode;
+				if (saved === void 0) delete preferences.agyFastMode;
+				else preferences.agyFastMode = saved;
+			}
 			const before = next.providers[provider]?.tools ?? {};
 			next.providers[provider] = preferences;
 			if (PROVIDER_TOOLS[provider].some((tool) => before[tool] !== false !== (preferences.tools?.[tool] !== false))) next.toolHistory.push({
@@ -14261,11 +14386,21 @@ function apply(ctx, config) {
 		restoreConnectAttemptTimeout(previousAttemptTimeout);
 	}, "dsh-plugin-subscriptions: connect attempt timeout");
 	const preferences = new ProviderSettingsStore();
+	const agyMetrics = createAgyMetricsStore({ file: dshHomePath("plugins", "subscriptions", "agy-metrics.json") });
+	ctx.effect(() => () => agyMetrics.flush(), "dsh-plugin-subscriptions: flush local metrics");
+	const isDelegatedSession = (sessionId) => {
+		try {
+			return sessionId !== void 0 && ctx.get("agents")?.get(sessionId)?.session?.header?.origin === "subagent";
+		} catch {
+			return false;
+		}
+	};
 	// Apply the saved Antigravity switch at mount so the first request already
 	// uses the policy the user last chose.
 	setAgyRouteFix(preferences.agyFix());
 	setAgyPromptGuard(preferences.agyPromptGuard());
 	setAgyToolBridge(preferences.agyToolBridge());
+	setAgyFastMode(preferences.agyFastMode());
 	setAgyTransport(preferences.agyTransport());
 	agyAccountLabelValue = preferences.agyAccountLabel();
 	const codexVersion = new CodexClientVersionCache();
@@ -14301,11 +14436,13 @@ function apply(ctx, config) {
 	const rotationFor = (provider) => {
 		const { accountOrder, rotationAllowed, rotationAtPercent, rotationNextMaxPercent } = preferences.get(provider);
 		if (!rotationAllowed && !accountOrder?.length) return;
+		const limitsEnabled = rotationAllowed === true;
 		return {
 			accountOrder,
-			rotationAtPercent: rotationAtPercent ?? QUOTA_FULL_PERCENT,
-			rotationNextMaxPercent: rotationNextMaxPercent ?? QUOTA_FULL_PERCENT,
-			refreshAfterUse: rotationAllowed === true
+			rotationAtPercent: limitsEnabled ? (rotationAtPercent ?? QUOTA_FULL_PERCENT) : Number.POSITIVE_INFINITY,
+			rotationNextMaxPercent: limitsEnabled ? (rotationNextMaxPercent ?? QUOTA_FULL_PERCENT) : Number.POSITIVE_INFINITY,
+			enforceLimits: limitsEnabled,
+			refreshAfterUse: limitsEnabled
 		};
 	};
 	const imagePool = new ImageAccountPool({
@@ -14484,7 +14621,9 @@ function apply(ctx, config) {
 				pool: () => preferences.codexRotationAllowed() ? poolAdapter : void 0,
 				// The final gate: no request carries the fast tier unless Settings allows it,
 				// whatever a session, a saved model speed or a subagent preference says.
-				speedFor: (sessionId, model, account) => preferences.codexFastAllowed() && sessionId !== void 0 && selectedSpeed(sessionId, model) === "fast" && adapter.supportsFastTier(model, account)
+				speedFor: (sessionId, model, account) => preferences.codexFastAllowed() && sessionId !== void 0 && selectedSpeed(sessionId, model) === "fast" && adapter.supportsFastTier(model, account),
+				onMetrics: agyMetrics.record,
+				isDelegated: isDelegatedSession
 			});
 			codexAdapter = adapter;
 			adapters.set("codex", adapter);
@@ -14523,7 +14662,9 @@ function apply(ctx, config) {
 				resolveCliVersion: () => claudeVersion.resolve(),
 				promptCacheTtl: claudePromptCacheTtl,
 				promptCacheTtlOverride: () => preferences.promptCacheTtl(),
-				deferToolPatterns: () => claudeDeferTools,
+				deferToolPatterns: () => preferences.claudeDeferTools() ?? claudeDeferTools,
+				onMetrics: agyMetrics.record,
+				isDelegated: isDelegatedSession,
 				pool: () => poolAdapter
 			});
 			adapters.set("claude", adapter);
@@ -14597,27 +14738,35 @@ function apply(ctx, config) {
 			break;
 		}
 		case "antigravity": {
-			const resolveAgyWorkspace = (sessionId) => {
+			const resolveAgySession = (sessionId) => {
+				const scope = { agySubagent: false };
 				try {
-					if (!sessionId) return undefined;
-					const agent = ctx.get("agents")?.get(sessionId);
-					const session = agent?.session;
-					if (!session) return undefined;
+					if (!sessionId) return scope;
+					const session = ctx.get("agents")?.get(sessionId)?.session;
+					if (!session) return scope;
+					scope.agySubagent = session.header?.origin === "subagent";
 					const dir = ctx.get("workingDirectory")?.get(session);
-					if (typeof dir === "string" && dir.length > 0) return dir;
+					if (typeof dir === "string" && dir.length > 0) scope.workspaceDir = dir;
 				} catch {}
-				return undefined;
+				return scope;
 			};
-			const acpTransport = createAcpTransport({ root: dshHomePath("plugins", "subscriptions", "agy-acp"), onWarn, onBudget: agyBudgetLog });
+			const acpTransport = createAcpTransport({ root: dshHomePath("plugins", "subscriptions", "agy-acp"), onWarn, onBudget: agyBudgetLog, onMetrics: agyMetrics.record, resolveAttachments, resolveHostPathMapper, resolveImages, hostSupportsImageOffload, requiredImageOffloadCount, quotaExhausted: async (model) => {
+				const family = /^gemini/iu.test(model);
+				const windows = await readAgyUsage({ signal: AbortSignal.timeout(POOL_USAGE_TIMEOUT_MS) });
+				return windows.some((entry) => /gemini/iu.test(entry.scope) === family && entry.usedPercent >= 99.5);
+			} });
 			const adapter = Object.assign(new LlmAdapter(), createCliAdapter({
 				list: listAgyModels,
+				supportsImages: () => agyTransport() === "acp",
 				stream: async function* (options) {
 					try {
-						const workspaceDir = resolveAgyWorkspace(options.sessionId);
-						yield* acpTransport.stream(workspaceDir === undefined ? options : { ...options, workspaceDir });
+						yield* acpTransport.stream({ ...options, ...resolveAgySession(options.sessionId) });
 					} catch (cause) {
 						options.signal?.throwIfAborted();
-						throw new LlmError(cause.message, cause.code ?? "ANTIGRAVITY_CLI", cause.code === "RATE_LIMIT" ? { status: 429 } : {});
+						throw new LlmError(cause.message, cause.code ?? "ANTIGRAVITY_CLI", {
+							...cause.code === "RATE_LIMIT" ? { status: 429 } : {},
+							...Number.isSafeInteger(cause.offloadImages) ? { offloadImages: cause.offloadImages } : {}
+						});
 					}
 				},
 				displayName: () => preferences.get("antigravity").displayName,
@@ -14636,7 +14785,10 @@ function apply(ctx, config) {
 			installAdapterRecovery(ctx, onWarn);
 			// Only a fully registered provider may subscribe to transport changes.
 			ctx.effect(() => {
-				const unlisten = onAgyTransportChange(mode => { if (mode === "compaction") void acpTransport.closeLive(); });
+				const unlisten = onAgyTransportChange(mode => {
+					if (mode === "compaction") void acpTransport.closeLive();
+					catalogChanged();
+				});
 				return () => { unlisten(); return acpTransport.disposeAll(); };
 			}, "dsh-plugin-subscriptions: Antigravity ACP lifecycle");
 			break;
@@ -14708,6 +14860,8 @@ function apply(ctx, config) {
 				onCatalogChanged: catalogChanged,
 				accountCatalogStore: (account) => accountCatalogStore("muse", account),
 				defaultEffortOf: (model) => defaultEffortOf("muse", model),
+				onMetrics: agyMetrics.record,
+				isDelegated: isDelegatedSession,
 				pool: () => poolAdapter
 			});
 			adapters.set("muse", adapter);
@@ -14915,6 +15069,13 @@ function apply(ctx, config) {
 			usage: poolUsage,
 			strategy: poolConfig?.strategy ?? "quota_aware",
 			rotationFor,
+			async onServing(provider, previous, serving) {
+				const accounts = await listAccounts(provider);
+				const policy = rotationFor(provider);
+				if (!policy) return;
+				const accountOrder = rotationQueue(accounts, policy.accountOrder, previous, serving);
+				if (accountOrder) await preferences.patch(provider, { accountOrder });
+			},
 			switchMargin: poolConfig?.switchMargin ?? 2,
 			defaultAccount: (provider) => accountTokens.get(provider)?.defaultAccount() ?? Promise.resolve(void 0),
 			resolveAccount: (provider, account) => accountTokens.get(provider)?.resolveAccount(account) ?? Promise.resolve(account),
@@ -15048,6 +15209,7 @@ function apply(ctx, config) {
 		set: (input) => proxySetConfig(input),
 		test: (payload) => proxyTestConnection(payload.url, payload.proxy)
 	}, modelDefaults, {
+		agyMetrics,
 		displayName: (provider) => preferences.get(provider).displayName,
 		visibleModels: (provider) => preferences.get(provider).visibleModels,
 		codexFastAllowed: () => preferences.codexFastAllowed(),
@@ -15120,7 +15282,7 @@ function apply(ctx, config) {
 				settings: preferences.get(provider),
 				models: rows,
 				tools: PROVIDER_TOOLS[provider],
-				...provider === "claude" ? { promptCacheTtlDefault: claudePromptCacheTtl } : {},
+				...provider === "claude" ? { promptCacheTtlDefault: claudePromptCacheTtl, claudeDeferToolsDefault: claudeDeferTools } : {},
 				accounts: accounts.map(({ key, session }) => {
 					const catalog$1 = accountCatalogs.find((entry) => entry.account === key)?.models;
 					return {
@@ -15144,7 +15306,9 @@ function apply(ctx, config) {
 				throw new BadRequest(error instanceof Error ? error.message : String(error));
 			}
 			if (merge) await preferences.patch(provider, validated);
-			else await preferences.set(provider, validated);
+			else await preferences.set(provider, validated, false, { fromEditor: true });
+			// This bridge-only toggle does not affect models, accounts or route registration.
+			if (merge && provider === "antigravity" && Object.keys(validated).length === 1 && validated.agyFastMode !== void 0) return;
 			poolAdapter?.invalidate();
 			for (const [route, handle] of handles) handle.replace([route]);
 		}

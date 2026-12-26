@@ -26,6 +26,22 @@ public final class DshVersionPolicyTest {
   }
 
   @Test
+  public void dsh030ReadsRc5DataAndNeverRollsBackImplicitly() {
+    String rc5 = "0.2.2-rc.5", current = "0.3.0-rc.5";
+    List<String> readable = List.of("dsh-" + rc5, "dsh-" + current);
+    assertEquals(
+        DshVersionPolicy.Status.INSTALLED_OLDER,
+        DshVersionPolicy.assess(rc5, "dsh-" + rc5, current, readable));
+    assertEquals(
+        DshVersionPolicy.Status.INSTALLED_NEWER,
+        DshVersionPolicy.assess(current, "dsh-" + current, rc5, List.of("dsh-" + rc5)));
+    // rc.1 data was never proven readable, so it must not look like a plain upgrade.
+    assertEquals(
+        DshVersionPolicy.Status.UNKNOWN,
+        DshVersionPolicy.assess("0.2.2-rc.1", RC1, current, readable));
+  }
+
+  @Test
   public void currentAndOlderReadableDataAreNotDowngrades() {
     assertEquals(
         DshVersionPolicy.Status.CURRENT,

@@ -10,6 +10,8 @@ import {
   scanSessionRecords,
 } from '../../core/session-scan.js';
 import { TrashError } from '../../core/trash-registry.js';
+import { VALID_SORTS } from './catalog.js';
+import { matchesDateRange, validDateRange } from './idle.js';
 
 export const ARCHIVE_SEARCH_DEFAULT_LIMIT = SCAN_GLOBAL_DEFAULT_LIMIT;
 export const ARCHIVE_SEARCH_MAX_LIMIT = SCAN_GLOBAL_MAX_LIMIT;
@@ -47,6 +49,7 @@ function dispose(observation) {
 
 export function createArchiveSearch({
   catalog,
+  captureScope,
   sessionQuery,
   buildSessionEventRecords,
   timeBudgetMs = ARCHIVE_SEARCH_TIME_BUDGET_MS,
@@ -67,7 +70,11 @@ export function createArchiveSearch({
     ? (signal ?? lifetimeSignal)
     : AbortSignal.any([signal, lifetimeSignal]);
 
-  async function searchArchived({ workspaceId, term: rawTerm, limit = ARCHIVE_SEARCH_DEFAULT_LIMIT, cursor: rawCursor } = {}, signal) {
+  // `scope` is a trusted snapshot built by the host (folder/subtree/all-folders
+  // or Trash), never part of the RPC payload. Scoped and archived searches
+  // share the same bounded body scanner.
+  async function searchArchived({ workspaceId, term: rawTerm, limit = ARCHIVE_SEARCH_DEFAULT_LIMIT, cursor: rawCursor, dateFrom = '', dateTo = '', favoritesOnly = false, sort = 'createdDesc' } = {}, signal, scope) {
+    const scopeKind = scope ? (scope.kind ?? 'folder') : null;
     let term;
     let pattern;
     try {
@@ -76,37 +83,60 @@ export function createArchiveSearch({
     } catch (err) {
       throw new TrashError('archive/bad-request', err?.message ?? 'Invalid search term.');
     }
+    if (!scope) {
+      if (typeof dateFrom !== 'string' || typeof dateTo !== 'string' || !validDateRange(dateFrom, dateTo)) {
+        throw new TrashError('archive/bad-request', 'Invalid date range.');
+      }
+      if (typeof sort !== 'string' || !VALID_SORTS.has(sort)) {
+        throw new TrashError('archive/bad-request', 'Invalid sort order.');
+      }
+    }
 
     const combined = combine(signal);
     if (combined?.aborted === true) throw new TrashError('archive/cancelled', 'The search was cancelled.');
 
-    // Intersect project + archived - hidden BEFORE opening any session body.
-    const candidateIds = catalog.archivedIdsForProject(workspaceId);
-    if (candidateIds === null) {
-      throw new TrashError('archive/not-found', `Project "${workspaceId}" was not found.`);
-    }
-    if (candidateIds.length === 0) {
-      return { items: [], scannedSessions: 0, totalCandidates: 0, complete: true, unreadable: [] };
-    }
-
-    let metadata;
-    try {
-      metadata = await sessionQuery.filterSessions([{ kind: 'id', values: candidateIds }], combined);
-    } catch (err) {
-      if (combined?.aborted === true || err?.code === 'SESSION_QUERY_ABORTED') {
-        throw new TrashError('archive/cancelled', 'The search was cancelled.');
+    // Resolve membership BEFORE opening a body. Scoped snapshots already have
+    // titles and ordering, including entries whose logs are currently offline.
+    const check = captureScope?.(scopeKind);
+    let metaById;
+    let preloadedTitles = null;
+    if (scope) {
+      metaById = new Map(scope.items.map(item => [item.sessionId, item]));
+    } else {
+      const candidateIds = catalog.archivedIdsForProject(workspaceId);
+      if (candidateIds === null) throw new TrashError('archive/not-found', `Project "${workspaceId}" was not found.`);
+      const favorites = catalog.getFavorites?.() ?? new Set();
+      const scopedIds = favoritesOnly ? candidateIds.filter((id) => favorites.has(id)) : candidateIds;
+      const records = await catalog.loadMetadata(scopedIds, combined);
+      check?.();
+      const needsFilterOrSort = Boolean(dateFrom || dateTo || (sort && sort !== 'createdDesc'));
+      if (needsFilterOrSort) {
+        preloadedTitles = await catalog.readTitles(records.map((r) => r.header.id), combined);
+        check?.();
+        const sortable = records.map((r) => {
+          const id = r.header.id;
+          const t = preloadedTitles.get(id);
+          const activity = catalog.resolveActivity ? catalog.resolveActivity(r, t) : { updatedAt: t?.updatedAt ?? r.header.createdAt ?? 0 };
+          return {
+            sessionId: id,
+            title: t?.title ?? '',
+            createdAt: r.header.createdAt ?? 0,
+            updatedAt: activity.updatedAt,
+            record: r,
+          };
+        }).filter((it) => matchesDateRange(it.updatedAt || it.createdAt, dateFrom, dateTo));
+        if (typeof catalog.sortItems === 'function') catalog.sortItems(sortable, sort);
+        metaById = new Map(sortable.map((it) => [it.sessionId, it.record]));
+      } else {
+        metaById = new Map(records.map((r) => [r.header.id, r]));
       }
-      throw new TrashError('archive/unavailable', 'The session catalog is unavailable.');
     }
-    const sorted = (metadata ?? []).slice().sort((a, b) => {
-      const ta = Number(a?.header?.createdAt ?? 0);
-      const tb = Number(b?.header?.createdAt ?? 0);
-      if (tb !== ta) return tb - ta;
-      return String(a?.header?.id ?? '').localeCompare(String(b?.header?.id ?? ''));
-    });
-    const eligible = sorted.map((r) => r.header.id);
-    const metaById = new Map(sorted.map((r) => [r.header.id, r]));
-    const fp = requestFingerprint({ v: 1, op: 'searchArchived', workspaceId, term, ids: eligible });
+    const eligible = [...metaById.keys()];
+    const fp = scopeKind === 'trash'
+      ? requestFingerprint({ op: 'trash', term, entries: scope.items.map(e => [e.entryId, e.revision, e.state ?? '']) })
+      : scopeKind === 'folder'
+        ? requestFingerprint({ op: 'folder', folderId: scope.id, term, entries: scope.items.map(e => [e.entryId, e.revision, e.folderId ?? '', e.description ?? '']) })
+        : requestFingerprint({ v: 1, op: 'searchArchived', workspaceId, term, ids: eligible, dateFrom, dateTo, favoritesOnly: Boolean(favoritesOnly), sort });
 
     let startIndex = 0;
     let resume = null;
@@ -132,12 +162,26 @@ export function createArchiveSearch({
     const overBudget = () => attempts >= 1 && (attempts >= maxSessionsPerCall || now() >= deadlineMs);
     let index = startIndex;
 
+    let nextResume;
     for (; index < eligible.length; index++) {
-      if (overBudget()) break;
+      if (hits.length >= limit || overBudget()) break;
       if (combined?.aborted === true) throw new TrashError('archive/cancelled', 'The search was cancelled.');
       const sessionId = eligible[index];
       const sessionResume = index === startIndex ? resume : null;
       if (sessionResume === null) attempts += 1;
+      check?.();
+      if (scope) {
+        const item = metaById.get(sessionId);
+        const text = scopeKind === 'trash'
+          ? `${item.title ?? ''}`
+          : `${item.title ?? ''}\n${item.description ?? ''}`;
+        pattern.primary.lastIndex = 0;
+        if (pattern.primary.test(text) && pattern.filters.every((re) => { re.lastIndex = 0; return re.test(text); })) {
+          hits.push({ sessionId });
+          scanned += 1;
+          continue;
+        }
+      }
       let observation;
       try {
         observation = await sessionQuery.observeSession(sessionId, { signal: combined, projectionMode: 'none' });
@@ -167,28 +211,9 @@ export function createArchiveSearch({
         scanned += 1;
         if (page.items.length > 0) {
           hits.push({ sessionId, snippet: page.items[0].snippet });
-          if (hits.length >= limit) {
-            const done = index + 1 >= eligible.length;
-            const items = await enrichHits(hits, workspaceId, metaById, catalog, combined);
-            return {
-              items,
-              scannedSessions: scanned,
-              totalCandidates: eligible.length,
-              complete: done,
-              unreadable,
-              ...(!done ? { nextCursor: encodeCursor({ fp, index: index + 1 }) } : {}),
-            };
-          }
         } else if (page.nextResume) {
-          const items = await enrichHits(hits, workspaceId, metaById, catalog, combined);
-          return {
-            items,
-            scannedSessions: scanned,
-            totalCandidates: eligible.length,
-            complete: false,
-            unreadable,
-            nextCursor: encodeCursor({ fp, index, resume: page.nextResume }),
-          };
+          nextResume = page.nextResume;
+          break;
         }
       } catch (err) {
         if (combined?.aborted === true || err?.name === 'AbortError' || (err instanceof SearchError && err.code === 'search/cancelled')) {
@@ -203,26 +228,32 @@ export function createArchiveSearch({
     }
 
     const complete = index >= eligible.length;
-    const items = await enrichHits(hits, workspaceId, metaById, catalog, combined);
+    check?.();
+    const items = scope
+      ? hits.map(hit => ({ ...metaById.get(hit.sessionId), ...hit }))
+      : await enrichHits(hits, workspaceId, metaById, catalog, combined, preloadedTitles);
+    check?.();
     return {
       items,
       scannedSessions: scanned,
       totalCandidates: eligible.length,
       complete,
       unreadable,
-      ...(!complete ? { nextCursor: encodeCursor({ fp, index }) } : {}),
+      ...(!complete ? { nextCursor: encodeCursor({ fp, index, resume: nextResume }) } : {}),
     };
   }
 
   return { searchArchived };
 }
 
-async function enrichHits(hits, workspaceId, metaById, catalog, signal) {
+async function enrichHits(hits, workspaceId, metaById, catalog, signal, preloadedTitles = null) {
   if (hits.length === 0) return [];
-  const titles = await catalog.readTitles(hits.map((h) => h.sessionId), signal);
+  const titles = preloadedTitles ?? await catalog.readTitles(hits.map((h) => h.sessionId), signal);
+  const favorites = catalog.getFavorites?.() ?? new Set();
   return hits.map((h) => {
     const meta = metaById.get(h.sessionId);
     const t = titles.get(h.sessionId);
+    const activity = catalog.resolveActivity ? catalog.resolveActivity(meta, t) : { updatedAt: t?.updatedAt ?? meta?.header?.createdAt ?? 0 };
     const owner = workspaceId === '__all__' ? catalog.workspaceOfSession(h.sessionId) : null;
     return {
       sessionId: h.sessionId,
@@ -231,7 +262,9 @@ async function enrichHits(hits, workspaceId, metaById, catalog, signal) {
       title: t?.title ?? '',
       snippet: h.snippet,
       createdAt: meta?.header?.createdAt ?? 0,
-      updatedAt: t?.updatedAt ?? meta?.header?.createdAt ?? 0,
+      updatedAt: activity.updatedAt,
+      favorite: favorites.has(h.sessionId),
+      ...(catalog.liveStateFor ? catalog.liveStateFor(h.sessionId) : {}),
     };
   });
 }

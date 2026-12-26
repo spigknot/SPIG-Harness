@@ -34,6 +34,9 @@ try {
   ctx = new Context();
   // O serviço de prompt chega depois do plugin; a instrução não pode depender da ordem.
   const mounted = await ctx.plugin({ apply: integration.apply });
+  // 0.3 guarda a admissão das seções em uma projeção de sessão.
+  for (const name of ['session-data-persisted', 'session-store', 'session-projection'])
+    await ctx.plugin((await load('@deepseek-ai/dsh-' + name)).default);
   await ctx.plugin(SystemPrompt, {});
   await new Promise(setImmediate);
   const guides = async () => (await ctx.systemPrompt.assemble()).sections

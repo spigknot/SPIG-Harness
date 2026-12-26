@@ -4,7 +4,9 @@ import * as compactionEntry from "../../components/thinking-provider/lib/entries
 import * as migrationEntry from "../../components/thinking-provider/lib/entries/migration.js";
 
 /**
- * Thinking Provider component definition.
+ * Model Picker component definition. The id stays `thinking-provider`: saved
+ * switches, settings and legacy detection depend on it.
+ *
  * Mounts the default levels auto-fill, OpenCode session header, compaction
  * policy and legacy migration. Subagent selection belongs to the Toolkit's
  * separate delegation component.
@@ -13,7 +15,7 @@ import * as migrationEntry from "../../components/thinking-provider/lib/entries/
  */
 export const thinkingProviderComponent = {
   id: "thinking-provider",
-  title: "Thinking Provider",
+  title: "Model Picker",
   description: "Seletor de modelos e slider de raciocínio no chat, níveis para modelos de terceiros, política de compactação e headers OpenCode.",
   defaultEnabled: true,
   settingsSectionId: "thinking-provider",
@@ -33,7 +35,7 @@ export const thinkingProviderComponent = {
       ctx.plugin({
         name: "spig-dsh-toolkit:thinking-provider:opencode",
         inject: opencodeEntry.inject ?? ["settings", "llm"],
-        apply: (subCtx) => opencodeEntry.apply(subCtx),
+        apply: (subCtx) => opencodeEntry.apply(subCtx, config),
       });
       ctx.plugin({
         name: "spig-dsh-toolkit:thinking-provider:compaction",

@@ -356,6 +356,26 @@
       "executable": false
     },
     {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/antigravity-fast-mode.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/antigravity-fast-mode.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/antigravity-fast-mode.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/antigravity-fast-mode.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/antigravity-metrics-store.d.ts",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/antigravity-metrics-store.d.ts",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/antigravity-metrics-store.js",
+      "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/antigravity-metrics-store.js",
+      "executable": false
+    },
+    {
       "asset": "builtin-plugins/spig-dsh-toolkit/components/subscriptions/lib/antigravity-model-id.d.ts",
       "target": "root/dsha-spig-dsh-toolkit/components/subscriptions/lib/antigravity-model-id.d.ts",
       "executable": false
@@ -1496,6 +1516,11 @@
       "executable": false
     },
     {
+      "asset": "builtin-plugins/spig-dsh-toolkit/docs/ANTIGRAVITY-FAST-MODE.md",
+      "target": "root/dsha-spig-dsh-toolkit/docs/ANTIGRAVITY-FAST-MODE.md",
+      "executable": false
+    },
+    {
       "asset": "builtin-plugins/spig-dsh-toolkit/docs/ANTIGRAVITY-RECUPERABILIDADE.md",
       "target": "root/dsha-spig-dsh-toolkit/docs/ANTIGRAVITY-RECUPERABILIDADE.md",
       "executable": false
@@ -1543,6 +1568,11 @@
     {
       "asset": "builtin-plugins/spig-dsh-toolkit/docs/SESSION-SEARCH.md",
       "target": "root/dsha-spig-dsh-toolkit/docs/SESSION-SEARCH.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/docs/STT-DESIGN.md",
+      "target": "root/dsha-spig-dsh-toolkit/docs/STT-DESIGN.md",
       "executable": false
     },
     {
@@ -1628,6 +1658,16 @@
     {
       "asset": "builtin-plugins/spig-dsh-toolkit/src/client/general-configs-client.js",
       "target": "root/dsha-spig-dsh-toolkit/src/client/general-configs-client.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/client/general-configs/settings-gear.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/client/general-configs/settings-gear.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/client/general-configs/todo-reminder.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/client/general-configs/todo-reminder.js",
       "executable": false
     },
     {
@@ -1728,6 +1768,36 @@
     {
       "asset": "builtin-plugins/spig-dsh-toolkit/src/client/settings-picker.js",
       "target": "root/dsha-spig-dsh-toolkit/src/client/settings-picker.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/client/stt-client.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/client/stt-client.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/client/stt/capture.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/client/stt/capture.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/client/stt/draft.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/client/stt/draft.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/client/stt/nemotron.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/client/stt/nemotron.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/client/stt/protocols.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/client/stt/protocols.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/client/stt/session.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/client/stt/session.js",
       "executable": false
     },
     {
@@ -1936,6 +2006,31 @@
       "executable": false
     },
     {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/stt.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/stt.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/stt/nemotron.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/stt/nemotron.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/stt/providers.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/stt/providers.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/stt/rpc.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/stt/rpc.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/components/stt/store.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/components/stt/store.js",
+      "executable": false
+    },
+    {
       "asset": "builtin-plugins/spig-dsh-toolkit/src/components/subagent-selection.js",
       "target": "root/dsha-spig-dsh-toolkit/src/components/subagent-selection.js",
       "executable": false
@@ -2053,6 +2148,11 @@
     {
       "asset": "builtin-plugins/spig-dsh-toolkit/src/core/trash-registry.js",
       "target": "root/dsha-spig-dsh-toolkit/src/core/trash-registry.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/core/versions.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/core/versions.js",
       "executable": false
     },
     {

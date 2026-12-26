@@ -23,9 +23,9 @@ spig-dsh-toolkit/
 │   │   └── rpc.js                  # Rotas Fetch `/api/spig-toolkit.*`
 │   ├── components/
 │   │   ├── subscriptions.js        # Definição do componente Subscriptions
-│   │   ├── thinking-provider.js    # Definição do componente Thinking Provider
+│   │   ├── thinking-provider.js    # Definição do componente Model Picker
 │   │   ├── general-configs.js      # Definição do componente General Configs
-│   │   ├── general-configs/        # Preferências da barra lateral e RPC /api/spig-general.* (get/update)
+│   │   ├── general-configs/        # Preferências das pequenas features e RPC /api/spig-general.* (get/update)
 │   │   ├── compaction-selector.js  # Definição do componente Compaction Selector
 │   │   ├── compaction-selector/    # Preferência do resumidor, fallback, roteamento, RPC e dimensionamento do recovery
 │   │   ├── mobile.js               # Definição do componente Mobile (8º componente)
@@ -36,7 +36,7 @@ spig-dsh-toolkit/
 │       ├── settings-picker.js       # Renderer compartilhado dos campos principal/reserva: Slider do Thinking ou ModelSelect nativo
 │       ├── subagent-selection-client.js # Preferência da sessão raiz; mutações nunca vão ao composer
 │       ├── session-search-client.js # Ciclo de vida independente; search-global, search-driver, search-find
-│       ├── general-configs-client.js # Engrenagem e Sidebar Bottom (sem compactação, sem busca)
+│       ├── general-configs-client.js # Aba General e forks das features em general-configs/ (engrenagem, lembrete)
 │       ├── compaction-selector-client.js # Seletor de resumidor com fallback e aviso por sessão
 │       ├── mobile-client.js        # UI mobile autocontida (scoped-factory de scripts/build.mjs)
 │       └── mobile/                 # locales, styles-{base,layout,compat,misc}, platform, core, components, effects-{shell,gestures,composer,compat}
@@ -89,12 +89,12 @@ spig-dsh-toolkit/
    - Estado dos toggles: `$DSH_HOME/plugins/spig-dsh-toolkit/components.json`.
    - Configurações do **Subscriptions**: mantidas integralmente em `$DSH_HOME/plugins/subscriptions/` (tokens OAuth, proxy, preferências de modelos e contas são preservados automaticamente). A escolha do resumidor não é uma preferência de Subscriptions: `compaction-selector.json` pertence ao componente de compactação. As antigas preferências `compaction-model.json` do Toolkit e de Subscriptions são fontes de migração, não arquivos de escrita.
    - Seleção de **Subagentes**: persistida por sessão raiz em `$DSH_HOME/plugins/spig-dsh-toolkit/subagent-model-selection.json` (ausência de principal significa **Herdar do chat**). O campo `sessions` v1 mantém seu formato; a tabela opcional `fallbacks` guarda a segunda escolha por raiz no mesmo arquivo.
-   - Configurações do **Thinking Provider**: lidas do namespace `thinking-effort` no serviço `settings` do Host (níveis de raciocínio, compactação, OpenCode e migração). A antiga página de UI `Model capabilities and effort` (`settings.section` `thinking-effort`) e o hook legado `entries/subagent.js` foram removidos; o seletor de subagentes passou para **Settings → Seleção de subagentes**.
+   - Configurações do **Model Picker**: lidas do namespace `thinking-effort` no serviço `settings` do Host (níveis de raciocínio, compactação, OpenCode e migração). A antiga página de UI `Model capabilities and effort` (`settings.section` `thinking-effort`) e o hook legado `entries/subagent.js` foram removidos; o seletor de subagentes passou para **Settings → Seleção de subagentes**.
 4. **Prevenção de conflitos**: Antes de montar um componente, `detectLegacyConflict` verifica se o plugin standalone equivalente (`spig-dsh-subscriptions` ou `spig-dsh-thinking-provider`) está ativo no perfil. Em caso de conflito, o componente do Toolkit não é montado de forma duplicada e exibe um aviso claro na tela de configurações.
 
 ### Lista única em Plugins → Installed
 
-O registro contém oito IDs: `subscriptions`, `thinking-provider`, `session-search`, `general-configs`, `subagent-selection`, `archive-manager`, `compaction-selector` e `mobile`. O host principal conserva apenas persistência, estado e RPC de controle. Com todos desligados, a ponte de presets só encaminha ao DSH; nenhum seletor, índice de busca, engrenagem ou adaptador do Toolkit precisa ficar ativo.
+O registro contém nove IDs: `subscriptions`, `thinking-provider`, `session-search`, `general-configs`, `subagent-selection`, `archive-manager`, `compaction-selector`, `mobile` e `stt`. O host principal conserva apenas persistência, estado e RPC de controle. Com todos desligados, a ponte de presets só encaminha ao DSH; nenhum seletor, índice de busca, engrenagem ou adaptador do Toolkit precisa ficar ativo.
 
 O DSH também desenha as entradas do Loader na página Installed. Há apenas uma entrada do Toolkit, a do orquestrador; o provedor de busca não é mais uma entrada do pacote. Na página saudável, com a lista de controles disponível, uma regra local oculta apenas a linha redundante. Mudanças no formato do DSH, estados de falha ou diagnósticos deixam a seção nativa visível para recuperação. Nenhuma regra é aplicada a outro pacote.
 
@@ -135,6 +135,10 @@ Detalhes de design em [docs/SUBAGENT-MODEL-DESIGN.md](SUBAGENT-MODEL-DESIGN.md).
 - **Overlay de presets (`subagent-presets.patch.yml` + `scripts/subagent-presets.mjs`)**: como o DSH aplica overrides apenas em declarações completas de preset, `scripts/subagent-presets.mjs` gera o patch dos presets `standard`, `ptc` e `cordis` a partir do `@deepseek-ai/dsh-web-app` instalado (nunca editar manualmente), isolando `subagents` apenas no subgrupo `spig-subagent-routing` com `spig-dsh-toolkit/subagent-routing` (`bridge.js`), `tool-subagent`, `tool-subagent-fork` e `workflow-ptc`. A ponte delega ao serviço nativo quando o seletor não está montado.
 - **Client (`src/client/toolkit-client.js` + `src/client/subagent-selection-client.js`)**: o orquestrador instancia a factory do `thinking-provider` uma única vez, compartilha o componente `Slider` (`placement: "in-flow"`) e `mountSelectorLocale(ctx)` na aba **Settings → Seleção de subagentes**, evita registro duplicado de locale com `sharedLocale` quando o componente opcional `thinking-provider` monta o slider no composer, e lê o catálogo vivo do chat em modo somente-leitura (`directoryFor(sessionId)` / fallback `remote.session.modelCatalog()`).
 
+## Spig STT — ditado ao vivo (9º componente)
+
+O componente `stt` põe um microfone no composer e uma aba **Spig STT** nas configurações. O navegador captura o áudio e fala direto com o provedor; o host guarda as chaves no cofre do DSH e emite a credencial de cada conexão. Decisões e limites em [STT-DESIGN.md](STT-DESIGN.md).
+
 ## Mobile — UI mobile, compressão, deleção e transferência (8º componente)
 
 O componente `mobile` (`src/components/mobile.js`, `defaultEnabled:true`, `settingsSectionId:null`, legado `dsh-web-mobile`) é o oitavo componente do `spig-dsh-toolkit`: não tem aba em Settings — só o toggle em Plugins → Installed — e desligá-lo desmonta, no mesmo fork Cordis, a compressão, a rota de deleção, a transferência de arquivos e a UI mobile.
@@ -166,7 +170,7 @@ Divergências intencionais mantidas com comentário `TOOLKIT DIVERGENCE`:
   `subagent`, `migration`, `composer`) deriva da entrada `spig-dsh-toolkit`.
   Sem isso, o cliente marcaria tudo como `"off"` e pularia o registro da
   slidebar de reasoning (`conversation.input.model`) e do painel de
-  configurações do Thinking Provider.
+  configurações do componente Model Picker.
 - Fail-fast em espera longa de cota (`components/subscriptions/lib/index.js` +
   `components/subscriptions/lib/providers/rate-limit.js`):
   `DEFAULT_RATE_LIMIT_MAX_WAIT_MS` reduzido de 6 h para 2 min. A política de
@@ -177,6 +181,12 @@ Divergências intencionais mantidas com comentário `TOOLKIT DIVERGENCE`:
   turno na hora com o horário de recuperação na mensagem, e o usuário troca de
   modelo/conta ou aguarda manualmente. Quem quiser o comportamento antigo
   define `rateLimit.maxWaitMs: 21600000` explícito no config do provider.
+- Resposta cortada (`STREAM_CLOSED`) repetida: a mesma `subscriptionRetryPolicy`
+  soma esse código aos padrões do DSH, que o oferece mas não o liga. Vale para
+  todas as rotas HTTP do componente (não para o Antigravity). Até 10 tentativas
+  seguidas por passo, com espera de 1 s a 2 min; a contagem zera a cada passo
+  concluído. A resposta parcial é descartada e nenhuma ferramenta dela roda, mas
+  a geração perdida pode consumir cota.
 
 ## Política de versão do `agy` CLI (transporte ACP)
 

@@ -45,7 +45,7 @@ def render():
     packages = lock['packages']
     dsh = packages['node_modules/@deepseek-ai/dsh']['version']
     office = packages['node_modules/@deepseek-ai/libreoffice-kit']['version']
-    wasm = packages['node_modules/@deepseek-ai/libreoffice-kit-wasm']['version']
+    native_office = packages['node_modules/@deepseek-ai/libreoffice-kit-linux-arm64-glibc']['version']
     web = json.loads((ROOT / 'tools/web-compat/package-lock.json').read_text(encoding='utf-8'))
     corejs = web['packages']['node_modules/core-js']
     restricted = '\n'.join(f'| `{path}` | {row["version"]} | {row.get("license", "unknown")} | {row.get("resolved", "unknown")} |'
@@ -69,7 +69,7 @@ def render():
 ## DSH 与 npm 依赖
 
 - 当前 `@deepseek-ai/dsh` 为 **{dsh}**。完整版本、来源与 integrity 见 `tools/dsh-runtime/package-lock.json`；各包原许可文件保留在运行归档中。
-- Office 入口 `@deepseek-ai/libreoffice-kit` **{office}**、WASM **{wasm}**：保留上游 NOTICE、licenses、sources 与预构建说明。DSHA 的字体路径适配见 `assets/office-fonts-patch.json`。
+- Office 入口 `@deepseek-ai/libreoffice-kit` **{office}**、linux-arm64 原生引擎 **{native_office}**（MPL-2.0；源码说明与第三方声明随包）：保留上游 NOTICE、licenses、sources 与预构建说明。DSHA 的字体路径适配见 `assets/office-fonts-patch.json`。
 - pnpm **{tools['pnpm']['version']}**（MIT）和 certifi **{tools['certifi']['version']}**（MPL-2.0）：版本和原包摘要由 `tools/runtime-tools.lock.json` 固定。CA 未关闭 TLS 核验。
 - 许可目录和实际依赖需结合归档成员检查；锁文件内其他平台可选依赖不等于已进入 arm64 APK。
 - core-js **{corejs['version']}**（{corejs['license']}），原包来源 `{corejs['resolved']}`，全文为 `assets/web-integration/core-js.LICENSE`。

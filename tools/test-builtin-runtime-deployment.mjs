@@ -44,10 +44,10 @@ test('all actual signed entities import from installed guest recipe without a so
   }
   const toolkit = join(root, 'root/dsha-spig-dsh-toolkit')
   const { DEFAULT_COMPONENTS } = await import(pathToFileURL(join(toolkit, 'src/components/index.js')))
-  assert.equal(DEFAULT_COMPONENTS.length, 8)
+  assert.equal(DEFAULT_COMPONENTS.length, 9)
   for (const component of DEFAULT_COMPONENTS) assert.doesNotMatch(component.description, /unavailable \(failed to load\)/)
   const { computeBuildIdentity } = await import(pathToFileURL(join(toolkit, 'src/core/build-identity.js')))
-  assert.equal(computeBuildIdentity(toolkit).buildId, '92100487962c830d')
+  assert.equal(computeBuildIdentity(toolkit).buildId, 'e4625b638da7d529')
   for (const plugin of registry.plugins) {
     const entry = join(root,plugin.guestDirectory.slice(1),plugin.entrypoint)
     const loaded = await import(pathToFileURL(entry))

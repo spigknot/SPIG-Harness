@@ -3,8 +3,8 @@ import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-run
  * Subscriptions settings section: one card per subscription provider with an
  * OAuth login/logout flow driven by the node half's `/subscriptions-auth` RPC
  * channel. Login state lives server-side; the page polls `status` only while
- * a login attempt is busy, so an idle page never polls. Usage snapshots also synchronize
- * through a connection-local memory cache shared with the badge.
+ * a login attempt is busy. Visible multi-account lists share a light roster
+ * poll and a connection-local usage cache with the badge.
  *
  * Every color resolves through a `--dsw-alias-*` design token (the ui-theme
  * design-platform.css values flip under `body[data-ds-dark-theme]`), and
@@ -28,7 +28,7 @@ import { SettingHelp } from './SettingHelp.js';
 import { SubscriptionTabs } from './SubscriptionTabs.js';
 import { providerSettingsCss } from './provider-settings-styles.js';
 import { UsageBadgeDisplaySetting } from './UsageBadgeDisplaySetting.js';
-import { callSubscriptionsAuth, SubscriptionsAuthError } from './subscriptions-rpc.js';
+import { callSubscriptionsAuth, SubscriptionsAuthError, watchAccountOrder, syncAccountOrder } from './subscriptions-rpc.js';
 export { callSubscriptionsAuth } from './subscriptions-rpc.js';
 /** Poll cadence while a provider login attempt is busy. */
 const POLL_INTERVAL_MS = 2000;
@@ -346,6 +346,18 @@ export function SubscriptionsSection(props) {
     }, [statuses]);
     const sortedProviders = sortedSubscriptionProviders(statuses);
     const activeProvider = selectedProvider ?? sortedProviders[0].id;
+    const watchQueue = statuses[activeProvider]?.accounts.length > 1;
+    useEffect(() => {
+        if (!rpc || !watchQueue) return;
+        return watchAccountOrder(rpc, providers => {
+            setStatuses(prev => {
+                const row = prev[activeProvider];
+                if (!row) return prev;
+                const next = syncAccountOrder(row, providers[activeProvider]);
+                return row === next ? prev : { ...prev, [activeProvider]: next };
+            });
+        });
+    }, [rpc, activeProvider, watchQueue]);
     const [errors, setErrors] = useState({});
     const [manualDrafts, setManualDrafts] = useState({
         codex: '', claude: '', grok: '', copilot: '', antigravity: '',
@@ -409,64 +421,80 @@ export function SubscriptionsSection(props) {
             pollersRef.current.delete(provider);
         }
     }, []);
+    const statusGeneration = useRef(0);
+    const activeRefreshGenRef = useRef(0);
     /** Refetch every provider's status; stop a provider's poller once its attempt settles. */
-    const refresh = useCallback(async () => {
+    const refresh = useCallback(async (options) => {
         if (rpc === undefined)
             return;
-        // Progressive first paint: account identities land instantly (no CLI
-        // spawns), then the full status fills in versions and model counts.
+        if (options?.fromPoll === true && activeRefreshGenRef.current !== 0 && activeRefreshGenRef.current === statusGeneration.current)
+            return;
+        const generation = ++statusGeneration.current;
+        activeRefreshGenRef.current = generation;
         try {
-            const fast = await callSubscriptionsAuth(rpc, 'statusAccounts', {});
-            if (mountedRef.current && fast && typeof fast === 'object' && fast.providers) {
-                setStatuses(fast.providers);
-                setSelectedProvider(current => current ?? sortedSubscriptionProviders(fast.providers)[0].id);
+            // Progressive first paint: account identities land instantly (no CLI
+            // spawns), then the full status fills in versions and model counts.
+            try {
+                const fast = await callSubscriptionsAuth(rpc, 'statusAccounts', {});
+                if (generation !== statusGeneration.current || !mountedRef.current)
+                    return;
+                if (fast && typeof fast === 'object' && fast.providers) {
+                    setStatuses(fast.providers);
+                    setSelectedProvider(current => current ?? sortedSubscriptionProviders(fast.providers)[0].id);
+                }
             }
-        }
-        catch {
-            // An older host without the fast lane still answers full status below.
-        }
-        let response;
-        try {
-            response = await callSubscriptionsAuth(rpc, 'status', {});
-        }
-        catch (error) {
-            // A failed poll must not kill the page; busy providers keep polling and
-            // the action paths report their own errors. But staying silent turns a
-            // persistent failure into an endless "Checking…" — show it instead.
-            const message = error instanceof Error ? error.message : String(error);
+            catch {
+                // An older host without the fast lane still answers full status below.
+            }
+            let response;
+            try {
+                response = await callSubscriptionsAuth(rpc, 'status', {});
+            }
+            catch (error) {
+                // A failed poll must not kill the page; busy providers keep polling and
+                // the action paths report their own errors. But staying silent turns a
+                // persistent failure into an endless "Checking…" — show it instead.
+                const message = error instanceof Error ? error.message : String(error);
+                if (generation === statusGeneration.current && mountedRef.current) {
+                    for (const { id } of PROVIDERS)
+                        setProviderError(id, message);
+                }
+                return;
+            }
+            if (generation !== statusGeneration.current || !mountedRef.current)
+                return;
+            const focused = document.activeElement;
+            const provider = focused instanceof HTMLElement ? focused.closest('[data-subscription-provider]')?.dataset.subscriptionProvider : undefined;
+            focusToRestore.current = focused instanceof HTMLElement && provider ? { element: focused, provider } : null;
+            setStatuses(response.providers);
+            setSelectedProvider(current => current ?? sortedSubscriptionProviders(response.providers)[0].id);
+            // The poll recovered: drop any error line a previous failed poll left.
             for (const { id } of PROVIDERS)
-                setProviderError(id, message);
-            return;
-        }
-        if (!mountedRef.current)
-            return;
-        const focused = document.activeElement;
-        const provider = focused instanceof HTMLElement ? focused.closest('[data-subscription-provider]')?.dataset.subscriptionProvider : undefined;
-        focusToRestore.current = focused instanceof HTMLElement && provider ? { element: focused, provider } : null;
-        setStatuses(response.providers);
-        setSelectedProvider(current => current ?? sortedSubscriptionProviders(response.providers)[0].id);
-        // The poll recovered: drop any error line a previous failed poll left.
-        for (const { id } of PROVIDERS)
-            setProviderError(id, undefined);
-        for (const { id } of PROVIDERS) {
-            const status = response.providers[id];
-            if (status.accounts.length > 0 || !status.busy) {
-                stopPolling(id);
-                // The attempt settled (success, timeout, or cancel): drop the code card.
-                setDeviceCodes((prev) => {
-                    if (prev[id] === undefined)
-                        return prev;
-                    const next = { ...prev };
-                    delete next[id];
-                    return next;
-                });
+                setProviderError(id, undefined);
+            for (const { id } of PROVIDERS) {
+                const status = response.providers[id];
+                if (status === undefined || !status.busy) {
+                    stopPolling(id);
+                    // The attempt settled (success, timeout, or cancel): drop the code card.
+                    setDeviceCodes((prev) => {
+                        if (prev[id] === undefined)
+                            return prev;
+                        const next = { ...prev };
+                        delete next[id];
+                        return next;
+                    });
+                }
             }
+        }
+        finally {
+            if (activeRefreshGenRef.current === generation)
+                activeRefreshGenRef.current = 0;
         }
     }, [rpc, stopPolling, setProviderError]);
     const startPolling = useCallback((provider) => {
         if (pollersRef.current.has(provider))
             return;
-        pollersRef.current.set(provider, setInterval(() => { void refresh(); }, POLL_INTERVAL_MS));
+        pollersRef.current.set(provider, setInterval(() => { void refresh({ fromPoll: true }); }, POLL_INTERVAL_MS));
     }, [refresh]);
     // Initial load; every busy provider (e.g. an attempt started before a page
     // reload) resumes polling. Teardown clears pollers and the mounted guard.
@@ -623,6 +651,7 @@ export function SubscriptionsSection(props) {
             }
             if (!mountedRef.current)
                 return;
+            statusGeneration.current++;
             // Optimistic busy so Cancel and the manual fallback appear before the first poll tick.
             setStatuses(prev => ({
                 ...prev,

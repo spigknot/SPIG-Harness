@@ -353,7 +353,7 @@ def verify(path):
                 'LEGACY_PLUGIN_PAYLOAD')
         require(apk.getinfo(better_harness + '.dsh-plugin/cordis.patch.yml').file_size > 0, 'BETTER_HARNESS_PATCH_MISSING')
         require(json.loads(apk.read(toolkit + 'package.json'))['engines']['dsh'] == dsh_version, 'TOOLKIT_ENGINE')
-        require(b'92100487962c830d' in apk.read(toolkit + 'lib/client.js'), 'TOOLKIT_CLIENT_IDENTITY')
+        require(b'e4625b638da7d529' in apk.read(toolkit + 'lib/client.js'), 'TOOLKIT_CLIENT_IDENTITY')
         require(json.loads(apk.read('assets/spig-deps/undici/package.json'))['version'] == '7.30.2', 'TOOLKIT_UNDICI')
         mobile = apk.read(toolkit + 'src/components/mobile/runtime.js')
         for marker in (b'connection.fetch.register', b'admittedBrowserOwner', b'connection.admit(request)',

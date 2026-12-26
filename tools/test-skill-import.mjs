@@ -200,7 +200,7 @@ try {
     }
   };
   const agent = { session: { surface: { nodes: [] }, seq: 0, eventAt() {} } };
-  const workingDirectory = { ensure: async () => fixture };
+  const workingDirectory = { ensure: async () => fixture, host: () => undefined };
   const tools = {
     register(tool) { registered = tool; },
     get(name) { return name === 'skill' ? registered : undefined; }

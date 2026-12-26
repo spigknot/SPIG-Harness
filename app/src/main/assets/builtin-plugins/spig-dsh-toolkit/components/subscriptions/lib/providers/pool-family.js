@@ -11,12 +11,22 @@ export function orderedAccounts(accounts, order, keyOf = entry => entry.key) {
     const rank = new Map(order.map((key, index) => [key, index]));
     return [...accounts].sort((a, b) => (rank.get(keyOf(a)) ?? order.length) - (rank.get(keyOf(b)) ?? order.length));
 }
+/** Advance the complete provider queue, not just this model's eligible pool. */
+export function rotationQueue(accounts, order, previous, serving) {
+    const keys = orderedAccounts(accounts, order).map(entry => entry.key);
+    if (previous === serving || !keys.includes(serving)) return;
+    const retired = keys.includes(previous) ? previous : undefined;
+    const next = [serving, ...keys.filter(key => key !== serving && key !== retired)];
+    if (retired !== undefined) next.push(retired);
+    return next.some((key, index) => key !== keys[index]) ? next : undefined;
+}
 /** Walk once from the serving account, even when it is now cooling or exhausted.
  * The entry cap applies only to replacements, never to the current account.
  * Unknown usage (e.g. no metered windows) keeps normal ordered failover.
  */
 export function rotationCandidates(members, quotas, current, policy) {
     const { accountOrder, rotationAtPercent, rotationNextMaxPercent } = policy;
+    const enforceLimits = policy.enforceLimits !== false;
     const ordered = orderedAccounts(members, accountOrder, member => member.account);
     const index = current === undefined ? 0 : ordered.findIndex(member => member.account === current);
     const active = ordered[index];
@@ -25,9 +35,9 @@ export function rotationCandidates(members, quotas, current, policy) {
         const quota = quotas.get(member);
         return quota && !quota.exhausted && (quota.available || quota.usedPercent !== undefined || quota.creditFunded);
     };
-    const belowTrigger = member => (quotas.get(member).usedPercent ?? 0) < rotationAtPercent;
+    const belowTrigger = member => !enforceLimits || (quotas.get(member).usedPercent ?? 0) < rotationAtPercent;
     const next = cycle.filter(member => usable(member) && belowTrigger(member)
-        && (quotas.get(member).usedPercent ?? 0) <= rotationNextMaxPercent);
+        && (!enforceLimits || (quotas.get(member).usedPercent ?? 0) <= rotationNextMaxPercent));
     if (usable(active) && (belowTrigger(active) || next.length === 0)) return [active, ...next];
     return next;
 }

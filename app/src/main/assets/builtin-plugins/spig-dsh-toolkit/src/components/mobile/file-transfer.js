@@ -596,7 +596,9 @@ export class FileTransfers {
   async handle(kind, req, res) {
     let rejection;
     try {
-      rejection = this.ctx.connection.requestRejection(req);
+      // Only an admitted Peer may continue; an unknown answer is refused.
+      const admission = this.ctx.connection.admit(req);
+      if (admission?.peer === undefined) rejection = admission?.rejection ?? 503;
     } catch {
       rejection = 503;
     }

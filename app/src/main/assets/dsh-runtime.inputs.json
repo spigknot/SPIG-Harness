@@ -85,12 +85,12 @@
     "app/src/main/assets/user-only-skill-approval-patch.json": "a8e496b16ab90b6626f8176c4744f2f4b38c7b02fac75065f3cff51361908192",
     "app/src/main/assets/web-fetch-http-surrogate-patch.json": "eb4470bcf8e14e3da1fd8399647d80e645dcbc0f161d344294c52b7fd8affaa5",
     "app/src/main/assets/web-fetch-output-surrogate-patch.json": "ae8f3ff6c65bdcf9bd3de48bb88864c4495f08d07a8207ab9fe1b3cc46941943",
-    "app/src/main/assets/web-integration/language.js": "6199d356ebfe2cf59bede04c1980c9ecb776b82dea75e844854d422e5114ce13",
+    "app/src/main/assets/web-integration/language.js": "3c8f0a4913d7106d0571d5e9bf74104f3cf835194f4e8edf9f9e9bbcfaefa5eb",
     "app/src/main/assets/web-integration/session-interaction.js": "6dac58b61d0523376aa514d17019344f56e25da62e7b2530c40b45b02b50a280",
     "app/src/main/assets/welcome-notice-patch.json": "cc7123f11f0102118e2a61770802de710620921b93d69b3c52b6deaaa658cb3b",
     "app/src/main/assets/workspace-default-projects-patch.json": "084f1c2d77fadf234cd7a687dfbb50c0894fba6c87b350bb83a2503b8b2ee5d8",
     "tools/runtime_stable_patches.py": "a3f8a612f433cc024e6495bb180bbff8d7206482019c5710065f3c4cdc175873",
     "tools/runtime_input_contract.py": "1924d38cc7c6e7a26cbaeee1cab66d36f983a82588a7408b2acb17b25eebe3aa"
   },
-  "archive_sha256": "e871fff44384c6c44a0571275659a5fbfa4e45cc96fe05ed879a82a19e2174aa"
+  "archive_sha256": "6358bad4521b13be9923ffff52a800a75502fccebf1860f317c26bdd3794ff64"
 }

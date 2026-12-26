@@ -117,6 +117,14 @@ export function validatePreferences(provider, input) {
         }
         result.promptCacheTtl = raw.promptCacheTtl;
     }
+    if (raw.claudeDeferTools !== undefined) {
+        if (provider !== 'claude')
+            throw new Error('claudeDeferTools is currently supported only for Claude');
+        if (!Array.isArray(raw.claudeDeferTools) || raw.claudeDeferTools.some(pattern => typeof pattern !== 'string' || pattern.length === 0 || pattern !== pattern.trim() || /[\u0000-\u001f\u007f]/.test(pattern))) {
+            throw new Error('claudeDeferTools must be an array of non-empty strings without surrounding whitespace');
+        }
+        result.claudeDeferTools = [...new Set(raw.claudeDeferTools)];
+    }
     if (raw.agyTransport !== undefined) {
         if (provider !== 'antigravity')
             throw new Error('agyTransport is supported only for Antigravity');
@@ -144,6 +152,13 @@ export function validatePreferences(provider, input) {
         if (typeof raw.agyToolBridge !== 'boolean')
             throw new Error('agyToolBridge must be a boolean');
         result.agyToolBridge = raw.agyToolBridge;
+    }
+    if (raw.agyFastMode !== undefined) {
+        if (provider !== 'antigravity')
+            throw new Error('agyFastMode is currently supported only for Antigravity');
+        if (typeof raw.agyFastMode !== 'boolean')
+            throw new Error('agyFastMode must be a boolean');
+        result.agyFastMode = raw.agyFastMode;
     }
     if (raw.fastAllowed !== undefined) {
         if (provider !== 'codex')
@@ -255,6 +270,10 @@ export class ProviderSettingsStore {
     promptCacheTtl() {
         return this.current.providers.claude?.promptCacheTtl;
     }
+    /** The Settings-page Claude deferred tool patterns; undefined follows the plugin config. Read per request, so no clone. */
+    claudeDeferTools() {
+        return this.current.providers.claude?.claudeDeferTools;
+    }
     /** Opt-in to persistent ACP; existing profiles keep the compaction route. */
     agyTransport() {
         return this.current.providers.antigravity?.agyTransport ?? 'compaction';
@@ -270,6 +289,10 @@ export class ProviderSettingsStore {
     /** The Antigravity DSH tool bridge; on unless the user turned it off. */
     agyToolBridge() {
         return this.current.providers.antigravity?.agyToolBridge !== false;
+    }
+    /** The Antigravity Fast Mode; off unless the user turned it on in Settings. */
+    agyFastMode() {
+        return this.current.providers.antigravity?.agyFastMode === true;
     }
     /** Codex fast tier; off unless the user turned it on in Settings. */
     codexFastAllowed() {
@@ -308,11 +331,17 @@ export class ProviderSettingsStore {
     patch(provider, changes) {
         return this.set(provider, changes, true);
     }
-    set(provider, input, merge = false) {
+    set(provider, input, merge = false, { fromEditor = false } = {}) {
         const validated = validatePreferences(provider, input);
         const run = this.writes.then(async () => {
             const next = structuredClone(this.current);
             const preferences = merge ? { ...next.providers[provider], ...validated } : validated;
+            // Only the dedicated switch owns this preference. Resolve it inside the write queue.
+            if (fromEditor && provider === 'antigravity') {
+                const saved = next.providers[provider]?.agyFastMode;
+                if (saved === undefined) delete preferences.agyFastMode;
+                else preferences.agyFastMode = saved;
+            }
             const before = next.providers[provider]?.tools ?? {};
             next.providers[provider] = preferences;
             if (PROVIDER_TOOLS[provider].some(tool => (before[tool] !== false) !== (preferences.tools?.[tool] !== false))) {

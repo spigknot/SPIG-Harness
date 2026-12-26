@@ -269,7 +269,8 @@ function cache(rpc) {
 	if (!value) {
 		value = {
 			values: /* @__PURE__ */ new Map(),
-			listeners: /* @__PURE__ */ new Set()
+			listeners: /* @__PURE__ */ new Set(),
+			rosterListeners: /* @__PURE__ */ new Set()
 		};
 		caches.set(rpc, value);
 	}
@@ -297,6 +298,15 @@ function subscribeUsage(rpc, listener) {
 		cache(rpc).listeners.delete(listener);
 	};
 }
+function publishRoster(rpc, providers) {
+	for (const listener of cache(rpc).rosterListeners) listener(providers);
+}
+function subscribeRoster(rpc, listener) {
+	cache(rpc).rosterListeners.add(listener);
+	return () => {
+		cache(rpc).rosterListeners.delete(listener);
+	};
+}
 /** Called after a status read so logout cannot leave recoverable account history. */
 function retainUsageAccounts(rpc, live) {
 	for (const key of cache(rpc).values.keys()) if (!live.has(key)) cache(rpc).values.delete(key);
@@ -320,6 +330,55 @@ const en = {
 	agyTransportHint: "Tool permissions stay restricted. CLI fallback honors your compaction settings.",
 	agyToolBridgeLabel: "Run DSH tools (shell, files) through the harness",
 	agyToolBridgeHint: "DSH runs the tools with its own sandbox; agy's tools stay blocked.",
+	agyFastModeLabel: "Fast Mode (Beta)",
+	agyFastModeHint: "Batch searches and reads from your next request. This may reopen the ACP context without losing your conversation. Same model and permissions.",
+	agyFastModeCliHint: "Batch searches and reads and shorten large results from your next request. Same model and permissions.",
+	agyFastModeBridgeHint: "Enable the DSH tool bridge above to use Fast Mode. Your saved preference resumes when the bridge is on.",
+	agyMetricsTitle: "Local Fast Mode metrics (30 days)",
+	agyMetricsDisclaimer: "Daily totals (UTC), stored locally without prompts. Counts successful Google calls, including corrections. Tasks may differ; this is not a bill or a savings estimate. Pause or clear applies to every provider's local metrics.",
+	agyMetricsColumn: "Metric",
+	agyMetricsPeriod: "Period (UTC)",
+	agyMetricsTransport: "Transport",
+	agyMetricsRefresh: "Refresh",
+	agyMetricsLoading: "Loading metrics…",
+	agyMetricsPause: "Pause",
+	agyMetricsResume: "Resume",
+	agyMetricsPausedBadge: "Paused",
+	agyMetricsClear: "Clear",
+	agyMetricsClearConfirm: "Clear all providers (30 days)",
+	agyMetricsClearCancel: "Cancel",
+	agyMetricsStorageError: "Local metrics storage error.",
+	agyMetricsPeriodToday: "Today",
+	agyMetricsPeriod7d: "7d",
+	agyMetricsPeriod30d: "30d",
+	agyMetricsTransportAll: "All",
+	agyMetricsTransportAcp: "ACP",
+	agyMetricsTransportCli: "CLI",
+	agyMetricsOff: "Fast Mode OFF",
+	agyMetricsOn: "Fast Mode ON",
+	agyMetricsRequests: "Successful prompts",
+	agyMetricsMeasured: "With tokens",
+	agyMetricsInputTokens: "New tokens",
+	agyMetricsAvgInputTokens: "Avg new tokens / prompt",
+	agyMetricsCacheReadTokens: "Cache read tokens",
+	agyMetricsCacheWriteTokens: "Cache write tokens",
+	agyMetricsOutputTokens: "Output tokens",
+	providerMetricsTitle: "Local usage metrics (30 days)",
+	providerMetricsDisclaimer: "Daily totals (UTC), stored locally without prompts or IDs. Counts successful requests. Pause or clear applies to all local metrics; this is not a bill or a savings estimate.",
+	providerMetricsTotal: "Total",
+	providerMetricsLostPause: "Cache lost: over 5 min idle",
+	providerMetricsLostModel: "Cache lost: model changed",
+	providerMetricsLostEffort: "Cache lost: effort changed",
+	providerMetricsLostOther: "Cache lost: other",
+	providerMetricsLostHint: "Cache lost = tokens of the earlier conversation processed again (times it happened). They are already part of the new or cache write tokens above. The first request after restarting DSH is not compared.",
+	agyMetricsAvgDuration: "Avg duration",
+	agyMetricsPromptBytes: "ACP/CLI bytes",
+	agyMetricsAvgPromptBytes: "Avg bytes / prompt",
+	agyMetricsSavedBytes: "Raw bytes avoided",
+	agyMetricsOptimizations: "Optimizations",
+	agyMetricsRereads: "Rereads replaced",
+	agyMetricsDelegated: "Delegated",
+	agyMetricsEmpty: "No local metrics recorded for this filter.",
 	agyFixLabel: "Avoid empty replies (shell off)",
 	agyFixHint: "The CLI's command executor fails on this host, and with it granted the model can end a turn with an empty reply. This keeps the route shell-free so it answers in text; turning it off gives the CLI every tool.",
 	agyPromptGuardLabel: "Avoid replies to an older topic (long prompts)",
@@ -407,6 +466,12 @@ const en = {
 	claudePromptCacheTtlDefault: "Follow config ({ttl})",
 	claudePromptCacheTtl5m: "5 minutes",
 	claudePromptCacheTtl1h: "1 hour",
+	claudeDeferTools: "Defer tool definitions (tool search)",
+	claudeDeferToolsHint: "Off by default. Marks matching tools with defer_loading and adds Anthropic’s server-side tool search so Claude loads schemas on demand. Use comma-separated names or prefix wildcards (e.g. mcp__*, *). Applies from the next turn.",
+	claudeDeferToolsPatterns: "Deferred tool patterns",
+	claudeDeferToolsPlaceholder: "mcp__*",
+	claudeDeferToolsInvalid: "Enter one or more comma-separated tool names or prefix* patterns (no spaces or control characters), or turn deferred loading off.",
+	claudeDeferToolsConfigNote: "Plugin config default: {patterns}",
 	accountsHint: "Choose which accounts serve pooled LLM requests. Pool exclusion applies only to LLM routing, not tools or session-wide isolation.",
 	accountsTabs: "Connected accounts",
 	scrollProvidersLeft: "Scroll providers left",
@@ -640,6 +705,55 @@ const zh = {
 	agyTransportHint: "工具权限始终受限；回退 CLI 时遵循历史压缩设置。",
 	agyToolBridgeLabel: "通过 DSH 运行工具（shell、文件）",
 	agyToolBridgeHint: "DSH 在自己的沙箱中执行工具；agy 自带工具保持禁用。",
+	agyFastModeLabel: "快速模式（Beta）",
+	agyFastModeHint: "从下一次请求起批量搜索和读取。可能会重新建立 ACP 上下文，但不会丢失对话。模型和权限保持不变。",
+	agyFastModeCliHint: "从下一次请求起批量搜索、读取并缩短过长的结果。模型和权限保持不变。",
+	agyFastModeBridgeHint: "请先启用上方的 DSH 工具桥接，快速模式会恢复已保存的设置。",
+	agyMetricsTitle: "本地快速模式指标（30 天）",
+	agyMetricsDisclaimer: "仅在本地保存每日汇总（UTC），不含提示词。统计成功的 Google 请求，包括纠正请求。任务可能不同，不代表账单或节省估算。暂停或清除适用于所有提供商的本地指标。",
+	agyMetricsColumn: "指标",
+	agyMetricsPeriod: "时间范围（UTC）",
+	agyMetricsTransport: "传输方式",
+	agyMetricsRefresh: "刷新",
+	agyMetricsLoading: "正在加载指标…",
+	agyMetricsPause: "暂停",
+	agyMetricsResume: "恢复",
+	agyMetricsPausedBadge: "已暂停",
+	agyMetricsClear: "清除",
+	agyMetricsClearConfirm: "清除所有提供商 30 天的记录",
+	agyMetricsClearCancel: "取消",
+	agyMetricsStorageError: "本地指标存储错误。",
+	agyMetricsPeriodToday: "今天",
+	agyMetricsPeriod7d: "7 天",
+	agyMetricsPeriod30d: "30 天",
+	agyMetricsTransportAll: "全部",
+	agyMetricsTransportAcp: "ACP",
+	agyMetricsTransportCli: "CLI",
+	agyMetricsOff: "快速模式关闭",
+	agyMetricsOn: "快速模式开启",
+	agyMetricsRequests: "成功提示数",
+	agyMetricsMeasured: "含 Token 统计",
+	agyMetricsInputTokens: "新增 Token",
+	agyMetricsAvgInputTokens: "平均新增 Token / 提示",
+	agyMetricsCacheReadTokens: "缓存读取 Token",
+	agyMetricsCacheWriteTokens: "缓存写入 Token",
+	agyMetricsOutputTokens: "输出 Token",
+	providerMetricsTitle: "本地用量指标（30 天）",
+	providerMetricsDisclaimer: "仅在本地保存每日汇总（UTC），不含提示词或 ID。统计成功的请求。暂停或清除适用于全部本地指标；不代表账单或节省估算。",
+	providerMetricsTotal: "总计",
+	providerMetricsLostPause: "缓存丢失：空闲超过 5 分钟",
+	providerMetricsLostModel: "缓存丢失：更换模型",
+	providerMetricsLostEffort: "缓存丢失：更改推理强度",
+	providerMetricsLostOther: "缓存丢失：其他",
+	providerMetricsLostHint: "缓存丢失 = 重新处理的先前对话 Token（发生次数），已包含在上方的新增或缓存写入 Token 中。重启 DSH 后的首个请求不参与比较。",
+	agyMetricsAvgDuration: "平均耗时",
+	agyMetricsPromptBytes: "ACP/CLI 字节",
+	agyMetricsAvgPromptBytes: "平均字节 / 提示",
+	agyMetricsSavedBytes: "避免的原始字节",
+	agyMetricsOptimizations: "优化次数",
+	agyMetricsRereads: "替换的重复读取",
+	agyMetricsDelegated: "委托次数",
+	agyMetricsEmpty: "当前筛选条件下暂无本地指标。",
 	agyFixLabel: "避免空回复（不使用 shell）",
 	agyFixHint: "本机的 CLI 命令执行器会失败；授予该权限后，模型可能以空回复结束本轮。开启后该路由不带 shell，模型以文本回复；关闭则授予 CLI 全部工具。",
 	agyPromptGuardLabel: "避免回复旧话题（长提示）",
@@ -728,6 +842,12 @@ const zh = {
 	claudePromptCacheTtlDefault: "跟随配置（{ttl}）",
 	claudePromptCacheTtl5m: "5 分钟",
 	claudePromptCacheTtl1h: "1 小时",
+	claudeDeferTools: "延迟加载工具定义（工具搜索）",
+	claudeDeferToolsHint: "默认关闭。将匹配的工具标记为 defer_loading 并启用 Anthropic 服务端工具搜索，让 Claude 按需加载定义。使用逗号分隔的工具名或前缀通配符（如 mcp__*、*）。保存后从下一轮对话生效。",
+	claudeDeferToolsPatterns: "延迟加载工具模式",
+	claudeDeferToolsPlaceholder: "mcp__*",
+	claudeDeferToolsInvalid: "请输入一个或多个逗号分隔的工具名或前缀*模式（不含空格或控制字符），或关闭延迟加载。",
+	claudeDeferToolsConfigNote: "插件配置默认值：{patterns}",
 	accountsHint: "选择参与账号池 LLM 请求的账号。退出账号池仅影响 LLM 路由，不影响工具，也不代表整个会话隔离。",
 	accountsTabs: "已连接账号",
 	scrollProvidersLeft: "向左滚动服务商",
@@ -1161,6 +1281,77 @@ function visibleUsageWindows(provider, windows, visibleModels) {
 */
 const SUBSCRIPTIONS_AUTH_CHANNEL = "/api";
 const SUBSCRIPTIONS_AUTH_PREFIX = "subscriptions-auth.";
+// Share a single light roster poll while either multi-account list is visible.
+// Do not fetch usage or CLI/catalog data just to observe a rotation.
+const orderPolls = new WeakMap();
+function watchAccountOrder(rpc, listener) {
+	let poll = orderPolls.get(rpc);
+	if (!poll) {
+		const listeners = new Set();
+		let pending = false;
+		const update = async () => {
+			if (pending || document.hidden) return;
+			pending = true;
+			try {
+				const { providers } = await callSubscriptionsAuth(rpc, "statusAccounts", {});
+				for (const notify of listeners) notify(providers);
+			} catch { /* A failed read must not reset the last known queue. */ }
+			finally { pending = false; }
+		};
+		poll = { listeners, timer: setInterval(update, 3000), update };
+		orderPolls.set(rpc, poll);
+	}
+	poll.listeners.add(listener);
+	void poll.update();
+	return () => {
+		poll.listeners.delete(listener);
+		if (!poll.listeners.size) {
+			clearInterval(poll.timer);
+			orderPolls.delete(rpc);
+		}
+	};
+}
+/** Reorder existing rows and sync roster metadata (such as isDefault) without reassigning cached usage. */
+function syncAccountOrder(view, status) {
+	const rows = view.accounts;
+	const order = status?.accounts;
+	if (!order || rows.length !== order.length) return view;
+	const keyed = new Map(rows.map((row) => [row.key, row]));
+	let changed = false;
+	const accounts = [];
+	for (let i = 0; i < order.length; i++) {
+		const next = order[i];
+		const existing = keyed.get(next.key);
+		if (!existing) return view;
+		const nextDefault = next.isDefault === true;
+		const nextAccount = next.account !== void 0 ? next.account : existing.account;
+		const nextPlan = next.plan !== void 0 ? next.plan : existing.plan;
+		const rowChanged = existing.isDefault !== nextDefault
+			|| existing.account !== nextAccount
+			|| (existing.usage?.plan === void 0 && existing.plan !== nextPlan);
+		if (rows[i]?.key !== next.key || rowChanged) changed = true;
+		accounts.push(rowChanged ? {
+			...existing,
+			isDefault: nextDefault,
+			...(nextAccount === void 0 ? {} : { account: nextAccount }),
+			...(existing.usage?.plan === void 0 && nextPlan !== void 0 ? { plan: nextPlan } : {})
+		} : existing);
+	}
+	return changed ? { ...view, accounts } : view;
+}
+/** True when any provider gained or lost an account key between two snapshots. */
+function rosterMembershipChanged(previousProviders, nextProviders) {
+	if (!previousProviders || !nextProviders) return false;
+	const ids = new Set([...Object.keys(previousProviders), ...Object.keys(nextProviders)]);
+	for (const id of ids) {
+		const prev = previousProviders[id]?.accounts ?? [];
+		const next = nextProviders[id]?.accounts ?? [];
+		if (prev.length !== next.length) return true;
+		const prevKeys = new Set(prev.map((account) => account.key));
+		for (const account of next) if (!prevKeys.has(account.key)) return true;
+	}
+	return false;
+}
 /** Business error returned by a `subscriptions-auth` endpoint (error branch message). */
 var SubscriptionsAuthError = class extends Error {};
 /**
@@ -1197,6 +1388,9 @@ async function callSubscriptionsAuth(rpc, endpoint, payload) {
 	if (endpoint === "status") {
 		const status = result.value;
 		retainUsageAccounts(rpc, new Set(Object.entries(status.providers).flatMap(([provider, state]) => state.accounts.map((account) => `${provider}:${account.key}`))));
+		publishRoster(rpc, status.providers);
+	} else if (endpoint === "logout" || endpoint === "setDefault") {
+		publishRoster(rpc, void 0);
 	}
 	return value;
 }
@@ -1281,7 +1475,7 @@ function rotationPreferencesPayload(provider, accountOrder, rotationAllowed, rot
 }
 /** Preserve preferences managed outside the model editor. */
 function mergeLatestAccounts(draft, latest) {
-	const { accounts: _accounts, agyTransport: _transport, agyFix: _fix, agyPromptGuard: _guard, agyToolBridge: _bridge, fastAllowed: _fast, rotationAllowed: _rotation, accountOrder: _order, rotationAtPercent: _at, rotationNextMaxPercent: _next, ...settings } = draft;
+	const { accounts: _accounts, agyTransport: _transport, agyFix: _fix, agyPromptGuard: _guard, agyToolBridge: _bridge, agyFastMode: _fastMode, fastAllowed: _fast, rotationAllowed: _rotation, accountOrder: _order, rotationAtPercent: _at, rotationNextMaxPercent: _next, ...settings } = draft;
 	return {
 		...settings,
 		...latest.accounts === void 0 ? {} : { accounts: latest.accounts },
@@ -1289,6 +1483,7 @@ function mergeLatestAccounts(draft, latest) {
 		...latest.agyFix === void 0 ? {} : { agyFix: latest.agyFix },
 		...latest.agyPromptGuard === void 0 ? {} : { agyPromptGuard: latest.agyPromptGuard },
 		...latest.agyToolBridge === void 0 ? {} : { agyToolBridge: latest.agyToolBridge },
+		...latest.agyFastMode === void 0 ? {} : { agyFastMode: latest.agyFastMode },
 		...latest.fastAllowed === void 0 ? {} : { fastAllowed: latest.fastAllowed },
 		...latest.rotationAllowed === void 0 ? {} : { rotationAllowed: latest.rotationAllowed },
 		...latest.accountOrder === void 0 ? {} : { accountOrder: latest.accountOrder },
@@ -2580,6 +2775,8 @@ function ProviderAccountManager({ provider, name, accountsVersion, cliManaged, r
 	const title = (0, react.useId)();
 	const description = (0, react.useId)();
 	const cacheTtlId = (0, react.useId)();
+	const deferToolsId = (0, react.useId)();
+	const deferPatternsId = (0, react.useId)();
 	const displayNameId = (0, react.useId)();
 	const tabIdPrefix = (0, react.useId)();
 	const [selectedAccount, setSelectedAccount] = (0, react.useState)();
@@ -2603,6 +2800,10 @@ function ProviderAccountManager({ provider, name, accountsVersion, cliManaged, r
 	/** '' follows the plugin config; otherwise an explicit TTL. */
 	const [cacheTtl, setCacheTtl] = (0, react.useState)("");
 	const [cacheTtlDirty, setCacheTtlDirty] = (0, react.useState)(false);
+	const [deferEnabled, setDeferEnabled] = (0, react.useState)(false);
+	const [deferPatternsText, setDeferPatternsText] = (0, react.useState)("");
+	const [deferDirty, setDeferDirty] = (0, react.useState)(false);
+	const [deferSubmitted, setDeferSubmitted] = (0, react.useState)(false);
 	const [contextWindow, setContextWindow] = (0, react.useState)("");
 	const [outputReserve, setOutputReserve] = (0, react.useState)("");
 	const [contextDirty, setContextDirty] = (0, react.useState)(false);
@@ -2631,6 +2832,9 @@ function ProviderAccountManager({ provider, name, accountsVersion, cliManaged, r
 				if (!initialized.current) {
 					setDisplayName(data.settings.displayName ?? "");
 					setCacheTtl(data.settings.promptCacheTtl ?? "");
+					const initialDefer = data.settings.claudeDeferTools ?? data.claudeDeferToolsDefault ?? [];
+					setDeferEnabled(initialDefer.length > 0);
+					setDeferPatternsText(initialDefer.join(", "));
 					setContextWindow(data.settings.contextWindow?.toString() ?? "");
 					setOutputReserve(data.settings.defaultMaxTokens?.toString() ?? "");
 					initialized.current = true;
@@ -2670,6 +2874,12 @@ function ProviderAccountManager({ provider, name, accountsVersion, cliManaged, r
 		const parsed = Number(value);
 		return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : void 0;
 	}
+	function parseDeferPatterns(value) {
+		const parts = value.split(/[,\n]/).map((item) => item.trim()).filter(Boolean);
+		if (parts.length === 0 || parts.some((pattern) => /[\s\u0000-\u001f\u007f]/.test(pattern))) return void 0;
+		return [...new Set(parts)];
+	}
+	const deferInvalid = deferEnabled && parseDeferPatterns(deferPatternsText) === void 0;
 	const contextInvalid = contextWindow !== "" && parseBudget(contextWindow) === void 0;
 	const reserveInvalid = outputReserve !== "" && parseBudget(outputReserve) === void 0;
 	function edit(key, next) {
@@ -2687,6 +2897,10 @@ function ProviderAccountManager({ provider, name, accountsVersion, cliManaged, r
 		if (saveLock.current) return;
 		if (provider === "codex" && (contextInvalid || reserveInvalid)) {
 			setBudgetSubmitted(true);
+			return;
+		}
+		if (provider === "claude" && deferDirty && deferInvalid) {
+			setDeferSubmitted(true);
 			return;
 		}
 		const models = editor.current === null ? { efforts: [] } : editor.current.collect();
@@ -2707,15 +2921,18 @@ function ProviderAccountManager({ provider, name, accountsVersion, cliManaged, r
 			}
 			const latest = await callSubscriptionsAuth(rpc, "providerSettings", { provider });
 			if (!alive.current) return;
-			const { displayName: _staleName, promptCacheTtl: _staleTtl, contextWindow: _staleContext, defaultMaxTokens: _staleReserve,...rest } = mergeAccountChanges(models.settings === void 0 ? latest.settings : mergeLatestAccounts(models.settings, latest.settings), changes);
+			const { displayName: _staleName, promptCacheTtl: _staleTtl, claudeDeferTools: _staleDefer, contextWindow: _staleContext, defaultMaxTokens: _staleReserve,...rest } = mergeAccountChanges(models.settings === void 0 ? latest.settings : mergeLatestAccounts(models.settings, latest.settings), changes);
 			const savedName = nameDirty ? displayName.trim() : latest.settings.displayName;
 			const savedTtl = cacheTtlDirty ? cacheTtl : latest.settings.promptCacheTtl;
+			const configDeferDefault = latest.claudeDeferToolsDefault ?? [];
+			const savedDefer = deferDirty ? deferEnabled ? parseDeferPatterns(deferPatternsText) : configDeferDefault.length > 0 ? [] : void 0 : latest.settings.claudeDeferTools;
 			const savedContext = contextDirty ? parseBudget(contextWindow) : latest.settings.contextWindow;
 			const savedReserve = reserveDirty ? parseBudget(outputReserve) : latest.settings.defaultMaxTokens;
 			const settings = {
 				...rest,
 				...savedName ? { displayName: savedName } : {},
 				...savedTtl ? { promptCacheTtl: savedTtl } : {},
+				...savedDefer === void 0 ? {} : { claudeDeferTools: savedDefer },
 				...savedContext === void 0 ? {} : { contextWindow: savedContext },
 				...savedReserve === void 0 ? {} : { defaultMaxTokens: savedReserve }
 			};
@@ -2876,6 +3093,68 @@ function ProviderAccountManager({ provider, name, accountsVersion, cliManaged, r
 								/* @__PURE__ */ (0, react_jsx_runtime.jsx)("small", {
 									className: "dsh-subscription-hint",
 									children: t("claudePromptCacheTtlHint")
+								})
+							]
+						}),
+						provider === "claude" && /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("section", {
+							style: {
+								...stack,
+								gap: 6,
+								paddingBottom: 8
+							},
+							children: [
+								/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("label", {
+									htmlFor: deferToolsId,
+									style: actions,
+									children: [/* @__PURE__ */ (0, react_jsx_runtime.jsx)("input", {
+										id: deferToolsId,
+										type: "checkbox",
+										checked: deferEnabled,
+										onChange: (event) => {
+											const next = event.target.checked;
+											setDeferEnabled(next);
+											if (next && !deferPatternsText.trim()) setDeferPatternsText("mcp__*");
+											setDeferDirty(true);
+										}
+									}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("strong", { children: t("claudeDeferTools") })]
+								}),
+								deferEnabled && /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+									style: {
+										...stack,
+										gap: 6
+									},
+									children: [
+										/* @__PURE__ */ (0, react_jsx_runtime.jsx)("label", {
+											htmlFor: deferPatternsId,
+											className: "dsh-subscription-label",
+											children: t("claudeDeferToolsPatterns")
+										}),
+										/* @__PURE__ */ (0, react_jsx_runtime.jsx)("input", {
+											id: deferPatternsId,
+											type: "text",
+											value: deferPatternsText,
+											placeholder: t("claudeDeferToolsPlaceholder"),
+											"aria-describedby": deferSubmitted && deferInvalid ? deferPatternsId + "-error" : void 0,
+											"aria-invalid": deferSubmitted && deferInvalid || void 0,
+											onChange: (event) => {
+												setDeferPatternsText(event.target.value);
+												setDeferDirty(true);
+											}
+										}),
+										deferSubmitted && deferInvalid && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("small", {
+											id: deferPatternsId + "-error",
+											role: "alert",
+											children: t("claudeDeferToolsInvalid")
+										})
+									]
+								}),
+								(catalog.claudeDeferToolsDefault?.length ?? 0) > 0 && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("small", {
+									className: "dsh-subscription-hint",
+									children: t("claudeDeferToolsConfigNote", { patterns: catalog.claudeDeferToolsDefault.join(", ") })
+								}),
+								/* @__PURE__ */ (0, react_jsx_runtime.jsx)("small", {
+									className: "dsh-subscription-hint",
+									children: t("claudeDeferToolsHint")
 								})
 							]
 						}),
@@ -3208,7 +3487,7 @@ function ProviderAccountManager({ provider, name, accountsVersion, cliManaged, r
 						}), /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
 							type: "button",
 							className: "dsh-subscription-primary",
-							disabled: loading || saving || !Object.keys(changes).length && !modelsDirty && !nameDirty && !cacheTtlDirty && !contextDirty && !reserveDirty,
+							disabled: loading || saving || !Object.keys(changes).length && !modelsDirty && !nameDirty && !cacheTtlDirty && !deferDirty && !contextDirty && !reserveDirty,
 							onClick: () => {
 								save();
 							},
@@ -3895,7 +4174,10 @@ function messageColor(tone) {
 * @param props - current value, busy flag, change handler and section translate.
 * @returns the switch row.
 */
-function AgyFixSwitch({ on, busy, onChange, t, labelKey = "agyFixLabel", hintKey = "agyFixHint" }) {
+function AgyFixSwitch({ on, busy, disabled = false, onChange, t, labelKey = "agyFixLabel", hintKey = "agyFixHint", disabledHintKey }) {
+	const descriptionId = (0, react.useId)();
+	const blocked = busy || disabled;
+	const shownHintKey = disabled && disabledHintKey ? disabledHintKey : hintKey;
 	return (0, react_jsx_runtime.jsxs)("div", {
 		style: styles$5.agyFixRow,
 		children: [(0, react_jsx_runtime.jsxs)("div", {
@@ -3903,23 +4185,28 @@ function AgyFixSwitch({ on, busy, onChange, t, labelKey = "agyFixLabel", hintKey
 			children: [(0, react_jsx_runtime.jsx)("span", {
 				style: styles$5.agyFixLabel,
 				children: t(labelKey)
-			}), hintKey ? (0, react_jsx_runtime.jsx)("span", {
+			}), shownHintKey ? (0, react_jsx_runtime.jsx)("span", {
+				id: descriptionId,
 				style: styles$5.agyFixHint,
-				children: t(hintKey)
+				children: t(shownHintKey)
 			}) : null]
 		}), (0, react_jsx_runtime.jsx)("button", {
 			type: "button",
 			role: "switch",
 			"aria-checked": on,
 			"aria-label": t(labelKey),
-			disabled: busy,
-			onClick: () => onChange(!on),
+			"aria-describedby": shownHintKey ? descriptionId : void 0,
+			"aria-busy": Boolean(busy),
+			disabled: blocked,
+			onClick: () => {
+				if (!blocked) onChange(!on);
+			},
 			style: {
 				...styles$5.toggle,
 				...(on ? styles$5.toggleOn : {}),
-				...(busy ? {
+				...(blocked ? {
 					opacity: .6,
-					cursor: "wait"
+					cursor: disabled ? "not-allowed" : "wait"
 				} : {})
 			},
 			children: (0, react_jsx_runtime.jsx)("span", { style: on ? {
@@ -3929,7 +4216,7 @@ function AgyFixSwitch({ on, busy, onChange, t, labelKey = "agyFixLabel", hintKey
 		})]
 	});
 }
-function AntigravityTransportSetting({ status, busy, onTransportChange, fixBusy, onFixChange, guardBusy, onGuardChange, bridgeBusy, onBridgeChange, t }) {
+function AntigravityTransportSetting({ status, busy, onTransportChange, fixBusy, onFixChange, guardBusy, onGuardChange, bridgeBusy, onBridgeChange, fastBusy, onFastChange, t }) {
 	const hintId = (0, react.useId)();
 	const mode = status?.agyTransport ?? "compaction";
 	// The DSH tool bridge works on both transports. While it is on, tool calls
@@ -3945,7 +4232,7 @@ function AntigravityTransportSetting({ status, busy, onTransportChange, fixBusy,
 				children: t("agyTransportLabel")
 			}), (0, react_jsx_runtime.jsxs)("select", {
 				value: mode,
-				disabled: !status || busy || fixBusy || guardBusy || bridgeBusy,
+				disabled: !status || busy || fixBusy || guardBusy || bridgeBusy || fastBusy,
 				"aria-describedby": hintId,
 				onChange: (event) => onTransportChange(event.target.value),
 				children: [(0, react_jsx_runtime.jsx)("option", {
@@ -3968,11 +4255,24 @@ function AntigravityTransportSetting({ status, busy, onTransportChange, fixBusy,
 			})]
 		}), (0, react_jsx_runtime.jsx)(AgyFixSwitch, {
 			on: bridgeOn,
-			busy: !status || busy || bridgeBusy,
+			busy: !status || busy || bridgeBusy || fastBusy,
 			onChange: onBridgeChange,
 			labelKey: "agyToolBridgeLabel",
 			hintKey: "agyToolBridgeHint",
 			t
+		}), (0, react_jsx_runtime.jsx)(AgyFixSwitch, {
+			on: bridgeOn && status?.agyFastMode === true,
+			busy: !status || busy || bridgeBusy || fastBusy,
+			disabled: !bridgeOn,
+			onChange: onFastChange,
+			labelKey: "agyFastModeLabel",
+			hintKey: mode === "acp" ? "agyFastModeHint" : "agyFastModeCliHint",
+			disabledHintKey: "agyFastModeBridgeHint",
+			t
+		}), fastBusy && (0, react_jsx_runtime.jsx)("span", {
+			role: "status",
+			style: styles$5.statusLine,
+			children: t("modelDefaultsSaving")
 		}), mode === "compaction" && !bridgeOn && (0, react_jsx_runtime.jsx)(AgyFixSwitch, {
 			on: status?.agyFix !== false,
 			busy: !status || busy || fixBusy,
@@ -4057,6 +4357,215 @@ function ProviderApiKeyForm({ provider, t, hintKey, keyValue, setKeyValue, label
 		]
 	});
 }
+function AgyMetricsPanel({ provider = "antigravity", rpc, t }) {
+	const panelId = (0, react.useId)();
+	const [expanded, setExpanded] = (0, react.useState)(false);
+	const [snapshot, setSnapshot] = (0, react.useState)(null);
+	const [loading, setLoading] = (0, react.useState)(false);
+	const [busy, setBusy] = (0, react.useState)(false);
+	const [error, setError] = (0, react.useState)("");
+	const [period, setPeriod] = (0, react.useState)("30d");
+	const [transport, setTransport] = (0, react.useState)("all");
+	const [confirmClear, setConfirmClear] = (0, react.useState)(false);
+	const lock = (0, react.useRef)(false);
+	const runAction = async (action) => {
+		if (!rpc || lock.current || busy || loading || (action && !snapshot)) return;
+		lock.current = true;
+		const pending = action ? setBusy : setLoading;
+		pending(true);
+		setConfirmClear(false);
+		setError("");
+		try {
+			const next = action ? await callSubscriptionsAuth(rpc, "setAgyMetrics", { action }) : await callSubscriptionsAuth(rpc, "agyMetrics", {});
+			setSnapshot(next);
+		} catch (err) {
+			setError(messageOf(err));
+		} finally {
+			lock.current = false;
+			pending(false);
+		}
+	};
+	const loadMetrics = () => runAction();
+	const toggleExpand = () => {
+		const next = !expanded;
+		setExpanded(next);
+		setConfirmClear(false);
+		if (next && !loading) return loadMetrics();
+	};
+	const isAgy = provider === "antigravity";
+	const titleKey = isAgy ? "agyMetricsTitle" : "providerMetricsTitle";
+	const disclaimerKey = isAgy ? "agyMetricsDisclaimer" : "providerMetricsDisclaimer";
+	const cutoffDate = (daysBack) => new Date(Date.now() - daysBack * 86400000).toISOString().slice(0, 10);
+	const minDate = period === "today" ? cutoffDate(0) : period === "7d" ? cutoffDate(6) : cutoffDate(29);
+	const days = Array.isArray(snapshot?.days) ? snapshot.days.filter((d) => d && typeof d.date === "string" && d.date >= minDate && (d.provider ?? "antigravity") === provider && (!isAgy || transport === "all" || d.transport === transport)) : [];
+	const sumGroup = (fastFlag) => {
+		const acc = { requests: 0, measured: 0, inputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, outputTokens: 0, promptBytes: 0, savedBytes: 0, optimizations: 0, rereads: 0, durationMs: 0, delegated: 0, cacheLostPause: 0, cacheLostPauseTokens: 0, cacheLostModel: 0, cacheLostModelTokens: 0, cacheLostEffort: 0, cacheLostEffortTokens: 0, cacheLostOther: 0, cacheLostOtherTokens: 0 };
+		for (const d of days) {
+			if (fastFlag !== void 0 && Boolean(d.fast) !== fastFlag) continue;
+			for (const k of Object.keys(acc)) acc[k] += Number(d[k]) || 0;
+		}
+		return acc;
+	};
+	const off = sumGroup(false);
+	const on = sumGroup(true);
+	const total = isAgy ? off : sumGroup(void 0);
+	const fmt = (n) => Number(n || 0).toLocaleString();
+	const fmtMs = (ms, req) => req > 0 ? `${Math.round(ms / req)} ms` : "—";
+	const fmtTok = (tok, measured) => measured > 0 ? fmt(tok) : "—";
+	const disabled = loading || busy;
+	const button = { color: "inherit", font: "inherit", background: "transparent", padding: "5px 9px", borderRadius: 8, border: "1px solid var(--dsw-alias-border-l2)", cursor: disabled ? "default" : "pointer" };
+	const selected = { ...button, fontWeight: 600, borderColor: "var(--dsw-alias-label-secondary)", background: "var(--dsw-alias-bg-layer-3)" };
+	const filter = (name, values, current, change) => (0, react_jsx_runtime.jsx)("div", {
+		role: "group", "aria-label": t(name), style: { display: "flex", gap: 4, flexWrap: "wrap" },
+		children: values.map(([val, key]) => (0, react_jsx_runtime.jsx)("button", {
+			type: "button", "aria-pressed": current === val, style: current === val ? selected : button,
+			disabled, onClick: () => { setConfirmClear(false); change(val); }, children: t(key)
+		}, val))
+	});
+	const rows = isAgy ? [
+		[t("agyMetricsRequests"), fmt(off.requests), fmt(on.requests)],
+		[t("agyMetricsMeasured"), fmt(off.measured), fmt(on.measured)],
+		[t("agyMetricsInputTokens"), fmtTok(off.inputTokens, off.measured), fmtTok(on.inputTokens, on.measured)],
+		[t("agyMetricsAvgInputTokens"), off.measured > 0 ? fmt(Math.round(off.inputTokens / off.measured)) : "—", on.measured > 0 ? fmt(Math.round(on.inputTokens / on.measured)) : "—"],
+		[t("agyMetricsCacheReadTokens"), fmtTok(off.cacheReadTokens, off.measured), fmtTok(on.cacheReadTokens, on.measured)],
+		[t("agyMetricsOutputTokens"), fmtTok(off.outputTokens, off.measured), fmtTok(on.outputTokens, on.measured)],
+		[t("agyMetricsAvgDuration"), fmtMs(off.durationMs, off.requests), fmtMs(on.durationMs, on.requests)],
+		[t("agyMetricsPromptBytes"), fmt(off.promptBytes), fmt(on.promptBytes)],
+		[t("agyMetricsAvgPromptBytes"), off.requests > 0 ? fmt(Math.round(off.promptBytes / off.requests)) : "—", on.requests > 0 ? fmt(Math.round(on.promptBytes / on.requests)) : "—"],
+		[t("agyMetricsSavedBytes"), fmt(off.savedBytes), fmt(on.savedBytes)],
+		[t("agyMetricsOptimizations"), fmt(off.optimizations), fmt(on.optimizations)],
+		[t("agyMetricsRereads"), fmt(off.rereads), fmt(on.rereads)],
+		[t("agyMetricsDelegated"), fmt(off.delegated), fmt(on.delegated)]
+	] : [
+		[t("agyMetricsRequests"), fmt(total.requests)],
+		[t("agyMetricsMeasured"), fmt(total.measured)],
+		[t("agyMetricsInputTokens"), fmtTok(total.inputTokens, total.measured)],
+		[t("agyMetricsAvgInputTokens"), total.measured > 0 ? fmt(Math.round(total.inputTokens / total.measured)) : "—"],
+		[t("agyMetricsCacheReadTokens"), fmtTok(total.cacheReadTokens, total.measured)],
+		...provider === "claude" ? [[t("agyMetricsCacheWriteTokens"), fmtTok(total.cacheWriteTokens, total.measured)]] : [],
+		[t("agyMetricsOutputTokens"), fmtTok(total.outputTokens, total.measured)],
+		[t("agyMetricsAvgDuration"), fmtMs(total.durationMs, total.requests)],
+		[t("agyMetricsDelegated"), fmt(total.delegated)],
+		...["Pause", "Model", "Effort", "Other"].map((cause) => [t(`providerMetricsLost${cause}`), total[`cacheLost${cause}`] > 0 ? `${fmt(total[`cacheLost${cause}Tokens`])} (${fmt(total[`cacheLost${cause}`])}×)` : "0"])
+	];
+	return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+		style: { marginTop: 8, fontSize: 12 },
+		children: [
+			/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("button", {
+				type: "button",
+				"aria-expanded": expanded,
+				"aria-controls": panelId,
+				onClick: toggleExpand,
+				style: { ...button, border: 0, paddingLeft: 0, fontWeight: 500 },
+				children: [expanded ? "▾ " : "▸ ", t(titleKey), !expanded && snapshot?.paused ? ` · ${t("agyMetricsPausedBadge")}` : ""]
+			}),
+			expanded && /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+				id: panelId,
+				style: { marginTop: 6, paddingTop: 8, borderTop: "1px solid var(--dsw-alias-border-l2)", overflowX: "auto" },
+				children: [
+					/* @__PURE__ */ (0, react_jsx_runtime.jsx)("p", {
+						style: styles$5.statusLine,
+						children: t(disclaimerKey)
+					}),
+					snapshot?.paused && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", {
+						role: "status",
+						style: styles$5.statusLine,
+						children: t("agyMetricsPausedBadge")
+					}),
+					snapshot?.storageError && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("p", {
+						role: "alert",
+						style: styles$5.errorLine,
+						children: t("agyMetricsStorageError")
+					}),
+					error && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("p", {
+						role: "alert",
+						style: styles$5.errorLine,
+						children: error
+					}),
+					/* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
+						style: { display: "flex", flexWrap: "wrap", gap: 6, margin: "6px 0" },
+						children: [
+							filter("agyMetricsPeriod", [["today", "agyMetricsPeriodToday"], ["7d", "agyMetricsPeriod7d"], ["30d", "agyMetricsPeriod30d"]], period, setPeriod),
+							isAgy && filter("agyMetricsTransport", [["all", "agyMetricsTransportAll"], ["acp", "agyMetricsTransportAcp"], ["cli", "agyMetricsTransportCli"]], transport, setTransport),
+							/* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+								type: "button",
+								disabled, style: button,
+								onClick: loadMetrics,
+								children: t("agyMetricsRefresh")
+							}),
+							/* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+								type: "button",
+								disabled: disabled || !snapshot, style: button,
+								onClick: () => runAction(snapshot?.paused ? "resume" : "pause"),
+								children: t(snapshot?.paused ? "agyMetricsResume" : "agyMetricsPause")
+							}),
+							!confirmClear ? /* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+								type: "button",
+								disabled: disabled || !snapshot, style: button,
+								onClick: () => setConfirmClear(true),
+								children: t("agyMetricsClear")
+							}) : /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("span", {
+								style: { display: "inline-flex", gap: 4 },
+								children: [
+									/* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+										type: "button",
+										disabled, style: { ...button, color: "var(--dsw-alias-state-error-primary)", borderColor: "currentColor" },
+										onClick: () => runAction("clear"),
+										children: t("agyMetricsClearConfirm")
+									}),
+									/* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {
+										type: "button",
+										disabled, style: button,
+										onClick: () => setConfirmClear(false),
+										children: t("agyMetricsClearCancel")
+									})
+								]
+							})
+						]
+					}),
+					loading && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("p", {
+						role: "status",
+						style: styles$5.statusLine,
+						children: t("agyMetricsLoading")
+					}),
+					!loading && days.length === 0 ? /* @__PURE__ */ (0, react_jsx_runtime.jsx)("p", {
+						style: styles$5.statusLine,
+						children: t("agyMetricsEmpty")
+					}) : !loading && /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("table", {
+						"aria-label": t(titleKey),
+						style: { width: "100%", borderCollapse: "collapse", lineHeight: "20px", fontSize: 12, fontVariantNumeric: "tabular-nums" },
+						children: [
+							/* @__PURE__ */ (0, react_jsx_runtime.jsx)("thead", {
+								children: /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("tr", {
+									children: isAgy ? [
+										(0, react_jsx_runtime.jsx)("th", { scope: "col", style: { textAlign: "left", padding: "2px 4px" }, children: t("agyMetricsColumn") }),
+										(0, react_jsx_runtime.jsx)("th", { scope: "col", style: { textAlign: "right", padding: "2px 4px" }, children: t("agyMetricsOff") }),
+										(0, react_jsx_runtime.jsx)("th", { scope: "col", style: { textAlign: "right", padding: "2px 4px" }, children: t("agyMetricsOn") })
+									] : [
+										(0, react_jsx_runtime.jsx)("th", { scope: "col", style: { textAlign: "left", padding: "2px 4px" }, children: t("agyMetricsColumn") }),
+										(0, react_jsx_runtime.jsx)("th", { scope: "col", style: { textAlign: "right", padding: "2px 4px" }, children: t("providerMetricsTotal") })
+									]
+								})
+							}),
+							/* @__PURE__ */ (0, react_jsx_runtime.jsx)("tbody", {
+								children: rows.map(([label, ...values]) => /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("tr", {
+									children: [
+										/* @__PURE__ */ (0, react_jsx_runtime.jsx)("th", { scope: "row", style: { textAlign: "left", fontWeight: 400, padding: "2px 4px" }, children: label }),
+										...values.map((val, idx) => /* @__PURE__ */ (0, react_jsx_runtime.jsx)("td", { style: { textAlign: "right", padding: "2px 4px" }, children: val }, idx))
+									]
+								}, label))
+							})
+						]
+					}),
+					!isAgy && !loading && days.length > 0 && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("p", {
+						style: styles$5.statusLine,
+						children: t("providerMetricsLostHint")
+					})
+				]
+			})
+		]
+	});
+}
 /**
 * The Subscriptions settings page component.
 * @param props - the slot inject face ({@link SubscriptionsSectionInjected}).
@@ -4071,6 +4580,7 @@ function SubscriptionsSection(props) {
 	const [agyTransportBusy, setAgyTransportBusy] = (0, react.useState)(false);
 	const [agyFixBusy, setAgyFixBusy] = (0, react.useState)(false);
 	const [agyBridgeBusy, setAgyBridgeBusy] = (0, react.useState)(false);
+	const [agyFastBusy, setAgyFastBusy] = (0, react.useState)(false);
 	const [agyGuardBusy, setAgyGuardBusy] = (0, react.useState)(false);
 	const [codexRotationBusy, setCodexRotationBusy] = (0, react.useState)(false);
 	const [codexFastBusy, setCodexFastBusy] = (0, react.useState)(false);
@@ -4094,6 +4604,18 @@ function SubscriptionsSection(props) {
 	}, [statuses]);
 	const sortedProviders = sortedSubscriptionProviders(statuses);
 	const activeProvider = selectedProvider ?? sortedProviders[0].id;
+	const watchQueue = statuses[activeProvider]?.accounts.length > 1 && !rotationSaving[activeProvider];
+	(0, react.useEffect)(() => {
+		if (!rpc || !watchQueue) return;
+		return watchAccountOrder(rpc, (providers) => {
+			setStatuses((prev) => {
+				const row = prev[activeProvider];
+				if (!row) return prev;
+				const next = syncAccountOrder(row, providers[activeProvider]);
+				return row === next ? prev : { ...prev, [activeProvider]: next };
+			});
+		});
+	}, [rpc, activeProvider, watchQueue]);
 	const [errors, setErrors] = (0, react.useState)({});
 	const [manualDrafts, setManualDrafts] = (0, react.useState)({
 		codex: "",
@@ -4147,6 +4669,9 @@ function SubscriptionsSection(props) {
 	}, [resetConfirmation]);
 	const resetInflight = (0, react.useRef)(false);
 	const mountedRef = (0, react.useRef)(true);
+	const statusesRef = (0, react.useRef)(statuses);
+	statusesRef.current = statuses;
+	const agyFastSaveLock = (0, react.useRef)(false);
 	const pollersRef = (0, react.useRef)(/* @__PURE__ */ new Map());
 	/** Accounts with a `usage` call in flight; guards the auto-fetch effect against re-entry. */
 	const usageInflightRef = (0, react.useRef)(/* @__PURE__ */ new Set());
@@ -4200,50 +4725,57 @@ function SubscriptionsSection(props) {
 	};
 	// A slow status response from before a move must not undo the saved order.
 	const statusGeneration = (0, react.useRef)(0);
+	const activeRefreshGenRef = (0, react.useRef)(0);
 	/** Refetch every provider's status; stop a provider's poller once its attempt settles. */
-	const refresh = (0, react.useCallback)(async () => {
+	const refresh = (0, react.useCallback)(async (options) => {
 		if (rpc === void 0) return;
+		if (options?.fromPoll === true && activeRefreshGenRef.current !== 0 && activeRefreshGenRef.current === statusGeneration.current) return;
 		const generation = ++statusGeneration.current;
+		activeRefreshGenRef.current = generation;
 		try {
-			const fast = await callSubscriptionsAuth(rpc, "statusAccounts", {});
+			try {
+				const fast = await callSubscriptionsAuth(rpc, "statusAccounts", {});
+				if (generation !== statusGeneration.current || !mountedRef.current) return;
+				if (fast && typeof fast === "object" && fast.providers) {
+					const normalized = withProviderDefaults(fast.providers);
+					setStatuses(normalized);
+					setSelectedProvider((current) => current ?? sortedSubscriptionProviders(normalized)[0].id);
+				}
+			} catch {
+			}
+			let response;
+			try {
+				response = await callSubscriptionsAuth(rpc, "status", {});
+			} catch (error) {
+				const message = error instanceof Error ? error.message : String(error);
+				if (generation === statusGeneration.current && mountedRef.current) for (const { id } of PROVIDERS) setProviderError(id, message);
+				return;
+			}
 			if (generation !== statusGeneration.current || !mountedRef.current) return;
-			if (fast && typeof fast === "object" && fast.providers) {
-				const normalized = withProviderDefaults(fast.providers);
-				setStatuses(normalized);
-				setSelectedProvider((current) => current ?? sortedSubscriptionProviders(normalized)[0].id);
+			const focused = document.activeElement;
+			const provider = focused instanceof HTMLElement ? focused.closest("[data-subscription-provider]")?.dataset.subscriptionProvider : void 0;
+			focusToRestore.current = focused instanceof HTMLElement && provider ? {
+				element: focused,
+				provider
+			} : null;
+			const normalized = withProviderDefaults(response.providers);
+			setStatuses(normalized);
+			setSelectedProvider((current) => current ?? sortedSubscriptionProviders(normalized)[0].id);
+			for (const { id } of PROVIDERS) setProviderError(id, void 0);
+			for (const { id } of PROVIDERS) {
+				const status = normalized[id];
+				if (status === void 0 || !status.busy) {
+					stopPolling(id);
+					setDeviceCodes((prev) => {
+						if (prev[id] === void 0) return prev;
+						const next = { ...prev };
+						delete next[id];
+						return next;
+					});
+				}
 			}
-		} catch {
-		}
-		let response;
-		try {
-			response = await callSubscriptionsAuth(rpc, "status", {});
-		} catch (error) {
-			const message = error instanceof Error ? error.message : String(error);
-			if (generation === statusGeneration.current && mountedRef.current) for (const { id } of PROVIDERS) setProviderError(id, message);
-			return;
-		}
-		if (generation !== statusGeneration.current || !mountedRef.current) return;
-		const focused = document.activeElement;
-		const provider = focused instanceof HTMLElement ? focused.closest("[data-subscription-provider]")?.dataset.subscriptionProvider : void 0;
-		focusToRestore.current = focused instanceof HTMLElement && provider ? {
-			element: focused,
-			provider
-		} : null;
-		const normalized = withProviderDefaults(response.providers);
-		setStatuses(normalized);
-		setSelectedProvider((current) => current ?? sortedSubscriptionProviders(normalized)[0].id);
-		for (const { id } of PROVIDERS) setProviderError(id, void 0);
-		for (const { id } of PROVIDERS) {
-			const status = normalized[id];
-			if (status === void 0 || status.accounts.length > 0 || !status.busy) {
-				stopPolling(id);
-				setDeviceCodes((prev) => {
-					if (prev[id] === void 0) return prev;
-					const next = { ...prev };
-					delete next[id];
-					return next;
-				});
-			}
+		} finally {
+			if (activeRefreshGenRef.current === generation) activeRefreshGenRef.current = 0;
 		}
 	}, [
 		rpc,
@@ -4459,6 +4991,41 @@ function SubscriptionsSection(props) {
 		refresh,
 		setProviderError
 	]);
+	/** Persist the Antigravity Fast Mode switch, then re-read the route status. */
+	const setAgyFastMode = (0, react.useCallback)(async (enabled) => {
+		if (rpc === void 0 || agyFastSaveLock.current) return;
+		const status = statusesRef.current?.antigravity;
+		if (status === void 0 || status.agyToolBridge === false) return;
+		agyFastSaveLock.current = true;
+		setAgyFastBusy(true);
+		setProviderError("antigravity", void 0);
+		try {
+			await callSubscriptionsAuth(rpc, "setAgyFastMode", { value: enabled });
+			if (!mountedRef.current) return;
+			// Keep newer account, bridge and display-name updates from a status reload.
+			setStatuses((prev) => {
+				const current = prev.antigravity;
+				if (current === void 0) return prev;
+				return {
+					...prev,
+					antigravity: {
+						...current,
+						agyFastMode: enabled
+					}
+				};
+			});
+			await refresh();
+		} catch (error) {
+			if (mountedRef.current) setProviderError("antigravity", messageOf(error));
+		} finally {
+			agyFastSaveLock.current = false;
+			if (mountedRef.current) setAgyFastBusy(false);
+		}
+	}, [
+		rpc,
+		refresh,
+		setProviderError
+	]);
 	/** Persist the Antigravity empty-reply switch, then re-read the route status. */
 	const setAgyFix = (0, react.useCallback)(async (enabled) => {
 		if (rpc === void 0) return;
@@ -4479,7 +5046,7 @@ function SubscriptionsSection(props) {
 	const startPolling = (0, react.useCallback)((provider) => {
 		if (pollersRef.current.has(provider)) return;
 		pollersRef.current.set(provider, setInterval(() => {
-			refresh();
+			refresh({ fromPoll: true });
 		}, POLL_INTERVAL_MS$1));
 	}, [refresh]);
 	(0, react.useEffect)(() => {
@@ -4633,6 +5200,7 @@ function SubscriptionsSection(props) {
 			}
 			if (typeof response.authorizeUrl !== "string") throw new SubscriptionsAuthError(t("loginMissingUrl"));
 			if (!mountedRef.current) return;
+			statusGeneration.current++;
 			setStatuses((prev) => ({
 				...prev,
 				[provider]: {
@@ -5166,6 +5734,7 @@ function SubscriptionsSection(props) {
 									children: status.detail
 								}),
 								errors[id] !== void 0 && /* @__PURE__ */ (0, react_jsx_runtime.jsx)("p", {
+									role: "alert",
 									style: styles$5.errorLine,
 									children: errors[id]
 								}),
@@ -5617,6 +6186,17 @@ function SubscriptionsSection(props) {
 									onGuardChange: setAgyPromptGuard,
 									bridgeBusy: agyBridgeBusy,
 									onBridgeChange: setAgyToolBridge,
+									fastBusy: agyFastBusy,
+									onFastChange: setAgyFastMode,
+									t
+								}),
+								id === "antigravity" && /* @__PURE__ */ (0, react_jsx_runtime.jsx)(AgyMetricsPanel, {
+									rpc,
+									t
+								}),
+								(id === "codex" || id === "claude" || id === "muse") && /* @__PURE__ */ (0, react_jsx_runtime.jsx)(AgyMetricsPanel, {
+									provider: id,
+									rpc,
 									t
 								}),
 								(rotationAllowed || accounts.length > 1) && /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("div", {
@@ -7211,13 +7791,9 @@ function expandedDisplays(displays, current) {
 	const match = displays.find((d) => d.provider === normalized);
 	return match === void 0 ? displays : [match, ...displays.filter((d) => d !== match)];
 }
-/**
-* A provider's logged-in accounts, configured default first. Do not invent a
-* default flag when the server does not report one.
-*/
+/** The star marks the direct login, not priority in the rotation queue. */
 function accountsOf(status) {
-	if (status === void 0 || status.accounts.length === 0) return [];
-	return [...status.accounts].sort((a, b) => Number(b.isDefault) - Number(a.isDefault));
+	return status?.accounts ?? [];
 }
 /** English-dictionary fallback for a missing inject `t` (standalone renders). */
 function fallbackTranslate(key, params) {
@@ -7249,6 +7825,8 @@ function SubscriptionUsageBadge({ rpc, currentModel, t }) {
 	const [hover, setHover] = (0, react.useState)(false);
 	const inflightRef = (0, react.useRef)(false);
 	const cacheSyncRequested = (0, react.useRef)(false);
+	const fullSyncRequested = (0, react.useRef)(false);
+	const ownStatusInflight = (0, react.useRef)(false);
 	const mountedRef = (0, react.useRef)(true);
 	const rootRef = (0, react.useRef)(null);
 	const panelRef = (0, react.useRef)(null);
@@ -7260,18 +7838,31 @@ function SubscriptionUsageBadge({ rpc, currentModel, t }) {
 	const namesRevision = (0, react.useRef)(0);
 	const recentNames = (0, react.useRef)(/* @__PURE__ */ new Map());
 	const statusRef = (0, react.useRef)();
+	const [queueStatus, setQueueStatus] = (0, react.useState)();
 	const refresh = (0, react.useCallback)(async (cacheOnly = false) => {
 		if (rpc === void 0) return;
 		if (inflightRef.current) {
 			if (cacheOnly) cacheSyncRequested.current = true;
+			else fullSyncRequested.current = true;
 			return;
 		}
 		inflightRef.current = true;
 		const revision = namesRevision.current;
 		try {
-			const statusResp = cacheOnly ? statusRef.current : await callSubscriptionsAuth(rpc, "status", {});
+			let statusResp;
+			if (cacheOnly) {
+				statusResp = statusRef.current;
+			} else {
+				ownStatusInflight.current = true;
+				try {
+					statusResp = await callSubscriptionsAuth(rpc, "status", {});
+				} finally {
+					ownStatusInflight.current = false;
+				}
+			}
 			if (!statusResp) return;
 			statusRef.current = statusResp;
+			if (!cacheOnly) setQueueStatus(void 0);
 			if (!mountedRef.current) return;
 			const roster = [];
 			for (const provider of Object.keys(statusResp.providers)) for (const account of accountsOf(statusResp.providers[provider])) roster.push({
@@ -7362,7 +7953,13 @@ function SubscriptionUsageBadge({ rpc, currentModel, t }) {
 			})));
 		} finally {
 			inflightRef.current = false;
-			if (cacheSyncRequested.current && mountedRef.current) {
+			if (fullSyncRequested.current && mountedRef.current) {
+				fullSyncRequested.current = false;
+				cacheSyncRequested.current = false;
+				queueMicrotask(() => {
+					refresh(false);
+				});
+			} else if (cacheSyncRequested.current && mountedRef.current) {
 				cacheSyncRequested.current = false;
 				queueMicrotask(() => {
 					refresh(true);
@@ -7370,21 +7967,47 @@ function SubscriptionUsageBadge({ rpc, currentModel, t }) {
 			}
 		}
 	}, [rpc]);
+	const handleRosterUpdate = (0, react.useCallback)((providers) => {
+		if (!providers) {
+			refresh(false);
+			return;
+		}
+		if (ownStatusInflight.current) return;
+		if (rosterMembershipChanged(statusRef.current?.providers, providers)) {
+			refresh(false);
+			return;
+		}
+		setQueueStatus(providers);
+	}, [refresh]);
+	const watchQueue = open && displays.length > 0;
+	(0, react.useEffect)(() => {
+		if (!rpc || !watchQueue) return;
+		return watchAccountOrder(rpc, handleRosterUpdate);
+	}, [rpc, watchQueue, handleRosterUpdate]);
 	(0, react.useEffect)(() => {
 		if (!rpc || displayMode === "hidden") return;
-		const sync = () => {
+		const syncCache = () => {
 			refresh(true);
 		};
-		const unsubscribe = subscribeUsage(rpc, sync);
-		window.addEventListener("focus", sync);
+		const syncFocus = () => {
+			refresh(true);
+			callSubscriptionsAuth(rpc, "statusAccounts", {}).then((res) => {
+				if (mountedRef.current && res?.providers) handleRosterUpdate(res.providers);
+			}).catch(() => {});
+		};
+		const unsubscribeUsage = subscribeUsage(rpc, syncCache);
+		const unsubscribeRoster = subscribeRoster(rpc, handleRosterUpdate);
+		window.addEventListener("focus", syncFocus);
 		return () => {
-			unsubscribe();
-			window.removeEventListener("focus", sync);
+			unsubscribeUsage();
+			unsubscribeRoster();
+			window.removeEventListener("focus", syncFocus);
 		};
 	}, [
 		rpc,
 		displayMode,
-		refresh
+		refresh,
+		handleRosterUpdate
 	]);
 	(0, react.useEffect)(() => {
 		const update = (event) => {
@@ -7478,7 +8101,8 @@ function SubscriptionUsageBadge({ rpc, currentModel, t }) {
 		style: styles.seat,
 		"aria-hidden": true
 	});
-	const collapsed = collapsedDisplays(displays, badgeSelection?.provider);
+	const syncedDisplays = displays.map((row) => syncAccountOrder(row, queueStatus?.[row.provider]));
+	const collapsed = collapsedDisplays(syncedDisplays, badgeSelection?.provider);
 	const visible = displayMode !== "hidden" && collapsed.length > 0;
 	const shownAccount = visible ? pillAccountOf(collapsed[0], badgeSelection?.model, badgeSelection?.servingAccount) : void 0;
 	const selectedMuse = badgeSelection?.provider === "muse" && shownAccount?.usage?.supported ? shownAccount.key : void 0;
@@ -7495,7 +8119,7 @@ function SubscriptionUsageBadge({ rpc, currentModel, t }) {
 	}, [visible]);
 	if (!visible) return seat;
 	const label = compactSegment(collapsed[0], badgeSelection?.model, translate, quotaMode, badgeSelection?.servingAccount);
-	const expanded = expandedDisplays(displays, badgeSelection?.provider);
+	const expanded = expandedDisplays(syncedDisplays, badgeSelection?.provider);
 	const title = [translate("usageBadgeTitle"), collapsed[0].accounts.length > 1 ? shownAccount?.account : void 0].filter(Boolean).join(" · ");
 	const toggle = () => {
 		const next = !open;
@@ -7962,9 +8586,14 @@ function apply(ctx, host) {
 		id: "subscriptions",
 		order: 10,
 		label: "Subscriptions",
-		// Publish only route metadata, never account state. The composer uses
-		// LLM ids, not the bare account ids of the three aggregators.
-		providerRoutes: Object.entries(PROVIDER_ROUTE_ALIASES).map(([id, provider]) => ({ id, name: PROVIDER_NAMES[provider] })),
+		// Only full status distinguishes a connected CLI from its placeholder account.
+		// Expose route availability, never account details or bare aggregator ids.
+		providerRoutes: async () => {
+			const status = await callSubscriptionsAuth(connection.rpc, "status", {}).catch(() => null);
+			return Object.entries(PROVIDER_ROUTE_ALIASES).map(([id, provider]) => ({
+				id, name: PROVIDER_NAMES[provider], connected: status ? hasAccount(status.providers[provider]) : null
+			}));
+		},
 		inject: injected,
 		component: SubscriptionsSection
 	}), "dsh-plugin-subscriptions: toolkit settings tab");

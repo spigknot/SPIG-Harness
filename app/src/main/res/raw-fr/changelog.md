@@ -1,3 +1,3 @@
-# SPIG Harness 0.2.2-20261225.1415-dsh0.2.2-rc.5 / build361
+# SPIG Harness 0.3.0-20261226.0312-dsh0.3.0-rc.5 / build362
 
-Ajout de la vérification des mises à jour et de la chronologie des tâches dans Plugins, traduction des messages de progression et de résultat, correction du lien spig-dsh-toolkit et activation du micro sur les onglets HTTPS distants approuvés.
+DSH intégré mis à jour vers 0.3.0-rc.5, avec Node 24.24.0 pour l’environnement principal uniquement, et spig-dsh-toolkit 2.5.0-rc.1. apply_patch et les hôtes distants restent désactivés. Les sessions utilisées après la mise à jour ne s’ouvrent pas dans les anciennes versions.
