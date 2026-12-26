@@ -56,5 +56,6 @@ public class BuiltinPluginsTest {
   @Test
   public void entityDir_非dsh前缀名字统一补dsha前缀() {
     assertEquals("/root/dsha-foo", BuiltinPlugins.entityDir("foo"));
+    assertEquals("/root/dsha-better-harness", BuiltinPlugins.entityDir("@qoder-ai/better-harness"));
   }
 }

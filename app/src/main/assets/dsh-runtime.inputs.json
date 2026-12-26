@@ -27,7 +27,7 @@
     "app/src/main/assets/workspace-directory-policy-patch.json": "08c5668087826df6c27f992acb76b5a152e52650e2246b3787b3af50f845a5e4",
     "app/src/main/assets/dsha-deepseek-messages-compat.js": "ecaed254bff32b497112d524984aa5b58f3cdbf6fb9ee2b77876e1197f132f37",
     "app/src/main/assets/agent-preset-pending-patch.json": "299f550701e6f94c3fc6473d236d52278a4333da316403812aa7dd3e03fa37d8",
-    "app/src/main/assets/auto-review-native-disabled-patch.json": "1636eea1bbfcd1917754cd7847f06d830be5c41616c0e722d7bc1d5290ee6206",
+    "app/src/main/assets/auto-review-native-disabled-patch.json": "fbde39c879843010abc2d27e36bf661fff336e2be2af6572cec368c90fac6db6",
     "app/src/main/assets/composer-enter-patch.json": "c39a7cad16857f37b2e094e87d5b78d887c28e6e7034304930891fd06577e171",
     "app/src/main/assets/config-editor-lock-order-patch.json": "8a0fab056cea81e1d49c97af069e27edaa1d2fe3a61f6db5ce21fc0d53144f33",
     "app/src/main/assets/conversation-stream-cancel-patch.json": "ebc1c4244dbae2ef340d5d87f47c18b2b8f6dc5bd631df3fb7e94d0fe2d10af1",
@@ -65,7 +65,7 @@
     "app/src/main/assets/plugin-manager-entries-patch.json": "c0c64d056349a6eaeb285bba8f482823a54eacce80cf6043a112517e1db2131e",
     "app/src/main/assets/plugin-manager-management-probe-patch.json": "a9f2df68b63a18815600ad96024463ec076e5e79ab8fda2f481d22c65207c374",
     "app/src/main/assets/plugin-manager-pending-patch.json": "3d4ba34632e271898f700061306dc580806f7215e62945c17aa9cc195113c46c",
-    "app/src/main/assets/plugin-manager-policy-patch.json": "07ca5774b4d8c706c8801434a6836a5c15ab07a010aff91f97cdacd747ca961d",
+    "app/src/main/assets/plugin-manager-policy-patch.json": "9610a4b5df050fd67c7d4a35aac554439ea1516435b6b7459ecd6eb36dca1dbb",
     "app/src/main/assets/queue-agent-patch.json": "21f6453f16a2044edb9515f3e60e89210c79a6fa9f644814472f8c8da5eb877c",
     "app/src/main/assets/queue-dock-patch.json": "c18f02ab1f63f0b808c3e544eff625733ac465d166390dbc9e293aa10a7eefdd",
     "app/src/main/assets/retire-guarded-preset-patch.json": "fd2a22af8ce1b53c10f191c51a924219d604aab1ef045fb00204e2747e74f732",
@@ -92,5 +92,5 @@
     "tools/runtime_stable_patches.py": "a3f8a612f433cc024e6495bb180bbff8d7206482019c5710065f3c4cdc175873",
     "tools/runtime_input_contract.py": "1924d38cc7c6e7a26cbaeee1cab66d36f983a82588a7408b2acb17b25eebe3aa"
   },
-  "archive_sha256": "3e3f79123e04a0919fba9a7eb139d3b893cb48825c3b5761f27d0c9ba2e3669e"
+  "archive_sha256": "519c49bbe143dc2094967d70d9fa214a010252631580c8d17dcac1af615a1cab"
 }

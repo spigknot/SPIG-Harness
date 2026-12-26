@@ -347,9 +347,11 @@ def verify(path):
         require((b'validate_graph' in apk.read('assets/backup-plugin-graph.py')), 'VERIFICATION_FAILED')
         require('assets/environment-data.py' not in apk.namelist(), 'APK 仍部署已退役的旧个人数据写入器')
         toolkit = 'assets/builtin-plugins/spig-dsh-toolkit/'
-        require(set(plugins) == {'spig-dsh-toolkit', 'dsh-app-integration'}, 'SIGNED_PLUGIN_SET')
-        require(all(name.startswith(toolkit) for name in apk.namelist() if name.startswith('assets/builtin-plugins/')),
+        better_harness = 'assets/builtin-plugins/@qoder-ai/better-harness/'
+        require(set(plugins) == {'spig-dsh-toolkit', '@qoder-ai/better-harness', 'dsh-app-integration'}, 'SIGNED_PLUGIN_SET')
+        require(all(name.startswith((toolkit, better_harness)) for name in apk.namelist() if name.startswith('assets/builtin-plugins/')),
                 'LEGACY_PLUGIN_PAYLOAD')
+        require(apk.getinfo(better_harness + '.dsh-plugin/cordis.patch.yml').file_size > 0, 'BETTER_HARNESS_PATCH_MISSING')
         require(json.loads(apk.read(toolkit + 'package.json'))['engines']['dsh'] == dsh_version, 'TOOLKIT_ENGINE')
         require(b'92100487962c830d' in apk.read(toolkit + 'lib/client.js'), 'TOOLKIT_CLIENT_IDENTITY')
         require(json.loads(apk.read('assets/spig-deps/undici/package.json'))['version'] == '7.30.2', 'TOOLKIT_UNDICI')

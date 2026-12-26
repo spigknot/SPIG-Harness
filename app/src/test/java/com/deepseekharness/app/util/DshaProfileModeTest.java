@@ -90,6 +90,7 @@ public class DshaProfileModeTest {
   public void predicates() {
     assertTrue(DshaProfileMode.isOfficialBundle("@deepseek-ai/dsh-web-app"));
     assertTrue(DshaProfileMode.isDshaSigned("spig-dsh-toolkit"));
+    assertTrue(DshaProfileMode.isDshaSigned("@qoder-ai/better-harness"));
     assertFalse(DshaProfileMode.isDshaSigned("dsh-web-mobile"));
     assertTrue(DshaProfileMode.isDshaSigned("dsh-app-integration"));
     assertFalse(DshaProfileMode.isDshaSigned("@deepseek-ai/dsh-base"));

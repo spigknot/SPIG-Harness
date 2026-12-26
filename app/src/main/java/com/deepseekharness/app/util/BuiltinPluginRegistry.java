@@ -4,14 +4,15 @@ import java.util.List;
 public final class BuiltinPluginRegistry {
     private BuiltinPluginRegistry() { }
     public static final List<String> RETIRED = List.of("dsh-device-shell-guide", "dsh-task-notifier", "dsh-status-overlay", "dsh-web-mobile", "dsh-computer-use-android", "dsh-auto-review", "dsh-tool-vscreen", "dsh-launch-target", "dsh-fs-read-hint", "dsh-fs-search-scope");
-    public static final List<String> DEFAULT = List.of("spig-dsh-toolkit");
-    public static final List<String> SIGNED = List.of("spig-dsh-toolkit", "dsh-app-integration");
+    public static final List<String> DEFAULT = List.of("spig-dsh-toolkit", "@qoder-ai/better-harness");
+    public static final List<String> SIGNED = List.of("spig-dsh-toolkit", "@qoder-ai/better-harness", "dsh-app-integration");
     public static final List<String> OFFICIAL = List.of("@deepseek-ai/dsh-base", "@deepseek-ai/dsh-web-app");
     public static final List<String> INTERNAL = List.of("dsh-app-integration", "@deepseek-ai/dsh-base", "@deepseek-ai/dsh-web-app");
     public static String guestDirectory(String name) {
         if (name == null) return "";
         return switch(name) {
             case "spig-dsh-toolkit" -> "/root/dsha-spig-dsh-toolkit";
+            case "@qoder-ai/better-harness" -> "/root/dsha-better-harness";
             case "dsh-app-integration" -> "/root/dsha-app-integration";
             default -> "";
         };
@@ -20,6 +21,7 @@ public final class BuiltinPluginRegistry {
         if (name == null) return "";
         return switch(name) {
             case "spig-dsh-toolkit" -> "lib/index.js";
+            case "@qoder-ai/better-harness" -> "scripts/dsh-skill-discovery/bundle.mjs";
             case "dsh-app-integration" -> "index.js";
             default -> "";
         };

@@ -31,12 +31,18 @@ if reads - identified:
     raise SystemExit('实际补丁资产未进入运行时身份: ' + ','.join(sorted(reads - identified)))
 builtin_registry = json.loads((ROOT / 'app/src/main/assets/builtin-plugins.json').read_text(encoding='utf8'))
 builtin_names = {row['name'] for row in builtin_registry['plugins'] if not row.get('internal')}
-installed_names = {row['asset'].split('/')[1] for row in spec['installs'] if row['asset'].startswith('builtin-plugins/')}
+def split_builtin_asset(asset):
+    parts = asset.split('/')
+    if len(parts) >= 4 and parts[1].startswith('@'):
+        return parts[1] + '/' + parts[2], '/'.join(parts[3:])
+    return parts[1], '/'.join(parts[2:])
+
+installed_names = {split_builtin_asset(row['asset'])[0] for row in spec['installs'] if row['asset'].startswith('builtin-plugins/')}
 if builtin_names != installed_names:
     raise SystemExit('签名内置插件声明与安装表不同')
 for row in spec['installs']:
     if row['asset'].startswith('builtin-plugins/'):
-        _, name, suffix = row['asset'].split('/', 2)
+        name, suffix = split_builtin_asset(row['asset'])
         directory = next(item['guestDirectory'] for item in builtin_registry['plugins'] if item['name'] == name)
         if not directory.startswith('/root/dsha-') or row['target'] != directory[1:] + '/' + suffix:
             raise SystemExit('内置插件安装目标与既有实体契约不同')

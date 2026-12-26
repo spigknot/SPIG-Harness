@@ -13,15 +13,21 @@ def load(path):
 
 
 class SpigRuntime(unittest.TestCase):
-    def test_toolkit_is_the_only_optional_bundle_and_uses_its_own_http_client(self):
+    def test_optional_bundles_and_toolkit_http_client(self):
         registry = load(ASSETS / 'builtin-plugins.json')
         signed = [row['name'] for row in registry['plugins']]
-        self.assertEqual(['spig-dsh-toolkit', 'dsh-app-integration'], signed)
-        self.assertEqual(['spig-dsh-toolkit'], [row['name'] for row in registry['plugins'] if not row['internal']])
+        self.assertEqual(['spig-dsh-toolkit', '@qoder-ai/better-harness', 'dsh-app-integration'], signed)
+        self.assertEqual(['spig-dsh-toolkit', '@qoder-ai/better-harness'],
+                         [row['name'] for row in registry['plugins'] if not row['internal']])
+        self.assertEqual(['spig-dsh-toolkit'],
+                         [row['name'] for row in registry['plugins'] if not row['internal'] and not row.get('optIn')])
+        self.assertEqual(['@qoder-ai/better-harness'],
+                         [row['name'] for row in registry['plugins'] if row.get('optIn')])
         self.assertEqual(10, len(set(registry['retired'])))
         self.assertFalse(set(signed).intersection(registry['retired']))
         deployed = load(ROOT / 'tools/asset-deployment.json')['packagedTrees']
-        self.assertEqual(['builtin-plugins/spig-dsh-toolkit'], [x for x in deployed if x.startswith('builtin-plugins')])
+        self.assertEqual(['builtin-plugins/spig-dsh-toolkit', 'builtin-plugins/@qoder-ai/better-harness'],
+                         [x for x in deployed if x.startswith('builtin-plugins')])
         rows = load(ASSETS / 'managed-runtime-inputs.json')['installs']
         targets = {row['target']: ASSETS / row['asset'] for row in rows}
         base = registry['plugins'][0]['guestDirectory'].lstrip('/') + '/'
@@ -30,6 +36,12 @@ class SpigRuntime(unittest.TestCase):
         for name in pkg['dsh']['bundle']['patch'] + [pkg['exports']['./subagent-routing']]:
             self.assertTrue(targets[base + name.removeprefix('./')].is_file())
         self.assertEqual('7.30.2', load(targets[base + 'node_modules/undici/package.json'])['version'])
+        bh_base = registry['plugins'][1]['guestDirectory'].lstrip('/') + '/'
+        bh_pkg = load(targets[bh_base + 'package.json'])
+        self.assertEqual('@qoder-ai/better-harness', bh_pkg['name'])
+        patch_rel = bh_pkg['dsh']['bundle']['patch'].removeprefix('./')
+        self.assertTrue(targets[bh_base + patch_rel].is_file())
+        self.assertTrue(targets[bh_base + registry['plugins'][1]['entrypoint']].is_file())
         for recipe, prefix in [('plugin-manager-policy', 'const dshaSignedPluginNames'),
                                ('auto-review-native-disabled', 'const signedWrappers')]:
             code = '\n'.join(p['after'] for p in load(ASSETS / (recipe + '-patch.json'))['patches'])

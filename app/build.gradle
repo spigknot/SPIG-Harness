@@ -191,6 +191,9 @@ android {
         // 'bin' 是离线 rootfs：aapt 会把 .tar.gz 静默解成 .tar，所以打包前改名 .bin，
         // 保持 STORED（不 deflate），避免对已经压缩的离线运行时再压缩一次。
         noCompress += ['gz', 'xz', 'bin', 'ja', 'tar', 'whl']
+        // 保留 .dsh-plugin 等受管点目录（@qoder-ai/better-harness 的 cordis.patch.yml 位于此）；
+        // standardAssets 仅含 asset-deployment.json 显式登记文件，不含 .git/.DS_Store。
+        ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:!CVS:!thumbs.db:!picasa.ini:!*~'
     }
 
     compileOptions {

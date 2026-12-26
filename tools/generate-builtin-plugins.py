@@ -15,7 +15,13 @@ def generate():
         if not re.fullmatch(r'(?:@[a-z0-9._-]+/)?[a-z0-9._-]+',name) or name in seen or not isinstance(row['internal'],bool):raise ValueError('BUILTIN_REGISTRY_NAME')
         seen.add(name)
     for row in rows:
-        if not re.fullmatch(r'/root/dsha-[a-z0-9-]+',row['guestDirectory']) or not re.fullmatch(r'(?:lib/)?index\.js',row['entrypoint']):raise ValueError('BUILTIN_REGISTRY_PATH')
+        entry=row['entrypoint']
+        if (not re.fullmatch(r'/root/dsha-[a-z0-9-]+',row['guestDirectory'])
+                or not re.fullmatch(r'[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*\.m?js',entry)
+                or any(part in ('.','..') for part in entry.split('/'))):
+            raise ValueError('BUILTIN_REGISTRY_PATH')
+        if not isinstance(row.get('optIn',False),bool) or (row.get('optIn') and row.get('defaultDisabled')):
+            raise ValueError('BUILTIN_REGISTRY_OPT_IN')
         if 'repository' in row and (not isinstance(row['repository'],str) or not re.fullmatch(r'https://[A-Za-z0-9.-]+(?:/[^\s@]+)?',row['repository'])):raise ValueError('BUILTIN_REGISTRY_REPOSITORY')
     retired=data.get('retired', [])
     if (not isinstance(retired,list) or len(set(retired))!=len(retired)

@@ -542,16 +542,21 @@ class DiscoveryTest(unittest.TestCase):
         for name in self.builtin.OFFICIAL_BUNDLES + ('dsh-app-integration',):
             self.assertTrue(items[name]['internal'])
         visible = [item for item in items.values() if not item['internal']]
-        self.assertEqual({'spig-dsh-toolkit'}, {item['name'] for item in visible})
+        self.assertEqual({'spig-dsh-toolkit', '@qoder-ai/better-harness'}, {item['name'] for item in visible})
         self.plugin('root', 'dsha-spig-dsh-toolkit', version='2.4.0-rc.1')
+        self.plugin('root', 'dsha-better-harness', version='0.7.0-alpha2')
         for retired in self.builtin.RETIRED:
             self.put('root/.dsh/profiles/web/node_modules/' + retired + '.disabled', '')
         items = self.items()
-        self.assertEqual(['spig-dsh-toolkit'], [name for name, row in items.items() if not row['internal']])
+        self.assertEqual(['spig-dsh-toolkit', '@qoder-ai/better-harness'],
+                         [name for name, row in items.items() if not row['internal']])
         self.assertTrue(items['spig-dsh-toolkit']['available'])
-        for flag in ('deletable', 'exportable'):
-            self.assertFalse(items['spig-dsh-toolkit'][flag], flag)
+        self.assertTrue(items['@qoder-ai/better-harness']['available'])
+        for name in ('spig-dsh-toolkit', '@qoder-ai/better-harness'):
+            for flag in ('deletable', 'exportable'):
+                self.assertFalse(items[name][flag], f'{name}:{flag}')
         self.assertTrue(items['spig-dsh-toolkit']['updatable'])
+        self.assertFalse(items['@qoder-ai/better-harness']['updatable'])
         self.assertFalse(items['dsh-app-integration']['updatable'])
 
     def test_auto_review_web_off_survives_register_and_removes_both_aliases(self):

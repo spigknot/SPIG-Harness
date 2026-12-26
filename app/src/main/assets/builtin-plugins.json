@@ -19,6 +19,13 @@
       "repository": "https://github.com/spigknot/spig-dsh-toolkit"
     },
     {
+      "name": "@qoder-ai/better-harness",
+      "guestDirectory": "/root/dsha-better-harness",
+      "entrypoint": "scripts/dsh-skill-discovery/bundle.mjs",
+      "internal": false,
+      "optIn": true
+    },
+    {
       "name": "dsh-app-integration",
       "guestDirectory": "/root/dsha-app-integration",
       "entrypoint": "index.js",

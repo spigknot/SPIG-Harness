@@ -37,15 +37,18 @@ def check(apk, build_tools, parallel=False):
                 raise ValueError('Missing offline payload: ' + name)
         descriptor = json.loads(archive.read('assets/runtime-descriptor.json'))
         registry = json.loads(archive.read('assets/builtin-plugins.json'))
-        if [item['name'] for item in registry['plugins'] if not item['internal']] != ['spig-dsh-toolkit']:
+        if [item['name'] for item in registry['plugins'] if not item['internal']] != [
+                'spig-dsh-toolkit', '@qoder-ai/better-harness']:
             raise ValueError('Unexpected optional plugins')
         if descriptor['dshVersion'] != '0.2.2-rc.5' or '-dsh0.2.2-rc.5' not in info:
             raise ValueError('DSH generation mismatch')
         actual = {name[7:] for name in archive.namelist()
                   if name.startswith(('assets/builtin-plugins/', 'assets/spig-deps/'))}
         expected = {name for name in descriptor['inputs'] if name.startswith(
-            ('builtin-plugins/spig-dsh-toolkit/', 'spig-deps/undici/'))}
-        if actual != expected or 'builtin-plugins/spig-dsh-toolkit/subagent-presets.patch.yml' not in actual:
+            ('builtin-plugins/spig-dsh-toolkit/', 'builtin-plugins/@qoder-ai/better-harness/', 'spig-deps/undici/'))}
+        if (actual != expected
+                or 'builtin-plugins/spig-dsh-toolkit/subagent-presets.patch.yml' not in actual
+                or 'builtin-plugins/@qoder-ai/better-harness/.dsh-plugin/cordis.patch.yml' not in actual):
             raise ValueError('Plugin payload mismatch: ' + str(sorted(actual ^ expected)[:10]))
         for name in expected | {'builtin-plugins.json', 'managed-runtime-inputs.json', 'dsh-runtime.bin',
                                 'managed-package-proofs.json', 'app-integration/index.js'}:

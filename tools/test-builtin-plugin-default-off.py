@@ -252,5 +252,54 @@ class BuiltinPluginDefaultOffTest(unittest.TestCase):
         self.assert_disabled()
 
 
+class OptInBuiltinDefaultOffTest(unittest.TestCase):
+    """Cross-platform checks for optIn builtins (disabled only on first appearance)."""
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix='dsha-builtin-optin-')
+        self.root = Path(self.temp.name)
+        self.environment = patch.dict(
+            os.environ, {'DSHA_TEST_ROOT': str(self.root), 'DSH_HOME': '/root/.dsh'})
+        self.environment.start()
+        spec = importlib.util.spec_from_file_location(
+            'builtin_optin', ASSETS / 'register-builtin-plugins.py')
+        self.builtin = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.builtin)
+        self.profile = self.root / 'root/.dsh/profiles/web'
+        self.manifest = self.profile / 'package.json'
+        self.bh = '@qoder-ai/better-harness'
+        self.marker = self.profile / 'node_modules' / '@qoder-ai' / 'better-harness.disabled'
+
+    def tearDown(self):
+        self.environment.stop()
+        self.temp.cleanup()
+
+    def write_manifest(self, bundles):
+        self.profile.mkdir(parents=True, exist_ok=True)
+        self.manifest.write_text(json.dumps({
+            'dependencies': {},
+            'dsh': {'profile': {'bundles': bundles, 'patchReload': 'startup'}}},
+            ensure_ascii=False), encoding='utf-8')
+
+    def test_better_harness_is_opt_in_and_disables_only_when_unselected(self):
+        self.assertIn(self.bh, self.builtin.OPT_IN_BUILTINS)
+        self.assertNotIn('spig-dsh-toolkit', self.builtin.OPT_IN_BUILTINS)
+        # Fresh install: writes Web-toggleable disabled marker.
+        self.builtin.apply_opt_in_defaults()
+        self.assertTrue(self.marker.is_file())
+        self.assertEqual(self.builtin.WEB_BUILTIN_DISABLED_MARKER,
+                         self.marker.read_text(encoding='utf-8'))
+        # Once enabled (in bundles and marker removed), subsequent calls keep it enabled.
+        self.marker.unlink()
+        self.write_manifest(list(self.builtin.OFFICIAL_BUNDLES) + ['spig-dsh-toolkit', self.bh])
+        self.builtin.apply_opt_in_defaults()
+        self.assertFalse(self.marker.exists())
+        # Native disable (empty marker) is preserved without overwriting.
+        self.write_manifest(list(self.builtin.OFFICIAL_BUNDLES) + ['spig-dsh-toolkit'])
+        self.marker.parent.mkdir(parents=True, exist_ok=True)
+        self.marker.write_text('', encoding='utf-8')
+        self.builtin.apply_opt_in_defaults()
+        self.assertEqual('', self.marker.read_text(encoding='utf-8'))
+
+
 if __name__ == '__main__':
     unittest.main()

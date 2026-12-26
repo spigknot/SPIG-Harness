@@ -69,7 +69,9 @@ def _registry():
     names = [row.get('name') for row in rows + official]
     if len(set(names)) != len(names) or any(not isinstance(name, str) or not re.fullmatch(r'(?:@[a-z0-9._-]+/)?[a-z0-9._-]+', name) for name in names):
         raise ValueError('BUILTIN_REGISTRY_NAME')
-    if any(not isinstance(row.get('defaultDisabled', False), bool) for row in rows):
+    if any(not isinstance(row.get('defaultDisabled', False), bool)
+           or not isinstance(row.get('optIn', False), bool)
+           or (row.get('defaultDisabled') and row.get('optIn')) for row in rows):
         raise ValueError('BUILTIN_REGISTRY_DEFAULT')
     if any('repository' in row and (not isinstance(row['repository'], str)
            or not re.fullmatch(r'https://[A-Za-z0-9.-]+(?:/[^\s@]+)?', row['repository'])) for row in rows):
@@ -84,6 +86,7 @@ def _registry():
 _REGISTRY_ROWS, _OFFICIAL_ROWS, RETIRED = _registry()
 DEFAULT_BUILTINS = tuple(row['name'] for row in _REGISTRY_ROWS)
 DEFAULT_DISABLED = tuple(row['name'] for row in _REGISTRY_ROWS if row.get('defaultDisabled') is True)
+OPT_IN_BUILTINS = tuple(row['name'] for row in _REGISTRY_ROWS if row.get('optIn') is True)
 OFFICIAL_BUNDLES = tuple(row['name'] for row in _OFFICIAL_ROWS)
 BUILTIN_DIRECTORIES = {row['name']: row['guestDirectory'] for row in _REGISTRY_ROWS}
 BUILTIN_REPOSITORIES = {row['name']: row['repository'] for row in _REGISTRY_ROWS if row.get('repository')}
@@ -1375,6 +1378,32 @@ def apply_default_disabled():
         clear_enable_intent(name)
 
 
+def persist_web_default_disabled(name):
+    """首次默认关闭：写 Web 可切换的禁用标记，原生页与 Web 插件页均可直接启用。"""
+    marker = marker_path(name)
+    os.makedirs(os.path.dirname(marker), exist_ok=True)
+    flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0)
+    descriptor = os.open(marker, flags, 0o600)
+    try:
+        os.write(descriptor, WEB_BUILTIN_DISABLED_MARKER.encode("utf-8"))
+    finally:
+        os.close(descriptor)
+
+
+def apply_opt_in_defaults():
+    """首次出现时默认关闭，之后保留用户在原生或 Web 侧的启停选择（跨 APK 更新不重置）。"""
+    if not OPT_IN_BUILTINS:
+        return
+    doc = read_manifest()
+    bundles = list((doc or {}).get("dsh", {}).get("profile", {}).get("bundles") or [])
+    for name in OPT_IN_BUILTINS:
+        if is_disabled(name):
+            continue
+        if any(alias in bundles for alias in selection_aliases(name)):
+            continue
+        persist_web_default_disabled(name)
+
+
 def retire_apk_links():
     """Detach only the old APK's link: entries. Never delete an entity or a user installation."""
     doc = read_manifest()
@@ -1428,6 +1457,7 @@ def register():
 
     try:
         apply_default_disabled()
+        apply_opt_in_defaults()
     except (OSError, RuntimeError) as error:
         lines.append(str(error))
         _write_log(lines, ok=False)

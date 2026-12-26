@@ -154,12 +154,41 @@ class ProfileOfficialDefaultTest(unittest.TestCase):
     def test_clean_install_enables_toolkit_and_android_integration(self):
         self.register()
         self.assertEqual(OFFICIAL + ['spig-dsh-toolkit', 'dsh-app-integration'], self.bundles())
-        for name in self.bulk:
+        for name in ('spig-dsh-toolkit', 'dsh-app-integration'):
             self.assertFalse(self.marker(name).exists())
             self.assertTrue(self.link(name).is_symlink())
+        bh = '@qoder-ai/better-harness'
+        self.assertNotIn(bh, self.bundles())
+        self.assertEqual(self.builtin.WEB_BUILTIN_DISABLED_MARKER,
+                         self.marker(bh).read_text(encoding='utf-8'))
+        self.assertTrue(self.link(bh).is_symlink())
+        self.assertEqual('link:/root/dsha-better-harness', self.dependencies()[bh])
         before = self.manifest_path.read_bytes()
         self.register()
         self.assertEqual(before, self.manifest_path.read_bytes())
+
+    def test_opt_in_better_harness_starts_off_and_preserves_user_enable_across_register(self):
+        bh = '@qoder-ai/better-harness'
+        self.register()
+        self.assertNotIn(bh, self.bundles())
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            code = self.builtin.enable_plugin(bh)
+        self.assertEqual(0, code, output.getvalue())
+        self.assertIn(bh, self.bundles())
+        self.assertFalse(self.marker(bh).exists())
+        # Future register() / APK upgrade keeps user's opt-in enabled.
+        self.register()
+        self.assertIn(bh, self.bundles())
+        self.assertFalse(self.marker(bh).exists())
+        # Disabling afterwards persists across register().
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            code = self.builtin.disable_plugin(bh)
+        self.assertEqual(0, code, output.getvalue())
+        self.register()
+        self.assertNotIn(bh, self.bundles())
+        self.assertTrue(self.marker(bh).is_file())
 
     def test_retire_signed_alias_only_and_respect_user_mobile(self):
         old, user = 'dsh-web-mobile', 'dsh-fs-read-hint'
@@ -345,7 +374,7 @@ class ProfileOfficialDefaultTest(unittest.TestCase):
 
     def test_bulk_names_match_java_contract(self):
         for selection in ([], [EXPERIMENTAL]):
-            self.assertEqual(['spig-dsh-toolkit', 'dsh-app-integration'],
+            self.assertEqual(['spig-dsh-toolkit', '@qoder-ai/better-harness', 'dsh-app-integration'],
                              self.builtin.dsha_bulk_names(selection))
 
 

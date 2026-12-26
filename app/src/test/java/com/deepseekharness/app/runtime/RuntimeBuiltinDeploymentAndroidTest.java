@@ -122,10 +122,10 @@ public final class RuntimeBuiltinDeploymentAndroidTest {
     }
   }
 
-  private void helper(Path entity, String plugin, String file) throws Exception {
+  private void installedFile(Path entity, String plugin, String rel) throws Exception {
     assertArrayEquals(
-        Files.readAllBytes(source.resolve("builtin-plugins/" + plugin + "/lib/" + file)),
-        Files.readAllBytes(entity.resolve("lib/" + file)));
+        Files.readAllBytes(source.resolve("builtin-plugins/" + plugin + "/" + rel)),
+        Files.readAllBytes(entity.resolve(rel)));
   }
 
   private static String sha256(Path file) throws Exception {
@@ -163,11 +163,15 @@ public final class RuntimeBuiltinDeploymentAndroidTest {
                 .getBytes(StandardCharsets.UTF_8);
       assertArrayEquals(asset, expected, Files.readAllBytes(target));
     }
-    helper(root.resolve("root/dsha-status-overlay"), "dsh-status-overlay", "session-adapter.js");
-    helper(
-        root.resolve("root/dsha-computer-use-android"),
-        "dsh-computer-use-android",
-        "task-binding.js");
+    installedFile(root.resolve("root/dsha-spig-dsh-toolkit"), "spig-dsh-toolkit", "lib/index.js");
+    installedFile(
+        root.resolve("root/dsha-better-harness"),
+        "@qoder-ai/better-harness",
+        ".dsh-plugin/cordis.patch.yml");
+    installedFile(
+        root.resolve("root/dsha-better-harness"),
+        "@qoder-ai/better-harness",
+        "scripts/dsh-skill-discovery/bundle.mjs");
     var entriesMethod = RuntimeTrial.class.getDeclaredMethod("builtinEntries");
     entriesMethod.setAccessible(true);
     JSONArray entries = new JSONObject((String) entriesMethod.invoke(null)).getJSONArray("entries");
@@ -193,8 +197,9 @@ public final class RuntimeBuiltinDeploymentAndroidTest {
     for (String asset :
         List.of(
             "managed-runtime-inputs.json",
-            "builtin-plugins/dsh-status-overlay/lib/session-adapter.js",
-            "builtin-plugins/dsh-computer-use-android/lib/task-binding.js"))
+            "builtin-plugins/spig-dsh-toolkit/lib/index.js",
+            "builtin-plugins/@qoder-ai/better-harness/.dsh-plugin/cordis.patch.yml",
+            "builtin-plugins/@qoder-ai/better-harness/scripts/dsh-skill-discovery/bundle.mjs"))
       assertEquals(
           "The candidate must use the actual current signed recipe: " + asset,
           HexFormat.of()
@@ -206,16 +211,23 @@ public final class RuntimeBuiltinDeploymentAndroidTest {
         new RuntimeDescriptor(BackupJson.read(descriptorBytes, 2 * 1024 * 1024));
     transaction.prepare(
         List.of(
-            "linux/ubuntu/root/dsha-status-overlay", "linux/ubuntu/root/dsha-computer-use-android"),
+            "linux/ubuntu/root/dsha-spig-dsh-toolkit", "linux/ubuntu/root/dsha-better-harness"),
         descriptor,
         null,
         null,
         new BackupControl(null));
     Path candidates = transaction.directory().toPath().resolve("candidate");
-    helper(candidates.resolve("runtime-0"), "dsh-status-overlay", "session-adapter.js");
-    helper(candidates.resolve("runtime-1"), "dsh-computer-use-android", "task-binding.js");
+    installedFile(candidates.resolve("runtime-0"), "spig-dsh-toolkit", "lib/index.js");
+    installedFile(
+        candidates.resolve("runtime-1"),
+        "@qoder-ai/better-harness",
+        ".dsh-plugin/cordis.patch.yml");
+    installedFile(
+        candidates.resolve("runtime-1"),
+        "@qoder-ai/better-harness",
+        "scripts/dsh-skill-discovery/bundle.mjs");
     assertEquals("fixture-user-configuration", Files.readString(user));
-    assertFalse(Files.exists(files.resolve("linux/ubuntu/root/dsha-status-overlay")));
-    assertFalse(Files.exists(files.resolve("linux/ubuntu/root/dsha-computer-use-android")));
+    assertFalse(Files.exists(files.resolve("linux/ubuntu/root/dsha-spig-dsh-toolkit")));
+    assertFalse(Files.exists(files.resolve("linux/ubuntu/root/dsha-better-harness")));
   }
 }

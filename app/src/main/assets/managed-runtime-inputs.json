@@ -2645,6 +2645,3746 @@
       "asset": "spig-deps/undici/package.json",
       "target": "root/dsha-spig-dsh-toolkit/node_modules/undici/package.json",
       "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/.claude-plugin/marketplace.json",
+      "target": "root/dsha-better-harness/.claude-plugin/marketplace.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/.claude-plugin/plugin.json",
+      "target": "root/dsha-better-harness/.claude-plugin/plugin.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/.codex-plugin/plugin.json",
+      "target": "root/dsha-better-harness/.codex-plugin/plugin.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/.cursor-plugin/marketplace.json",
+      "target": "root/dsha-better-harness/.cursor-plugin/marketplace.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/.cursor-plugin/plugin.json",
+      "target": "root/dsha-better-harness/.cursor-plugin/plugin.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/.dsh-plugin/cordis.patch.yml",
+      "target": "root/dsha-better-harness/.dsh-plugin/cordis.patch.yml",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/.github/plugin/marketplace.json",
+      "target": "root/dsha-better-harness/.github/plugin/marketplace.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/.github/plugin/plugin.json",
+      "target": "root/dsha-better-harness/.github/plugin/plugin.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/.kimi-plugin/plugin.json",
+      "target": "root/dsha-better-harness/.kimi-plugin/plugin.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/.qoder-plugin/plugin.json",
+      "target": "root/dsha-better-harness/.qoder-plugin/plugin.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/AGENTS.md",
+      "target": "root/dsha-better-harness/AGENTS.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/CHANGELOG.md",
+      "target": "root/dsha-better-harness/CHANGELOG.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/CODE_OF_CONDUCT.md",
+      "target": "root/dsha-better-harness/CODE_OF_CONDUCT.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/CONTRIBUTING.md",
+      "target": "root/dsha-better-harness/CONTRIBUTING.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/LICENSE",
+      "target": "root/dsha-better-harness/LICENSE",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/README.md",
+      "target": "root/dsha-better-harness/README.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/README.zh-CN.md",
+      "target": "root/dsha-better-harness/README.zh-CN.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/case-studies/agent-customize/agents-md-good-examples.md",
+      "target": "root/dsha-better-harness/case-studies/agent-customize/agents-md-good-examples.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/case-studies/agent-customize/bug-diagnosis-skills/diagnose-backend-bug/SKILL.md",
+      "target": "root/dsha-better-harness/case-studies/agent-customize/bug-diagnosis-skills/diagnose-backend-bug/SKILL.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/case-studies/agent-customize/bug-diagnosis-skills/diagnose-backend-bug/agents/openai.yaml",
+      "target": "root/dsha-better-harness/case-studies/agent-customize/bug-diagnosis-skills/diagnose-backend-bug/agents/openai.yaml",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/case-studies/agent-customize/bug-diagnosis-skills/reproduce-frontend-bug/SKILL.md",
+      "target": "root/dsha-better-harness/case-studies/agent-customize/bug-diagnosis-skills/reproduce-frontend-bug/SKILL.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/case-studies/agent-customize/bug-diagnosis-skills/reproduce-frontend-bug/agents/openai.yaml",
+      "target": "root/dsha-better-harness/case-studies/agent-customize/bug-diagnosis-skills/reproduce-frontend-bug/agents/openai.yaml",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/case-studies/factory/model/factory-readiness.md",
+      "target": "root/dsha-better-harness/case-studies/factory/model/factory-readiness.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/case-studies/project-harness/browser-verify-loop.md",
+      "target": "root/dsha-better-harness/case-studies/project-harness/browser-verify-loop.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/case-studies/project-harness/design-md-complete-example.md",
+      "target": "root/dsha-better-harness/case-studies/project-harness/design-md-complete-example.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/case-studies/project-harness/project-capability-artifact-examples.md",
+      "target": "root/dsha-better-harness/case-studies/project-harness/project-capability-artifact-examples.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/ARCHITECTURE.md",
+      "target": "root/dsha-better-harness/docs/ARCHITECTURE.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/adapters/README.md",
+      "target": "root/dsha-better-harness/docs/adapters/README.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/adapters/contributing-new-coding-agent.md",
+      "target": "root/dsha-better-harness/docs/adapters/contributing-new-coding-agent.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/adrs/README.md",
+      "target": "root/dsha-better-harness/docs/adrs/README.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/adrs/checkpoint-backed-compare-sources.md",
+      "target": "root/dsha-better-harness/docs/adrs/checkpoint-backed-compare-sources.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/adrs/developer-experience-system.md",
+      "target": "root/dsha-better-harness/docs/adrs/developer-experience-system.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/adrs/directory-structure.md",
+      "target": "root/dsha-better-harness/docs/adrs/directory-structure.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/adrs/harness-checkpoint-experiment-compare.md",
+      "target": "root/dsha-better-harness/docs/adrs/harness-checkpoint-experiment-compare.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/adrs/harness-run-evidence-bridge.md",
+      "target": "root/dsha-better-harness/docs/adrs/harness-run-evidence-bridge.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/adrs/memory-navigation-and-analysis.md",
+      "target": "root/dsha-better-harness/docs/adrs/memory-navigation-and-analysis.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/adrs/ontology-language-runtime.md",
+      "target": "root/dsha-better-harness/docs/adrs/ontology-language-runtime.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/adrs/session-notebook-evidence-projection.md",
+      "target": "root/dsha-better-harness/docs/adrs/session-notebook-evidence-projection.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/adrs/studio-artifact-runtime-and-providers.md",
+      "target": "root/dsha-better-harness/docs/adrs/studio-artifact-runtime-and-providers.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/assets/harness-inspector/session-view.png",
+      "target": "root/dsha-better-harness/docs/assets/harness-inspector/session-view.png",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/assets/harness-inspector/tool-calls-expanded.png",
+      "target": "root/dsha-better-harness/docs/assets/harness-inspector/tool-calls-expanded.png",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/better-harness-doc-links.mmd",
+      "target": "root/dsha-better-harness/docs/better-harness-doc-links.mmd",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/blog/2026-07-30-better-harness-in-qoder.md",
+      "target": "root/dsha-better-harness/docs/blog/2026-07-30-better-harness-in-qoder.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/blog/2026-07-30-better-harness-is-now-open-source.md",
+      "target": "root/dsha-better-harness/docs/blog/2026-07-30-better-harness-is-now-open-source.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/blog/2026-08-09-agent-plugin-engineering.md",
+      "target": "root/dsha-better-harness/docs/blog/2026-08-09-agent-plugin-engineering.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/blog/2026-08-14-harness-inspector.md",
+      "target": "root/dsha-better-harness/docs/blog/2026-08-14-harness-inspector.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/blog/2026-09-09-organizational-harness-engineering.md",
+      "target": "root/dsha-better-harness/docs/blog/2026-09-09-organizational-harness-engineering.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/blog/authors.yml",
+      "target": "root/dsha-better-harness/docs/blog/authors.yml",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/community.md",
+      "target": "root/dsha-better-harness/docs/community.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/concepts.md",
+      "target": "root/dsha-better-harness/docs/concepts.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/glossary.md",
+      "target": "root/dsha-better-harness/docs/glossary.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-16-open-source-baseline.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-16-open-source-baseline.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-17-canvas-preview-distribution.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-17-canvas-preview-distribution.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-20-scripts-directory-cleanup.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-20-scripts-directory-cleanup.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-20-terminal-history-demo.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-20-terminal-history-demo.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-21-scripts-refactor-contracts.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-21-scripts-refactor-contracts.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-21-tighten-loop-discovery-evidence.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-21-tighten-loop-discovery-evidence.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-22-restore-memory-duplicate-review.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-22-restore-memory-duplicate-review.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-23-better-harness-runtime-parity.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-23-better-harness-runtime-parity.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-23-session-analysis-claude-cursor-providers.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-23-session-analysis-claude-cursor-providers.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-24-better-harness-evidence-domain-alignment.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-24-better-harness-evidence-domain-alignment.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-24-better-harness-user-support-tracks.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-24-better-harness-user-support-tracks.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-24-pre-public-identity-cleanup.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-24-pre-public-identity-cleanup.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-25-monorepo-workspace-support.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-25-monorepo-workspace-support.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-27-claude-agent-customize-provider.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-27-claude-agent-customize-provider.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-27-claude-durable-html-default.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-27-claude-durable-html-default.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-27-cursor-session-analysis-parity.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-27-cursor-session-analysis-parity.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-27-pre-public-package-consistency.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-27-pre-public-package-consistency.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-27-public-repository-import.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-27-public-repository-import.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-27-remove-configurable-core-boundary.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-27-remove-configurable-core-boundary.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-28-a04-agent-customize-help-only.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-28-a04-agent-customize-help-only.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-28-a06-support-declaration-consistency.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-28-a06-support-declaration-consistency.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-28-codex-report-actions.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-28-codex-report-actions.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-28-docusaurus-site-demo-pages.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-28-docusaurus-site-demo-pages.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-29-11-18-review-boundary-hardening.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-29-11-18-review-boundary-hardening.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-29-copilot-host-support.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-29-copilot-host-support.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-29-qwen-extension-context-file.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-29-qwen-extension-context-file.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-30-core-change-watch-profile-and-current-paths.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-30-core-change-watch-profile-and-current-paths.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-30-english-blog-launch.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-30-english-blog-launch.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-30-html-cjk-line-breaking.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-30-html-cjk-line-breaking.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-30-html-dimension-progressbar-semantics.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-30-html-dimension-progressbar-semantics.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-30-html-finding-fix-callback.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-30-html-finding-fix-callback.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-30-html-summaryfacts-episode-coverage.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-30-html-summaryfacts-episode-coverage.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-30-kimi-host-support.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-30-kimi-host-support.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-30-manual-direct-fix-routing.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-30-manual-direct-fix-routing.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-30-new-coding-agent-contribution-guide.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-30-new-coding-agent-contribution-guide.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-30-pages-dx-recovery-accessibility.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-30-pages-dx-recovery-accessibility.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-30-pi-host-support.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-30-pi-host-support.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-30-project-output-home-resolution.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-30-project-output-home-resolution.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-30-routing-workbuddy-host.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-30-routing-workbuddy-host.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-30-search-landing-activation.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-30-search-landing-activation.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-30-session-population-binding.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-30-session-population-binding.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-30-supported-host-entrypoints.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-30-supported-host-entrypoints.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-30-u-01-cursor-plugin-id-matching.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-30-u-01-cursor-plugin-id-matching.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-30-workbuddy-host-adapter.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-30-workbuddy-host-adapter.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-31-33-describe-leaf-command-paths.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-31-33-describe-leaf-command-paths.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-31-37-leaf-command-help.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-31-37-leaf-command-help.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-31-agent-work-loop-insights-positioning.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-31-agent-work-loop-insights-positioning.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-31-better-harness-plugin-lifecycle.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-31-better-harness-plugin-lifecycle.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-31-developer-experience-system.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-31-developer-experience-system.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-31-docs-seo-index-hygiene.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-31-docs-seo-index-hygiene.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-31-ha02-provider-aware-checkup-plan.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-31-ha02-provider-aware-checkup-plan.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-31-preserve-frozen-session-workspace-binding.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-31-preserve-frozen-session-workspace-binding.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-31-security-reliability-boundaries.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-31-security-reliability-boundaries.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-31-session-analysis-shim-dedupe.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-31-session-analysis-shim-dedupe.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-07-31-windows-file-identity.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-07-31-windows-file-identity.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-01-34-session-population-topology-binding.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-01-34-session-population-topology-binding.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-01-41-claude-transcript-dir-dot-slug.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-01-41-claude-transcript-dir-dot-slug.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-01-42-claude-config-root-asset-inventory.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-01-42-claude-config-root-asset-inventory.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-01-cursor-canvas-report.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-01-cursor-canvas-report.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-01-html-finding-fix-recording.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-01-html-finding-fix-recording.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-01-html-usage-activity-date-alignment.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-01-html-usage-activity-date-alignment.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-01-lc05-native-learning-candidate-mining.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-01-lc05-native-learning-candidate-mining.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-01-native-learning-review-determinism-fix.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-01-native-learning-review-determinism-fix.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-01-root-cli-machine-failure-contract.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-01-root-cli-machine-failure-contract.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-02-contained-structural-symlinks.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-02-contained-structural-symlinks.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-02-grok-host-adapter.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-02-grok-host-adapter.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-02-harness-component-snapshot-v1.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-02-harness-component-snapshot-v1.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-02-native-learning-report-integration.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-02-native-learning-report-integration.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-03-asset-route-selection-freshness.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-03-asset-route-selection-freshness.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-03-host-capability-registry.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-03-host-capability-registry.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-04-agent-verify-loop-cross-stack.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-04-agent-verify-loop-cross-stack.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-04-agent-verify-loop-reference.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-04-agent-verify-loop-reference.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-04-async-report-validation-reads.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-04-async-report-validation-reads.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-04-bootstrap-reference-domain.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-04-bootstrap-reference-domain.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-04-cross-repo-workspace-topology.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-04-cross-repo-workspace-topology.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-04-drive-plane-selection.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-04-drive-plane-selection.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-04-skill-evaluation-execution.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-04-skill-evaluation-execution.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-04-verification-environment-design.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-04-verification-environment-design.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-04-verify-intent-and-repair-loop.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-04-verify-intent-and-repair-loop.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-10-73-claude-transcript-dir-underscore-slug.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-10-73-claude-transcript-dir-underscore-slug.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-10-harness-run-checkpoints.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-10-harness-run-checkpoints.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-11-codex-long-session-tool-traces.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-11-codex-long-session-tool-traces.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-11-commit-session-correlation.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-11-commit-session-correlation.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-11-long-session-tool-call-traces.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-11-long-session-tool-call-traces.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-12-harness-inspector-ui-declutter.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-12-harness-inspector-ui-declutter.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-12-harness-inspector.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-12-harness-inspector.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-12-inspector-cross-provider-sessions.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-12-inspector-cross-provider-sessions.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-12-inspector-evidence-selection.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-12-inspector-evidence-selection.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-13-inspector-commit-provenance.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-13-inspector-commit-provenance.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-13-inspector-contextual-commit-compaction.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-13-inspector-contextual-commit-compaction.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-13-inspector-idle-time-compression.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-13-inspector-idle-time-compression.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-13-inspector-open-flag.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-13-inspector-open-flag.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-13-inspector-session-replay.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-13-inspector-session-replay.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-13-inspector-session-view-density.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-13-inspector-session-view-density.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-13-inspector-trace-view.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-13-inspector-trace-view.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-13-public-inspector-demo.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-13-public-inspector-demo.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-13-test-ci-diagnostics.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-13-test-ci-diagnostics.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-13-test-quality-cleanup.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-13-test-quality-cleanup.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-13-test-suite-capability-layout.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-13-test-suite-capability-layout.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-13-vitest-migration.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-13-vitest-migration.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-14-ai-plugin-scanner-ci.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-14-ai-plugin-scanner-ci.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-14-harness-as-code-v0.1.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-14-harness-as-code-v0.1.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-14-inspector-chrome-naming.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-14-inspector-chrome-naming.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-14-inspector-qoder-dialogue-normalization.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-14-inspector-qoder-dialogue-normalization.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-14-inspector-zero-argument-quickstart.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-14-inspector-zero-argument-quickstart.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-15-harness-as-code-architecture-hardening.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-15-harness-as-code-architecture-hardening.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-15-harness-coding-compare.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-15-harness-coding-compare.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-15-harness-dsl-generation-skill.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-15-harness-dsl-generation-skill.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-15-harness-dsl-v0.2-resource-model.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-15-harness-dsl-v0.2-resource-model.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-15-harness-execution-closure-blockers.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-15-harness-execution-closure-blockers.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-15-harness-executor-session-adapter.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-15-harness-executor-session-adapter.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-15-harness-ui-studio.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-15-harness-ui-studio.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-15-qoder-minimal-runtime-profile.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-15-qoder-minimal-runtime-profile.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-16-harness-review-remediation.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-16-harness-review-remediation.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-16-harness-ui-studio-compare-source-skill-delivery.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-16-harness-ui-studio-compare-source-skill-delivery.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-16-session-checkpoint-executor-poc.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-16-session-checkpoint-executor-poc.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-17-harness-dsl-v0.3-semantic-contraction.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-17-harness-dsl-v0.3-semantic-contraction.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-17-harness-studio-checkpoint-compare.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-17-harness-studio-checkpoint-compare.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-18-93-deepseek-harness-session-evidence.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-18-93-deepseek-harness-session-evidence.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-18-harness-studio-code-rendering.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-18-harness-studio-code-rendering.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-18-harness-studio-information-architecture.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-18-harness-studio-information-architecture.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-18-harness-studio-session-debugger.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-18-harness-studio-session-debugger.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-18-harness-studio-visual-system.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-18-harness-studio-visual-system.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-18-notebook-session-and-studio.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-18-notebook-session-and-studio.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-19-67-antigravity-plugin-artifact.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-19-67-antigravity-plugin-artifact.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-19-inspector-visual-contract-migration.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-19-inspector-visual-contract-migration.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-19-studio-mvp-consolidation.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-19-studio-mvp-consolidation.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-19-studio-native-inspector-workbench.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-19-studio-native-inspector-workbench.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-19-studio-retained-sources.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-19-studio-retained-sources.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-20-harness-studio-artifact-view.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-20-harness-studio-artifact-view.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-20-harness-studio-local-web-workspace.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-20-harness-studio-local-web-workspace.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-20-harness-studio-visual-redesign.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-20-harness-studio-visual-redesign.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-21-artifact-workspace-model.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-21-artifact-workspace-model.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-21-studio-artifact-view-model.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-21-studio-artifact-view-model.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-21-studio-visual-language-beta.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-21-studio-visual-language-beta.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-21-walnut-cross-platform-paths.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-21-walnut-cross-platform-paths.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-22-99-deepseek-harness-skill-discovery.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-22-99-deepseek-harness-skill-discovery.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-22-artifact-provider-sdk-and-structurizr.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-22-artifact-provider-sdk-and-structurizr.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-22-customization-catalog-and-studio-analysis.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-22-customization-catalog-and-studio-analysis.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-22-intent-correlation-analysis.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-22-intent-correlation-analysis.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-22-studio-artifact-code-diff-view.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-22-studio-artifact-code-diff-view.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-22-studio-commit-view.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-22-studio-commit-view.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-22-studio-external-artifact-provider-runtime.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-22-studio-external-artifact-provider-runtime.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-22-studio-live-artifact-preview.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-22-studio-live-artifact-preview.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-22-studio-markdown-artifact-view.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-22-studio-markdown-artifact-view.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-22-studio-react-document-artifacts.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-22-studio-react-document-artifacts.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-22-studio-user-input-trace.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-22-studio-user-input-trace.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-23-101-deepseek-harness-configured-assets.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-23-101-deepseek-harness-configured-assets.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-23-studio-artifact-view-host-lifecycle.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-23-studio-artifact-view-host-lifecycle.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-23-studio-office-artifact-production-compatibility.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-23-studio-office-artifact-production-compatibility.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-24-104-deepseek-harness-shared-analysis-evidence-bundle.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-24-104-deepseek-harness-shared-analysis-evidence-bundle.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-24-harness-studio-acp-live-runs.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-24-harness-studio-acp-live-runs.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-24-studio-artifact-workspace-browser.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-24-studio-artifact-workspace-browser.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-24-studio-development-live-reload.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-24-studio-development-live-reload.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-24-studio-git-history-disconnected-branch-lanes.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-24-studio-git-history-disconnected-branch-lanes.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-24-studio-inspector-session-parity.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-24-studio-inspector-session-parity.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-24-studio-pdf-fbx-and-large-workbook-previews.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-24-studio-pdf-fbx-and-large-workbook-previews.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-25-112-deepseek-harness-portable-report-rendering.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-25-112-deepseek-harness-portable-report-rendering.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-25-external-artifact-provider-modules.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-25-external-artifact-provider-modules.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-26-studio-acp-resource-compare.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-26-studio-acp-resource-compare.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-26-studio-overview-dashboard.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-26-studio-overview-dashboard.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-26-studio-realtime-acp-compare.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-26-studio-realtime-acp-compare.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-26-studio-simple-acp-compare.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-26-studio-simple-acp-compare.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-27-agent-react-artifact-runtime-poc.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-27-agent-react-artifact-runtime-poc.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-27-native-session-artifact-opening.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-27-native-session-artifact-opening.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-27-studio-compare-ux-refinement.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-27-studio-compare-ux-refinement.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-27-studio-project-first-workbench.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-27-studio-project-first-workbench.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-27-studio-selectable-acp-compare.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-27-studio-selectable-acp-compare.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-28-artifact-agent-run.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-28-artifact-agent-run.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-28-cursor-composer-context-usage.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-28-cursor-composer-context-usage.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-28-harness-inspector-usage-context.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-28-harness-inspector-usage-context.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-28-studio-agentic-artifact-interaction.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-28-studio-agentic-artifact-interaction.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-28-studio-artifact-surface-selection.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-28-studio-artifact-surface-selection.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-28-studio-i18n.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-28-studio-i18n.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-28-studio-published-first-run.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-28-studio-published-first-run.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-29-agentic-json-canvas-intents.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-29-agentic-json-canvas-intents.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-29-augment-session-inspector-support.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-29-augment-session-inspector-support.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-29-harness-inspector-input-reuse.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-29-harness-inspector-input-reuse.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-29-harness-inspector-linked-usage-explorer.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-29-harness-inspector-linked-usage-explorer.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-29-harness-inspector-prompt-boundaries.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-29-harness-inspector-prompt-boundaries.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-29-hosted-artifact-resource-read.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-29-hosted-artifact-resource-read.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-29-inspector-human-cli-output.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-29-inspector-human-cli-output.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-29-inspector-month-calendar.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-29-inspector-month-calendar.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-29-inspector-usage-report-information-hierarchy.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-29-inspector-usage-report-information-hierarchy.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-30-130-dsh-alpha1-session-compatibility.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-30-130-dsh-alpha1-session-compatibility.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-31-compact-session-outline.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-31-compact-session-outline.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-31-compact-session-process-evidence.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-31-compact-session-process-evidence.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-31-dsh-native-smoke-cordis-peer-floor.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-31-dsh-native-smoke-cordis-peer-floor.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-31-harness-inspector-commit-file-browser.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-31-harness-inspector-commit-file-browser.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-31-inspector-date-token-summary.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-31-inspector-date-token-summary.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-31-inspector-idle-cache-ttl-cues.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-31-inspector-idle-cache-ttl-cues.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-31-inspector-usage-report-clarity.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-31-inspector-usage-report-clarity.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-31-inspector-usage-snapshot-freshness.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-31-inspector-usage-snapshot-freshness.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-08-31-mcp-context-efficient-access-review.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-08-31-mcp-context-efficient-access-review.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-01-harness-native-studio-stream.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-01-harness-native-studio-stream.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-01-organization-harness-dashboard.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-01-organization-harness-dashboard.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-01-task-evidence-upload-end-to-end.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-01-task-evidence-upload-end-to-end.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-01-task-evidence-upload.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-01-task-evidence-upload.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-02-132-inspector-trailing-slash.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-02-132-inspector-trailing-slash.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-02-133-docs-navbar-brand-truncation.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-02-133-docs-navbar-brand-truncation.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-02-dashboard-collector-contract.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-02-dashboard-collector-contract.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-02-dashboard-mcp-activity.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-02-dashboard-mcp-activity.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-02-local-multi-project-dashboard.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-02-local-multi-project-dashboard.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-02-organization-dashboard-decision-trace.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-02-organization-dashboard-decision-trace.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-02-organization-dashboard-evidence-depth.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-02-organization-dashboard-evidence-depth.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-02-organization-dashboard-visual-priority.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-02-organization-dashboard-visual-priority.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-02-task-evidence-spine-and-lazy-projects.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-02-task-evidence-spine-and-lazy-projects.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-02-task-joinable-dashboard-evidence.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-02-task-joinable-dashboard-evidence.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-03-ci-dashboard-contract-node24.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-03-ci-dashboard-contract-node24.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-03-prerelease-npm-dist-tag.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-03-prerelease-npm-dist-tag.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-04-omp-session-format-compat.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-04-omp-session-format-compat.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-07-acp-rust-host-and-streaming-ui.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-07-acp-rust-host-and-streaming-ui.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-07-apple-nsxpc-acp-host.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-07-apple-nsxpc-acp-host.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-07-apple-nsxpc-oxc-service.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-07-apple-nsxpc-oxc-service.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-07-artifacts-project-optional.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-07-artifacts-project-optional.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-07-better-harness-desktop-rename.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-07-better-harness-desktop-rename.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-07-compare-live-minimal-streaming.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-07-compare-live-minimal-streaming.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-07-debugger-composer-cleanup.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-07-debugger-composer-cleanup.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-07-debugger-resizable-streaming.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-07-debugger-resizable-streaming.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-07-debugger-unified-chrome.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-07-debugger-unified-chrome.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-07-harness-studio-electron-shell.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-07-harness-studio-electron-shell.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-07-rust-oxc-service.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-07-rust-oxc-service.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-07-studio-ci-chrome-contracts.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-07-studio-ci-chrome-contracts.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-07-studio-cross-agent-session-compare.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-07-studio-cross-agent-session-compare.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-07-studio-debugger-toolbar-and-agent-choice.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-07-studio-debugger-toolbar-and-agent-choice.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-07-studio-live-agent-compare.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-07-studio-live-agent-compare.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-07-studio-macos-app-shell.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-07-studio-macos-app-shell.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-07-studio-project-switcher-sidebar.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-07-studio-project-switcher-sidebar.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-07-studio-remove-inputs.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-07-studio-remove-inputs.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-07-studio-remove-overview-view.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-07-studio-remove-overview-view.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-08-acp-connection-actions.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-08-acp-connection-actions.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-08-acp-conversation-runtime.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-08-acp-conversation-runtime.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-08-acp-session-controls.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-08-acp-session-controls.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-08-acp-session-stream.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-08-acp-session-stream.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-08-acp-zed-parity-analysis.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-08-acp-zed-parity-analysis.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-08-rust-evidence-host-remaining-adapters.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-08-rust-evidence-host-remaining-adapters.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-08-rust-evidence-host-remaining-parity.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-08-rust-evidence-host-remaining-parity.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-08-rust-evidence-host-snapshot-depth.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-08-rust-evidence-host-snapshot-depth.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-08-rust-evidence-host.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-08-rust-evidence-host.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-08-session-compare-evidence-fidelity.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-08-session-compare-evidence-fidelity.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-08-sessions-ui-refinement.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-08-sessions-ui-refinement.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-08-studio-commit-log-paging-and-keys.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-08-studio-commit-log-paging-and-keys.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-08-studio-commit-view-chrome.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-08-studio-commit-view-chrome.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-08-studio-customization-library.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-08-studio-customization-library.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-08-studio-debugger-live-inspector-density.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-08-studio-debugger-live-inspector-density.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-08-studio-entry-and-date-scope.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-08-studio-entry-and-date-scope.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-08-studio-live-compare-composer.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-08-studio-live-compare-composer.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-08-studio-sessions-workbench-chrome.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-08-studio-sessions-workbench-chrome.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-09-compact-conversation-activity.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-09-compact-conversation-activity.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-09-compare-conversation-workspace.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-09-compare-conversation-workspace.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-09-compare-input-flow.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-09-compare-input-flow.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-09-customization-usage-observations.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-09-customization-usage-observations.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-09-desktop-project-restore-startup.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-09-desktop-project-restore-startup.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-09-go-esbuild-linker-service.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-09-go-esbuild-linker-service.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-09-memory-browser-implementation.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-09-memory-browser-implementation.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-09-memory-ci-readiness.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-09-memory-ci-readiness.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-09-memory-composer-context.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-09-memory-composer-context.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-09-memory-explorer-acp.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-09-memory-explorer-acp.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-09-memory-navigation-interaction.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-09-memory-navigation-interaction.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-09-memory-pane-composer.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-09-memory-pane-composer.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-09-memory-reader-interaction.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-09-memory-reader-interaction.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-09-native-memory-sources.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-09-native-memory-sources.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-09-performance-call-source.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-09-performance-call-source.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-09-session-performance-analysis.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-09-session-performance-analysis.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-09-studio-ai-elements.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-09-studio-ai-elements.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-09-studio-customizations-workbench.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-09-studio-customizations-workbench.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-09-studio-evidence-navigation-clarity.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-09-studio-evidence-navigation-clarity.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-09-studio-ontology-language-runtime.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-09-studio-ontology-language-runtime.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-09-studio-prompt-streaming.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-09-studio-prompt-streaming.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-10-boxlite-microvm-xpc-poc.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-10-boxlite-microvm-xpc-poc.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-10-compare-inline-agent-configuration.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-10-compare-inline-agent-configuration.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-10-desktop-runtime-prune.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-10-desktop-runtime-prune.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-10-session-performance-native-timing.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-10-session-performance-native-timing.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-10-studio-scan-action-placement.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-10-studio-scan-action-placement.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-11-agent-startup-visibility.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-11-agent-startup-visibility.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-11-box-driver-singleton.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-11-box-driver-singleton.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-11-debugger-microvm-placement.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-11-debugger-microvm-placement.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-11-dsh-host-shell-bundle-entry.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-11-dsh-host-shell-bundle-entry.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-12-studio-desktop-release-pipeline.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-12-studio-desktop-release-pipeline.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-14-commit-architecture-impact.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-14-commit-architecture-impact.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-14-structural-commit-diff.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-14-structural-commit-diff.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-15-architecture-model-generation.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-15-architecture-model-generation.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-16-impact-ai-pane-dock.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-16-impact-ai-pane-dock.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-16-impact-changed-files.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-16-impact-changed-files.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-17-experiment-run-ownership.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-17-experiment-run-ownership.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-18-harness-studio-apps.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-18-harness-studio-apps.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-18-studio-app-host.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-18-studio-app-host.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-22-desktop-stage-studio-apps.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-22-desktop-stage-studio-apps.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-22-dsh-native-smoke-cordis-peer-floor.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-22-dsh-native-smoke-cordis-peer-floor.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-22-pty-terminal-driver.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-22-pty-terminal-driver.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-23-164-lead-failure-passthrough.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-23-164-lead-failure-passthrough.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-23-dsh-native-smoke-cordis-peer-floor.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-23-dsh-native-smoke-cordis-peer-floor.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-24-architecture-impact-canvas.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-24-architecture-impact-canvas.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-24-desktop-native-chart-surface.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-24-desktop-native-chart-surface.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-09-24-session-population-duplicate-identity.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-09-24-session-population-duplicate-identity.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-10-12-codex-source-plugin-session-evidence.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-10-12-codex-source-plugin-session-evidence.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/docs/specs/2026-10-24-harness-analysis-defects.md",
+      "target": "root/dsha-better-harness/docs/specs/2026-10-24-harness-analysis-defects.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/hooks/git-scripts/blast-radius.mjs",
+      "target": "root/dsha-better-harness/hooks/git-scripts/blast-radius.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/hooks/git-scripts/blast-radius/analysis.mjs",
+      "target": "root/dsha-better-harness/hooks/git-scripts/blast-radius/analysis.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/hooks/git-scripts/blast-radius/config.mjs",
+      "target": "root/dsha-better-harness/hooks/git-scripts/blast-radius/config.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/hooks/git-scripts/blast-radius/core.mjs",
+      "target": "root/dsha-better-harness/hooks/git-scripts/blast-radius/core.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/hooks/git-scripts/blast-radius/git.mjs",
+      "target": "root/dsha-better-harness/hooks/git-scripts/blast-radius/git.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/hooks/git-scripts/blast-radius/graph.mjs",
+      "target": "root/dsha-better-harness/hooks/git-scripts/blast-radius/graph.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/hooks/git-scripts/blast-radius/hook.mjs",
+      "target": "root/dsha-better-harness/hooks/git-scripts/blast-radius/hook.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/hooks/git-scripts/blast-radius/languages/go.mjs",
+      "target": "root/dsha-better-harness/hooks/git-scripts/blast-radius/languages/go.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/hooks/git-scripts/blast-radius/languages/index.mjs",
+      "target": "root/dsha-better-harness/hooks/git-scripts/blast-radius/languages/index.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/hooks/git-scripts/blast-radius/languages/javascript-like.mjs",
+      "target": "root/dsha-better-harness/hooks/git-scripts/blast-radius/languages/javascript-like.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/hooks/git-scripts/blast-radius/languages/python.mjs",
+      "target": "root/dsha-better-harness/hooks/git-scripts/blast-radius/languages/python.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/hooks/git-scripts/blast-radius/parser.mjs",
+      "target": "root/dsha-better-harness/hooks/git-scripts/blast-radius/parser.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/hooks/git-scripts/blast-radius/utils.mjs",
+      "target": "root/dsha-better-harness/hooks/git-scripts/blast-radius/utils.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/hooks/git-scripts/commit-count.mjs",
+      "target": "root/dsha-better-harness/hooks/git-scripts/commit-count.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/hooks/git-scripts/mapping-gate.mjs",
+      "target": "root/dsha-better-harness/hooks/git-scripts/mapping-gate.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/hooks/git-scripts/test-mapping/core.mjs",
+      "target": "root/dsha-better-harness/hooks/git-scripts/test-mapping/core.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/hooks/git-scripts/test-mapping/policy.mjs",
+      "target": "root/dsha-better-harness/hooks/git-scripts/test-mapping/policy.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/hooks/git-scripts/test-mapping/resolvers/go.mjs",
+      "target": "root/dsha-better-harness/hooks/git-scripts/test-mapping/resolvers/go.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/hooks/git-scripts/test-mapping/resolvers/index.mjs",
+      "target": "root/dsha-better-harness/hooks/git-scripts/test-mapping/resolvers/index.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/hooks/git-scripts/test-mapping/resolvers/java.mjs",
+      "target": "root/dsha-better-harness/hooks/git-scripts/test-mapping/resolvers/java.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/hooks/git-scripts/test-mapping/resolvers/python.mjs",
+      "target": "root/dsha-better-harness/hooks/git-scripts/test-mapping/resolvers/python.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/hooks/hooks.json.template",
+      "target": "root/dsha-better-harness/hooks/hooks.json.template",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/hooks/review-trigger/README.md",
+      "target": "root/dsha-better-harness/hooks/review-trigger/README.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/models/agent-work-loop-rationale.md",
+      "target": "root/dsha-better-harness/models/agent-work-loop-rationale.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/models/agent-work-loop.md",
+      "target": "root/dsha-better-harness/models/agent-work-loop.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/models/harness-engineering.md",
+      "target": "root/dsha-better-harness/models/harness-engineering.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/models/routing.md",
+      "target": "root/dsha-better-harness/models/routing.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/models/software-fluency.md",
+      "target": "root/dsha-better-harness/models/software-fluency.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/package.json",
+      "target": "root/dsha-better-harness/package.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/prompts/better-harness.md",
+      "target": "root/dsha-better-harness/prompts/better-harness.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/qwen-extension.json",
+      "target": "root/dsha-better-harness/qwen-extension.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/README.md",
+      "target": "root/dsha-better-harness/references/README.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/agent-customize/README.md",
+      "target": "root/dsha-better-harness/references/agent-customize/README.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/agent-customize/agent-hooks.md",
+      "target": "root/dsha-better-harness/references/agent-customize/agent-hooks.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/agent-customize/agents-md-review.md",
+      "target": "root/dsha-better-harness/references/agent-customize/agents-md-review.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/agent-customize/custom-agents-review.md",
+      "target": "root/dsha-better-harness/references/agent-customize/custom-agents-review.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/agent-customize/global-assets.md",
+      "target": "root/dsha-better-harness/references/agent-customize/global-assets.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/agent-customize/hooks-review.md",
+      "target": "root/dsha-better-harness/references/agent-customize/hooks-review.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/agent-customize/knowledge-assets-review.md",
+      "target": "root/dsha-better-harness/references/agent-customize/knowledge-assets-review.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/agent-customize/mcp-review.md",
+      "target": "root/dsha-better-harness/references/agent-customize/mcp-review.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/agent-customize/memory-review.md",
+      "target": "root/dsha-better-harness/references/agent-customize/memory-review.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/agent-customize/platforms/claude.md",
+      "target": "root/dsha-better-harness/references/agent-customize/platforms/claude.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/agent-customize/platforms/codex.md",
+      "target": "root/dsha-better-harness/references/agent-customize/platforms/codex.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/agent-customize/platforms/copilot.md",
+      "target": "root/dsha-better-harness/references/agent-customize/platforms/copilot.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/agent-customize/platforms/dsh.md",
+      "target": "root/dsha-better-harness/references/agent-customize/platforms/dsh.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/agent-customize/platforms/kimi.md",
+      "target": "root/dsha-better-harness/references/agent-customize/platforms/kimi.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/agent-customize/platforms/pi.md",
+      "target": "root/dsha-better-harness/references/agent-customize/platforms/pi.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/agent-customize/platforms/qoder.md",
+      "target": "root/dsha-better-harness/references/agent-customize/platforms/qoder.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/agent-customize/platforms/qwen.md",
+      "target": "root/dsha-better-harness/references/agent-customize/platforms/qwen.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/agent-customize/platforms/workbuddy.md",
+      "target": "root/dsha-better-harness/references/agent-customize/platforms/workbuddy.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/agent-customize/routing.md",
+      "target": "root/dsha-better-harness/references/agent-customize/routing.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/agent-customize/skill-discovery.md",
+      "target": "root/dsha-better-harness/references/agent-customize/skill-discovery.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/agent-customize/skill-eval.md",
+      "target": "root/dsha-better-harness/references/agent-customize/skill-eval.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/agent-customize/skill-review.md",
+      "target": "root/dsha-better-harness/references/agent-customize/skill-review.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/bootstrap/README.md",
+      "target": "root/dsha-better-harness/references/bootstrap/README.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/bootstrap/examples/README.md",
+      "target": "root/dsha-better-harness/references/bootstrap/examples/README.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/bootstrap/examples/backend-service-spec.md",
+      "target": "root/dsha-better-harness/references/bootstrap/examples/backend-service-spec.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/bootstrap/examples/frontend-web-spec.md",
+      "target": "root/dsha-better-harness/references/bootstrap/examples/frontend-web-spec.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/bootstrap/examples/mobile-app-spec.md",
+      "target": "root/dsha-better-harness/references/bootstrap/examples/mobile-app-spec.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/bootstrap/spec-structure.md",
+      "target": "root/dsha-better-harness/references/bootstrap/spec-structure.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/loop-engineering/README.md",
+      "target": "root/dsha-better-harness/references/loop-engineering/README.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/loop-engineering/automation-readiness.md",
+      "target": "root/dsha-better-harness/references/loop-engineering/automation-readiness.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/loop-engineering/demand-source-analysis.md",
+      "target": "root/dsha-better-harness/references/loop-engineering/demand-source-analysis.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/loop-engineering/learning-loop-patterns.md",
+      "target": "root/dsha-better-harness/references/loop-engineering/learning-loop-patterns.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/loop-engineering/learning-loop-research-basis.md",
+      "target": "root/dsha-better-harness/references/loop-engineering/learning-loop-research-basis.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/loop-engineering/loop-blueprint.md",
+      "target": "root/dsha-better-harness/references/loop-engineering/loop-blueprint.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/loop-engineering/loop-discovery.md",
+      "target": "root/dsha-better-harness/references/loop-engineering/loop-discovery.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/loop-engineering/loop-primitives.md",
+      "target": "root/dsha-better-harness/references/loop-engineering/loop-primitives.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/loop-engineering/loop-spec-card.md",
+      "target": "root/dsha-better-harness/references/loop-engineering/loop-spec-card.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/loop-engineering/loop-state-ledger.md",
+      "target": "root/dsha-better-harness/references/loop-engineering/loop-state-ledger.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/loop-engineering/patterns/README.md",
+      "target": "root/dsha-better-harness/references/loop-engineering/patterns/README.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/loop-engineering/patterns/event-response.md",
+      "target": "root/dsha-better-harness/references/loop-engineering/patterns/event-response.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/loop-engineering/patterns/goal-completion.md",
+      "target": "root/dsha-better-harness/references/loop-engineering/patterns/goal-completion.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/loop-engineering/patterns/proactive-discovery.md",
+      "target": "root/dsha-better-harness/references/loop-engineering/patterns/proactive-discovery.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/loop-engineering/patterns/scheduled-inspection.md",
+      "target": "root/dsha-better-harness/references/loop-engineering/patterns/scheduled-inspection.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/loop-engineering/patterns/system-improvement.md",
+      "target": "root/dsha-better-harness/references/loop-engineering/patterns/system-improvement.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/project-harness/README.md",
+      "target": "root/dsha-better-harness/references/project-harness/README.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/project-harness/agent-verify-loop.md",
+      "target": "root/dsha-better-harness/references/project-harness/agent-verify-loop.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/project-harness/core-change-watch.md",
+      "target": "root/dsha-better-harness/references/project-harness/core-change-watch.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/project-harness/design-md-contract.md",
+      "target": "root/dsha-better-harness/references/project-harness/design-md-contract.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/project-harness/friendly-cli.md",
+      "target": "root/dsha-better-harness/references/project-harness/friendly-cli.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/project-harness/git-hooks.md",
+      "target": "root/dsha-better-harness/references/project-harness/git-hooks.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/project-harness/observability.md",
+      "target": "root/dsha-better-harness/references/project-harness/observability.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/project-harness/project-overlays.md",
+      "target": "root/dsha-better-harness/references/project-harness/project-overlays.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/project-harness/recovery-evidence.md",
+      "target": "root/dsha-better-harness/references/project-harness/recovery-evidence.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/project-harness/review-trigger.md",
+      "target": "root/dsha-better-harness/references/project-harness/review-trigger.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/project-harness/sensitive-code.md",
+      "target": "root/dsha-better-harness/references/project-harness/sensitive-code.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/project-harness/sensitive-write-boundary.md",
+      "target": "root/dsha-better-harness/references/project-harness/sensitive-write-boundary.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/project-harness/ui-and-system-drivers.md",
+      "target": "root/dsha-better-harness/references/project-harness/ui-and-system-drivers.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/project-harness/verification-environment.md",
+      "target": "root/dsha-better-harness/references/project-harness/verification-environment.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/session-evidence/README.md",
+      "target": "root/dsha-better-harness/references/session-evidence/README.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/session-evidence/session-insights-report.md",
+      "target": "root/dsha-better-harness/references/session-evidence/session-insights-report.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/session-evidence/session-usage-efficiency.md",
+      "target": "root/dsha-better-harness/references/session-evidence/session-usage-efficiency.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/session-evidence/sessions-diagnostics.md",
+      "target": "root/dsha-better-harness/references/session-evidence/sessions-diagnostics.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/references/tool-runtimes/node-runtime-discovery.md",
+      "target": "root/dsha-better-harness/references/tool-runtimes/node-runtime-discovery.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/agent-customize/cli.mjs",
+      "target": "root/dsha-better-harness/scripts/agent-customize/cli.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/agent-customize/constants.mjs",
+      "target": "root/dsha-better-harness/scripts/agent-customize/constants.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/agent-customize/core/items.mjs",
+      "target": "root/dsha-better-harness/scripts/agent-customize/core/items.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/agent-customize/index.mjs",
+      "target": "root/dsha-better-harness/scripts/agent-customize/index.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/agent-customize/inventory.mjs",
+      "target": "root/dsha-better-harness/scripts/agent-customize/inventory.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/agent-customize/providers/claude.mjs",
+      "target": "root/dsha-better-harness/scripts/agent-customize/providers/claude.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/agent-customize/providers/codex.mjs",
+      "target": "root/dsha-better-harness/scripts/agent-customize/providers/codex.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/agent-customize/providers/copilot.mjs",
+      "target": "root/dsha-better-harness/scripts/agent-customize/providers/copilot.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/agent-customize/providers/cursor.mjs",
+      "target": "root/dsha-better-harness/scripts/agent-customize/providers/cursor.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/agent-customize/providers/dsh.mjs",
+      "target": "root/dsha-better-harness/scripts/agent-customize/providers/dsh.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/agent-customize/providers/grok.mjs",
+      "target": "root/dsha-better-harness/scripts/agent-customize/providers/grok.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/agent-customize/providers/index.mjs",
+      "target": "root/dsha-better-harness/scripts/agent-customize/providers/index.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/agent-customize/providers/kimi.mjs",
+      "target": "root/dsha-better-harness/scripts/agent-customize/providers/kimi.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/agent-customize/providers/pi.mjs",
+      "target": "root/dsha-better-harness/scripts/agent-customize/providers/pi.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/agent-customize/providers/qoder.mjs",
+      "target": "root/dsha-better-harness/scripts/agent-customize/providers/qoder.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/agent-customize/providers/qwen.mjs",
+      "target": "root/dsha-better-harness/scripts/agent-customize/providers/qwen.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/agent-customize/providers/workbuddy.mjs",
+      "target": "root/dsha-better-harness/scripts/agent-customize/providers/workbuddy.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/agent-customize/storage.mjs",
+      "target": "root/dsha-better-harness/scripts/agent-customize/storage.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/agent-guardrails/install-secret-guard.mjs",
+      "target": "root/dsha-better-harness/scripts/agent-guardrails/install-secret-guard.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/agent-guardrails/platforms.mjs",
+      "target": "root/dsha-better-harness/scripts/agent-guardrails/platforms.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/agent-guardrails/secret-scan.mjs",
+      "target": "root/dsha-better-harness/scripts/agent-guardrails/secret-scan.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/agent-lint/cli.mjs",
+      "target": "root/dsha-better-harness/scripts/agent-lint/cli.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/agent-lint/hook-review.mjs",
+      "target": "root/dsha-better-harness/scripts/agent-lint/hook-review.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/agent-lint/host-instructions.mjs",
+      "target": "root/dsha-better-harness/scripts/agent-lint/host-instructions.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/agent-lint/index.mjs",
+      "target": "root/dsha-better-harness/scripts/agent-lint/index.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/ai-contribution-census/cli.mjs",
+      "target": "root/dsha-better-harness/scripts/ai-contribution-census/cli.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/better-harness-cli/cli.mjs",
+      "target": "root/dsha-better-harness/scripts/better-harness-cli/cli.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/better-harness-cli/format.mjs",
+      "target": "root/dsha-better-harness/scripts/better-harness-cli/format.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/better-harness-cli/output.mjs",
+      "target": "root/dsha-better-harness/scripts/better-harness-cli/output.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/better-harness-cli/registry.mjs",
+      "target": "root/dsha-better-harness/scripts/better-harness-cli/registry.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/better-harness-cli/schema.mjs",
+      "target": "root/dsha-better-harness/scripts/better-harness-cli/schema.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/better-harness.mjs",
+      "target": "root/dsha-better-harness/scripts/better-harness.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/cloc/analyze.mjs",
+      "target": "root/dsha-better-harness/scripts/cloc/analyze.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/cloc/cli.mjs",
+      "target": "root/dsha-better-harness/scripts/cloc/cli.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/cloc/count-file.mjs",
+      "target": "root/dsha-better-harness/scripts/cloc/count-file.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/cloc/file-list.mjs",
+      "target": "root/dsha-better-harness/scripts/cloc/file-list.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/cloc/languages.generated.mjs",
+      "target": "root/dsha-better-harness/scripts/cloc/languages.generated.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/cloc/scanners.mjs",
+      "target": "root/dsha-better-harness/scripts/cloc/scanners.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/cloc/worker.mjs",
+      "target": "root/dsha-better-harness/scripts/cloc/worker.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/coding-agent-practices/asset-baseline.mjs",
+      "target": "root/dsha-better-harness/scripts/coding-agent-practices/asset-baseline.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/coding-agent-practices/asset-eval/index.mjs",
+      "target": "root/dsha-better-harness/scripts/coding-agent-practices/asset-eval/index.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/coding-agent-practices/asset-integrity.mjs",
+      "target": "root/dsha-better-harness/scripts/coding-agent-practices/asset-integrity.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/coding-agent-practices/checkup.mjs",
+      "target": "root/dsha-better-harness/scripts/coding-agent-practices/checkup.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/coding-agent-practices/checkup/apply.mjs",
+      "target": "root/dsha-better-harness/scripts/coding-agent-practices/checkup/apply.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/coding-agent-practices/checkup/cli.mjs",
+      "target": "root/dsha-better-harness/scripts/coding-agent-practices/checkup/cli.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/coding-agent-practices/checkup/contract.mjs",
+      "target": "root/dsha-better-harness/scripts/coding-agent-practices/checkup/contract.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/coding-agent-practices/checkup/friction.mjs",
+      "target": "root/dsha-better-harness/scripts/coding-agent-practices/checkup/friction.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/coding-agent-practices/checkup/plan.mjs",
+      "target": "root/dsha-better-harness/scripts/coding-agent-practices/checkup/plan.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/coding-agent-practices/checkup/scan.mjs",
+      "target": "root/dsha-better-harness/scripts/coding-agent-practices/checkup/scan.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/coding-agent-practices/checkup/sources.mjs",
+      "target": "root/dsha-better-harness/scripts/coding-agent-practices/checkup/sources.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/coding-agent-practices/inventory.mjs",
+      "target": "root/dsha-better-harness/scripts/coding-agent-practices/inventory.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/commit-session-link/cli.mjs",
+      "target": "root/dsha-better-harness/scripts/commit-session-link/cli.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/commit-session-link/correlate.mjs",
+      "target": "root/dsha-better-harness/scripts/commit-session-link/correlate.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/commit-session-link/entire-checkpoints.mjs",
+      "target": "root/dsha-better-harness/scripts/commit-session-link/entire-checkpoints.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/commit-session-link/git-facts.mjs",
+      "target": "root/dsha-better-harness/scripts/commit-session-link/git-facts.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/commit-session-link/index.mjs",
+      "target": "root/dsha-better-harness/scripts/commit-session-link/index.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/commit-session-link/redaction.mjs",
+      "target": "root/dsha-better-harness/scripts/commit-session-link/redaction.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/commit-session-link/render-html.mjs",
+      "target": "root/dsha-better-harness/scripts/commit-session-link/render-html.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/commit-session-link/render-session-html.mjs",
+      "target": "root/dsha-better-harness/scripts/commit-session-link/render-session-html.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/commit-session-link/session-report-model.mjs",
+      "target": "root/dsha-better-harness/scripts/commit-session-link/session-report-model.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/commit-session-link/session-source.mjs",
+      "target": "root/dsha-better-harness/scripts/commit-session-link/session-source.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/commit-session-link/session-view.mjs",
+      "target": "root/dsha-better-harness/scripts/commit-session-link/session-view.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/commit-session-link/tool-activity.mjs",
+      "target": "root/dsha-better-harness/scripts/commit-session-link/tool-activity.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/commit-session-link/tool-attribution.mjs",
+      "target": "root/dsha-better-harness/scripts/commit-session-link/tool-attribution.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/core-change-watch/change-drift.mjs",
+      "target": "root/dsha-better-harness/scripts/core-change-watch/change-drift.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/core-change-watch/common.mjs",
+      "target": "root/dsha-better-harness/scripts/core-change-watch/common.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/core-change-watch/core-candidates.mjs",
+      "target": "root/dsha-better-harness/scripts/core-change-watch/core-candidates.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/core-change-watch/diff-impact.mjs",
+      "target": "root/dsha-better-harness/scripts/core-change-watch/diff-impact.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/core-change-watch/evidence-pack.mjs",
+      "target": "root/dsha-better-harness/scripts/core-change-watch/evidence-pack.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/core-change-watch/git-history-profile.mjs",
+      "target": "root/dsha-better-harness/scripts/core-change-watch/git-history-profile.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/core-change-watch/help.mjs",
+      "target": "root/dsha-better-harness/scripts/core-change-watch/help.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/core-change-watch/project-profile.mjs",
+      "target": "root/dsha-better-harness/scripts/core-change-watch/project-profile.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/core-change-watch/qoder-consistency-schema.mjs",
+      "target": "root/dsha-better-harness/scripts/core-change-watch/qoder-consistency-schema.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/dependency-governance/cli.mjs",
+      "target": "root/dsha-better-harness/scripts/dependency-governance/cli.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/doc-link-graph/cli.mjs",
+      "target": "root/dsha-better-harness/scripts/doc-link-graph/cli.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/dsh-configured-assets/native-smoke.mjs",
+      "target": "root/dsha-better-harness/scripts/dsh-configured-assets/native-smoke.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/dsh-skill-discovery/bundle-smoke.mjs",
+      "target": "root/dsha-better-harness/scripts/dsh-skill-discovery/bundle-smoke.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/dsh-skill-discovery/bundle.mjs",
+      "target": "root/dsha-better-harness/scripts/dsh-skill-discovery/bundle.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/dsh-skill-discovery/index.mjs",
+      "target": "root/dsha-better-harness/scripts/dsh-skill-discovery/index.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/dsh-skill-discovery/native-smoke.mjs",
+      "target": "root/dsha-better-harness/scripts/dsh-skill-discovery/native-smoke.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/dsh-skill-discovery/provider.mjs",
+      "target": "root/dsha-better-harness/scripts/dsh-skill-discovery/provider.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/findings-recommend.mjs",
+      "target": "root/dsha-better-harness/scripts/findings-recommend.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/findings-recommend/findings-recommend.json",
+      "target": "root/dsha-better-harness/scripts/findings-recommend/findings-recommend.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/findings-recommend/index.mjs",
+      "target": "root/dsha-better-harness/scripts/findings-recommend/index.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/ai-fix-prompt.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/ai-fix-prompt.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/apply-source-review.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/apply-source-review.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/canvas-module-boundaries.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/canvas-module-boundaries.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/canvas-preview-server.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/canvas-preview-server.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/canvas-preview/cli.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/canvas-preview/cli.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/canvas-preview/fixture.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/canvas-preview/fixture.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/canvas-preview/index.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/canvas-preview/index.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/canvas-preview/platform.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/canvas-preview/platform.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/canvas-preview/runtime.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/canvas-preview/runtime.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/canvas-preview/server.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/canvas-preview/server.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/canvas-preview/transform.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/canvas-preview/transform.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/episode-evidence-review.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/episode-evidence-review.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/evidence-brief.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/evidence-brief.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/evidence-bundle/agent-customize.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/evidence-bundle/agent-customize.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/evidence-bundle/cli.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/evidence-bundle/cli.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/evidence-bundle/contract.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/evidence-bundle/contract.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/evidence-bundle/index.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/evidence-bundle/index.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/evidence-bundle/project-harness.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/evidence-bundle/project-harness.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/evidence-bundle/session-evidence.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/evidence-bundle/session-evidence.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/fluency-dimensions.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/fluency-dimensions.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/intervention-ledger.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/intervention-ledger.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/learning-capture-evidence.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/learning-capture-evidence.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/learning-capture-state.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/learning-capture-state.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/learning-loop-candidates.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/learning-loop-candidates.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/learning-loop-contract.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/learning-loop-contract.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/learning-loop-review-packet.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/learning-loop-review-packet.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/practice-findings.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/practice-findings.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/preview-support/canvas-runtime.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/preview-support/canvas-runtime.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/preview-support/canvas-transform.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/preview-support/canvas-transform.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/preview-support/platform.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/preview-support/platform.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/record-fix-output.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/record-fix-output.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/render-report.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/render-report.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/renderers/better-harness.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/renderers/better-harness.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/renderers/cursor-canvas.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/renderers/cursor-canvas.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/renderers/html-interactions.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/renderers/html-interactions.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/renderers/html.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/renderers/html.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/renderers/markdown.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/renderers/markdown.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/renderers/qoder-canvas.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/renderers/qoder-canvas.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/repair-findings-json.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/repair-findings-json.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/report-data-schema.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/report-data-schema.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/report-quality.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/report-quality.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/report-review-packet.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/report-review-packet.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/report-run.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/report-run.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/report-source.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/report-source.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/report-source/apply-review.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/report-source/apply-review.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/report-source/cli.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/report-source/cli.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/report-source/episode-review.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/report-source/episode-review.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/report-source/index.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/report-source/index.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/report-source/review-packet.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/report-source/review-packet.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/report-source/source.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/report-source/source.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/run-dir.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/run-dir.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/score-finding-consistency.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/score-finding-consistency.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/task-loop-report.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/task-loop-report.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/task-loop-repository-evidence.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/task-loop-repository-evidence.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/task-loop-source.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/task-loop-source.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/validate-canvas.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/validate-canvas.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/validate-cursor-canvas.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/validate-cursor-canvas.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-analysis/workflow-demand-diagnostics.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-analysis/workflow-demand-diagnostics.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-component-snapshot/README.md",
+      "target": "root/dsha-better-harness/scripts/harness-component-snapshot/README.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-component-snapshot/cli.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-component-snapshot/cli.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-component-snapshot/contract.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-component-snapshot/contract.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-component-snapshot/diff.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-component-snapshot/diff.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-component-snapshot/index.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-component-snapshot/index.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-component-snapshot/rollback.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-component-snapshot/rollback.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-component-snapshot/snapshot.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-component-snapshot/snapshot.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-doctor/cli.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-doctor/cli.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-doctor/index.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-doctor/index.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-inspector/cache-gap-cue.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-inspector/cache-gap-cue.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-inspector/cli.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-inspector/cli.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-inspector/demo-report.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-inspector/demo-report.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-inspector/feature-tree.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-inspector/feature-tree.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-inspector/index.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-inspector/index.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-inspector/open-report.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-inspector/open-report.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-inspector/prompt-cache-profiles.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-inspector/prompt-cache-profiles.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-inspector/render-html.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-inspector/render-html.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-inspector/report-model.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-inspector/report-model.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-inspector/timeline-scale.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-inspector/timeline-scale.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-inspector/ui/workbench.css",
+      "target": "root/dsha-better-harness/scripts/harness-inspector/ui/workbench.css",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-inspector/ui/workbench.html",
+      "target": "root/dsha-better-harness/scripts/harness-inspector/ui/workbench.html",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-inspector/ui/workbench.js",
+      "target": "root/dsha-better-harness/scripts/harness-inspector/ui/workbench.js",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-inspector/visual-contract-check.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-inspector/visual-contract-check.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/harness-quickstart/cli.mjs",
+      "target": "root/dsha-better-harness/scripts/harness-quickstart/cli.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/host-support/index.mjs",
+      "target": "root/dsha-better-harness/scripts/host-support/index.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/host-support/profile-builders.mjs",
+      "target": "root/dsha-better-harness/scripts/host-support/profile-builders.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/host-support/profile-model.mjs",
+      "target": "root/dsha-better-harness/scripts/host-support/profile-model.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/host-support/profiles.mjs",
+      "target": "root/dsha-better-harness/scripts/host-support/profiles.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/host-support/profiles/claude.mjs",
+      "target": "root/dsha-better-harness/scripts/host-support/profiles/claude.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/host-support/profiles/codex.mjs",
+      "target": "root/dsha-better-harness/scripts/host-support/profiles/codex.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/host-support/profiles/copilot.mjs",
+      "target": "root/dsha-better-harness/scripts/host-support/profiles/copilot.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/host-support/profiles/cursor.mjs",
+      "target": "root/dsha-better-harness/scripts/host-support/profiles/cursor.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/host-support/profiles/pi.mjs",
+      "target": "root/dsha-better-harness/scripts/host-support/profiles/pi.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/host-support/profiles/qoder.mjs",
+      "target": "root/dsha-better-harness/scripts/host-support/profiles/qoder.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/host-support/profiles/qwen.mjs",
+      "target": "root/dsha-better-harness/scripts/host-support/profiles/qwen.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/host-support/profiles/workbuddy.mjs",
+      "target": "root/dsha-better-harness/scripts/host-support/profiles/workbuddy.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/host-support/qoder-home.mjs",
+      "target": "root/dsha-better-harness/scripts/host-support/qoder-home.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/memory/cli.mjs",
+      "target": "root/dsha-better-harness/scripts/memory/cli.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/memory/contract.mjs",
+      "target": "root/dsha-better-harness/scripts/memory/contract.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/memory/index.mjs",
+      "target": "root/dsha-better-harness/scripts/memory/index.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/npm-package/create-bundle.mjs",
+      "target": "root/dsha-better-harness/scripts/npm-package/create-bundle.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/npm-package/npm-dist-tag.mjs",
+      "target": "root/dsha-better-harness/scripts/npm-package/npm-dist-tag.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/npm-package/verify-pack.mjs",
+      "target": "root/dsha-better-harness/scripts/npm-package/verify-pack.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/plugin-lifecycle/cli.mjs",
+      "target": "root/dsha-better-harness/scripts/plugin-lifecycle/cli.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/plugin-lifecycle/command-definitions.mjs",
+      "target": "root/dsha-better-harness/scripts/plugin-lifecycle/command-definitions.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/plugin-lifecycle/command-manifest.mjs",
+      "target": "root/dsha-better-harness/scripts/plugin-lifecycle/command-manifest.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/plugin-lifecycle/contract.mjs",
+      "target": "root/dsha-better-harness/scripts/plugin-lifecycle/contract.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/plugin-lifecycle/human-output.mjs",
+      "target": "root/dsha-better-harness/scripts/plugin-lifecycle/human-output.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/plugin-lifecycle/identity.mjs",
+      "target": "root/dsha-better-harness/scripts/plugin-lifecycle/identity.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/plugin-lifecycle/index.mjs",
+      "target": "root/dsha-better-harness/scripts/plugin-lifecycle/index.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/plugin-lifecycle/model.mjs",
+      "target": "root/dsha-better-harness/scripts/plugin-lifecycle/model.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/plugin-lifecycle/observation.mjs",
+      "target": "root/dsha-better-harness/scripts/plugin-lifecycle/observation.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/plugin-lifecycle/plan-core.mjs",
+      "target": "root/dsha-better-harness/scripts/plugin-lifecycle/plan-core.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/plugin-lifecycle/plan-model.mjs",
+      "target": "root/dsha-better-harness/scripts/plugin-lifecycle/plan-model.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/plugin-lifecycle/plan.mjs",
+      "target": "root/dsha-better-harness/scripts/plugin-lifecycle/plan.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/plugin-lifecycle/read-only-command.mjs",
+      "target": "root/dsha-better-harness/scripts/plugin-lifecycle/read-only-command.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/plugin-lifecycle/runtime.mjs",
+      "target": "root/dsha-better-harness/scripts/plugin-lifecycle/runtime.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/plugin-lifecycle/status-core.mjs",
+      "target": "root/dsha-better-harness/scripts/plugin-lifecycle/status-core.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/plugin-lifecycle/status-row.mjs",
+      "target": "root/dsha-better-harness/scripts/plugin-lifecycle/status-row.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/plugin-lifecycle/status.mjs",
+      "target": "root/dsha-better-harness/scripts/plugin-lifecycle/status.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/plugin-lifecycle/target-resolution.mjs",
+      "target": "root/dsha-better-harness/scripts/plugin-lifecycle/target-resolution.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/plugin-lifecycle/verify.mjs",
+      "target": "root/dsha-better-harness/scripts/plugin-lifecycle/verify.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/review-trigger/architecture-impact.mjs",
+      "target": "root/dsha-better-harness/scripts/review-trigger/architecture-impact.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/review-trigger/cli.mjs",
+      "target": "root/dsha-better-harness/scripts/review-trigger/cli.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/analyzer.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/analyzer.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/claude-facets.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/claude-facets.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/cli.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/cli.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/codex-json-model.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/codex-json-model.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/customization-usage.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/customization-usage.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/daily-usage.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/daily-usage.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/episode-contract.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/episode-contract.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/episode-facts.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/episode-facts.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/file-reads.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/file-reads.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/fs.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/fs.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/ids.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/ids.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/index.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/index.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/insights.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/insights.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/lifecycle-demand-signals.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/lifecycle-demand-signals.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/long-sessions.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/long-sessions.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/model-pricing.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/model-pricing.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/observation-manifest.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/observation-manifest.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/paths.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/paths.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/planning-signals.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/planning-signals.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/platforms/augment.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/platforms/augment.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/platforms/claude.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/platforms/claude.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/platforms/codex.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/platforms/codex.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/platforms/copilot.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/platforms/copilot.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/platforms/cursor-state.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/platforms/cursor-state.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/platforms/cursor.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/platforms/cursor.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/platforms/dsh.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/platforms/dsh.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/platforms/grok.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/platforms/grok.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/platforms/harness-run.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/platforms/harness-run.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/platforms/kimi.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/platforms/kimi.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/platforms/pi.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/platforms/pi.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/platforms/qoder.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/platforms/qoder.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/platforms/qwen.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/platforms/qwen.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/platforms/workbuddy.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/platforms/workbuddy.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/privacy-safe-text.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/privacy-safe-text.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/provider-runner.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/provider-runner.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/result-facts.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/result-facts.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/selection-plan.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/selection-plan.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/selection-profile.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/selection-profile.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/selection.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/selection.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/semantic-facets.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/semantic-facets.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/session-core-facts.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/session-core-facts.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/session-efficiency.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/session-efficiency.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/session-population.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/session-population.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/session-ref.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/session-ref.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/time.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/time.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/tool-call-trace.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/tool-call-trace.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/usage-progression.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/usage-progression.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/usage-records.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/usage-records.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/usage-review-packet.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/usage-review-packet.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/usage-semantic-review.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/usage-semantic-review.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/usage-summary.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/usage-summary.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/validate-usage-report.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/validate-usage-report.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/session-analysis/workspace-match.mjs",
+      "target": "root/dsha-better-harness/scripts/session-analysis/workspace-match.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/task-evidence-upload/cli.mjs",
+      "target": "root/dsha-better-harness/scripts/task-evidence-upload/cli.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/task-evidence-upload/contract.mjs",
+      "target": "root/dsha-better-harness/scripts/task-evidence-upload/contract.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/task-evidence-upload/index.mjs",
+      "target": "root/dsha-better-harness/scripts/task-evidence-upload/index.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/workspace-topology/cli.mjs",
+      "target": "root/dsha-better-harness/scripts/workspace-topology/cli.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/workspace-topology/configured-cwd.mjs",
+      "target": "root/dsha-better-harness/scripts/workspace-topology/configured-cwd.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/workspace-topology/contract.mjs",
+      "target": "root/dsha-better-harness/scripts/workspace-topology/contract.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/workspace-topology/finding-target.mjs",
+      "target": "root/dsha-better-harness/scripts/workspace-topology/finding-target.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/workspace-topology/index.mjs",
+      "target": "root/dsha-better-harness/scripts/workspace-topology/index.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/workspace-topology/inventory.mjs",
+      "target": "root/dsha-better-harness/scripts/workspace-topology/inventory.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/scripts/workspace-topology/manifests.mjs",
+      "target": "root/dsha-better-harness/scripts/workspace-topology/manifests.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/skills/better-harness/SKILL.md",
+      "target": "root/dsha-better-harness/skills/better-harness/SKILL.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/skills/better-harness/references/agent-customize.md",
+      "target": "root/dsha-better-harness/skills/better-harness/references/agent-customize.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/skills/better-harness/references/asset-demand-reconciliation.md",
+      "target": "root/dsha-better-harness/skills/better-harness/references/asset-demand-reconciliation.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/skills/better-harness/references/finding-bound-fix.md",
+      "target": "root/dsha-better-harness/skills/better-harness/references/finding-bound-fix.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/skills/better-harness/references/findings-review.md",
+      "target": "root/dsha-better-harness/skills/better-harness/references/findings-review.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/skills/better-harness/references/manual-direct-fix.md",
+      "target": "root/dsha-better-harness/skills/better-harness/references/manual-direct-fix.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/skills/better-harness/references/project-harness.md",
+      "target": "root/dsha-better-harness/skills/better-harness/references/project-harness.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/skills/better-harness/references/report-source-review.md",
+      "target": "root/dsha-better-harness/skills/better-harness/references/report-source-review.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/skills/better-harness/references/session-evidence.md",
+      "target": "root/dsha-better-harness/skills/better-harness/references/session-evidence.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/skills/better-harness/references/session-repeated-workflows.md",
+      "target": "root/dsha-better-harness/skills/better-harness/references/session-repeated-workflows.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/skills/better-harness/references/support-bootstrap.md",
+      "target": "root/dsha-better-harness/skills/better-harness/references/support-bootstrap.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/skills/better-harness/references/support-operationalize.md",
+      "target": "root/dsha-better-harness/skills/better-harness/references/support-operationalize.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/skills/better-harness/references/support-optimize.md",
+      "target": "root/dsha-better-harness/skills/better-harness/references/support-optimize.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/skills/intent-correlation-analysis/SKILL.md",
+      "target": "root/dsha-better-harness/skills/intent-correlation-analysis/SKILL.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/skills/intent-correlation-analysis/agents/openai.yaml",
+      "target": "root/dsha-better-harness/skills/intent-correlation-analysis/agents/openai.yaml",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/skills/intent-correlation-analysis/references/claim-contract.md",
+      "target": "root/dsha-better-harness/skills/intent-correlation-analysis/references/claim-contract.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/skills/intent-correlation-analysis/scripts/validate-analysis.mjs",
+      "target": "root/dsha-better-harness/skills/intent-correlation-analysis/scripts/validate-analysis.mjs",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/templates/canvas/better-harness-cursor.canvas.tsx",
+      "target": "root/dsha-better-harness/templates/canvas/better-harness-cursor.canvas.tsx",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/templates/canvas/better-harness-insights.canvas.tsx",
+      "target": "root/dsha-better-harness/templates/canvas/better-harness-insights.canvas.tsx",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/templates/harness-inspector/feature-tree.md",
+      "target": "root/dsha-better-harness/templates/harness-inspector/feature-tree.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/templates/reporting/cursor-canvas.md",
+      "target": "root/dsha-better-harness/templates/reporting/cursor-canvas.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/templates/reporting/harness-findings.input.json",
+      "target": "root/dsha-better-harness/templates/reporting/harness-findings.input.json",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/templates/reporting/html-visual.md",
+      "target": "root/dsha-better-harness/templates/reporting/html-visual.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/templates/reporting/project-traits.md",
+      "target": "root/dsha-better-harness/templates/reporting/project-traits.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/templates/reporting/qoder-canvas.md",
+      "target": "root/dsha-better-harness/templates/reporting/qoder-canvas.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/templates/reporting/report-structure.md",
+      "target": "root/dsha-better-harness/templates/reporting/report-structure.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/templates/reporting/routing.md",
+      "target": "root/dsha-better-harness/templates/reporting/routing.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/templates/style/analyst.md",
+      "target": "root/dsha-better-harness/templates/style/analyst.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/templates/style/audit-scorecard.md",
+      "target": "root/dsha-better-harness/templates/style/audit-scorecard.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/templates/style/consulting-deck.md",
+      "target": "root/dsha-better-harness/templates/style/consulting-deck.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/templates/style/editorial-insight.md",
+      "target": "root/dsha-better-harness/templates/style/editorial-insight.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/templates/style/engineering-diagnosis.md",
+      "target": "root/dsha-better-harness/templates/style/engineering-diagnosis.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/templates/style/executive-dashboard.md",
+      "target": "root/dsha-better-harness/templates/style/executive-dashboard.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/templates/style/routing.md",
+      "target": "root/dsha-better-harness/templates/style/routing.md",
+      "executable": false
+    },
+    {
+      "asset": "builtin-plugins/@qoder-ai/better-harness/templates/style/transformation-playbook.md",
+      "target": "root/dsha-better-harness/templates/style/transformation-playbook.md",
+      "executable": false
     }
   ],
   "assetFiles": [

@@ -158,6 +158,7 @@
     "web-integration",
     "destructive-policy",
     "builtin-plugins/spig-dsh-toolkit",
+    "builtin-plugins/@qoder-ai/better-harness",
     "spig-deps/undici"
   ],
   "sourceInputs": [
