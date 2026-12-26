@@ -19,7 +19,7 @@ const directory = fs.mkdtempSync(path.join(root, 'app/build/consent-tools-'));
 const modules = path.join(directory, 'node_modules'); fs.mkdirSync(modules);
 const recipes = ['guard-tools-patch.json','tool-dispatch-validation-pipeline-patch.json','guard-tools-pipeline-patch.json','guard-bash-patch.json','guard-fs-patch.json','guard-editor-patch.json'].map(name => JSON.parse(fs.readFileSync(path.join(assets, name))));
 // Executors resolve @deepseek-ai/dsh-tools/pipeline from their real path, so they are copied beside the patched registry.
-const owned = new Set([...recipes.map(recipe => recipe.module.split('/').slice(0, 2).join('/')), '@deepseek-ai/dsh-tool-executor-native']);
+const owned = new Set([...recipes.map(recipe => recipe.module.split('/').slice(0, 2).join('/')), '@deepseek-ai/dsh-tool-registry-native']);
 for (const name of fs.readdirSync(path.join(raw, 'node_modules'))) {
   const source = path.join(raw, 'node_modules', name), target = path.join(modules, name);
   if (name === '@deepseek-ai') {
@@ -75,7 +75,7 @@ const sdk = load('native-consent.cjs', { 'node:fs': platformFs, 'node:http': htt
 const originalLoad = Module._load;
 Module._load = function(name, ...args) { return name === '/run/dsha-launcher/native-consent.cjs' ? sdk : originalLoad.call(this, name, ...args); };
 const imported = name => import(pathToFileURL(path.join(modules, '@deepseek-ai', name, 'lib/index.js')));
-const { Context } = await imported('cordis'), { ToolsService } = await imported('dsh-tools'), native = await imported('dsh-tool-executor-native');
+const { Context } = await imported('cordis'), { ToolsService } = await imported('dsh-tools'), native = await imported('dsh-tool-registry-native');
 const { ApprovalService } = await imported('dsh-user-approval'), { LocalFileSystem } = await imported('dsh-fs-local');
 const bash = await imported('dsh-tool-bash'), files = await imported('dsh-tool-fs'), search = await imported('dsh-tool-fs-search');
 const results = [];

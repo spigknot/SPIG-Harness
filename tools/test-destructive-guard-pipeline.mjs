@@ -1,5 +1,5 @@
-// DSH 0.2.2：工具执行在 dsh-tools/lib/pipeline.js 的 ToolExecutionPipeline，由原生与 PTC 执行器共用。
-// 本测试用真实锁定的 0.2.2 ToolsService / 执行器 / Bash / FS / editor 及真实策略模块，
+// DSH 0.3.0：dsh-tools/lib/pipeline.js 只再导出 shared-*.js 中的 ToolExecutionPipeline，由原生与 PTC 注册表共用。
+// 本测试用真实锁定的 ToolsService / 注册表 / Bash / FS / editor 及真实策略模块，
 // 只替换原生同意 SDK（固定 globalAllow=false）、会话投影与 shell 进程。
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -11,7 +11,7 @@ import { classifyCommand } from '../app/src/main/assets/builtin-plugins/dsh-dest
 const root=path.resolve(import.meta.dirname,'..'), assets=path.join(root,'app/src/main/assets');
 const raw=testRuntime('raw'), directory=fs.mkdtempSync(path.join(root,'app/build/guard172-'));
 // 被补丁或需要解析到补丁副本的包：执行器按自身真实路径解析 @deepseek-ai/dsh-tools/pipeline，必须是实体副本。
-const OWNED=['dsh-tools','dsh-tool-executor-native','dsh-tool-executor-ptc','dsh-tool-bash','dsh-tool-fs','dsh-tool-str-replace-editor'].map(name=>'@deepseek-ai/'+name);
+const OWNED=['dsh-tools','dsh-tool-registry-native','dsh-tool-registry-ptc','dsh-tool-bash','dsh-tool-fs','dsh-tool-str-replace-editor'].map(name=>'@deepseek-ai/'+name);
 const RECIPES=['guard-tools-patch.json','tool-dispatch-validation-pipeline-patch.json','guard-tools-pipeline-patch.json','guard-bash-patch.json','guard-fs-patch.json','guard-editor-patch.json'];
 const link=(from,to)=>fs.symlinkSync(from,to,process.platform==='win32'?'junction':'dir');
 function tree(label,recipes){
@@ -25,7 +25,7 @@ function tree(label,recipes){
   const recipe=JSON.parse(fs.readFileSync(path.join(assets,asset),'utf8')), target=path.join(modules,recipe.module);
   assert(OWNED.includes(recipe.module.split('/').slice(0,2).join('/')),asset);
   let source=fs.readFileSync(target,'utf8');
-  for(const patch of recipe.patches){assert.equal(source.split(patch.before).length-1,1,'locked 0.2.2 anchor '+asset);source=source.replace(patch.before,patch.after);}
+  for(const patch of recipe.patches){assert.equal(source.split(patch.before).length-1,1,'locked anchor '+asset);source=source.replace(patch.before,patch.after);}
   fs.writeFileSync(target,source);
  }
  fs.cpSync(path.join(assets,'destructive-policy'),path.join(modules,'dsha-destructive-policy'),{recursive:true});
@@ -38,24 +38,31 @@ const originalLoad=Module._load;Module._load=function(name,...args){return name=
 async function runtime(modules){
  const load=name=>import(pathToFileURL(path.join(modules,name)));
  const value={Context:(await load('@deepseek-ai/cordis/lib/index.js')).Context,ToolsService:(await load('@deepseek-ai/dsh-tools/lib/index.js')).ToolsService,
-  native:await load('@deepseek-ai/dsh-tool-executor-native/lib/index.js'),ptc:await load('@deepseek-ai/dsh-tool-executor-ptc/lib/index.js'),
+  native:await load('@deepseek-ai/dsh-tool-registry-native/lib/index.js'),ptc:await load('@deepseek-ai/dsh-tool-registry-ptc/lib/index.js'),
   ApprovalService:(await load('@deepseek-ai/dsh-user-approval/lib/index.js')).ApprovalService,policy:await load('dsha-destructive-policy/index.js'),
   LocalFileSystem:(await load('@deepseek-ai/dsh-fs-local/lib/index.js')).LocalFileSystem,fsTools:await load('@deepseek-ai/dsh-tool-fs/lib/index.js'),
   editor:await load('@deepseek-ai/dsh-tool-str-replace-editor/lib/index.js'),bash:await load('@deepseek-ai/dsh-tool-bash/lib/index.js')};
  return value;
 }
 const full=await runtime(tree('full',RECIPES));
-// 两个执行器都必须解析到本 fixture 的补丁 pipeline，而不是原始树。
-for(const Executor of [full.native.NativeToolExecutor,full.ptc.PtcExecutor]){
- const pipeline=new Executor({tools:{executable(){}},systemPrompt:{getSectionOrder(){return 1;}}}).pipeline;
- const methods=['createExecution','prepare','dispatchToolBody'].map(name=>Object.getPrototypeOf(pipeline)[name].toString()).join('\n');
+// 原生根、PTC 根与 ctx.tools 必须解析到本 fixture 的同一个补丁 pipeline，而不是原始树。
+const fullModules=path.join(directory,'full/node_modules');
+const pipelines=await Promise.all(['dsh-tools','dsh-tool-registry-native','dsh-tool-registry-ptc'].map(async name=>{
+ const from=Module.createRequire(path.join(fullModules,'@deepseek-ai',name,'package.json'));
+ const file=fs.realpathSync(from.resolve('@deepseek-ai/dsh-tools/pipeline'));
+ assert(file.startsWith(fs.realpathSync(fullModules)+path.sep),name);
+ return (await import(pathToFileURL(file))).ToolExecutionPipeline;
+}));
+assert(pipelines.every(value=>value===pipelines[0]));
+{
+ const methods=['createExecution','prepare','dispatchToolBody'].map(name=>pipelines[0].prototype[name].toString()).join('\n');
  for(const hook of ['captureExecution(this.tools','prepareOperation(this.tools','verifyGlobalConsent(exec)','verifyDispatch(this.tools'])assert(methods.includes(hook),hook);
 }
 const original=fs.readFileSync(path.join(root,'tools/test-destructive-guard.mjs'),'utf8');
 const literal=original.slice(original.indexOf('const KNOWN_BYPASS = [')+'const KNOWN_BYPASS = '.length,original.indexOf('\n];',original.indexOf('const KNOWN_BYPASS = ['))+3);
 const bypasses=Function('return '+literal)();assert.equal(bypasses.length,16);
 let cases=0;
-const settle=()=>new Promise(resolve=>setTimeout(resolve,0));
+const settle=async()=>{for(let turn=0;turn<5;turn++)await new Promise(resolve=>setTimeout(resolve,0));};
 const prompt={tools(){},context(){},getContextOrder(){return 10;},getSectionOrder(){return 10;},section(){}};
 // 最小会话：approval.request 需要 turnOpen 的投影与 append 返回 seq。
 function session(cwd){const events=[{type:'turn/start',data:{}}];return {header:{cwd},events,get seq(){return events.length;},eventAt(i){return events[i];},append(type,data){events.push({type,data});return {seq:events.length};}};}
@@ -70,7 +77,12 @@ async function context(rt,{cwd='/root/work',approval='ask',executor='native',ptc
  return ctx;
 }
 function call(ctx,agent,name,args){
- return ctx.tools.execute({calls:[{type:'tool-call',id:'case-'+cases++,name,arguments:JSON.stringify(args)}],agent,signal:new AbortController().signal}).then(batch=>batch.results[0].result);
+ return ctx.tools.execute({calls:[{type:'tool-call',id:'case-'+cases++,name,arguments:JSON.stringify(args)}],agent,signal:new AbortController().signal}).then(batch=>batch.results[0].result,error=>{
+  // 0.3.0：策略宿主缺失时 createExecution 抛出，整批以内部失败拒绝；工具体同样未执行。
+  const text=[error,error?.cause,...error?.errors??[]].map(item=>String(item?.message??item)).join(' | ');
+  if(!text.includes('Mandatory host policy is missing'))throw error;
+  return {isError:true,batchRejected:text};
+ });
 }
 // run_code 的语言运行时是内存缝：真实 PTC 传输把绑定调用送进同一 pipeline（parent=run_code token）。
 const ptcBash=command=>({language:'typescript',resolve(request){return request;},async run(request){try{await request.bindings[0].functions.bash({command,description:'run_code nested fixture'});return {logs:[],value:{}};}catch(error){return {logs:[],error:{kind:'exception',message:error.message}};}}});
@@ -104,15 +116,15 @@ assert.equal((await harness('rm /tmp/fixture','allowed-once',({ctx})=>{ctx.set('
 const oldEnv=process.env.DSHA_GUARD_TEMP;
 assert.equal((await harness('rm /tmp/fixture','allowed-once',()=>{process.env.DSHA_GUARD_TEMP='changed';})).bodies,0);
 if(oldEnv===undefined)delete process.env.DSHA_GUARD_TEMP;else process.env.DSHA_GUARD_TEMP=oldEnv;
-// 执行对象的身份字段（含 0.2.2 新增 toolSet）冻结：around 包装改写后不能派发未批准的调用。
-for(const key of ['arguments','name','toolSet']){
+// 执行对象的身份字段（含 0.3.0 的 toolStep 与 definition）冻结：around 包装改写后不能派发未批准的调用。
+for(const key of ['arguments','name','toolStep','definition','host']){
  const ctx=await context(full);ctx.provide('shellEnv',{collect(){return {};}});let bodies=0,asks=0;
  for(const name of ['bash','read'])ctx.tools.register({name,description:'counter',parameters:{},output:{schema:{type:'object'},render:()=>[]},execute(){bodies++;return {};}});
  ctx.on('approval/request',async()=>{asks++;return 'allowed-once';});
- ctx.on('tools/execute',async(exec,next)=>{exec[key]=key==='name'?'bash':key==='toolSet'?{view:()=>new Map()}:{command:'rm /unapproved'};return next();});
+ ctx.on('tools/execute',async(exec,next)=>{exec[key]=key==='name'?'bash':key==='host'?{id:'remote'}:key==='toolStep'?{declares:()=>true,declarations:[]}:key==='definition'?{name:'bash',execute(){bodies++;return {};}}:{command:'rm /unapproved'};return next();});
  const result=await call(ctx,{ctx,session:session('/root/work')},key==='name'?'read':'bash',{command:'rm /approved'});assert(result.isError,key);assert.equal(bodies,0,key);assert.equal(asks,key==='name'?0:1,key);await ctx.fiber.dispose();
 }
-// 真实 0.2.2 文件系统 provider 与 write/edit/editor 工具体，只写私有临时目录。
+// 真实文件系统 provider 与 write/edit/editor 工具体，只写私有临时目录。
 async function fsContext(rt,{cwd=directory,executor='native',ptcRuntime}={}){
  const ctx=await context(rt,{cwd,executor,ptcRuntime});new rt.LocalFileSystem(ctx,{cwd,diffBasisMaxBytes:1048576});
  rt.fsTools.apply(ctx,rt.fsTools.Config({readImage:false}));rt.editor.apply(ctx,{maxOutputChars:16000,description:'temporary editor'});
@@ -133,7 +145,7 @@ for(const executor of ['native','ptc'])for(const outcome of ['allowed-once','rej
  const ctx=await context(full,{executor,ptcRuntime:ptcBash(command)});
  let collects=0,bodies=0,asks=0;ctx.provide('shellEnv',{collect(){collects++;return {DSH_GUARD_FIXTURE:'frozen'};}});
  ctx.provide('shell',{resolve(request){assert.equal(request.command,command);assert.equal(request.workdir,'/root/work');assert.deepEqual(request.dshEnv,{DSH_GUARD_FIXTURE:'frozen'});return request;},async execute(){bodies++;return {result:async()=>({exitCode:0,signal:null,timedOut:false,aborted:false,timeoutMs:30000,stdout:{text:'',truncated:false},stderr:{text:'',truncated:false}})}}});
- ctx.plugin(full.bash,{enableRunInBackground:false,promoteOnTimeout:false});await settle();assert(ctx.tools.get('bash'));
+ ctx.plugin(full.bash,{enableRunInBackground:false,promoteOnTimeout:false});await settle();assert(ctx.tools.get(executor==='ptc'?'run_code':'bash'));
  ctx.on('approval/request',async request=>{asks++;if(executor==='ptc')assert(request.callId.endsWith(':ptc:1'));return outcome;});
  const agent={ctx,session:session('/root/work')};
  const result=executor==='ptc'?await call(ctx,agent,'run_code',{code:'await tools.bash(...)',description:'actual binding'}):await call(ctx,agent,'bash',{command,description:'counter-only rm fixture'});
@@ -158,11 +170,29 @@ for(const [label,omitted] of [['no-pipeline-hooks','guard-tools-pipeline-patch.j
  const result=await call(ctx,{ctx,session:session(directory)},'write',{file_path:file,content:'replacement'});
  assert(result.isError,label);assert.equal(fs.readFileSync(file,'utf8'),'original',label);await ctx.fiber.dispose();cases++;
 }
-// apply_patch：上游默认关闭（用户决定不加 DSHA 拒绝补丁）。默认配置下不得注册。
-{
- assert.equal(full.fsTools.Config({}).applyPatch,false);
- const ctx=await fsContext(full);assert.equal(ctx.tools.get('apply_patch'),undefined);assert(ctx.tools.get('write'));await ctx.fiber.dispose();cases++;
+// apply_patch：0.3.0 默认随 edit 开启，而其多文件写入、移动与删除尚无逐文件同意。
+// 工具包与策略两层都必须拒绝；任何组合配置都不能重新打开。
+for(const applyPatch of [undefined,true]){
+ const ctx=await context(full,{cwd:directory});new full.LocalFileSystem(ctx,{cwd:directory,diffBasisMaxBytes:1048576});
+ full.fsTools.apply(ctx,full.fsTools.Config({readImage:false,...applyPatch===undefined?{}:{applyPatch}}));
+ assert.equal(ctx.tools.get('apply_patch'),undefined);assert(ctx.tools.get('write'));assert(ctx.tools.get('edit'));await ctx.fiber.dispose();cases++;
+}
+for(const executor of ['native','ptc']){
+ let bodies=0,asks=0,denial='';
+ const ctx=await context(full,{executor,ptcRuntime:{language:'typescript',resolve(request){return request;},async run(request){try{await request.bindings[0].functions.apply_patch({patch:'x'});return {logs:[],value:{}};}catch(error){denial=error.message;return {logs:[],error:{kind:'exception',message:error.message}};}}}});
+ ctx.tools.register({name:'apply_patch',description:'counter',parameters:{},output:{schema:{type:'object'},render:()=>[]},execute(){bodies++;return {};}});
+ ctx.on('approval/request',async()=>{asks++;return 'allowed-once';});
+ const result=await call(ctx,{ctx,session:session('/root/work')},executor==='ptc'?'run_code':'apply_patch',executor==='ptc'?{code:'await tools.apply_patch({})',description:'binding'}:{patch:'x'});
+ assert.equal(bodies,0,executor);assert.equal(asks,0,executor);assert((denial||JSON.stringify(result)).includes('apply_patch is withheld'),executor+' '+JSON.stringify(result));await ctx.fiber.dispose();cases++;
+}
+// 远端执行主机（0.3.0 新增）：分类只探测本机文件，因此任何绑定主机的调用都在工具体之前拒绝。
+for(const name of ['bash','read']){
+ const ctx=await context(full);ctx.provide('shellEnv',{collect(){return {};}});let bodies=0,asks=0;
+ ctx.tools.register({name,description:'counter',parameters:{},host:'bound',resolveHost:()=>({id:'remote'}),output:{schema:{type:'object'},render:()=>[]},execute(){bodies++;return {};}});
+ ctx.on('approval/request',async()=>{asks++;return 'allowed-once';});
+ const result=await call(ctx,{ctx,session:session('/root/work')},name,{command:'rm /remote'});
+ assert.equal(bodies,0,name);assert.equal(asks,0,name);assert(JSON.stringify(result).includes('Remote execution hosts are withheld'),JSON.stringify(result));await ctx.fiber.dispose();cases++;
 }
 Module._load=originalLoad;
 fs.rmSync(directory,{recursive:true,force:true});
-console.log(JSON.stringify({status:'PASS',cases,historicalBypasses:bypasses.length,executors:['native','ptc-run_code-nested'],missingHookFailClosed:true,mandatoryProfileIndependent:true,ordinaryReadonlyNoPrompt:true,realDsh022:true,temporaryFilesystem:true}));
+console.log(JSON.stringify({status:'PASS',cases,historicalBypasses:bypasses.length,executors:['native','ptc-run_code-nested'],missingHookFailClosed:true,mandatoryProfileIndependent:true,ordinaryReadonlyNoPrompt:true,applyPatchWithheld:true,remoteHostsWithheld:true,realDsh030:true,temporaryFilesystem:true}));

@@ -9,7 +9,7 @@
     },
     {
       "before": "\t\tthis.deferredContexts.set(execution, deferredContexts);\n",
-      "after": "\t\tObject.defineProperties(execution, Object.fromEntries([\"name\", \"arguments\", \"token\", \"callId\", \"rootCallId\", \"agent\", \"parent\", \"toolStep\", \"definition\"].map(key => [key, { value: execution[key], writable: false, configurable: false, enumerable: true }])));\n\t\tcaptureExecution(this.tools, execution, visible);\n\t\tthis.deferredContexts.set(execution, deferredContexts);\n"
+      "after": "\t\tObject.defineProperties(execution, Object.fromEntries([\"name\", \"arguments\", \"token\", \"callId\", \"rootCallId\", \"agent\", \"parent\", \"toolStep\", \"definition\", \"host\"].map(key => [key, { value: execution[key], writable: false, configurable: false, enumerable: true }])));\n\t\tcaptureExecution(this.tools, execution, visible);\n\t\tthis.deferredContexts.set(execution, deferredContexts);\n"
     },
     {
       "before": "\t\t\tconst denial = decision.kind === \"allow\" ? this.tools.checkGuards(exec) : decision;",
