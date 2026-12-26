@@ -40,7 +40,7 @@ def check(apk, build_tools, parallel=False):
         if [item['name'] for item in registry['plugins'] if not item['internal']] != [
                 'spig-dsh-toolkit', '@qoder-ai/better-harness']:
             raise ValueError('Unexpected optional plugins')
-        if descriptor['dshVersion'] != '0.2.2-rc.5' or '-dsh0.2.2-rc.5' not in info:
+        if descriptor['dshVersion'] != '0.3.0-rc.5' or '-dsh0.3.0-rc.5' not in info:
             raise ValueError('DSH generation mismatch')
         actual = {name[7:] for name in archive.namelist()
                   if name.startswith(('assets/builtin-plugins/', 'assets/spig-deps/'))}

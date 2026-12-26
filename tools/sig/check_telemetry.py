@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parents[2]
 JAVA = 'app/src/main/java/com/deepseekharness/app/'
 ASSETS = 'app/src/main/assets/'
 # Recheck the opt-out patch and desktop-only product analytics before upgrading.
-REVIEWED = ('0.2.2-rc.5', '0.2.2-rc.1')
+REVIEWED = ('0.3.0-rc.5', '0.2.2-rc.1')
 
 
 def check(read):

@@ -56,6 +56,9 @@ public final class ManagedRuntimeLayout {
     // Managed gh binary (extracted from the pinned release archive). It is owned here so a
     // full environment rebuild re-injects it instead of treating it as user data under /opt.
     out.add("opt/gh/bin/gh");
+    // DSH 0.3.0 needs Node ^24.22.3 while the shared Ubuntu base keeps 24.19.0. Owning the
+    // executable here moves it, and rolls it back, together with the DSH tree.
+    out.add("usr/local/bin/node");
     return out;
   }
 

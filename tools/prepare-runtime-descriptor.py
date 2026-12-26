@@ -43,6 +43,11 @@ READ_COMPATIBILITY = {
     # profile package.json normalization. See
     # docs/runtime-data-compatibility-0.2.2-rc.1.md. Do not infer older edges.
     '0.2.2-rc.1': ['dsh-0.2.1-rc.5'],
+    # 0.3.0-rc.5: real cross-runtime write/read/reopen, plus Team mode, compacted, forked,
+    # preset-less and moved-directory sessions, passed in both compressions. Forward reading
+    # only: 0.2.2-rc.5 refuses a log holding a 0.3 event, so no rollback edge exists.
+    # See docs/runtime-data-compatibility-0.3.0-rc.5.md.
+    '0.3.0-rc.5': ['dsh-0.2.2-rc.5'],
 }
 
 def digest(path):

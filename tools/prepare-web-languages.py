@@ -24,7 +24,7 @@ from test_runtime_fixture import runtime as verified_runtime
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'app/src/main/assets'
 MODULE = '@deepseek-ai/dsh-client-locale/lib/client.js'
-SOURCE_SHA256 = 'c0b7e8edd44cfbe9f10d17ade90aee2a2d36e1e4f2c2cbb86a79660494673196'
+SOURCE_SHA256 = 'd75525feed9788a0e57ce1b9bafb93215cea6164ce251e3a698c038866856df1'
 # Upstream addLanguage order in dsh-client-locale apply(); used only to order the allow-list.
 UPSTREAM_LANGUAGES = ('ja', 'es', 'fr', 'de', 'ru', 'pt')
 # 实验包（forge/liveshare/stats 等）文案允许 null：显式沿用语言回退链（zh-Hant→zh，其余→en）。

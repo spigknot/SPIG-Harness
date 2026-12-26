@@ -5,7 +5,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / 'app/src/main/assets'
-VERSION = '0.2.2-rc.5'
+VERSION = '0.3.0-rc.5'
 
 
 def load(path):
@@ -54,7 +54,10 @@ class SpigRuntime(unittest.TestCase):
     def test_native_contracts_cover_current_dsh(self):
         self.assertEqual(VERSION, load(ASSETS / 'pdf-compat-patch.json')['dshVersion'])
         mirror = load(ASSETS / 'lan-settings-upstream-contract.json')['rc5Mirror']
-        self.assertEqual(VERSION, mirror['dshVersion'])
+        # 0.3.0-rc.5 ships the same settings client bytes and maps to the rc.5 contract.
+        self.assertEqual('0.2.2-rc.5', mirror['dshVersion'])
+        source = (ROOT / 'app/src/main/java/com/deepseekharness/app/runtime/RuntimeTools.java').read_text('utf-8')
+        self.assertIn('"' + VERSION + '", "0.2.2-rc.5"', source)
         self.assertEqual(4, len(mirror['requiredAnchors']))
         self.assertEqual(2, len(mirror['forbiddenAnchors']))
 

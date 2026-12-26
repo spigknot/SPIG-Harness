@@ -28,7 +28,12 @@ final class RuntimeTools {
 
   /** Host mirror 字节契约在 rc5 与 0.2.2-rc.1 之间不变，但代次门仍须精确识别。 */
   private static final Map<String, String> LAN_SETTINGS_CONTRACT_VERSIONS =
-      Map.of("0.2.1-rc.5", "0.2.1-rc.5", "0.2.2-rc.1", "0.2.1-rc.5", "0.2.2-rc.5", "0.2.2-rc.5");
+      Map.of(
+          "0.2.1-rc.5", "0.2.1-rc.5",
+          "0.2.2-rc.1", "0.2.1-rc.5",
+          "0.2.2-rc.5", "0.2.2-rc.5",
+          // 0.3.0-rc.5 ships the byte-identical settings client, so it reuses that contract.
+          "0.3.0-rc.5", "0.2.2-rc.5");
 
   private static String preparedRoot;
   private static String preparedApk;
@@ -736,14 +741,42 @@ final class RuntimeTools {
    * Robolectric 夹具仍只有源名，打不开打包名时回退，避免把兼容读法一起删掉。
    */
   private static InputStream openManagedArchive(Context context, String asset) throws IOException {
-    if ("gh-cli.tar.gz".equals(asset)) {
+    String packaged = PACKAGED_ARCHIVES.get(asset);
+    if (packaged != null) {
       try {
-        return context.getAssets().open("gh-cli.bin");
+        return context.getAssets().open(packaged);
       } catch (IOException missingPackagedName) {
         return context.getAssets().open(asset);
       }
     }
     return context.getAssets().open(asset);
+  }
+
+  /** Source name to the name used inside the APK; must match tools/asset-deployment.json. */
+  private static final Map<String, String> PACKAGED_ARCHIVES =
+      Map.of("gh-cli.tar.gz", "gh-cli.bin", "node-runtime.tar.gz", "node-runtime.bin");
+
+  /** The Node executable is about 118 MiB; every other archive keeps the original 64 MiB cap. */
+  static long extractLimit(String asset) {
+    return ("node-runtime.tar.gz".equals(asset) ? 160L : 64L) * 1024 * 1024;
+  }
+
+  /** An exact member stays in place, so a repair never swaps the inode a guest is executing. */
+  private static boolean extractedCurrent(
+      File rootfs, String path, boolean executable, String expected, long limit)
+      throws IOException {
+    var fs = new com.deepseekharness.app.backup.AndroidBackupFileSystem();
+    fs.parents(rootfs, path);
+    File target = fs.child(rootfs, path);
+    if (!fs.stat(target).type.equals("FILE") || target.length() > limit) return false;
+    try (InputStream input = new FileInputStream(target)) {
+      if (!com.deepseekharness.app.util.FileIntegrity.copy(input, null, limit)
+          .sha256
+          .equals(expected)) return false;
+    }
+    fs.mode(target, executable ? 0755 : 0600);
+    preparedFiles.add(target);
+    return true;
   }
 
   private static void installExtracted(
@@ -760,6 +793,8 @@ final class RuntimeTools {
         new File(
             rootfs,
             ".dsha-managed-extract-" + Integer.toHexString((asset + ":" + path).hashCode()));
+    long limit = extractLimit(asset);
+    if (extractedCurrent(rootfs, path, executable, expected, limit)) return;
     if (staging.exists()) deleteTemporary(staging);
     if (!staging.mkdirs()) throw new IOException("MANAGED_INPUT_EXTRACT_STAGE");
     try {
@@ -785,7 +820,7 @@ final class RuntimeTools {
         throw new IOException("MANAGED_INPUT_EXTRACT_TYPE");
       com.deepseekharness.app.util.FileIntegrity.Result proof;
       try (InputStream input = new FileInputStream(extracted)) {
-        proof = com.deepseekharness.app.util.FileIntegrity.copy(input, null, 64L * 1024 * 1024);
+        proof = com.deepseekharness.app.util.FileIntegrity.copy(input, null, limit);
       }
       if (!proof.sha256.equals(expected)) throw new IOException("MANAGED_INPUT_EXTRACT_DIGEST");
       var fs = new com.deepseekharness.app.backup.AndroidBackupFileSystem();

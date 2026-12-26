@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "tool": "node",
+  "version": "24.24.0",
+  "url": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-arm64.tar.gz",
+  "sourceSha256": "b6f6681e3560e4d61ffbcd6686e25640624276f4b6b28015647bbeee0fb9a5a8",
+  "sourceMember": "node-v24.24.0-linux-arm64/bin/node",
+  "bytes": 44337919,
+  "sha256": "0d07e2ef115a0c86b80d0db2f3f96c31a63980179315fc1d450ca64a8db9e0fc",
+  "member": "bin/node",
+  "binarySha256": "b8f5804352b9aa4f85b08680b5f0f9d98b3fa1f8962ba6666b81bc9d4e1bc04d",
+  "binaryBytes": 123456600,
+  "license": "MIT AND bundled notices",
+  "licenseSha256": "0d3371e921ea91519c5fb046f169eb2fb3ac3a9cee53d06a7e87604425dc491b",
+  "source": "https://github.com/nodejs/node",
+  "reason": "DSH 0.3.0 requires Node ^24.22.3; the shared Ubuntu base keeps 24.19.0"
+}

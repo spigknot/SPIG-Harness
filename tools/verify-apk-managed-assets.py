@@ -104,6 +104,22 @@ def managed_members(root=ROOT):
     return members, sorted(sources), managed
 
 
+def verify_node(archive, names, managed, root):
+    """The managed Node executable: exact member, size, digest and packaged name."""
+    lock = json.loads((root / 'tools/node-runtime/lock.json').read_text(encoding='utf-8'))
+    rows = [row for row in managed['installs'] if row.get('target') == 'usr/local/bin/node']
+    require(len(rows) == 1 and rows[0].get('asset') == 'node-runtime.tar.gz'
+            and rows[0].get('extract') == {'member': lock['member'], 'sha256': lock['binarySha256']},
+            'MANAGED_NODE_ROW')
+    for leaked in ('assets/node-runtime.tar.gz', 'assets/node-runtime.tar'):
+        require(leaked not in names, 'APK_NODE_ARCHIVE_GUNZIPPED: ' + leaked)
+    require('assets/node-runtime.bin' in names, 'APK_NODE_ARCHIVE_MISSING')
+    with archive.open('assets/node-runtime.bin') as stream, tarfile.open(fileobj=stream, mode='r:gz') as tar:
+        found = [(item.name, item.size, stream_digest(tar.extractfile(item))) for item in tar]
+    require(found == [(lock['member'], lock['binaryBytes'], lock['binarySha256'])], 'APK_NODE_MEMBER')
+    return {'version': lock['version'], 'bytes': lock['binaryBytes'], 'sha256': lock['binarySha256']}
+
+
 def verify(apk, root=ROOT):
     apk = Path(apk)
     root = Path(root)
@@ -137,12 +153,13 @@ def verify(apk, root=ROOT):
             require(found[0].size == lock['binaryBytes'], 'APK_GH_MEMBER_BYTES')
             require(stream_digest(tar.extractfile(found[0])) == lock['binarySha256'],
                     'APK_GH_MEMBER_DIGEST')
+        node = verify_node(archive, names, managed, root)
     return {'apk': apk.name, 'apkBytes': apk.stat().st_size,
             'managedMembers': len(members),
             'generatedReferences': sum(1 for path in members.values()
                                        if (root / GENERATED) in path.parents),
             'gh': {'member': lock['member'], 'bytes': lock['binaryBytes'],
-                   'sha256': lock['binarySha256']}}
+                   'sha256': lock['binarySha256']}, 'node': node}
 
 
 def main(argv=None):

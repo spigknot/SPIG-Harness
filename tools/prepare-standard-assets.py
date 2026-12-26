@@ -104,7 +104,7 @@ def main():
     selected = selected_assets(source, deployment)
     expected = {relative.as_posix() for _, relative in selected}
     expected.update({"web-integration/gecko-compat.js", "glibc-python.bin", "adb-wheels.bin",
-                     "gh-cli.bin"})
+                     "gh-cli.bin", "node-runtime.bin"})
     if rootfs.is_file():
         expected.update({"offline-rootfs.bin", "offline-rootfs.bytes", "offline-rootfs.sha256",
                          "offline-rootfs.layout", "dsh-runtime.bin", "dsh-runtime.sha256"})
@@ -132,7 +132,7 @@ def main():
         (output / "runtime-python" / name).unlink(missing_ok=True)
     # 源固定输入保持 .tar.gz 原名；APK 内改用 bin 扩展名，避免 AGP 资产合并把 .gz
     # 自动 gunzip 并去掉扩展名（AGP 9.1.1 sdk-common，aapt2 不这么做）。读取端按 magic 判断格式。
-    for name in ("glibc-python", "adb-wheels", "gh-cli"):
+    for name in ("glibc-python", "adb-wheels", "gh-cli", "node-runtime"):
         shutil.copyfile(source / (name + ".tar.gz"), output / (name + ".bin"))
     if not rootfs.is_file():
         (output / "offline-rootfs.bin").unlink(missing_ok=True)
@@ -175,6 +175,10 @@ def main():
             or gh_rows[0].get('extract', {}).get('member') != gh_lock.get('member') \
             or gh_rows[0].get('extract', {}).get('sha256') != gh_lock.get('binarySha256'):
         raise ValueError('受管 gh 安装项与 tools/gh-cli/packages.lock.json 不一致')
+    node_spec = importlib.util.spec_from_file_location('node_runtime', Path(__file__).with_name('prepare-node-runtime.py'))
+    node_runtime = importlib.util.module_from_spec(node_spec)
+    node_spec.loader.exec_module(node_runtime)
+    node_runtime.verify(repo)
     with tarfile.open(rootfs, 'r:gz') as original:
         status = next(item for item in original if item.name.removeprefix('./') == 'var/lib/dpkg/status')
         if hashlib.sha256(original.extractfile(status).read()).hexdigest() != tools_metadata.get('base_status_sha256'):

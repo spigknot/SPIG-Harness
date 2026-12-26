@@ -169,6 +169,7 @@
     "glibc-python.tar.gz",
     "adb-wheels.tar.gz",
     "gh-cli.tar.gz",
+    "node-runtime.tar.gz",
     "plugin-pnpm-argv-patch.json",
     "plugin-manager-auto-enable-patch.json"
   ],
@@ -188,6 +189,7 @@
   ],
   "generatedFiles": [
     "gh-cli.bin",
+    "node-runtime.bin",
     "glibc-python.bin",
     "adb-wheels.bin",
     "offline-rootfs.bin",
@@ -324,6 +326,7 @@
   "sourceTransforms": {
     "glibc-python.tar.gz": "glibc-python.bin",
     "adb-wheels.tar.gz": "adb-wheels.bin",
-    "gh-cli.tar.gz": "gh-cli.bin"
+    "gh-cli.tar.gz": "gh-cli.bin",
+    "node-runtime.tar.gz": "node-runtime.bin"
   }
 }

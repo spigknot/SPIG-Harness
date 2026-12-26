@@ -387,6 +387,7 @@ def prepareStandardAssets = tasks.register("prepareStandardAssets", Exec) {
     inputs.dir(rootProject.file("tools/ubuntu-tools"))
     inputs.file(rootProject.file("tools/prepare-gh-cli.py"))
     inputs.files(rootProject.files("tools/gh-cli/packages.lock.json"))
+    inputs.files(rootProject.files("tools/prepare-node-runtime.py", "tools/node-runtime/lock.json"))
     outputs.dir(layout.buildDirectory.dir("generated/standardAssets"))
     outputs.file(layout.buildDirectory.file("generated/standard-assets-report.json"))
     commandLine(System.getenv("DSHA_PYTHON") ?: "python3", "-B",

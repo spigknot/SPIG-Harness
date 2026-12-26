@@ -76,7 +76,7 @@ class GhProvisionContract(unittest.TestCase):
         self.assertIn('gh-cli.tar.gz', module('ci-assets').NAMES)
         runtime_tools = (ROOT / 'app/src/main/java/com/deepseekharness/app/runtime/RuntimeTools.java') \
             .read_text(encoding='utf-8')
-        self.assertIn('context.getAssets().open("gh-cli.bin")', runtime_tools)
+        self.assertIn('"gh-cli.tar.gz", "gh-cli.bin"', runtime_tools)
         layout = (ROOT / 'app/src/main/java/com/deepseekharness/app/util/ManagedRuntimeLayout.java') \
             .read_text(encoding='utf-8')
         self.assertIn('out.add("opt/gh/bin/gh")', layout)

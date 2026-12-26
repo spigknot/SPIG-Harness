@@ -162,6 +162,15 @@
       }
     },
     {
+      "asset": "node-runtime.tar.gz",
+      "target": "usr/local/bin/node",
+      "executable": true,
+      "extract": {
+        "member": "bin/node",
+        "sha256": "b8f5804352b9aa4f85b08680b5f0f9d98b3fa1f8962ba6666b81bc9d4e1bc04d"
+      }
+    },
+    {
       "asset": "install-ubuntu-tools.sh",
       "target": "root/dsh-bin/install-ubuntu-tools",
       "executable": true

@@ -3174,6 +3174,18 @@
       "cli": "node tools/test-dsh-data-cross-runtime.mjs --old OLD_RUNTIME --new NEW_RUNTIME --report REPORT.json; all paths required, writes only a fresh private fixture tree."
     },
     {
+      "path": "tools/test-dsh-session-shapes-cross-runtime.mjs",
+      "stage": "support",
+      "requires": [
+        "node24"
+      ],
+      "args": [],
+      "timeoutSeconds": 900,
+      "environment": {},
+      "reason": "Explicit historical/current runtimes in separate processes: JSON storage, V4 none/zstd sessions, attachment streams, credentials and profile reads; finite host evidence without runtime rollback authorization.",
+      "cli": "node tools/test-dsh-data-cross-runtime.mjs --old OLD_RUNTIME --new NEW_RUNTIME --report REPORT.json; all paths required, writes only a fresh private fixture tree."
+    },
+    {
       "path": "tools/test-startup-invalid-bundles.mjs",
       "stage": "runtime",
       "requires": [
