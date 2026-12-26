@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "archiveSha256": "6358bad4521b13be9923ffff52a800a75502fccebf1860f317c26bdd3794ff64",
+  "archiveSha256": "4a905b4fc66f615f9eac7875599769de6aaf022be5ad81a2c49eb24b91c598ec",
   "packages": {
     ".bin": "a91130bb8cbd6f6e9d6b1b5beaff37e8da427219069162b7a3c0552cd72467fc",
     "@agentclientprotocol/sdk": "2ad364c17a32f29dd05f7d28a052359a893f009ff5ad283e0acb5dd621deb765",
@@ -278,7 +278,7 @@
     "@deepseek-ai/dsh-persona": "36d4ed065de1f81319aecde94072e0d8960a12c5744d36359ed356bc99397639",
     "@deepseek-ai/dsh-plan-mode": "e57007bfd21e7d854c01641e7e1aa14c525ba3fa690a75b9c0bb7d6784cc75d9",
     "@deepseek-ai/dsh-plugin-detail": "2a555f179a3cd9256054b1f3d8aff2afcf266a71fe45b82328bce0665eaaf574",
-    "@deepseek-ai/dsh-plugin-manager": "53a168f87aa55d57fe94a2267724dfbbc534da5b47652b44a2a967d608fc6ad1",
+    "@deepseek-ai/dsh-plugin-manager": "a2656652866711e7090a2e3dcb7d08f661b2a27c56cf51036688c5d5c66c20e5",
     "@deepseek-ai/dsh-plugin-market": "184ba323b1d5006d5b26aa622df7711db366c54d2d4985d827c3ad1abc8fa99a",
     "@deepseek-ai/dsh-plugin-market-index": "a103c4337260ce47e50aa4852d5efa5f0a2641c77f04ff9447e49e6cae438e8e",
     "@deepseek-ai/dsh-plugin-package-inventory-deepseek": "e19b87398260b01c4e8e6f317a7aafa14a278f51cbdbf42a0d781845cd4c6991",

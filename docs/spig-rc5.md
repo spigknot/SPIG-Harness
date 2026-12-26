@@ -2,6 +2,10 @@
 
 Base: `40303af6`. A marca do aplicativo na UI é **SPIG Harness** e o motor iniciado pelo usuário é **DSH**. O nome do repositório e o rótulo do launcher permanecem `SPIG-Harness`. IDs de arquivos, diretórios públicos, formatos de backup, nomes de protocolos e atribuição de terceiros não são marcas de interface.
 
+## Candidato local 362 — linha 0.3
+
+A branch `feat/dsh-0.3` usa `dsh.android.client.sig.debug`, DSH `0.3.0-rc.5`, Node gerenciado `24.24.0` e toolkit `2.5.0-rc.1` (identidade `df3a79abf3416d26`). Ubuntu continua na base 10 e a recuperação independente em `0.2.2-rc.1`. Esta identificação local não promove o APK nem autoriza uso em dados pessoais. Veja [relatório do build 362](validacao-local-dsh030-build362.md), [compatibilidade de dados](runtime-data-compatibility-0.3.0-rc.5.md), [revisão Web](revisao-web-dsh030.md) e [revisão do host](revisao-host-dsh030.md). As seções seguintes descrevem a linha anterior.
+
 ## Decisões e critérios de aceite
 
 1. Manter a interface nativa, abas, permissões, shell e regras de rede do fork. Reconciliar os insumos da bancada com o código do fork em vez de substituir a árvore inteira. Preservar a recuperação independente e a verificação de integridade de todos os insumos.

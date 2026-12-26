@@ -57,10 +57,11 @@ final class RuntimeInstallationState {
   public long expandedEnvironmentBytes() {
     try {
       long bytes = Long.parseLong(readAssetString("offline-rootfs.bytes").trim());
-      if (bytes > 0 && bytes < 8L * 1024 * 1024 * 1024) return bytes + 384L * 1024 * 1024;
+      if (bytes > 0 && bytes < 8L * 1024 * 1024 * 1024)
+        return bytes + com.deepseekharness.app.util.MaintenanceSpaceRequirement.COLD_TOOLS;
     } catch (RuntimeException ignored) {
     }
-    return 1280L * 1024 * 1024;
+    return 1024L * 1024 * 1024 + com.deepseekharness.app.util.MaintenanceSpaceRequirement.COLD_TOOLS;
   }
 
   /**

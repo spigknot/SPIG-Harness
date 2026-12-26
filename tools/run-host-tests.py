@@ -27,6 +27,9 @@ def load_manifest():
     present = {p.relative_to(ROOT).as_posix() for p in (ROOT / "tools").glob("test-*") if p.suffix in (".py", ".mjs", ".cjs", ".ps1")}
     present.update(p.relative_to(ROOT).as_posix() for p in (ROOT / "tools/file-transfer").glob("test-*") if p.suffix in (".py", ".mjs", ".cjs", ".ps1"))
     present.update(p.relative_to(ROOT).as_posix() for p in (ROOT / "tools/phone-control").rglob("test-*") if p.suffix in (".py", ".mjs", ".cjs", ".ps1"))
+    # SIG 的其他测试由独立入口管理；主机清单只接入离线导入和运行时契约。
+    present.update(p.relative_to(ROOT).as_posix() for p in (ROOT / 'tools/sig').glob('test_*.py')
+                   if p.name in ('test_import_toolkit.py', 'test_spig_runtime.py'))
     present.add("tools/overlay-bridge-test.mjs")
     if len(set(paths)) != len(paths) or set(paths) != present:
         raise ValueError("TEST_MANIFEST_COVERAGE: " + str(sorted(set(paths) ^ present)))

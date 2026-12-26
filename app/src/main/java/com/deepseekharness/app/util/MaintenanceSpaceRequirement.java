@@ -9,6 +9,12 @@ public final class MaintenanceSpaceRequirement {
 
   public static final long HEADROOM = 64L * 1024 * 1024;
 
+  // 0.3 的 DSH（含原生 Office）约 598 MiB，另有 Node 118 MiB、gh 37 MiB、
+  // pnpm、插件、文件系统分配与试运行余量。升级仅暂存一棵新树，旧树原位改名。
+  public static final long MANAGED_UPDATE = 1024L * 1024 * 1024;
+  // offline-rootfs.bytes 已含 DSH，不含受管 Node；原工具余量再加 128 MiB。
+  public static final long COLD_TOOLS = 512L * 1024 * 1024;
+
   public static long preflight(long expandedEnvironmentBytes, long dataBytes) {
     return sum(nonNegative(expandedEnvironmentBytes), doubled(nonNegative(dataBytes)), HEADROOM);
   }

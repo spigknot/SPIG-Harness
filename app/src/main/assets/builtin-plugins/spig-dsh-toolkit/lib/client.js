@@ -48885,7 +48885,7 @@ return createSttClient;
 })()
 };
 
-const TOOLKIT_CLIENT_IDENTITY = {"version":"2.5.0-rc.1","buildId":"e4625b638da7d529"};
+const TOOLKIT_CLIENT_IDENTITY = {"version":"2.5.0-rc.1","buildId":"df3a79abf3416d26"};
 const toolkitExports = createToolkitClient(require, TOOLKIT_CLIENT_FACTORIES, TOOLKIT_CLIENT_IDENTITY);
 exports.name = toolkitExports.name;
 exports.inject = toolkitExports.inject;

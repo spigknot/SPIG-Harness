@@ -49,7 +49,7 @@ public class ManagedRuntimeTransactionTest {
     Files.writeString(target.toPath(), text);
   }
 
-  private String read(File root, String path) throws Exception {
+  private String read(File root, String path) throws IOException {
     return Files.readString(new File(root, path).toPath());
   }
 
@@ -153,6 +153,32 @@ public class ManagedRuntimeTransactionTest {
     assertEquals("b", read(task.directory(), "failed/runtime-0/lib/bin.js"));
     assertEquals("original chat", read(temp.getRoot(), "linux/ubuntu/root/.dsh/sessions/chat"));
     assertTrue(ManagedRuntimeTransaction.pending(fs, temp.getRoot()).isEmpty());
+  }
+
+  @Test
+  public void failedTrialRestoresTheBaseNodeAndPreviousDshTogether() throws Exception {
+    String node = ManagedRuntimeLayout.ROOT + "usr/local/bin/node";
+    File root = temp.getRoot();
+    put(root, node, "24.19.0");
+    put(root, RUNTIME + "/lib/bin.js", "old");
+    var task = ManagedRuntimeTransaction.create(fs, root);
+    put(task.stage(), node, "24.24.0");
+    put(task.stage(), RUNTIME + "/lib/bin.js", "new");
+    var control = new BackupControl(null);
+    task.prepare(List.of(RUNTIME, node), descriptor('b'), descriptor('a'), null, control);
+    boolean[] reachedTrial = {false};
+    assertThrows(
+        IOException.class,
+        () -> task.commit(control, () -> {
+          assertEquals("24.24.0", read(root, node));
+          assertEquals("new", read(root, RUNTIME + "/lib/bin.js"));
+          reachedTrial[0] = true;
+          throw new IOException("TRIAL_FAILED");
+        }, () -> true));
+    assertTrue(reachedTrial[0]);
+    assertEquals("24.19.0", read(root, node));
+    assertEquals("old", read(root, RUNTIME + "/lib/bin.js"));
+    assertTrue(ManagedRuntimeTransaction.pending(fs, root).isEmpty());
   }
 
   @Test

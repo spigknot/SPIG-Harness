@@ -2,6 +2,24 @@
   "schema": 1,
   "tests": [
     {
+      "path": "tools/sig/test_import_toolkit.py",
+      "stage": "fast",
+      "reason": "合成归档和临时文件树验证受管导入路径、所有权、替换和回滚。",
+      "args": [],
+      "timeoutSeconds": 120,
+      "requires": ["python39"],
+      "environment": {}
+    },
+    {
+      "path": "tools/sig/test_spig_runtime.py",
+      "stage": "fast",
+      "reason": "离线核验插件、Node 版本、空间和工具安装契约。",
+      "args": [],
+      "timeoutSeconds": 120,
+      "requires": ["python39"],
+      "environment": {}
+    },
+    {
       "path": "tools/test-diagnostic-feedback.py",
       "stage": "fast",
       "reason": "Executes current diagnostic feedback observers on a JVM with LiveData/UI doubles; no Android device, clipboard or SAF execution",
@@ -118,7 +136,7 @@
       "args": [],
       "timeoutSeconds": 120,
       "environment": {},
-      "reason": "Actual locked rc3 Cordis service scopes attach and withdraw optional integration services repeatedly; route-independent sampler lifetime and timer retirement use isolated filesystem and clock IO, without model or Android actions."
+      "reason": "Actual locked Cordis service scopes attach and withdraw optional integration services repeatedly; route-independent sampler lifetime and timer retirement use isolated filesystem and clock IO, without model or Android actions."
     },
     {
       "path": "tools/test-native-safe-area.mjs",
@@ -2093,7 +2111,7 @@
         "{jdk}"
       ],
       "environment": {},
-      "reason": "Locked historical F10 V1 recipe versus current V3; real production Java canonical repair and archive-path stale-marker negative controls; no device or archive generation"
+      "reason": "锁定 F10 V1 配方，使用旧标记合成对照验证 0.3 的 Java 规范源修复与归档拒绝；未重放历史模块。"
     },
     {
       "path": "tools/test-welcome-notice.mjs",
@@ -3022,7 +3040,7 @@
       ],
       "timeoutSeconds": 120,
       "environment": {},
-      "reason": "Production Java search recipe chain: fresh/repeat, exact previous191 source, canonical recovery and failure guards; optional exact APK admission."
+      "reason": "生产 Java 搜索补丁链：当前源、重复应用、规范恢复及失败保护；仅显式提供旧 APK 时验证 build191。"
     },
     {
       "path": "tools/file-transfer/test-file-transfer.mjs",
@@ -3182,8 +3200,8 @@
       "args": [],
       "timeoutSeconds": 900,
       "environment": {},
-      "reason": "Explicit historical/current runtimes in separate processes: JSON storage, V4 none/zstd sessions, attachment streams, credentials and profile reads; finite host evidence without runtime rollback authorization.",
-      "cli": "node tools/test-dsh-data-cross-runtime.mjs --old OLD_RUNTIME --new NEW_RUNTIME --report REPORT.json; all paths required, writes only a fresh private fixture tree."
+      "reason": "验证无预设、团队、压缩、分叉、目录变更的日志读取，并要求旧版明确拒绝新版事件。",
+      "cli": "node tools/test-dsh-session-shapes-cross-runtime.mjs --old OLD_RUNTIME --new NEW_RUNTIME; requires 0.2.2-rc.5 and 0.3.0-rc.5, synthetic data only."
     },
     {
       "path": "tools/test-startup-invalid-bundles.mjs",

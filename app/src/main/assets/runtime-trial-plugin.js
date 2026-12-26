@@ -3,8 +3,7 @@ import {join,basename} from 'node:path';
 import {createHash,randomUUID} from 'node:crypto';
 import {createRequire} from 'node:module';
 import {spawnSync} from 'node:child_process';
-import {Session} from '@deepseek-ai/dsh-session';
-export const inject=['webServer','connection','storage','storage.backend.json','sessionPersistence'];
+export const inject=['webServer','connection','storage','storage.backend.json','sessionPersistence','sessionData'];
 const require=createRequire(import.meta.url);
 function errorCode(error){return typeof error?.code==='string'?error.code:typeof error?.name==='string'?error.name:'UNKNOWN'}
 function pathHash(path){return createHash('sha256').update(String(path||'')).digest('hex')}
@@ -93,21 +92,27 @@ async function initialize(ctx){
  const child=spawnSync(trialNode,['--input-type=module','--eval',freshReopenSource],{encoding:'utf8',timeout:20000,maxBuffer:64*1024,windowsHide:true,env:{...process.env,DSHA_TRIAL_STORAGE_ENTRY:entry,DSHA_TRIAL_STORAGE_ROOT:backendRoot,DSHA_TRIAL_STORAGE_DESCRIPTOR:JSON.stringify(descriptor),DSHA_TRIAL_STORAGE_NONCE:nonce,DSHA_TRIAL_STORAGE_RECORD_KEYS:JSON.stringify({items:['probe']})}});
  diagnostic.freshProcess={status:child.error?'spawn-error_'+errorCode(child.error):child.signal?'signal_'+child.signal:child.status!==0?'exit_'+child.status:child.stdout==='DSHA_TRIAL_FRESH_REOPEN_OK\n'?'match':'token-mismatch',stdoutBytes:typeof child.stdout==='string'?child.stdout.length:0,stderrBytes:typeof child.stderr==='string'?child.stderr.length:0};
  if(diagnostic.freshProcess.status!=='match'){captureDirectories(diagnostic,unitDir,tableDir);failKv('Trial KV fresh-process reopen mismatch',diagnostic)}
- // Session.create 的第一个参数是 id，不能把 id 当作唯一参数传入：那样
- // 会话 header 没有 cwd，DSH 的 sessionQuery 会在插件加载时把它判为
- // “session … not found”。用完整、可持久化的 header 建立真实会话，再
- // 通过持久化服务按同一 id 重开，验证跨进程以外的会话契约。
+ // 0.3 由 sessionData 构造并持久化；按同一 id 重开，核对真实存储而不是内存对象。
  stage('session');
  const sessionId=randomUUID();
- const sample=Session.create(sessionId,[],{version:4,id:sessionId,createdAt:Date.now(),cwd:process.cwd(),isSeeded:false});
- const writer=await ctx.sessionPersistence.create(sample.header);
+ // 数据层只在有新事件时写入；空会话的 flush 不会创建日志。
+ const writer=await ctx.sessionData.create(sessionId,{cwd:process.cwd()},{seed:[
+  {type:'turn/start',seq:0,time:1,data:{turn:1}},
+  {type:'turn/end',seq:1,time:2,data:{turn:1,reason:{kind:'completed'}}}
+ ]});
  try{await writer.flush()}finally{await writer.close()}
- const reader=await ctx.sessionPersistence.open(sample.id,'read');
- try{const state=await reader.read();if(reader.header.id!==sample.id||reader.header.version!==4||state.events.length!==0)throw Error('Trial session reopen mismatch')}finally{await reader.close()}
+ const reader=await ctx.sessionData.open(sessionId,{mode:'read'});
+ try{
+  const events=await reader.readEvents();
+  if(reader.header.id!==sessionId||reader.header.version!==4||reader.header.cwd!==process.cwd()
+     ||reader.persistedEventCount!==2||events.length!==2||events[0].type!=='turn/start'
+     ||events[1].type!=='turn/end'||events[1].data.reason.kind!=='completed')throw Error('Trial session reopen mismatch');
+ }finally{await reader.close()}
  const hash=createHash('sha256').update(read).digest('hex');let renderer=false,failure='';
  const endpoint='/dsha-runtime-trial/'+nonce;
- ctx.effect(()=>ctx.webServer.register({kind:'exact',path:endpoint,handler:async(req,res)=>{
-  const rejection=ctx.connection.requestRejection(req);if(rejection!==undefined){res.writeHead(rejection);res.end();return}
+ ctx.effect(()=>ctx.webServer.register({kind:'exact',path:endpoint,auth:'required',handler:async(req,res,peer)=>{
+  if(peer?.principal?.kind!=='owner'||peer.signal?.aborted!==false){res.writeHead(403);res.end();return}
+  if(req.method!=='GET'&&req.method!=='POST'){res.writeHead(405);res.end();return}
   if(req.method==='POST'){
    let body='';for await(const chunk of req){body+=chunk;if(body.length>4096){res.writeHead(413);res.end();return}}
    try{const value=JSON.parse(body);if(value.nonce!==nonce)throw Error('nonce');if(value.failure)failure='TRIAL_RENDERER_FAILED';else renderer=value.ready===true&&value.transport===true;}catch{res.writeHead(400);res.end();return}

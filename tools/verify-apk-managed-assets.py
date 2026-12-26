@@ -108,14 +108,17 @@ def verify_node(archive, names, managed, root):
     """The managed Node executable: exact member, size, digest and packaged name."""
     lock = json.loads((root / 'tools/node-runtime/lock.json').read_text(encoding='utf-8'))
     rows = [row for row in managed['installs'] if row.get('target') == 'usr/local/bin/node']
-    require(len(rows) == 1 and rows[0].get('asset') == 'node-runtime.tar.gz'
+    require(len(rows) == 1 and rows[0].get('asset') == 'node-runtime.tar.gz' and rows[0].get('executable') is True
             and rows[0].get('extract') == {'member': lock['member'], 'sha256': lock['binarySha256']},
             'MANAGED_NODE_ROW')
     for leaked in ('assets/node-runtime.tar.gz', 'assets/node-runtime.tar'):
         require(leaked not in names, 'APK_NODE_ARCHIVE_GUNZIPPED: ' + leaked)
     require('assets/node-runtime.bin' in names, 'APK_NODE_ARCHIVE_MISSING')
     with archive.open('assets/node-runtime.bin') as stream, tarfile.open(fileobj=stream, mode='r:gz') as tar:
-        found = [(item.name, item.size, stream_digest(tar.extractfile(item))) for item in tar]
+        found = []
+        for item in tar:
+            require(item.isfile() and item.mode & 0o100, 'APK_NODE_MEMBER_TYPE')
+            found.append((item.name, item.size, stream_digest(tar.extractfile(item))))
     require(found == [(lock['member'], lock['binaryBytes'], lock['binarySha256'])], 'APK_NODE_MEMBER')
     return {'version': lock['version'], 'bytes': lock['binaryBytes'], 'sha256': lock['binarySha256']}
 

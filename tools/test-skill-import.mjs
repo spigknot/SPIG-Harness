@@ -45,6 +45,7 @@ async function lockedJar(dependency, destination) {
     }
   }
   if (bytes === undefined) {
+    if (process.env.DSHA_OFFLINE === '1') throw Error(`SKILL_FIXTURE_JAR_OFFLINE_MISSING:${filename}`);
     const url = dependency.artifact ?? `https://repo.maven.apache.org/maven2/${dependency.group.replaceAll('.', '/')}/${dependency.name}/${dependency.version}/${filename}`;
     assert.equal(new URL(url).hostname, 'repo.maven.apache.org');
     const response = await fetch(url, { signal: AbortSignal.timeout(15000), redirect: 'error' });

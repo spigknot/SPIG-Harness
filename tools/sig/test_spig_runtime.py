@@ -51,6 +51,21 @@ class SpigRuntime(unittest.TestCase):
             for name in registry['retired']:
                 self.assertNotIn('"' + name + '"', assignment)
 
+    def test_node_overlay_and_space_budgets(self):
+        lock = load(ROOT / 'tools/node-runtime/lock.json')
+        self.assertEqual('24.24.0', lock['version'])
+        self.assertEqual('b6f6681e3560e4d61ffbcd6686e25640624276f4b6b28015647bbeee0fb9a5a8', lock['sourceSha256'])
+        self.assertIn("process.versions.node!=='" + lock['version'] + "'", (ASSETS / 'runtime-trial-entry.js').read_text('utf-8'))
+        java = ROOT / 'app/src/main/java/com/deepseekharness/app'
+        self.assertIn('MaintenanceSpaceRequirement.MANAGED_UPDATE', (java / 'core/EnvironmentMaintenance.java').read_text('utf-8'))
+        self.assertIn('MaintenanceSpaceRequirement.COLD_TOOLS', (java / 'runtime/RuntimeInstallationState.java').read_text('utf-8'))
+        mappings = load(ROOT / 'tools/asset-deployment.json')['sourceTransforms']
+        runtime = (java / 'runtime/RuntimeTools.java').read_text('utf-8')
+        for item in load(ASSETS / 'managed-runtime-inputs.json')['installs']:
+            if 'extract' in item:
+                name = item['asset']
+                self.assertIn('"' + name + '", "' + mappings[name] + '"', runtime)
+
     def test_native_contracts_cover_current_dsh(self):
         self.assertEqual(VERSION, load(ASSETS / 'pdf-compat-patch.json')['dshVersion'])
         mirror = load(ASSETS / 'lan-settings-upstream-contract.json')['rc5Mirror']

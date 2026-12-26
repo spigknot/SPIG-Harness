@@ -62,10 +62,10 @@ const rows=[live('active'),live('disabled',{disabled:true}),{id:'pending',name:p
 function bundle(name,entries){const root=path.join(owned,name);fs.mkdirSync(root);fs.writeFileSync(path.join(root,'package.json'),JSON.stringify({name,version:'1.0.0',dsh:{bundle:{patch:'cordis.patch.yml'}}}));fs.writeFileSync(path.join(root,'cordis.patch.yml'),JSON.stringify([{insert:entries}]));link(root,path.join(profileDir,'node_modules',name));}
 bundle('fixture-base-bundle',rows);bundle('fixture-toggle-bundle',[live('toggled')]);
 const installAnchor=path.join(owned,'installation.json');fs.writeFileSync(installAnchor,JSON.stringify({name:'@deepseek-ai/dsh',version:currentDshVersion}));
-const profile={name:'web',dir:profileDir,home,patchPath:path.join(profileDir,'cordis.patch.yml'),overlays:[],startedBundles:['fixture-base-bundle'],installAnchor};
+const profile={name:'web',dir:profileDir,home,patchPath:path.join(profileDir,'cordis.patch.yml'),overlays:[],overlayPaths:[],startedBundles:['fixture-base-bundle'],installAnchor};
 fs.writeFileSync(path.join(profileDir,'package.json'),JSON.stringify({name:'entries-proof',private:true,dsh:{profile:{bundles:['fixture-base-bundle']}}}));fs.writeFileSync(profile.patchPath,'[]\n');
 const configPath=path.join(profileDir,'cordis.yml');fs.writeFileSync(configPath,'[]\n');
-const ctx=await boot('dsh',configPath,readProfilePatches('dsh',profile),async context=>{context.provide('profileContext',profile);context.provide('sessionProjections',{register(){}});context.provide('appReady',{onReady(fn){queueMicrotask(fn);return ()=>{};}});});
+const ctx=await boot('dsh',configPath,readProfilePatches('dsh',profile),async context=>{context.provide('profileContext',profile);context.provide('agents',{});context.provide('sessionProjections',{register(){}});context.provide('appReady',{onReady(fn){queueMicrotask(fn);return ()=>{};}});});
 const evidence={schema:1,owned,scope:'real host lifecycle and a controlled async Host-loading barrier; no device speed claim',sourceHashes:{inventory:sha(originalInventory),managerBefore:sha(beforeManager),inventoryAfter:sha(inventorySource),managerAfter:sha(afterManager)},cases:[]};
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 try{
@@ -73,10 +73,14 @@ try{
  await ctx.agentPresets.register({id:'fixture-preset',name:'Real pending preset',plugins:[{id:'preset-pending',name:pathToFileURL(pendingFile).href}]});
  const baseline=Object.create(Before.prototype);Object.defineProperty(baseline,'ctx',{value:ctx});Object.assign(baseline,{profile,ownerContext:ctx});
  const registry=ctx.agentPresets,composition=registry.compositionInventory;let audits=0;registry.compositionInventory=function(...args){audits++;return composition.apply(this,args);};
- const wholeBefore=await beforeInventory.readPluginInventory(ctx),wholeAfter=await afterInventory.readPluginInventory(ctx);assert.deepEqual(wholeAfter,wholeBefore);assert.ok(wholeAfter.agentPresets[0].broken.includes('fixtureNeverProvided'));
+ const wholeBefore=await beforeInventory.readPluginInventory(ctx,()=>undefined),wholeAfter=await afterInventory.readPluginInventory(ctx,()=>undefined);assert.deepEqual(wholeAfter,wholeBefore);assert.ok(wholeAfter.agentPresets[0].broken.includes('fixtureNeverProvided'));
  const metadata={title:'Fixture metadata passthrough',description:'Must survive without field loss',icon:'fixture-icon'};
  const metadataContext={loader:ctx.loader,baseUrl:ctx.baseUrl,get:name=>name==='pluginPackages'?{metaOf:()=>metadata}:ctx.get(name)};
- const metaBefore=await beforeInventory.readPluginInventory(metadataContext),metaAfter=await afterInventory.readPluginInventory(metadataContext);assert.deepEqual(metaAfter,metaBefore);assert.deepEqual(metaAfter.entries.find(row=>row.entryId==='include:active').meta,metadata);
+ const metaBefore=await beforeInventory.readPluginInventory(metadataContext,metadataContext.get('pluginPackages').metaOf),metaAfter=await afterInventory.readPluginInventory(metadataContext,metadataContext.get('pluginPackages').metaOf);assert.deepEqual(metaAfter,metaBefore);assert.deepEqual(metaAfter.entries.find(row=>row.entryId==='include:active').meta,metadata);
+ const referenceMessage={source:{kind:'user'},content:[{type:'text',text:'@[fixture-base-bundle](dsh-plugin:fixture-base-bundle)'}]};
+ const preStep=await ctx.waterfall('agent/pre-step',{agent:{session:{header:{cwd:owned}}},messages:[referenceMessage],signal:new AbortController().signal,step:1},async()=>({kind:'enter',messages:[referenceMessage]}));
+ assert.equal(preStep.kind,'enter');assert.equal(preStep.messages.length,2);assert.ok(preStep.messages[1].content[0].text.includes('<referenced-plugins>'));
+ evidence.cases.push({name:'plugin-reference-pre-step-still-reads-full-inventory',messages:preStep.messages.length});
  audits=0;const beforeRows=await baseline.listPlugins();const beforeCount=audits;audits=0;const afterRows=await ctx.pluginManager.listPlugins();const afterCount=audits;assert.deepEqual(afterRows,beforeRows);assert.equal(beforeCount,1);assert.equal(afterCount,0);
  const phases=Object.fromEntries(afterRows.map(row=>[row.entryId,row.fiberPhase]));assert.equal(phases['include:active'],'active');assert.equal(phases['include:pending'],'pending');assert.equal(phases['include:failed'],'failed');assert.equal(afterRows.find(row=>row.entryId==='include:disabled').enabled,false);
  evidence.cases.push({name:'full-inventory-equivalence-and-one-unused-audit-removed',beforeCount,afterCount,phases});
@@ -90,7 +94,7 @@ try{
  for(let i=0;i<100&&!globalThis.__DSHA_ENTRIES_PROOF__.slowEntered;i++)await wait(5);assert.equal(globalThis.__DSHA_ENTRIES_PROOF__.slowEntered,true);
  let oldSettled=false,fullSettled=false;
  const oldRequest=baseline.listPlugins().then(value=>{oldSettled=true;return value;});
- const fullRequest=afterInventory.readPluginInventory(ctx).then(value=>{fullSettled=true;return value;});
+ const fullRequest=afterInventory.readPluginInventory(ctx,()=>undefined).then(value=>{fullSettled=true;return value;});
  const fast=await ctx.pluginManager.listPlugins();const fastAt=performance.now()-start;
  assert.equal(fast.find(row=>row.entryId==='include:slow-unrelated-host').fiberPhase,'loading');await wait(120);assert.equal(oldSettled,false);assert.equal(fullSettled,false);
  globalThis.__DSHA_ENTRIES_PROOF__.slow.resolve();await creating;const [old]=await Promise.all([oldRequest,fullRequest]);assert.deepEqual(old,fast,'old entries were also captured before the unrelated audit wait');

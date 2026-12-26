@@ -36,7 +36,7 @@ try {
       for(const patch of recipe.patches) assert.ok(installed.includes(patch.after),id+' must be present in the production-prepared managed fixture');
     }
     const out=path.join(owned,path.relative(actualPackage,recipe.module));
-    const exports=id==='tool-stream-identity'?'toStreamChunks, toPiContext':id==='tool-messages-history'?'serialize':'';
+    const exports=id==='tool-stream-identity'?'toStreamChunks, toPiContext':id==='tool-messages-history'?'serialize':id==='tool-dispatch-validation-pipeline'?'executeToolBatch':'';
     if(exports) source+='\nexport { '+exports+' };\n';
     await writeFile(out,source); outputs.set(id,out);
   }
@@ -59,7 +59,7 @@ try {
   ];
   const stream=toStreamChunks((async function*(){yield*events})(),10000); await stream.next();
   const late=(await stream.next()).value;assert.equal(late.id,'late-real');assert.equal(late.name,'read');await stream.return();
-  // 0.2.2: executeToolBatch lives in dsh-tools/lib/pipeline.js and is shared by native and PTC executors.
+  // 0.3 的 executeToolBatch 在 shared-DQyaYz78.js 中以 o 导出；只在本测试副本中补回函数名。
   const {executeToolBatch}=await load('tool-dispatch-validation-pipeline');
   let dispatched=0;
   const pipeline={executionMode(){dispatched++;return {kind:'exclusive'};},async prepare(){dispatched++;return {kind:'final-result',result:{isError:false,content:[]}};},async complete(exec,outcome){return outcome.result;}};

@@ -187,6 +187,9 @@ def verify(path):
         wanted = {
             PREFIX + '/package.json': ('"version": "' + dsh_version + '"').encode(),
             PREFIX + '/node_modules/@deepseek-ai/dsh-fs-local/lib/index.js': b'DSHA_ATOMIC_PUBLISH_V1',
+            PREFIX + '/node_modules/@deepseek-ai/dsh-tool-fs/lib/index.js': (
+                b'DSHA_APPLY_PATCH_WITHHELD_V1', b'applyPatch: false'),
+            PREFIX + '/node_modules/@deepseek-ai/dsh-tool-bash/lib/index.js': b'verifyBashRequest(exec, workdir);',
             PREFIX + '/node_modules/@deepseek-ai/dsh-session-persistence-jsonl/lib/index.js': (
                 b'DSHA_SESSION_DIRECT_HINTS_V1',
                 b'import { publishSessionExclusive as link } from "dsha-runtime-fs";'
@@ -228,7 +231,7 @@ def verify(path):
                 continue
             package_name = package_key.removeprefix('node_modules/')
             # This single optional Darwin-only bundle cannot be present on Android.
-            if package_name == '@deepseek-ai/dsh-experimental-cua-macos':
+            if package_name == '@deepseek-ai/dsh-cua-macos':
                 require(locked.get('optional') is True and locked.get('os') == ['darwin']
                         and locked.get('version') == dsh_version, 'CUA_MACOS_PLATFORM_CONTRACT')
                 continue
@@ -265,10 +268,38 @@ def verify(path):
             feature_digests[PREFIX + '/node_modules/' + module] = official_feature_digest(
                 apk, root / 'app/src/main/assets', dsh_version, module, source.read_bytes())
         preserved_features = list(feature_digests)
+        # 对每个活动补丁核对完整模块与再应用结果，避免只检查标记而漏掉部分变换。
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('locked_runtime_builder', root / 'tools/build-dsh-runtime.py')
+        builder = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(builder)
+        asset_root = root / 'app/src/main/assets'
+        chains, _ = load_chains(asset_root, dsh_version)
+        for module, chain in chains.items():
+            raw = (runtime / module).read_bytes()
+            patched = apply_stable_patches(builder.patched_content(Path(module), raw), chain)
+            require(apply_stable_patches(patched, chain) == patched, 'UNSTABLE_CHAIN:' + module)
+            target = builder.target_path(Path(module))
+            module_hash = hashlib.sha256(patched).hexdigest()
+            if target in feature_digests:
+                require(feature_digests[target] == module_hash, 'CHAIN_DISAGREEMENT:' + module)
+            feature_digests[target] = module_hash
+            for recipe_name, _, _ in chain:
+                recipe_bytes = (asset_root / recipe_name).read_bytes()
+                require(apk.read('assets/' + recipe_name) == recipe_bytes, 'APK_RECIPE:' + recipe_name)
+                recipe = json.loads(recipe_bytes)
+                for key in ('sourceSha256', 'canonicalSourceSha256'):
+                    if key in recipe:
+                        require(hashlib.sha256(raw).hexdigest() == recipe[key], 'RECIPE_INPUT:' + recipe_name)
+                if 'packageIntegrity' in recipe:
+                    locked = npm_lock['packages']['node_modules/' + module.split('/lib/')[0]]
+                    require(recipe['packageIntegrity'] == locked['integrity'], 'RECIPE_PACKAGE:' + recipe_name)
+                if recipe_name == 'deepseek-web-search-headers-patch.json':
+                    require(recipe['patchedSha256'] == module_hash, 'SEARCH_CHAIN_DIGEST')
         require(set(BUILD192_RECIPE_MODULES.values()) <= {
-            name.removeprefix(PREFIX + '/node_modules/') for name in feature_digests
+            name.removeprefix(PREFIX + '/node_modules/') for name in preserved_features
         }, 'BUILD192_SIX_MODULE_ARCHIVE_DIGEST_COVERAGE_CHANGED')
-        require(PREFIX + '/node_modules/' + MANAGER_MODULE in feature_digests,
+        require(PREFIX + '/node_modules/' + MANAGER_MODULE in preserved_features,
                 'MANAGER_ARCHIVE_DIGEST_COVERAGE_CHANGED')
         require(all('assets/' + name not in apk.namelist() for name in RETIRED_MANAGER_PATCHES),
                 'RETIRED_MANAGER_PATCH_PACKAGED')
@@ -286,20 +317,35 @@ def verify(path):
             require((runtime_sha256 == apk.read('assets/dsh-runtime.sha256').decode().strip()), 'VERIFICATION_FAILED')
             require((runtime_sha256 == expected_runtime_sha256), 'APK 没有打入当前生成的 dsh-runtime.bin')
         seen = set()
+        native_elf = []
+        office = PREFIX + '/node_modules/@deepseek-ai/libreoffice-kit-linux-arm64-glibc/bin/dsoffice'
         for asset in assets:
             with apk.open('assets/' + asset) as stream, tarfile.open(fileobj=stream, mode='r|gz') as archive:
                 for item in archive:
                     name = item.name.removeprefix('./').rstrip('/')
-                    require('dsh-experimental-cua-macos' not in name.split('/'), 'DARWIN_PACKAGE_IN_ANDROID')
+                    require('dsh-cua-macos' not in name.split('/'), 'DARWIN_PACKAGE_IN_ANDROID')
                     if not item.isdir():
                         require((name not in seen), '两个归档含重复运行时文件：' + name)
                         seen.add(name)
                     if item.isfile():
                         expanded += item.size
                     content = None
+                    if asset == 'dsh-runtime.bin' and item.isfile():
+                        # 流式归档不允许回退；只对后续还要验证的成员保留完整内容。
+                        stream = archive.extractfile(item)
+                        head = stream.read(20)
+                        if head.startswith(b'\x7fELF'):
+                            require(len(head) == 20 and head[4:6] == b'\x02\x01'
+                                    and int.from_bytes(head[18:20], 'little') == 183, 'NON_ARM64_ELF:' + name)
+                            native_elf.append(name)
+                            if name == office:
+                                require(item.mode & 0o100, 'OFFICE_NOT_EXECUTABLE')
+                        if name in wanted or name in official_package_digests or name in feature_digests:
+                            content = head + stream.read()
                     if name in wanted:
                         expected = wanted.pop(name)
-                        content = archive.extractfile(item).read()
+                        if content is None:
+                            content = archive.extractfile(item).read()
                         for marker in expected if isinstance(expected, tuple) else (expected,):
                             require((marker in content), name + ': ' + marker.decode(errors='replace'))
                     if name in official_package_digests:
@@ -314,7 +360,7 @@ def verify(path):
                             content = archive.extractfile(item).read()
                         actual_digest = hashlib.sha256(content).hexdigest()
                         module = name.removeprefix(PREFIX + '/node_modules/')
-                        classification = 'COMPLETE_CHAIN' if module in REVIEWED_OFFICIAL_CHAINS else 'RAW'
+                        classification = 'COMPLETE_CHAIN' if module in chains else 'RAW'
                         require(actual_digest == expected_digest,
                                 'OFFICIAL_FEATURE_' + classification + '_DIGEST_MISMATCH:' + name
                                 + ':expected=' + expected_digest + ':actual=' + actual_digest)
@@ -326,6 +372,7 @@ def verify(path):
                         aliases += int(item.issym())
                     require((not name.startswith(('root/dsha-device-shell-guide/', 'root/dsha-task-notifier/',
                                                 'root/dsha-status-overlay/', 'root/dsha-web-mobile/'))), '混入旧版内置插件')
+        require(office in native_elf, 'OFFICE_ARM64_ELF_MISSING')
         require((not wanted), str(wanted))
         require((not feature_digests), '新版功能模块缺失：' + str(feature_digests))
         require(not official_package_digests, 'OFFICIAL_PACKAGE_MANIFEST_MISSING:' + str(sorted(official_package_digests)))
@@ -353,14 +400,20 @@ def verify(path):
                 'LEGACY_PLUGIN_PAYLOAD')
         require(apk.getinfo(better_harness + '.dsh-plugin/cordis.patch.yml').file_size > 0, 'BETTER_HARNESS_PATCH_MISSING')
         require(json.loads(apk.read(toolkit + 'package.json'))['engines']['dsh'] == dsh_version, 'TOOLKIT_ENGINE')
-        require(b'e4625b638da7d529' in apk.read(toolkit + 'lib/client.js'), 'TOOLKIT_CLIENT_IDENTITY')
+        require(b'df3a79abf3416d26' in apk.read(toolkit + 'lib/client.js'), 'TOOLKIT_CLIENT_IDENTITY')
         require(json.loads(apk.read('assets/spig-deps/undici/package.json'))['version'] == '7.30.2', 'TOOLKIT_UNDICI')
         mobile = apk.read(toolkit + 'src/components/mobile/runtime.js')
-        for marker in (b'connection.fetch.register', b'admittedBrowserOwner', b'connection.admit(request)',
+        browser_owner = apk.read(toolkit + 'src/core/browser-owner.js')
+        for marker in (b'connection.admit(request)', b"get('deviceHub')?.lookup(peer)", b"principal?.kind !== 'owner'"):
+            require(marker in browser_owner, 'TOOLKIT_BROWSER_OWNER:' + marker.decode())
+        for marker in (b'connection.fetch.register', b'admittedBrowserOwner', b'../../core/browser-owner.js',
                        b'/api/mobile-nav.session.delete', b'installFileTransfers(ctx)', b'installHostFilePickerRoute(ctx)'):
             require(marker in mobile, 'TOOLKIT_MOBILE:' + marker.decode())
         for helper in ('delete-session.js', 'file-transfer.js', 'host-file-picker.js'):
             require(apk.getinfo(toolkit + 'src/components/mobile/' + helper).file_size > 0, 'MISSING:' + helper)
+        policy = apk.read('assets/destructive-policy/index.js')
+        require(b'if (exec.host !== undefined) fail(' in policy and b"if (exec.name === 'apply_patch') fail(" in policy,
+                'ANDROID_UNSUPPORTED_EXECUTION_POLICY')
         require((b'NARB_DISABLE_NATIVE_CACHE' in apk.read('assets/dsha-runtime-env.sh')), 'VERIFICATION_FAILED')
         migration = apk.read('assets/rc1-migration.py')
         require(b'RESTORED_SETTINGS_IMPORTED_FOR_RETRY' in migration, 'Production settings migration is missing')
@@ -369,6 +422,8 @@ def verify(path):
         return dict(apk=str(path), dsh=dsh_version, environment=version, plugins=plugins,
                     preservedOfficialFeatures=preserved_features, officialDshPackageManifests=official_package_count,
                     sharedModuleAliases=aliases, expandedBytes=expanded, ubuntuToolPackages=len(tools_lock['packages']),
+                    dshArm64ElfCount=len(native_elf), executableOffice=office,
+                    activeRecipes=sum(map(len, chains.values())), checkedChains=len(chains),
                     rootfsSha256=digest.hexdigest(), dshRuntimeSha256=runtime_sha256)
 
 

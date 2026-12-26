@@ -28,7 +28,7 @@ const before = load(original), after = load(patched);
 for (const source of ['', '\n', '中文🙂\r\n第二行\n', 'x'.repeat(2_000_000)+'\nend'])
   assert.equal(after.newlineCount(source), before.newlineCount(source));
 function record(id, code, rev='one', sourceMap) {
-  return {entry:{id,rev,platform:'web',inject:[],external:[],url:'/plugins/'+id+'/client.js'}, meta:{clientPath:'/fixture/'+id+'/client.js'}, bundle:Buffer.from(code), sourceMap};
+  return {entry:{id,rev,platform:'web',inject:[],external:[],url:'/plugins/'+id+'/client.js'}, meta:{clientPath:'/fixture/'+id+'/client.js'}, bundle:Buffer.from(code), sourceMap, isolation:{}};
 }
 const a = record('fixture-a','console.log("中文🙂");\n');
 const b = record('fixture-b','console.log("B");\n', 'two', {parsed:{version:3,sources:['src/b.ts'],names:[],mappings:'AAAA',sourcesContent:['const b=1;']},body:Buffer.from('map')});
@@ -62,6 +62,8 @@ assert.equal(next.cache.size,1,'不保留移除插件的缓存');
 function registry(module) {
   const result = Object.create(module.ClientModuleRegistry.prototype);
   result.table = new Map([[a.entry.id,a],[b.entry.id,b]]);
+  // 本夹具不注册同步配置；原版与补丁版均返回相同的无配置图。
+  result.syncedConfig = { apply: entries => entries };
   result.batchResponses = new Map();
   result.responses = new Map();result.readSourceMap=sourceMapOf;
   return result;

@@ -92,9 +92,19 @@ def main():
                 lost = [i for i, (before, _) in enumerate(step[1], 1) if text.count(before) != 1]
                 failed.append((module, '%s lost=%s' % (error, lost)))
         integrity = packages['node_modules/' + module.split('/lib/')[0]]['integrity']
+        if any(target == module for target, _ in failed):
+            continue
+        if apply(data, chain) != data:
+            failed.append((module, 'unstable on second application'))
+            continue
         for name, _, _ in chain:
+            metadata = rebind(read(ASSETS / name), version, raw, integrity)
+            if name == 'deepseek-web-search-headers-patch.json':
+                metadata['patchedSha256'] = hashlib.sha256(data).hexdigest()
             if args.write:
-                write(ASSETS / name, rebind(read(ASSETS / name), version, raw, integrity))
+                write(ASSETS / name, metadata)
+            elif metadata != read(ASSETS / name):
+                failed.append((module, name + ': stale metadata'))
             bound += 1
     print('recipes', bound, 'failures', len(failed))
     for module, reason in failed:

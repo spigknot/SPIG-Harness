@@ -61,7 +61,7 @@ test('心跳绑定启动 instance，并同时输出动态与持久插件摘要',
     .replace(/^import .*;\n/gm, '').replace('export const inject', 'const inject').replace('export function apply', 'function apply')
     .replaceAll('import.meta.url', JSON.stringify(import.meta.url));
   vm.runInNewContext(source + '\napply(ctx);', {
-    ctx, process: { env: environment, pid: 123 }, confirmedIdle: async context => {
+    ctx, process: { env: environment, pid: 123 }, installDeviceShellGuide() {}, confirmedIdle: async context => {
       assert.equal(context,samplingContext); return true;
     }, runtimePlugins,
     installedPluginSampler(context, identity) {
@@ -91,6 +91,23 @@ test('心跳绑定启动 instance，并同时输出动态与持久插件摘要',
   for (const cleanup of cleanups.reverse()) cleanup?.();
   await tick();
   assert.equal(writes.length, 2, 'effect 已释放后不再写旧代心跳');
+});
+
+test('0.3 的原生恢复页只接受已认证且仍有效的所有者',async()=>{
+  const { apply } = await import('../app/src/main/assets/app-integration/index.js');
+  let route;
+  apply({inject(names, mount) {
+    if (names.includes('webServer')) mount({effect: fn => fn(), webServer: {register: row => {route = row}}});
+  }});
+  assert.equal(route.auth,'required');
+  for (const [peer, status] of [[undefined,403], [{principal:{kind:'guest'}},403],
+      [{principal:{kind:'owner'},signal:AbortSignal.abort()},403],
+      [{principal:{kind:'owner'},signal:new AbortController().signal},200]]) {
+    let code,body;
+    await route.handler({method:'GET'},{writeHead(n){code=n},end(value){body=value}},peer);
+    assert.equal(code,status);
+    if (status===200) assert.match(body,/<!doctype html/i); else assert.equal(body,undefined);
+  }
 });
 
 test('任务结束恢复空闲，接口失效保持保活',()=>{

@@ -168,6 +168,31 @@ async function worker(runtime, root, phase) {
     if (writingNew) await writeFile(patchPath, stringify([...profile.patches,
       { insert: [{ id: 'compat-new-settings', name: 'fixture', config: { ...value, owner: 'new' } }] }]));
   }
+  // 旧配置中按 id 禁用的工具在新版已删除。只验证配置组合，不启动用户插件。
+  if (process.argv[6] === 'legacy-tools') {
+    const ids = ['tool-office', 'tool-executor-ptc', 'tool-working-directory'];
+    const legacyDir = join(root, 'home', 'profiles', 'legacy-tools');
+    const legacyFile = join(legacyDir, 'cordis.patch.yml');
+    if (initial) {
+      await mkdir(legacyDir, { recursive: true });
+      await writeFile(join(legacyDir, 'package.json'), JSON.stringify({ private: true, dsh: { profile: { bundles: [] } } }));
+      await writeFile(legacyFile, stringify(ids.map(id => ({ id, disabled: true }))));
+    }
+    const legacy = loadProfileDirectory('dsh-compat', legacyDir, join(runtime, 'package.json'));
+    const current = require('@deepseek-ai/dsh/package.json').version === '0.3.0-rc.5';
+    const names = current ? ['tool-document', 'tool-registry-ptc', 'working-directory'] : ids;
+    const rows = names.map(id => ({ id, name: '@deepseek-ai/dsh-' + id }));
+    const warnings = [];
+    const entries = composeEntries([[{ insert: rows }], legacy.patches], warning => warnings.push(warning));
+    assert.deepEqual(entries.map(e => e.id), names);
+    assert.equal(entries.every(e => !!e.disabled === !current), true);
+    if (current) {
+      for (const id of ids) assert.ok(warnings.some(msg => msg.includes(id)), id);
+      for (const name of [...ids, 'cua-bundle', 'experimental-ptc-runtime-python', 'personalized-recommendations']) {
+        assert.throws(() => require.resolve('@deepseek-ai/dsh-' + name), { code: 'MODULE_NOT_FOUND' });
+      }
+    }
+  }
   console.log(`PASS ${phase}: storage/sessions/files/credentials/profile-read`);
 }
 
@@ -236,10 +261,12 @@ if (process.argv[2] === '--worker') {
     // 默认边：rc5 正式数据 → 0.2.2-rc.1；旧边须显式传 --old-version/--new-version。
     assert.equal(report.inputs.old.version, args['--old-version'] || '0.2.1-rc.5');
     assert.equal(report.inputs.new.version, args['--new-version'] || '0.2.2-rc.1');
+    const profileProbe = report.inputs.old.version === '0.2.2-rc.5' && report.inputs.new.version === '0.3.0-rc.5';
+    if (profileProbe) report.scope.push('legacy disabled tool ids and unresolved retired packages');
     for (const [phase, runtime] of [['old-write', oldRuntime], ['new-read', newRuntime], ['new-write', newRuntime],
       ['new-reopen', newRuntime], ['old-read-new', oldRuntime]]) {
       const before = phase.includes('read') || phase === 'new-reopen' ? await tree(root) : undefined;
-      const run = spawnSync(process.execPath, [script, '--worker', runtime, root, phase], {
+      const run = spawnSync(process.execPath, [script, '--worker', runtime, root, phase, ...(profileProbe ? ['legacy-tools'] : [])], {
         encoding: 'utf8', windowsHide: true, timeout: 120000, env: { ...process.env, DSH_HOME: join(root, 'home') } });
       assert.equal(run.status, 0, `${phase}: ${run.stdout}\n${run.stderr}`);
       if (before) assert.deepEqual(await tree(root), before, `${phase} changed durable source bytes`);

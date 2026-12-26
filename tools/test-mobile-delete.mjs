@@ -13,7 +13,7 @@ const {Context} = await import(pathToFileURL(require.resolve('@deepseek-ai/cordi
 const Jsonl = await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-session-persistence-jsonl')));
 const {deleteSession,installSessionDeletionLifecycle} = await import(pathToFileURL(resolve(process.env.DSHA_MOBILE_DELETE || 'app/src/main/assets/builtin-plugins/dsh-web-mobile/lib/delete-session.js')));
 const load = name => import(pathToFileURL(require.resolve(name)));
-const services = await Promise.all(['dsh-session','dsh-agent','dsh-session-projection','dsh-llm','dsh-system-prompt','dsh-tools','dsh-agent-loop'].map(name => load('@deepseek-ai/'+name)));
+const services = await Promise.all(['dsh-session-data-persisted','dsh-session-store','dsh-agent','dsh-session-projection','dsh-llm','dsh-system-prompt','dsh-tools','dsh-agent-loop'].map(name => load('@deepseek-ai/'+name)));
 
 async function fixture(run) {
   const root = await mkdtemp(join(tmpdir(),'dsha-mobile-delete-')), ctx = new Context();

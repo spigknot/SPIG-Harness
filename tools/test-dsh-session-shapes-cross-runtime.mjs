@@ -52,6 +52,9 @@ async function worker(runtime, root, phase) {
   const shared = await imported('@deepseek-ai/dsh-session');
   // 0.3.0 moved the live Session class and the surface fold out of dsh-session.
   const { Session, foldSurface } = shared.Session ? shared : await imported('@deepseek-ai/dsh-session-store');
+  const old = phase === 'old-write' || phase === 'old-read-new';
+  assert.equal(require('@deepseek-ai/dsh/package.json').version, old ? '0.2.2-rc.5' : '0.3.0-rc.5');
+  const dataProvider = old ? null : (await imported('@deepseek-ai/dsh-session-data-persisted')).default;
   const expected = shapes(), result = {};
   const surface = stored => {
     const bySeq = new Map(stored.map(event => [Number(event.seq), event])), folded = foldSurface(stored);
@@ -63,11 +66,21 @@ async function worker(runtime, root, phase) {
     const ctx = new Context();
     try {
       await ctx.plugin(Jsonl, { root: join(root, compression), compression });
+      if (dataProvider) await ctx.plugin(dataProvider);
       const persistence = ctx.sessionPersistence;
       const check = async (id, events, inherited = 0) => {
         const handle = await persistence.open(id, 'read'); const stored = (await handle.read()).events;
         assert.deepEqual(stored, events, id); assert.equal(Number(handle.inheritedEventCount), inherited, id + ' inherited');
         const visible = surface(stored); await handle.close();
+        if (dataProvider) {
+          const data = await ctx.sessionData.open(id, { mode: 'read' });
+          try {
+            assert.equal(data.header.id, id);
+            assert.equal(data.persistedEventCount, stored.length);
+            assert.equal(data.inheritedEventCount, inherited);
+            assert.deepEqual(await data.readEvents(0, stored.length), stored);
+          } finally { await data.close(); }
+        }
         const key = compression + ':' + id;
         result[key] = createHash('sha256').update(JSON.stringify(visible)).digest('hex');
         return visible;
@@ -95,10 +108,17 @@ async function worker(runtime, root, phase) {
         await handle.append([{ type: 'workspace-root/change', seq: 0, time: 1, data: { cwd } }]); await handle.close();
       }
       if (phase === 'old-read-new') {
-        // Evidence for the one-way boundary; success here would still not authorize a rollback.
-        let refused = false;
-        try { const handle = await persistence.open('forward-only', 'read'); await handle.read(); await handle.close(); } catch { refused = true; }
-        result[compression + ':old-refuses-0.3-event'] = refused;
+        // 必须由旧格式读取器明确拒绝新事件，缺文件、锁失败等不得算通过。
+        await assert.rejects(async () => {
+          const handle = await persistence.open('forward-only', 'read');
+          try { await handle.read(); } finally { await handle.close(); }
+        }, error => {
+          const causes = [];
+          for (let e = error; e && causes.length < 8; e = e.cause) causes.push(String(e.message));
+          assert.match(causes.join(' | '), /event type "workspace-root\/change" \(seq 0\) unknown to this harness and not marked ignorable/i);
+          return true;
+        });
+        result[compression + ':old-refuses-0.3-event'] = true;
       }
     } finally { await ctx.fiber.dispose(); }
   }
@@ -118,6 +138,7 @@ else {
     }
     for (const phase of ['new-read', 'new-write', 'new-reopen']) assert.deepEqual(results[phase], results['old-write'], phase + ' derives different visible messages');
     const refusal = Object.fromEntries(Object.entries(results['old-read-new']).filter(([key]) => key.includes('refuses')));
+    assert.deepEqual(refusal, { 'none:old-refuses-0.3-event': true, 'zstd:old-refuses-0.3-event': true });
     console.log(JSON.stringify({ status: 'PASS', shapes: [...Object.keys(shapes()), 'fork'], compression: ['none', 'zstd'], files: (await readdir(root)).length, ...refusal }));
   } finally { await rm(root, { recursive: true, force: true }); }
 }

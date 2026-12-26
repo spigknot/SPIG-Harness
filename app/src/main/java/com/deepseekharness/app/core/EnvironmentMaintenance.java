@@ -108,7 +108,7 @@ public final class EnvironmentMaintenance {
     File files = controller.context().getFilesDir().getCanonicalFile();
     if (MaintenanceCoordinator.pending(files))
       throw new IOException(com.deepseekharness.app.util.UiText.text("请先恢复中断的环境维护"));
-    requireSpace(files, 512L * 1024 * 1024);
+    requireSpace(files, com.deepseekharness.app.util.MaintenanceSpaceRequirement.MANAGED_UPDATE);
     var fs = new com.deepseekharness.app.backup.AndroidBackupFileSystem();
     com.deepseekharness.app.backup.RuntimeDescriptor previous = null;
     java.util.Map<String, Object> previousHealth = null;

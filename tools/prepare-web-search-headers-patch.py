@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the narrow, hash-locked 0.2.2-rc.1 web-search header/preflight recipe."""
+"""Generate the narrow, hash-locked 0.3.0-rc.5 web-search header/preflight recipe."""
 import argparse
 import hashlib
 import json
@@ -7,9 +7,9 @@ from pathlib import Path
 from source_text import matches_text, write_text
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = '0.2.2-rc.1'
+VERSION = '0.3.0-rc.5'
 MODULE = '@deepseek-ai/dsh-web-search-deepseek/lib/index.js'
-SOURCE_SHA = '6bde60f4f8a8bf807d588ae3630d7374358a417b241887716fda9deb67b79ea4'
+SOURCE_SHA = 'e539cfba02f2081dcd71b23c90ac0324573cbde1df39a346b9729c96524d147f'
 ASSET = 'deepseek-web-search-headers-patch.json'
 
 HELPERS = r'''// DSHA_WEB_SEARCH_HEADERS_V1: validate without normalizing or disclosing a credential.
@@ -28,16 +28,6 @@ function dshaSearchPreflightError(field, source, category, index = null, codePoi
 	// No value, credential reference, endpoint, exception or filesystem path is logged.
 	console.error("[deepseek-web-search] preflight rejected " + JSON.stringify(diagnostic));
 	return new WebError("DeepSeek web search stopped before HTTP dispatch; no request was sent. " + JSON.stringify(diagnostic) + ". Review the indicated credential/configuration source locally. Credentials were not changed and no alternate account or key was tried.", "WEB_PROVIDER_ERROR");
-}
-function dshaCredentialOrigin(source) {
-	switch (source) {
-		case "file": return "credential-store";
-		case "env":
-		case "process": return "process-env";
-		case "project-env": return "project-env";
-		case "user-env": return "user-env";
-		default: return "credential-service";
-	}
 }
 function dshaSearchHeader(value, field, source, format = "field-value") {
 	if (typeof value !== "string") throw dshaSearchPreflightError(field, source, "invalid-type");
@@ -86,7 +76,9 @@ def generate(modules):
     start = source.index('\t\toptions.recordRequest?.({')
     end = source.index('\n\t\tif (!response.ok)', start)
     before = source[start:end]
-    after = '''\t\t// Build Headers and Request before recording a dispatch: fetch otherwise hides
+    # 保留 0.3 的退出登录撤销信号以及调用方取消优先级。
+    interruption = before[before.index('\t\tconst live = requestSignal'):before.index('\t\ttry {')]
+    after = '\t\tthrowIfSearchAborted(signal);\n' + interruption + '''\t\t// Build Headers and Request before recording a dispatch: fetch otherwise hides
 \t\t// synchronous ByteString/URL/body errors behind a rejected promise.
 \t\tlet prepared;
 \t\ttry {
@@ -102,10 +94,11 @@ def generate(modules):
 \t\t\t\tredirect: "error",
 \t\t\t\theaders,
 \t\t\t\tbody: JSON.stringify(body),
-\t\t\t\t...signal !== void 0 ? { signal } : {}
+\t\t\t\t...live !== void 0 ? { signal: live } : {}
 \t\t\t});
 \t\t} catch (error) {
-\t\t\tif (signal?.aborted === true || isAbortError(error)) throw searchAborted(signal, error);
+\t\t\tconst stopped = interrupted(error);
+\t\t\tif (stopped !== void 0) throw stopped;
 \t\t\tif (error instanceof WebError) throw error;
 \t\t\tthrow dshaSearchPreflightError("request", "provider-config", "request-construction");
 \t\t}
@@ -122,49 +115,43 @@ def generate(modules):
 \t\t\t}
 \t\t\tresponse = await pending;
 \t\t} catch (error) {
-\t\t\tif (signal?.aborted === true || isAbortError(error)) throw searchAborted(signal, error);
+\t\t\tconst stopped = interrupted(error);
+\t\t\tif (stopped !== void 0) throw stopped;
 \t\t\t// Exceptions may quote header values. Keep transport failure content fixed.
 \t\t\tthrow new WebError("DeepSeek search fetch failed without an HTTP response; network transmission is unconfirmed. Review network availability and the configured search endpoint locally.", "WEB_PROVIDER_ERROR");
 \t\t}'''
     patch(before, after)
-    patch('''\t\tif (token !== void 0 && token.length > 0) return {
-\t\t\tkind: "account",
-\t\t\theaders: { "x-dsh-auth-token": token }
-\t\t};''', '''\t\tif (token !== void 0 && token !== "") return {
-\t\t\tkind: "account",
-\t\t\theaders: { "x-dsh-auth-token": dshaSearchHeader(token, "x-dsh-auth-token", "deepseek-account", "credential") }
-\t\t};''')
-    patch('''\t\tconst apiKey = await this.apiKey(options, signal);
-\t\treturn {''', '''\t\tconst apiKey = await this.apiKey(options, signal);
-\t\tconst source = options.apiKey !== void 0 && options.apiKey !== "" ? "plugin-config.apiKey" : dshaCredentialOrigin(options.dshaApiKeySource?.());
-\t\tdshaSearchHeader(apiKey, "x-api-key", source, "credential");
-\t\treturn {''')
-    patch('''\t\t\t\t"authorization": `Bearer ${apiKey}`''', '''\t\t\t\t"authorization": dshaSearchHeader(`Bearer ${apiKey}`, "authorization", source)''')
-    patch('if (options.apiKey !== void 0 && options.apiKey.length > 0) return options.apiKey;', 'if (options.apiKey !== void 0 && options.apiKey !== "") return options.apiKey;')
-    patch('if (resolved !== void 0 && resolved.length > 0) return resolved;', 'if (resolved !== void 0 && resolved !== "") return resolved;')
+    patch('''\t\tif (released !== void 0) return released;
+''',
+          '''\t\tif (released !== void 0) {
+\t\t\t// ctx.deepseekAuth released these; check them without normalizing or falling back.
+\t\t\tfor (const [name, value] of Object.entries(released.headers)) dshaSearchHeader(value, name, "deepseek-auth", name.toLowerCase() === "authorization" ? "field-value" : "credential");
+\t\t\treturn released;
+\t\t}
+''')
+    patch('''\t\tif (apiKey !== void 0 && apiKey.length > 0) return {
+''',
+          '''\t\tconst source = "plugin-config.apiKey";
+\t\tif (apiKey !== void 0 && apiKey !== "") dshaSearchHeader(apiKey, "x-api-key", source, "credential");
+\t\tif (apiKey !== void 0 && apiKey !== "") return {
+''')
+    patch('\t\t\t\t"authorization": `Bearer ${apiKey}`',
+          '\t\t\t\t"authorization": dshaSearchHeader(`Bearer ${apiKey}`, "authorization", source)')
     patch('throw new WebError(`DeepSeek search credential resolution failed: ${String(error)}`, "WEB_PROVIDER_ERROR", { cause: error });',
           'throw new WebError("DeepSeek search credential resolution failed before HTTP dispatch; no request was sent. Review the credential service locally without sharing secret values.", "WEB_PROVIDER_ERROR");')
-    patch('''\tconst literalApiKey = config.apiKey !== void 0 && config.apiKey.length > 0 ? config.apiKey : void 0;
-\treturn {''', '''\tconst literalApiKey = config.apiKey !== void 0 && config.apiKey.length > 0 ? config.apiKey : void 0;
-\t// Per-operation metadata only: the credential resolver still supplies the
-\t// unchanged value once, under the original precedence and cancellation rules.
-\tlet dshaApiKeySource;
-\treturn {
-\t\tdshaApiKeySource: () => dshaApiKeySource,''')
-    patch('''\t\t\tif (credentials !== void 0) return (await credentials.resolve(apiKeyEnv))?.value;
-\t\t\tconst ambient = launchEnvironmentOf(ctx).get(apiKeyEnv);
-\t\t\treturn ambient !== void 0 && ambient.value.length > 0 ? ambient.value : void 0;''', '''\t\t\tif (credentials !== void 0) {
-\t\t\t\tconst resolved = await credentials.resolve(apiKeyEnv);
-\t\t\t\tdshaApiKeySource = resolved?.source;
-\t\t\t\treturn resolved?.value;
-\t\t\t}
-\t\t\tconst ambient = launchEnvironmentOf(ctx).get(apiKeyEnv);
-\t\t\tdshaApiKeySource = ambient?.source;
-\t\t\treturn ambient !== void 0 && ambient.value.length > 0 ? ambient.value : void 0;''')
+    patch('''\t\t\t\tconst parsed = await response.json();
+\t\t\t\tconst detail = typeof parsed.error === "string" ? parsed.error : parsed.error?.message ?? parsed.message;
+\t\t\t\tif (detail !== void 0 && detail.length > 0) message += `: ${detail}`;''',
+          '''\t\t\t\t// Never echo a remote error body into credential diagnostics.
+\t\t\t\tawait response.body?.cancel();''')
+    patch('throw searchEndpointError(endpoint, error instanceof WebError ? error.message : `DeepSeek returned an unprocessable response body: ${String(error)}`, error);',
+          'throw new WebError("DeepSeek search returned an invalid response.", "WEB_PROVIDER_ERROR");')
+    patch('throw searchEndpointError(endpoint, message);',
+          'throw new WebError(message, "WEB_PROVIDER_ERROR");')
     recipe = dict(version=1, dshVersion=VERSION, module=MODULE, sourceSha256=SOURCE_SHA,
-                  packageIntegrity=locked['integrity'], patchedSha256=hashlib.sha256(source.encode('utf8')).hexdigest(),
+                  packageIntegrity=locked['integrity'],
                   purpose='Validate each search header without changing credentials or precedence; report only fixed source/category and offending index/code point; distinguish local construction from fetch invocation.',
-                  patches=patches)
+                  patches=patches, patchedSha256=hashlib.sha256(source.encode('utf8')).hexdigest())
     return json.dumps(recipe, ensure_ascii=False, indent=2) + '\n'
 
 

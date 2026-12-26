@@ -37,7 +37,7 @@ ctx.provide('jobs',{list:()=>[]});
 const routes=new Set(), timers=new Map(), writes=[], samplerContexts=[];
 let routeRegistrations=0, timerId=0, maxTimers=0;
 ctx.provide('webServer',{register(route){routeRegistrations++;routes.add(route);return()=>routes.delete(route);}});
-ctx.provide('connection',{authorizeIndex:()=>true});
+ctx.provide('connection',{});
 const index=path.resolve('app/src/main/assets/app-integration/index.js');
 const source=fs.readFileSync(index,'utf8').replace(/^import .*;\n/gm,'')
   .replace(/export (const|function) /g,'$1 ').replaceAll('import.meta.url',JSON.stringify(pathToFileURL(index).href));
@@ -69,7 +69,8 @@ try {
   assert.equal(timers.size,0,'parent services cannot start a sampler in an isolated child');
   assert.equal(writes.length,0,'missing service creates no idle=true proof');
   const headers=[],bodies=[];
-  await [...routes][0].handler({method:'GET'},{writeHead:(...args)=>headers.push(args),end:text=>bodies.push(text)});
+  await [...routes][0].handler({method:'GET'},{writeHead:(...args)=>headers.push(args),end:text=>bodies.push(text)},
+    {principal:{kind:'owner'},signal:new AbortController().signal});
   assert.equal(headers[0][0],200);assert.ok(bodies[0].includes('<!doctype html>'));
   removeAgents=local.provide('agents',{list:()=>[agent]});
   removeSessions=local.provide('sessions',{list:()=>[{}]});
@@ -117,5 +118,5 @@ try {
 }
 testRuntime('raw');
 fs.mkdirSync(path.dirname(output),{recursive:true});
-fs.writeFileSync(output,JSON.stringify({passed:true,scope:'Locked rc3 Cordis real Context/plugin/inject/isolation/disposal; production sampling and installed/dynamic helpers with Loader-service, FS and clock fixtures; no webpage marker or device claim',routeRegistrations,samplerAttachments:samplerContexts.length,maxTimers,writes:writes.length,rawContentRechecked:true},null,2));
+fs.writeFileSync(output,JSON.stringify({passed:true,scope:'Locked Cordis real Context/plugin/inject/isolation/disposal; production sampling and installed/dynamic helpers with Loader-service, FS and clock fixtures; no webpage marker or device claim',routeRegistrations,samplerAttachments:samplerContexts.length,maxTimers,writes:writes.length,rawContentRechecked:true},null,2));
 console.log('PASS_APP_INTEGRATION_LIFECYCLE: route independence, real Cordis isolated scope, service arrival/withdrawal, pending-sample cancellation, single timer, cleanup and final raw byte proof');

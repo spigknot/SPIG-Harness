@@ -15,7 +15,7 @@ const modules = path.resolve(process.argv[2] || selected);
 assert.equal(modules, selected, 'Runtime trial must use the current proven raw modules');
 const expectedVersion=JSON.parse(await fs.readFile(path.join(modules,'@deepseek-ai/dsh/package.json'),'utf8')).version;
 const parent=path.resolve(process.argv[3]||path.join(repository,'app/build/backup-upgrade-baseline'));
-if(!parent.startsWith(path.join(repository,'app/build')+path.sep))throw Error('Unsafe test output directory');
+if(!parent.startsWith(path.join(repository,'app','build')+path.sep))throw Error('Unsafe test output directory');
 await fs.mkdir(parent,{recursive:true});
 const owned=await fs.mkdtemp(path.join(parent,'trial-protocol-'));
 const results=[];
@@ -31,17 +31,13 @@ async function loadTrialPlugin(){
  try{return {plugin:await import(pathToFileURL(path.join(directory,'index.mjs')).href+`?v=${randomUUID()}`),directory}}
  catch(error){await fs.rm(directory,{recursive:true,force:true});throw error}
 }
-function trialContext(backend){
- let header;
- return {
-  storage:{backend:{get(name){assert.equal(name,'json');return backend}}},
-  sessionPersistence:{
-   async create(value){header=value;return {async flush(){},async close(){}}},
-   async open(id){return {header:{...header,id,version:4},async read(){return {events:[]}},async close(){}}},
-  },
-  webServer:{port:3080,register(){return ()=>{}}},connection:{requestRejection(){return undefined}},
+function trialContext(backend, sessionData){
+ const context = {
+  storage:{backend:{get(name){assert.equal(name,'json');return backend}}},sessionData,
+  webServer:{port:3080,register(route){context.route=route;return ()=>{}}},
   effect(install){return install()},on(){return ()=>{}},
  };
+ return context;
 }
 try{
  await test('private_trial_preload_preserves_real_cli_main_and_other_options',async()=>{
@@ -82,7 +78,8 @@ try{
   assert.match(plugin,/const trialNode\s*=\s*process\.platform===['"]win32['"]\?process\.execPath:['"]\/usr\/local\/bin\/node['"];[\s\S]*spawnSync\(trialNode/);
   assert.match(plugin,/DSHA_TRIAL_STORAGE_RECORD_KEYS/);
   assert.match(plugin,/hints\.reserve\(join\(process\.env\.DSHA_TRIAL_STORAGE_ROOT/);
-  assert.match(plugin,/Session\.create\(sessionId,\[\],\{version:4,id:sessionId,[\s\S]*cwd:process\.cwd\(\)/);
+  assert.match(plugin,/sessionData\.create\(sessionId,\{cwd:process\.cwd\(\)/);
+  assert.doesNotMatch(plugin,/requestRejection|Session\.create/);
   assert.match(builder,/SESSION_PERSISTENCE_JSONL_MODULE/);
   assert.match(builder,/DSHA_SESSION_DIRECT_HINTS_V1/);
   assert.match(builder,/resolveHintedGeneration/);
@@ -105,12 +102,28 @@ try{
   const before={home:process.env.DSH_HOME,nonce:process.env.DSHA_RUNTIME_TRIAL_NONCE};
   process.env.DSH_HOME=home;process.env.DSHA_RUNTIME_TRIAL_NONCE=nonce;
   const backend=new JsonStorageBackend(path.join(home,'storages'));
+  const load = name => import(pathToFileURL(path.join(modules,'@deepseek-ai',name,'lib/index.js')));
+  const {Context} = await load('cordis');
+  const host = new Context();
   try{
-   await loaded.plugin.apply(trialContext(backend));
+   await host.plugin(await load('dsh-session-persistence-jsonl'),{root:path.join(home,'sessions'),compression:'none'});
+   await host.plugin((await load('dsh-session-data-persisted')).default);
+   const ctx = trialContext(backend,host.sessionData);
+   await loaded.plugin.apply(ctx);
+   assert.equal((await host.sessionPersistence.list()).length,1);
+   assert.equal(ctx.route.auth,'required');
+   for(const [peer,status] of [[undefined,403],[{principal:{kind:'guest'}},403],
+     [{principal:{kind:'owner'},signal:AbortSignal.abort()},403],
+     [{principal:{kind:'owner'},signal:new AbortController().signal},200]]){
+    let code=200,body;
+    await ctx.route.handler({method:'GET'},{writeHead(s){code=s},setHeader(){},end(value){body=value}},peer);
+    assert.equal(code,status);
+    if(status===200)assert.equal(JSON.parse(body).sessionReopened,true);else assert.equal(body,undefined);
+   }
    const record=JSON.parse(await fs.readFile(path.join(home,'storages',`dsha_trial_${nonce}`,'items','probe.json'),'utf8'));
    assert.equal(record.version,1);assert.equal(record.record.nonce,nonce);
   }finally{
-   await backend.close();await fs.rm(loaded.directory,{recursive:true,force:true});
+   await host.fiber.dispose();await backend.close();await fs.rm(loaded.directory,{recursive:true,force:true});
    if(before.home===undefined)delete process.env.DSH_HOME;else process.env.DSH_HOME=before.home;
    if(before.nonce===undefined)delete process.env.DSHA_RUNTIME_TRIAL_NONCE;else process.env.DSHA_RUNTIME_TRIAL_NONCE=before.nonce;
   }
@@ -149,8 +162,8 @@ try{
   }
  });
  await test('locked_session_header_contract',async()=>{
-  const {Session,SESSION_FORMAT_VERSION}=await import(pathToFileURL(path.join(modules,'@deepseek-ai/dsh-session/lib/index.js')));
-  const id=randomUUID(),session=Session.create(id);assert.equal(session.header.id,id);assert.equal(session.header.version,4);assert.equal(SESSION_FORMAT_VERSION,4);
+  const {buildSessionHeader,SESSION_FORMAT_VERSION}=await import(pathToFileURL(path.join(modules,'@deepseek-ai/dsh-session/lib/index.js')));
+  const id=randomUUID(),header=buildSessionHeader(id,{cwd:process.cwd()});assert.equal(header.id,id);assert.equal(header.version,4);assert.equal(SESSION_FORMAT_VERSION,4);
  });
  const home='/root/.dsha-runtime-trial-'+ 'a'.repeat(32)+'/isolated-user-home';
  const readyFrame={type:'item',streamId:'test-stream',value:{type:'ready',clientId:'test-client',host:{home}}};

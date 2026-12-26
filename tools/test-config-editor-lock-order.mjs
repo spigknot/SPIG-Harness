@@ -21,7 +21,7 @@ const moduleName='@deepseek-ai/dsh-config-editor/lib/index.js';
 const original=fs.readFileSync(path.join(raw,'node_modules',moduleName),'utf8').replaceAll('\r\n','\n');
 const hmrModule='@deepseek-ai/dsh-hmr/lib/index.js';
 const hmrSource=fs.readFileSync(path.join(raw,'node_modules',hmrModule),'utf8').replaceAll('\r\n','\n');
-assert.equal(sha(hmrSource),'143b445f1b303be83d56f9e7d3992e1a4885850c08f1082065d332ba7a70ae0a','review the pinned HMR AsyncLocalStorage contract when upgrading');
+assert.equal(sha(hmrSource),'f021dd78f59b9eac4e69636a4efacd8007caecd06dee8e21ebf3cecba391aa66','review the pinned HMR AsyncLocalStorage contract when upgrading');
 assert.match(hmrSource,/executing = new AsyncLocalStorage\(\);/);
 assert.match(hmrSource,/if \(this\.executing\.getStore\(\)\) return Promise\.reject\(.*HMR transactions cannot be nested/);
 const recipe=JSON.parse(fs.readFileSync(path.join(source,'app/src/main/assets/config-editor-lock-order-patch.json')));
@@ -74,7 +74,7 @@ async function fixture(Editor,{hmr=true}={}){
  bundle('fixture-base-bundle',[{id:'fixture-config',name:pathToFileURL(configFile).href,config:{value:0}}]);
  bundle('fixture-toggle-bundle',[{id:'fixture-toggle',name:pathToFileURL(toggleFile).href}]);
  const installAnchor=path.join(dir,'installation.json');fs.writeFileSync(installAnchor,JSON.stringify({name:'@deepseek-ai/dsh',version:currentDshVersion}));
- const profile={name:'web',dir:profileDir,home:dir,patchPath:path.join(profileDir,'cordis.patch.yml'),overlays:[],startedBundles:['fixture-base-bundle'],installAnchor};
+ const profile={name:'web',dir:profileDir,home:dir,patchPath:path.join(profileDir,'cordis.patch.yml'),overlayPaths:[],startedBundles:['fixture-base-bundle'],installAnchor};
  fs.writeFileSync(path.join(profileDir,'package.json'),JSON.stringify({name:'lock-order-fixture',private:true,dsh:{profile:{bundles:['fixture-base-bundle']}}}));
  fs.writeFileSync(profile.patchPath,'[]\n');
  const configPath=path.join(profileDir,'cordis.yml');fs.writeFileSync(configPath,'[]\n');

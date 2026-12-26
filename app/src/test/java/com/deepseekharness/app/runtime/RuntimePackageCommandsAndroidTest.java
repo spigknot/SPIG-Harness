@@ -185,6 +185,15 @@ public final class RuntimePackageCommandsAndroidTest {
   /** gh 在 APK 内的打包名：build330 起为 gh-cli.bin，旧包与夹具仍是源名。 */
   private android.content.res.AssetManager packageAssets(boolean corruptGhDigest, String ghEntry)
       throws Exception {
+    return packageAssets(corruptGhDigest, ghEntry, "ok");
+  }
+
+  private android.content.res.AssetManager packageAssets(
+      boolean corruptGhDigest, String ghEntry, String nodeState) throws Exception {
+    byte[] node = "24.24.0".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+    byte[] nodeArchive = ghArchive("bin/node", node);
+    String nodeDigest = nodeState.equals("mismatch") ? "0".repeat(64) : sha256Hex(node);
+    if (nodeState.equals("truncated")) nodeArchive = java.util.Arrays.copyOf(nodeArchive, 12);
     Path archive = Files.createTempFile("dsha-package-assets-", ".apk");
     archive.toFile().deleteOnExit();
     byte[] ghBinary =
@@ -201,8 +210,9 @@ public final class RuntimePackageCommandsAndroidTest {
             + "{\"asset\":\"gh-cli.tar.gz\",\"target\":\"opt/gh/bin/gh\",\"executable\":true,"
             + "\"extract\":{\"member\":\"gh_2.103.3_linux_arm64/bin/gh\",\"sha256\":\""
             + ghDigest
-            + "\"}}"
-            + "]}");
+            + "\"}},"
+            + "{\"asset\":\"node-runtime.tar.gz\",\"target\":\"usr/local/bin/node\",\"executable\":true,"
+            + "\"extract\":{\"member\":\"bin/node\",\"sha256\":\"" + nodeDigest + "\"}}]}");
     resources.put(
         "runtime-patches.json",
         new JSONObject()
@@ -223,6 +233,9 @@ public final class RuntimePackageCommandsAndroidTest {
       }
       zip.putNextEntry(new java.util.zip.ZipEntry("assets/" + ghEntry));
       zip.write(ghTarball);
+      zip.closeEntry();
+      zip.putNextEntry(new java.util.zip.ZipEntry("assets/node-runtime.bin"));
+      zip.write(nodeArchive);
       zip.closeEntry();
     }
     var constructor = android.content.res.AssetManager.class.getDeclaredConstructor();
@@ -421,6 +434,27 @@ public final class RuntimePackageCommandsAndroidTest {
       Path binary = root.resolve("opt/gh/bin/gh");
       assertTrue(Files.isExecutable(binary));
       assertEquals("#!/bin/sh\necho fixture gh\n", Files.readString(binary));
+    }
+  }
+
+  @Test
+  @Config(application = OwnedApplication.class, shadows = PackageFileSystem.class)
+  public void managedNodeReplacesOnlyAfterVerifiedExtraction() throws Exception {
+    put("usr/local/bin/node", "24.19.0");
+    Files.writeString(
+        root.getParent().resolve(".runtime-descriptor.json"), "{\"runtimeId\":\"" + ID + "\"}");
+    for (String state : new String[] {"mismatch", "truncated", "ok"}) {
+      try (var assets = packageAssets(false, "gh-cli.bin", state)) {
+        RuntimeTools.invalidate();
+        if (state.equals("ok")) {
+          RuntimeTools.prepare(context, root.toFile());
+          assertTrue(Files.isExecutable(root.resolve("usr/local/bin/node")));
+          assertEquals("24.24.0", Files.readString(root.resolve("usr/local/bin/node")));
+        } else {
+          assertThrows(java.io.IOException.class, () -> RuntimeTools.prepare(context, root.toFile()));
+          assertEquals("24.19.0", Files.readString(root.resolve("usr/local/bin/node")));
+        }
+      }
     }
   }
 

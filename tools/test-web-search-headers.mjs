@@ -1,4 +1,4 @@
-// Real locked rc3 provider, credential provider, launch snapshot and native Request.
+// Real locked 0.3 provider, credential provider, launch snapshot and native Request.
 // All credentials/responses are synthetic; fetch is intercepted before any socket.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -42,6 +42,7 @@ globalThis.fetch=async(input,init)=>{
 };
 console.error=(...items)=>logs.push(items);
 const defaults={baseURL:'https://fixture.invalid/anthropic/v1',model:'fixture-model',apiVersion:'2023-06-01',maxTokens:64,maxUses:1};
+const accountHeader = value => ({authorize:async()=>({kind:'account',headers:{'x-dsh-auth-token':value}})});
 function direct(Provider=Fixed,extras={}){
   const events=[];
   return {events,provider:new Provider.DeepSeekSearchProvider(()=>({...defaults,apiKey:'SYNTHETIC-KEY-KEEP-EXACT',recordRequest:value=>events.push(value),...extras}))};
@@ -82,7 +83,13 @@ async function integration({stored,processKey,projectKey,userKey,literal,token,a
   let provider,tokenReads=0;
   ctx.provide('web',{registerSearchProvider:value=>provider=value});
   ctx.provide('agents',{currentInitiator:()=>({session:{requestContext:()=>({provider:account?'deepseek-account':'deepseek'}),append:(kind,event)=>{assert.equal(kind,'web/deepseek-search-llm-request');events.push(event);}}})});
-  ctx.provide('deepseekAccount',{resolveToken:async()=>{++tokenReads;return token;}});
+  const {DeepSeekAuth}=await load('@deepseek-ai/dsh-deepseek-auth');
+  const auth=new DeepSeekAuth(ctx);
+  auth.connect('account','deepseek-account',()=>({baseURL:defaults.baseURL}));
+  ctx.provide('deepseekAccount',{resolveRequestCredential:async endpoint=>{
+    assert.equal(endpoint,defaults.baseURL+'/messages'); ++tokenReads;
+    return token ? {headers:{'x-dsh-auth-token':token},credentialHeaders:['x-dsh-auth-token'],reject(){}} : undefined;
+  }});
   const config={...defaults,apiVersion,apiKey:literal,apiKeyEnv:'DEEPSEEK_API_KEY'};
   Fixed.apply(ctx,Object.fromEntries(Object.entries(config).map(([key,value])=>[key,{get:()=>value}])));
   return {provider,events,get tokenReads(){return tokenReads;},async close(){await ctx.fiber.dispose();assert.deepEqual(fs.readFileSync(filename),before,'search altered managed credential store');}};
@@ -108,15 +115,15 @@ try{
     assert.equal(retained.status,0,retained.stderr);
   });
   for(const target of ['apiKey','accountToken','apiVersion'])await test('official negative control ByteString U+115F '+target,async()=>{
-    const extras=target==='accountToken'?{resolveAccountToken:async()=>'x\u115f'}:{[target]:'x\u115f'};
+    const extras=target==='accountToken'?accountHeader('x\u115f'):{[target]:'x\u115f'};
     const f=direct(Official,extras),before=calls.length;
     const error=await f.provider.search({query:'中文 query'}).catch(error=>error);
     assert.match(error.message,/index 1 has a value of 4447/);
     assert.equal(calls.length,before);assert.equal(f.events.length,1,'official negative control recorded before construction');
   });
   for(const target of ['apiKey','accountToken','apiVersion'])await test('preflight identifies exact U+115F field '+target,async()=>{
-    const extras=target==='accountToken'?{resolveAccountToken:async()=>'x\u115f'}:{[target]:'x\u115f'};
-    await rejected(direct(Fixed,extras),{field:{apiKey:'x-api-key',accountToken:'x-dsh-auth-token',apiVersion:'anthropic-version'}[target],source:{apiKey:'plugin-config.apiKey',accountToken:'deepseek-account',apiVersion:'plugin-config.apiVersion'}[target],category:'non-bytestring',index:1,codePoint:4447,codePointHex:'U+115F'});
+    const extras=target==='accountToken'?accountHeader('x\u115f'):{[target]:'x\u115f'};
+    await rejected(direct(Fixed,extras),{field:{apiKey:'x-api-key',accountToken:'x-dsh-auth-token',apiVersion:'anthropic-version'}[target],source:{apiKey:'plugin-config.apiKey',accountToken:'deepseek-auth',apiVersion:'plugin-config.apiVersion'}[target],category:'non-bytestring',index:1,codePoint:4447,codePointHex:'U+115F'});
   });
   for(const[value,category,index,point]of [['x\rkey','control-character',1,13],['x\nkey','control-character',1,10],['x\0key','control-character',1,0],['x\tkey','control-character',1,9],['x\x7fkey','control-character',1,127],['x\x85key','control-character',1,133],['x key','credential-format',1,32],['xékey','credential-format',1,233],['x🙂key','non-bytestring',1,128578],['x\ud800key','non-bytestring',1,55296]])await test('reject exact credential character '+category+'/'+point,async()=>{
     await rejected(direct(Fixed,{apiKey:value}),{field:'x-api-key',category,index,codePoint:point});
@@ -124,7 +131,7 @@ try{
   for(const value of ['bad-version','2023-6-01','2023-06-01 ','2023-06-01-2024'])await test('reject invalid apiVersion date grammar '+value,async()=>{
     await rejected(direct(Fixed,{apiVersion:value}),{field:'anthropic-version',category:'api-version-format'});
   });
-  for(const[field,options]of [['x-dsh-auth-token',value=>({resolveAccountToken:async()=>value})],['x-api-key',value=>({apiKey:value})]])
+  for(const[field,options]of [['x-dsh-auth-token',accountHeader],['x-api-key',value=>({apiKey:value})]])
     for(const value of [null,42,{}])await test('reject malformed '+field+' type '+(value===null?'null':typeof value),async()=>{
       await rejected(direct(Fixed,options(value)),{field,category:'invalid-type'});
     });
@@ -142,11 +149,19 @@ try{
     assert.equal(JSON.parse(call.body).messages[0].content[0].text,'Perform a web search for the query: '+query);
     assert.equal(f.events[0].dispatchState,'fetch-invoked');
   });
+  // 0.3 的 deepseekAuth 先校验凭据；搜索层不得暴露原始错误、回退或声称已发送。
+  async function invalidKey(f){
+    const before=calls.length;
+    const error=await f.provider.search({query:'test'}).catch(e=>e);
+    assert.equal(error.code,'WEB_PROVIDER_ERROR');assert.match(error.message,/before HTTP dispatch/);
+    assert.equal(error.cause,undefined);assert.equal(calls.length,before);assert.equal(f.events.length,0);
+    assert.doesNotMatch(error.message,/VALID-|\u115f/);
+  }
   const layers=[['credential-store',{stored:'x\u115f',processKey:'VALID-PROCESS',projectKey:'VALID-PROJECT',userKey:'VALID-USER'}],
     ['process-env',{processKey:'x\u115f',projectKey:'VALID-PROJECT',userKey:'VALID-USER'}],
     ['project-env',{projectKey:'x\u115f',userKey:'VALID-USER'}],['user-env',{userKey:'x\u115f'}]];
-  for(const[source,options]of layers)await test('real credentialsLocal provenance and no fallback from '+source,async()=>{
-    const f=await integration(options);try{await rejected(f,{field:'x-api-key',source,index:1,codePoint:4447});}finally{await f.close();}
+  for(const[source,options]of layers)await test('real deepseekAuth with invalid key and no fallback from '+source,async()=>{
+    const f=await integration(options);try{await invalidKey(f);}finally{await f.close();}
   });
   await test('account token outranks literal and stored API key without reading replacements',async()=>{
     const f=await integration({account:true,token:'SYNTHETIC-ACCOUNT-EXACT',literal:'x\u115f',stored:'x\u115f'});
@@ -154,7 +169,7 @@ try{
   });
   await test('invalid selected account token never silently changes identity to API key',async()=>{
     const f=await integration({account:true,token:'x\u115f',literal:'VALID-LITERAL',stored:'VALID-STORED'});
-    try{await rejected(f,{field:'x-dsh-auth-token',source:'deepseek-account',codePoint:4447});assert.equal(f.tokenReads,1);}finally{await f.close();}
+    try{await rejected(f,{field:'x-dsh-auth-token',source:'deepseek-auth',codePoint:4447});assert.equal(f.tokenReads,1);}finally{await f.close();}
   });
   await test('literal plugin key outranks credentialsLocal and nonaccount never resolves account',async()=>{
     const f=await integration({literal:'SYNTHETIC-LITERAL-EXACT',stored:'x\u115f',token:'x\u115f'});
@@ -164,25 +179,25 @@ try{
     const f=await integration({account:true,token:'',processKey:'SYNTHETIC-PROCESS-EXACT'});
     try{await f.provider.search({query:'test'});assert.equal(calls.at(-1).request.headers.get('x-api-key'),'SYNTHETIC-PROCESS-EXACT');}finally{await f.close();}
   });
-  await test('launch snapshot fallback without credential service still reports exact source',async()=>{
+  await test('launch snapshot fallback without credential service still refuses an invalid key',async()=>{
     const f=await integration({credentials:false,projectKey:'x\u115f'});
-    try{await rejected(f,{field:'x-api-key',source:'project-env'});}finally{await f.close();}
+    try{await invalidKey(f);}finally{await f.close();}
   });
   await test('preaborted search does not resolve credentials, record or fetch',async()=>{
     let reads=0;const controller=new AbortController();controller.abort();
-    const f=direct(Fixed,{apiKey:undefined,resolveApiKey:async()=>{++reads;return 'SYNTHETIC-KEY';}}),before=calls.length;
+    const f=direct(Fixed,{apiKey:undefined,authorize:async()=>{++reads;return 'SYNTHETIC-KEY';}}),before=calls.length;
     const error=await f.provider.search({query:'test'},controller.signal).catch(error=>error);
     assert.equal(error.code,'WEB_ABORTED');assert.equal(reads,0);assert.equal(calls.length,before);assert.equal(f.events.length,0);
   });
   await test('abort while resolving credentials never constructs or records a request',async()=>{
     let settle,entered;const started=new Promise(resolve=>entered=resolve),controller=new AbortController();
-    const f=direct(Fixed,{apiKey:undefined,resolveApiKey:()=>{entered();return new Promise(resolve=>settle=resolve);}}),before=calls.length;
+    const f=direct(Fixed,{apiKey:undefined,authorize:()=>{entered();return new Promise(resolve=>settle=resolve);}}),before=calls.length;
     const running=f.provider.search({query:'test'},controller.signal).catch(error=>error);
     await started;controller.abort();settle('SYNTHETIC-LATE-KEY');
     const error=await running;assert.equal(error.code,'WEB_ABORTED');assert.equal(calls.length,before);assert.equal(f.events.length,0);
   });
   await test('resolver failure is predispatch and cannot expose arbitrary secret exception',async()=>{
-    const f=direct(Fixed,{apiKey:undefined,resolveApiKey:async()=>{throw new Error('SECRET_MUST_NOT_APPEAR');}}),before=calls.length;
+    const f=direct(Fixed,{apiKey:undefined,authorize:async()=>{throw new Error('SECRET_MUST_NOT_APPEAR');}}),before=calls.length;
     const error=await f.provider.search({query:'test'}).catch(error=>error);
     assert.match(error.message,/before HTTP dispatch/);assert(!error.message.includes('SECRET_MUST_NOT_APPEAR'));assert.equal(error.cause,undefined);
     assert.equal(calls.length,before);assert.equal(f.events.length,0);
@@ -197,7 +212,7 @@ try{
     try{const error=await f.provider.search({query:'test'}).catch(error=>error);assert.equal(calls.length,before+1);assert.match(error.message,/transmission is unconfirmed/);assert.equal(logs.length,startLogs+1);assert(!JSON.stringify(logs.slice(startLogs)).includes('SECRET_MUST_NOT_APPEAR'));}finally{dispatchMode='success';}
   });
   await test('account 401 retains sign-in guidance and adds no key fallback or extra request',async()=>{
-    dispatchMode='401';const f=direct(Fixed,{resolveAccountToken:async()=>'SYNTHETIC-ACCOUNT-EXACT'}),before=calls.length;
+    dispatchMode='401';const f=direct(Fixed,accountHeader('SYNTHETIC-ACCOUNT-EXACT')),before=calls.length;
     try{const error=await f.provider.search({query:'test'}).catch(error=>error);assert.match(error.message,/rejected the account sign-in/);assert.equal(calls.length,before+1);assert.equal(f.events.length,1);}finally{dispatchMode='success';}
   });
   const receipt={status:'PASS',tests:results.length,results,module:recipe.module,sourceSha256:recipe.sourceSha256,patchedSha256:sha(changed),recipeSha256:sha(fs.readFileSync(path.join(root,'app/src/main/assets',recipeName))),networkMode:'synthetic fetch intercept with real native Request; no HTTP sockets or real account/model requests',deviceValidation:false,output};

@@ -35,7 +35,7 @@
     "app/src/main/assets/deepseek-account-requests-patch.json": "070c3a953ce08e3b49dcb4ec0c30b5cac118e08eb3ab0743289fa57dfcc40da9",
     "app/src/main/assets/deepseek-native-oauth-patch.json": "26016cad55a98c54665dd9194a9939c6ff941225bfb4dfb8c36a209c90cbbed8",
     "app/src/main/assets/deepseek-stream-cancel-patch.json": "82112f4d17391229990aac96dffc243d0cf5690a8e12215ea9ae5f0971b7bcd8",
-    "app/src/main/assets/deepseek-web-search-headers-patch.json": "0f14f03e0d5b06019911b62ae8383267da37e5457755711a5fe1409430bc25bd",
+    "app/src/main/assets/deepseek-web-search-headers-patch.json": "ad0d4678b70e1a671f68336b29d5d39a25fcf49089311cde097d40ee52b51281",
     "app/src/main/assets/directory-picker-default-root-patch.json": "0ac61b884a1530d06e8ce747652313298752564a8646ddb61cb28663ee9a7ef5",
     "app/src/main/assets/directory-picker-service-patch.json": "73ee1df0d79cb9e51f26d5c879b7e6ceb944c14ad52a591d27b4e185bef5a872",
     "app/src/main/assets/dsha-layout-recovery.js": "9cda73a589ff19872e07af8e47c4707cf9a1e35391e1551620189441eb70bf13",
@@ -62,7 +62,7 @@
     "app/src/main/assets/plugin-inventory-management-host-codec-patch.json": "b86f7225e9a636874ee542ae243cb21dac705ba63cd22df60f8ac3d531188ce1",
     "app/src/main/assets/plugin-inventory-management-patch.json": "1807b1176f3cbc23b0adf481e39ab6d6ee4f4a488a3162f7bed74ad8a41a415a",
     "app/src/main/assets/plugin-inventory-management-remote-codec-patch.json": "504f8873095739cffe289788521e38dd57507b34ba93b74a0f4407358ac67196",
-    "app/src/main/assets/plugin-manager-entries-patch.json": "7bb9e06f21123f02b2221c01d8b80938f7a1e9b2628ab7fa1d0e3ff6becb3994",
+    "app/src/main/assets/plugin-manager-entries-patch.json": "1f6e0a8f513c485e00f7fcfcd05dca8efb9e4e4c6684210c793afd252bae766d",
     "app/src/main/assets/plugin-manager-management-probe-patch.json": "123df92ce8f4c6132dd9674971021c63562128db386eeb16c77704f8813c7645",
     "app/src/main/assets/plugin-manager-pending-patch.json": "322402779367269482eb2cfedf1469d5cc37e69c27edaeb1ff5cd4f0827e5790",
     "app/src/main/assets/plugin-manager-policy-patch.json": "38f399ccb1f682ef575d94cf2dc6e80568930df237a9218278c8f6ced11fa8fe",
@@ -92,5 +92,5 @@
     "tools/runtime_stable_patches.py": "a3f8a612f433cc024e6495bb180bbff8d7206482019c5710065f3c4cdc175873",
     "tools/runtime_input_contract.py": "1924d38cc7c6e7a26cbaeee1cab66d36f983a82588a7408b2acb17b25eebe3aa"
   },
-  "archive_sha256": "6358bad4521b13be9923ffff52a800a75502fccebf1860f317c26bdd3794ff64"
+  "archive_sha256": "4a905b4fc66f615f9eac7875599769de6aaf022be5ad81a2c49eb24b91c598ec"
 }

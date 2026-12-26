@@ -5,9 +5,10 @@ import { installDeviceShellGuide } from './device-shell-guide.js';
 export function apply(ctx) {
   installDeviceShellGuide(ctx);
   ctx.inject(['webServer','connection'], scoped => {
-    scoped.effect(() => scoped.webServer.register({kind:'exact',path:'/__dsha/browser-origin-restore',handler:async (req,res) => {
+    // 0.3 在 WebServer 路由前验证登录；只接受仍然有效的所有者。
+    scoped.effect(() => scoped.webServer.register({kind:'exact',path:'/__dsha/browser-origin-restore',auth:'required',handler:async (req,res,peer) => {
+      if (peer?.principal?.kind !== 'owner' || peer.signal?.aborted !== false) { res.writeHead(403,{'cache-control':'no-store'}); res.end(); return; }
       if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405,{'cache-control':'no-store'}); res.end(); return; }
-      if (!scoped.connection.authorizeIndex(req,res)) return;
       const page = readFileSync(new URL('./browser-origin-restore.html',import.meta.url),'utf8')
         .replace('/*DSHA_ORIGIN_STATE_SCRIPT*/',readFileSync(new URL('./browser-origin-state.js',import.meta.url),'utf8'));
       res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff',

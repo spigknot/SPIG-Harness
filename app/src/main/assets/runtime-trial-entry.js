@@ -32,7 +32,7 @@ try {
  stage('modules');
  const packagePath='/usr/local/lib/node_modules/@deepseek-ai/dsh/package.json';
  const pkg=JSON.parse(readFileSync(packagePath,'utf8'));
- if(pkg.version!==process.env.DSHA_TRIAL_DSH_VERSION||process.arch!=='arm64'||!process.versions.node.startsWith('24.'))throw Error('Runtime version mismatch');
+ if(pkg.version!==process.env.DSHA_TRIAL_DSH_VERSION||process.arch!=='arm64'||process.versions.node!=='24.24.0')throw Error('Runtime version mismatch');
  const require=createRequire(packagePath);
  for(const name of ['sharp','koffi','node-pty','@deepseek-ai/node-addon-system/landlock-run'])require(name);
  stage('loader');

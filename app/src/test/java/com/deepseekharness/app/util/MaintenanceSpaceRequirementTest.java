@@ -7,6 +7,14 @@ import org.junit.Test;
 /** 维护空间预估：正常值保守、负数按 0、极端值饱和而不是回绕成负数。 */
 public final class MaintenanceSpaceRequirementTest {
   @Test
+  public void installAndUpgradeReserveTheNodeOverlayAndNativeOffice() {
+    long mib = 1024L * 1024;
+    long runtime = 626985632L, node = 123456600L, gh = 38142112L;
+    assertTrue(MaintenanceSpaceRequirement.MANAGED_UPDATE >= runtime + node + gh + 128 * mib);
+    assertTrue(MaintenanceSpaceRequirement.COLD_TOOLS >= node + 384 * mib);
+  }
+
+  @Test
   public void preflightCountsTwoDataCopiesAndFixedHeadroom() {
     assertEquals(
         100L + 2 * 50L + MaintenanceSpaceRequirement.HEADROOM,

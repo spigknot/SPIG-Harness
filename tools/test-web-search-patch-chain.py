@@ -37,10 +37,14 @@ public final class WebSearchChainFixture {
   }
   public static void main(String[] args) throws Exception {
     Path root=Path.of(args[0]);var chain=chain(root.resolve("chain"));String expected=Files.readString(root.resolve("expected.js"));
-    for(String input:List.of("official.js","old-191.js","expected.js")) {
+    for(String input:List.of("official.js","prior.js","expected.js")) {
       String result=ManagedPatchChain.apply(Files.readString(root.resolve(input)),chain,()->{throw new AssertionError(input+" unexpectedly restored canonical");});
       require(result.equals(expected),input+" differs");
       System.out.println("PASS_WEB_SEARCH_CHAIN "+input);
+    }
+    if(Files.exists(root.resolve("old-191.js"))) {
+      String old=Files.readString(root.resolve("old-191.js"));
+      require(ManagedPatchChain.apply(old,chain,()->expected).equals(expected),"build191 recovery differs");
     }
     require(ManagedPatchChain.apply("unknown historical source",chain,()->expected).equals(expected),"canonical recovery differs");
     System.out.println("PASS_WEB_SEARCH_CHAIN guarded canonical recovery");
@@ -89,7 +93,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--jdk', type=Path)
     parser.add_argument('--old-apk', type=Path, help='read-only exact retained build191/1640 Standard APK')
-    parser.add_argument('--apk', type=Path, help='read-only exact final build192 Standard APK')
+    parser.add_argument('--apk', type=Path, help='read-only exact final Standard APK')
     args = parser.parse_args()
     if __debug__ is False:
         raise RuntimeError('TEST_ASSERTIONS_REQUIRE_UNOPTIMIZED_PYTHON')
@@ -100,17 +104,19 @@ def main():
     assert any(name == ASSET for name, _, _ in chain), 'WEB_SEARCH_RECIPE_MUST_BE_REGISTERED'
     pointer = json.loads((ROOT / 'app/build/test-runtimes/current.json').read_text(encoding='utf8'))
     canonical = (Path(pointer['raw']) / 'node_modules' / MODULE).read_bytes()
-    assert sha(canonical) == recipe['sourceSha256'] == OLD_MODULE_SHA, 'LOCKED_SEARCH_MODULE_IDENTITY'
+    assert sha(canonical) == recipe['sourceSha256'] == 'e539cfba02f2081dcd71b23c90ac0324573cbde1df39a346b9729c96524d147f', 'LOCKED_SEARCH_MODULE_IDENTITY'
     expected = runtime_stable_patches.apply(canonical, chain)
     assert sha(expected) == recipe['patchedSha256'], 'FINAL_SEARCH_MODULE_IDENTITY'
     prior = [row for row in chain if row[0] != ASSET]
-    old = runtime_stable_patches.apply(canonical, prior)
+    previous = runtime_stable_patches.apply(canonical, prior)
     if args.old_apk:
         assert sha(args.old_apk.read_bytes()) == OLD_APK_SHA, 'OLD_191_APK_IDENTITY'
         old = module_from_apk(args.old_apk)
-    assert sha(old) == OLD_MODULE_SHA, 'OLD_191_SEARCH_MODULE_IDENTITY'
+        assert sha(old) == OLD_MODULE_SHA, 'OLD_191_SEARCH_MODULE_IDENTITY'
     owned = Path(tempfile.mkdtemp(prefix='web-search-java-chain-', dir=ROOT / 'app/build'))
-    for name, data in [('official.js', canonical), ('old-191.js', old), ('expected.js', expected)]:
+    if args.old_apk:
+        (owned / 'old-191.js').write_bytes(old)
+    for name, data in [('official.js', canonical), ('prior.js', previous), ('expected.js', expected)]:
         (owned / name).write_bytes(data)
     if args.apk:
         (owned / 'apk.js').write_bytes(module_from_apk(args.apk))
@@ -131,9 +137,9 @@ def main():
     ran = subprocess.run([java, '-cp', str(classes), 'WebSearchChainFixture', str(owned)], capture_output=True, timeout=60)
     (owned / 'java.log').write_bytes(ran.stdout + ran.stderr)
     result = dict(status='PASS' if ran.returncode == 0 else 'FAIL', exitCode=ran.returncode, module=MODULE,
-                  sourceSha256=sha(canonical), patchedSha256=sha(expected), old191ModuleSha256=sha(old),
+                  sourceSha256=sha(canonical), patchedSha256=sha(expected), old191ModuleSha256=sha(old) if args.old_apk else None,
                   old191ApkSha256=OLD_APK_SHA if args.old_apk else None,
-                  historicalInput='actual retained build191/1640 APK' if args.old_apk else 'official raw module; matches locked build191 source, no claim of extracting an old APK',
+                  historicalInput='actual retained build191/1640 APK' if args.old_apk else 'current raw module before the search patch; no historical APK',
                   apkSha256=sha(args.apk.read_bytes()) if args.apk else None,
                   recipes=[name for name, _, _ in chain], productionAlgorithmSha256={name:sha((production / name).read_bytes()) for name in ['ManagedPatchChain.java','ExactTextPatch.java']},
                   deviceValidation=False, output=str(owned))

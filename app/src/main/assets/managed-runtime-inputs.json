@@ -2081,6 +2081,11 @@
       "executable": false
     },
     {
+      "asset": "builtin-plugins/spig-dsh-toolkit/src/core/browser-owner.js",
+      "target": "root/dsha-spig-dsh-toolkit/src/core/browser-owner.js",
+      "executable": false
+    },
+    {
       "asset": "builtin-plugins/spig-dsh-toolkit/src/core/build-identity.js",
       "target": "root/dsha-spig-dsh-toolkit/src/core/build-identity.js",
       "executable": false

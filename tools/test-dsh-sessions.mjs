@@ -12,7 +12,8 @@ const runtime = testRuntime('raw');
 const require = createRequire(join(runtime, 'package.json'));
 const { Context } = await import(pathToFileURL(require.resolve('@deepseek-ai/cordis')));
 const Jsonl = await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-session-persistence-jsonl')));
-const { Session } = await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-session')));
+const { deriveEventMessage } = await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-session')));
+const { foldSurface } = await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-session-store')));
 const { sessionFormatLogFilename } = await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-session-format')));
 const { zstdCompressSync, constants } = await import('node:zlib');
 const event = (type, seq, data, extra = {}) => ({ type, seq, time: seq + 100, data, ...extra });
@@ -71,7 +72,7 @@ for (const compression of ['none', 'zstd']) {
     assert.equal(reader.header.version,4);const prepared=(await reader.read()).events;await reader.close();
     assert.deepEqual(await readFile(original),bytes);assert.equal((await readdir(directory)).some(name=>name.startsWith('session.v4.')),false);
     const writer=await store.open(id,'write');assert.equal(writer.header.version,4);assert.deepEqual((await writer.read()).events,prepared);
-    const restored=Session.fromRestore(id,prepared,writer.header,writer.inheritedEventCount,'shared-frozen');assert.ok(restored.deriveMessages().some(message=>message.id==='fixture-user'));
+    assert.ok(foldSurface(prepared).nodes.some(seq=>deriveEventMessage(prepared[Number(seq)])?.id==='fixture-user'));
     await writer.close();assert.deepEqual(await readFile(original),bytes);assert.equal((await lstat(join(directory,filename(4,compression)))).isSymbolicLink(),false);
     const reopened=await store.open(id,'write');await reopened.append([event('turn/start',prepared.length,{turn:2}),event('turn/end',prepared.length+1,{turn:2,reason:{kind:'completed'}})]);await reopened.close();
     assert.deepEqual(await readFile(original),bytes);
@@ -85,7 +86,7 @@ test('不受支持的真实 V0 chronology 拒绝迁移并保留原件，不伪�
   assert.deepEqual(await readFile(original),content);assert.equal((await readdir(directory)).some(name=>name.startsWith('session.v4.')),false);
 }));
 
-test('旧版设备引导消息的自定义来源不会阻断 V3 迁移', () => fixture('none', async (store, root) => {
+test('旧版设备引导消息来源无法安全迁移时保留 V0 原件', () => fixture('none', async (store, root) => {
   const id = 'old-guide'; const directory = join(root, '_no-cwd', id); await mkdir(directory, { recursive: true });
   const guide = { ...user, id: 'old-device-guide', source: { kind: 'dsh-device-guide', plugin: 'dsh-device-shell-guide' } };
   const oldRows = rows.map(row => row.type === 'user/message' ? { ...row, data: guide } : row);

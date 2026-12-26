@@ -10,7 +10,7 @@ const toolkit = resolve(root, 'root/dsha-spig-dsh-toolkit');
 const moduleUrl = name => pathToFileURL(resolve(toolkit, name));
 const { computeBuildIdentity } = await import(moduleUrl('src/core/build-identity.js'));
 const { buildId, fileCount } = computeBuildIdentity(toolkit);
-assert.equal(buildId, 'e4625b638da7d529', 'Toolkit sources or dependency placement changed');
+assert.equal(buildId, 'df3a79abf3416d26', 'Toolkit sources or dependency placement changed');
 assert.ok(readFileSync(moduleUrl('lib/client.js'), 'utf8').includes(buildId));
 const requirePlugin = createRequire(moduleUrl('components/subscriptions/lib/index.js'));
 assert.equal(requirePlugin('undici/package.json').version, '7.30.2');

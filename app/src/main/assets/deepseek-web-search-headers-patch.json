@@ -43,5 +43,5 @@
       "after": "throw new WebError(message, \"WEB_PROVIDER_ERROR\");"
     }
   ],
-  "patchedSha256": "9e8736289b617062ebfdfc9d6e1b2d4df960b728c921b9d4d774dc299c572005"
+  "patchedSha256": "8297bd0f525d9dd5b52a61f8f9ec972e9ce1c1064d4fc9f239d0650835d20467"
 }
