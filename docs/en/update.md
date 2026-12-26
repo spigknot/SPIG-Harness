@@ -1,12 +1,12 @@
 # Application updates and managed runtime updates
 
-> Baseline: SPIG Harness fork build 359 / DSH `0.2.2-rc.5` / `dsh.android.client.sig` (debug; parallel `.sig.debug`).
+> SPIG Harness build 362 / DSH `0.3.0-rc.5` / parallel debug package `dsh.android.client.sig.debug`. Back up before upgrading: older versions may not read sessions written by 0.3. See the [validation record and limitations](../validacao-local-dsh030-build362.md).
 
 The APK-update material that previously appeared here (`https://dsha.cc/api/updates.json`, DSH-APP/DSHA Releases, stable/preview channels, manual download, signature checks and system installation) describes upstream DSHA, not this fork, and has been removed; see the upstream repository for that history.
 
 ## APK updates
 
-This fork has no in-app APK update channel: `UpdateEngine.get()` is pinned to `NO_FEED`, so neither startup nor a manual check touches the network, requests `https://dsha.cc/api/updates.json`, saves a candidate, downloads or installs an APK. New versions are downloaded manually from [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases) (currently the prerelease `v0.2.2-spig.360`, package `dsh.android.client.sig.debug`). This fork builds debug only (`dsh.android.client.sig`; parallel `.sig.debug`) and has no release-variant APK; do not install this fork's package via upstream stable/preview channels, DSH-APP/DSHA Releases or E7E3/Mod certificates. See [download verification](download-verification.md) for manual checks.
+This fork has no in-app APK update channel: `UpdateEngine.get()` is pinned to `NO_FEED`, so neither startup nor a manual check touches the network, requests `https://dsha.cc/api/updates.json`, saves a candidate, downloads or installs an APK. New versions are downloaded manually from [GitHub Releases](https://github.com/spigknot/SPIG-Harness/releases) (currently the prerelease `v0.3.0-spig.362`, package `dsh.android.client.sig.debug`). This fork builds debug only (`dsh.android.client.sig`; parallel `.sig.debug`) and has no release-variant APK; do not install this fork's package via upstream stable/preview channels, DSH-APP/DSHA Releases or E7E3/Mod certificates. See [download verification](download-verification.md) for manual checks.
 
 ## Managed updates inside Ubuntu
 

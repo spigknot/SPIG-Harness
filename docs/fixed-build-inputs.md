@@ -1,5 +1,7 @@
 # 固定构建输入（公开仓库预发布资产）
 
+**SPIG Harness build 362**：[固定输入](https://github.com/spigknot/SPIG-Harness/releases/tag/fixed-inputs-20261226) 共 13 项，新增 `node-runtime.tar.gz`（Node 24.24.0），主运行时 DSH 0.3.0-rc.5，应急运行时保持不变。ZIP 841,502,904 字节，SHA-256 `bd8c0061cdad04797b16248339bcfdb00910acdd813b11f82aa220a2ed7e3328`。请按 [当前锁](../ci/sunset-inputs.lock.json) 还原。下文中的 12 项、旧摘要和 Sunset 仓库仅为历史记录。
+
 更新：2026-11-05（build328 gh 根因修复：新增第 12 项固定输入 `gh-cli.tar.gz`，官方 GitHub CLI v2.103.3 linux-arm64 归档，作为受管 `opt/gh/bin/gh` 的唯一来源；S1 的 0.2.2-rc.1 运行时与应急归档保持不变；build330 起 APK 内把同一字节改名为 `gh-cli.bin` 打包，源固定输入名不变、bundle 不重建）。当前为已上传并发布（prerelease）的 `fixed-inputs-20261105e` 归档（发布核验见下）；
 锁文件为 [`ci/sunset-inputs.lock.json`](../ci/sunset-inputs.lock.json)。
 

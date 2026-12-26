@@ -15,20 +15,20 @@ class SunsetInputsTests(unittest.TestCase):
         result = inputs.resolve({})
         lock = json.loads((inputs.ROOT / "ci/sunset-inputs.lock.json").read_text(encoding="utf-8"))
         self.assertEqual(lock["schema"], 1)
-        self.assertEqual(lock["release"], "fixed-inputs-20261105e")
-        self.assertEqual(lock["asset"], "dsha-a-su-fixed-inputs-20261105e.zip")
+        self.assertEqual(lock["release"], "fixed-inputs-20261226")
+        self.assertEqual(lock["asset"], "SPIG-Harness-0.3.0-build362-inputs.zip")
         self.assertEqual(lock["format"], "bundle")
-        self.assertEqual(lock["bytes"], 716787167)
+        self.assertEqual(lock["bytes"], 841502904)
         for key in ("url", "sha256", "format"):
             self.assertEqual(result[key], lock[key])
         self.assertEqual(result["source"], "source-lock")
         self.assertEqual(result["format"], "bundle")
         self.assertEqual(result["url"],
-                         "https://github.com/SunsetRNE/DSHA-Sunset-mod/releases/download/"
-                         "fixed-inputs-20261105e/dsha-a-su-fixed-inputs-20261105e.zip")
+                         "https://github.com/spigknot/SPIG-Harness/releases/download/"
+                         "fixed-inputs-20261226/SPIG-Harness-0.3.0-build362-inputs.zip")
         self.assertTrue(result["url"].endswith("/" + lock["asset"]))
         self.assertEqual(result["sha256"],
-                         "be97d9f0a45f408d3a7de83ae55a00a85a5154343589571c6d159a0fe58f08f5")
+                         "bd8c0061cdad04797b16248339bcfdb00910acdd813b11f82aa220a2ed7e3328")
 
     def test_dispatch_pair_wins_as_one_unit(self):
         result = inputs.resolve({"SUNSET_DISPATCH_URL": "https://example.invalid/new.zip",

@@ -1,5 +1,7 @@
 # Fixed build inputs (public-repository prerelease asset)
 
+**SPIG Harness build 362:** [13 pinned inputs](https://github.com/spigknot/SPIG-Harness/releases/tag/fixed-inputs-20261226) including `node-runtime.tar.gz` (Node 24.24.0), DSH 0.3.0-rc.5 and unchanged recovery. ZIP: 841,502,904 bytes; SHA-256 `bd8c0061cdad04797b16248339bcfdb00910acdd813b11f82aa220a2ed7e3328`. Restore from the [current lock](../../ci/sunset-inputs.lock.json). The 12-entry archive, old digest and Sunset repository below are historical.
+
 Updated 2026-11-05 (build328 adds the 12th fixed input, `gh-cli.tar.gz` = the official GitHub CLI v2.103.3 linux-arm64 archive, as the only source of the managed `opt/gh/bin/gh`; the 0.2.2-rc.1 runtime and emergency archives are unchanged; since build330 the APK ships the same bytes under the name `gh-cli.bin`, the source fixed-input name stays unchanged and the bundle is not rebuilt). The `fixed-inputs-20261105e` bundle is uploaded and published as a prerelease; the lock file is [`ci/sunset-inputs.lock.json`](../../ci/sunset-inputs.lock.json).
 
 ## Why the fixed inputs are not stored in git

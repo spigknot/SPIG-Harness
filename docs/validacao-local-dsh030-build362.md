@@ -1,11 +1,18 @@
 # SPIG-Harness 362 — validação local do DSH 0.3.0-rc.5
 
-**Escopo:** candidato Android paralelo `dsh.android.client.sig.debug`, para ensaio. Não substitui o pacote normal. Não há aceite em aparelho nem autorização para promoção. Base Git `45d0400d`, branch local `feat/dsh-0.3`.
+**Escopo:** candidato Android paralelo `dsh.android.client.sig.debug`, para ensaio. Não substitui o pacote normal. Base Git `45d0400d`, código do APK em `d80ad464`. O registro abaixo descreve a validação local anterior à autorização de pré-release, sem aceite em aparelho.
+
+## Verificação de pré-release
+
+- O APK preservado não foi recompilado para publicar. As mudanças posteriores a `d80ad464` são de documentação, insumos de CI e verificações de fonte. A reserva de espaço em `EnvironmentMaintenance.java` mudou, mas a frase completa e o parágrafo de limpeza permaneceram idênticos. A declaração de tradução foi reconferida e o hash da fonte atualizado, sem ampliar a exceção.
+- Passaram `prepare-runtime-descriptor.py --check`, `verify-runtime-descriptor-source.py`, `prepare-runtime-tools.py --check`, `generate-third-party-notices.py --check`, `check-third-party-notices.py`, `generate-builtin-plugins.py --verify`, `generate-credential-paths.py --check`, `prepare-semver-reference.py --check`, `run-host-tests.py --check-manifest`, `check-source-hygiene.py`, `check-ui-i18n.py`, `generate-changelog.py --check`, `check-document-links.py` e `test-mobile-gear-contract.mjs`.
+- O Gradle offline passou em 44 testes de sete classes: `OverwriteUpgradeGateTest`, `RuntimeUpgradeStateTest`, `MaintenancePreStopTest`, `WebProofStopTest`, `UpdatePolicyTest`, `UpdateRedirectsTest` e `MaintenanceGateTest`. Não somar com as execuções anteriores, que se sobrepõem.
+- `ci-assets.py --pack` validou 13 entradas e `ci-assets.py --archive` restaurou o ZIP em diretório isolado. Os cinco testes de `test-sunset-ci-inputs.py` passaram. Use o [lock do build](../ci/sunset-inputs.lock.json) e não o ZIP histórico do upstream.
 
 ## Artefato
 
 - `SPIG-Harness-362-dsh-0.3.0-rc.5-sig-debug.apk` · versão `0.3.0-20261226.0312-dsh0.3.0-rc.5-SunsetDebug` · API mínima 30 · ARM64.
-- **584.761.327 bytes** (584,76 MB, 557,67 MiB), cerca de 25% acima dos 468 MB de referência do build 358. O build 361 preservado tem 476.469.768 bytes; o aumento em relação a ele é de 108.291.559 bytes, em grande parte pelo novo runtime e pelo Node.
+- **584.761.327 bytes** (584,76 MB, 557,67 MiB). O [APK paralelo publicado do build 361](https://github.com/spigknot/SPIG-Harness/releases/tag/v0.2.2-spig.361) tem 468.594.409 bytes: aumento de 116.166.918 bytes, em grande parte pelo novo runtime e pelo Node. O arquivo 361 preservado localmente para comparação de componentes é outro pacote, de 476.469.768 bytes.
 - SHA-256: `c39969701978c37474f7782726b69b57cc73b24967ceb2f6c6ca73bcd3763304`. A cópia guardada em `D:\Projetos\SPIG-Harness\entregas-locais` teve o mesmo tamanho e o mesmo SHA-256 do APK verificado.
 - O empacotamento incremental deixou 211.433.656 bytes a mais. Uma nova execução apenas da tarefa de empacotamento, pelo Gradle offline, eliminou esse excesso. Os SHA-256 individuais das 2.751 entradas fora de `META-INF` coincidiram antes e depois.
 
