@@ -1,3 +1,3 @@
-# SPIG Harness 0.3.0-20261226.0312-dsh0.3.0-rc.5 / build362
+# SPIG Harness 0.3.0-20261227.0848-dsh0.3.0-rc.5 / build363
 
-DSH intégré mis à jour vers 0.3.0-rc.5, avec Node 24.24.0 pour l’environnement principal uniquement, et spig-dsh-toolkit 2.5.0-rc.1. apply_patch et les hôtes distants restent désactivés. Les sessions utilisées après la mise à jour ne s’ouvrent pas dans les anciennes versions.
+Traductions du gestionnaire de plugins complétées (y compris les sources npm et le message de fin d’installation) et suppression de la première ligne d’état redondante avec animation d’onde pendant l’exécution de la chronologie par étapes.
