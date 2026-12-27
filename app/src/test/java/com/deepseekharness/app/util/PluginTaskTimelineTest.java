@@ -21,11 +21,26 @@ public class PluginTaskTimelineTest {
     assertEquals(
         "Operation failed: custom raw error",
         PluginTaskTimeline.renderMessage("操作失败：custom raw error"));
+    assertEquals(
+        "Downloading plugin and dependencies: Official npm registry",
+        PluginTaskTimeline.renderMessage("正在下载插件及依赖：npm 官方源"));
+    assertEquals(
+        "Downloading plugin and dependencies: npmmirror registry",
+        PluginTaskTimeline.renderMessage("正在下载插件及依赖：npmmirror 镜像"));
+    assertEquals(
+        "Plugin installed and enabled; start Web to use it",
+        PluginTaskTimeline.renderMessage("插件已安装并启用；启动 Web 后即可使用"));
 
     UiText.setLanguage("pt");
     assertEquals(
         "Recebido e colocado na fila: Verificando versões de plugins…",
         PluginTaskTimeline.renderMessage("已接收，排队中：正在检查插件版本…"));
+    assertEquals(
+        "Transferindo plugin e dependências: Registro npm oficial",
+        PluginTaskTimeline.renderMessage("正在下载插件及依赖：npm 官方源"));
+    assertEquals(
+        "Plugin instalado e ativado; inicie o Web para usá-lo",
+        PluginTaskTimeline.renderMessage("插件已安装并启用；启动 Web 后即可使用"));
   }
 
   @Test

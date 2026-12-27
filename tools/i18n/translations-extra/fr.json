@@ -2032,5 +2032,22 @@
   "plugupd040": "Vérification du condensat et du manifeste du plugin…",
   "plugupd041": "Activation du plugin…",
   "plugupd042": "Basculement du mode sans échec des plugins…",
-  "plugupd043": "Vérification des anciens liens de contenu pnpm"
+  "plugupd043": "Vérification des anciens liens de contenu pnpm",
+  "plugupd044": "Miroir npmmirror",
+  "plugupd045": "Plugin installé et activé ; démarrez Web pour l’utiliser",
+  "plugupd046": "Plugin activé ; redémarrez Web pour le charger",
+  "plugupd047": "Paquet de plugin résolu, envoi de l’installation",
+  "plugupd048": "Paquet de plugin prêt, poursuite de l’installation",
+  "plugupd049": "Plugin et dépendances prêts, activation",
+  "plugupd050": "Installation annulée et paquet temporaire supprimé",
+  "plugupd051": "Mode sans échec activé",
+  "plugupd052": "Mode sans échec activé ; les plugins tiers sont mis en pause et les données sont conservées. Redémarrez Web pour appliquer.",
+  "plugupd053": "Mode de démarrage normal",
+  "plugupd054": "Entrée de chargement de %s supprimée ; les originaux sont conservés dans la rétention des données. Redémarrez Web pour appliquer ; les discussions et autres plugins sont préservés.",
+  "plugupd055": "Liens de contenu pnpm hérités matérialisés avec les octets d’origine",
+  "plugupd056": "Aucun lien de contenu pnpm hérité n’a besoin d’être réparé",
+  "plugupd057": "Vérification statique des capacités terminée",
+  "plugupd058": "Vérification en arrière-plan des plugins installés…",
+  "plugupd059": "Lecture de la liste des plugins annulée",
+  "plugupd060": "Échec de la vérification du certificat HTTPS. Mettez à jour SPIG Harness, rouvrez la page Plugins et vérifiez la date de l’appareil ainsi que le proxy réseau ; la vérification reste activée."
 }

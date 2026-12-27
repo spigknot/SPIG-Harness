@@ -2032,5 +2032,22 @@
   "plugupd040": "Verificando resumo e manifesto do plugin…",
   "plugupd041": "Ativando plugin…",
   "plugupd042": "Alternando modo seguro de plugins…",
-  "plugupd043": "Verificando links de conteúdo pnpm legados"
+  "plugupd043": "Verificando links de conteúdo pnpm legados",
+  "plugupd044": "Registro npmmirror",
+  "plugupd045": "Plugin instalado e ativado; inicie o Web para usá-lo",
+  "plugupd046": "Plugin ativado; reinicie o Web para carregar",
+  "plugupd047": "Pacote do plugin resolvido, enviando instalação",
+  "plugupd048": "Pacote do plugin pronto, continuando instalação",
+  "plugupd049": "Plugin e dependências prontos, ativando",
+  "plugupd050": "Instalação cancelada e pacote temporário limpo",
+  "plugupd051": "Modo de segurança ativado",
+  "plugupd052": "Modo de segurança ativado; plugins de terceiros pausados e dados preservados. Reinicie o Web para aplicar.",
+  "plugupd053": "Modo de inicialização normal",
+  "plugupd054": "Entrada de carregamento de %s removida; os originais permanecem na área retida em Dados. Reinicie o Web para aplicar; conversas e outros plugins são mantidos.",
+  "plugupd055": "Links de conteúdo pnpm legados materializados com os bytes originais",
+  "plugupd056": "Nenhum link de conteúdo pnpm legado precisa de reparo",
+  "plugupd057": "Verificação estática de capacidades concluída",
+  "plugupd058": "Verificando plugins instalados em segundo plano…",
+  "plugupd059": "Leitura da lista de plugins cancelada",
+  "plugupd060": "Falha na verificação do certificado HTTPS. Atualize o SPIG Harness, reabra a página de Plugins e verifique a data do dispositivo e o proxy de rede; a verificação de certificado permanece ativa."
 }

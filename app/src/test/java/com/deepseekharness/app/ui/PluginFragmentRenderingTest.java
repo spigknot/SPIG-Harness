@@ -376,31 +376,26 @@ public final class PluginFragmentRenderingTest {
     Notifications observer = observe();
 
     View strip = page.find(R.id.pluginStatusStrip);
-    int idleHeight = strip.getHeight();
     assertEquals(View.VISIBLE, page.find(R.id.btnPluginUpdates).getVisibility());
     assertEquals(View.VISIBLE, page.find(R.id.pluginCount).getVisibility());
+    assertEquals(View.GONE, page.find(R.id.pluginTaskTimelineCard).getVisibility());
 
     publish(state(catalog, List.of(), true, "fixture header progress", 37));
-    assertEquals(View.VISIBLE, page.find(R.id.pluginBusy).getVisibility());
-    PluginWaveProgress progress = page.find(R.id.pluginBusy);
-    assertEquals(37, progress.percent());
-    assertFalse(progress.indeterminate());
-    assertEquals("fixture header progress", text(page.find(R.id.statusText)));
-    // 同一条状态条里只有一个动作：忙碌时取消代替检查更新，计数让位。
+    // 忙碌时由步骤时间线取代首行状态条与波浪条，避免与时间线最后一行重复。
+    assertEquals(View.GONE, strip.getVisibility());
+    assertEquals(View.GONE, page.find(R.id.pluginBusy).getVisibility());
+    assertEquals(View.VISIBLE, page.find(R.id.pluginTaskTimelineCard).getVisibility());
+    assertEquals(View.VISIBLE, page.find(R.id.pluginTaskTimeline).getVisibility());
     assertEquals(View.VISIBLE, page.find(R.id.btnCancelPluginTask).getVisibility());
     assertEquals(View.GONE, page.find(R.id.btnPluginUpdates).getVisibility());
-    assertEquals(View.GONE, page.find(R.id.pluginCount).getVisibility());
-    assertEquals(View.VISIBLE, page.find(R.id.pluginStatusSpinner).getVisibility());
-    assertEquals("忙碌与空闲状态条等高，不顶动列表", idleHeight, strip.getHeight());
     observer.assertNone();
 
     publish(state(catalog, List.of(), false, "fixture header finished", -1));
-    // 没有明确结果时直接回到空闲；车道保留（INVISIBLE），状态条高度不变。
-    assertEquals(View.INVISIBLE, page.find(R.id.pluginBusy).getVisibility());
+    assertEquals(View.VISIBLE, strip.getVisibility());
+    assertEquals(View.GONE, page.find(R.id.pluginBusy).getVisibility());
     assertEquals("fixture header finished", text(page.find(R.id.statusText)));
     assertEquals(View.GONE, page.find(R.id.btnCancelPluginTask).getVisibility());
     assertEquals(View.VISIBLE, page.find(R.id.btnPluginUpdates).getVisibility());
-    assertEquals(idleHeight, strip.getHeight());
     observer.assertNone();
     assertEquals(List.of("alpha", "beta"), renderedNames());
   }
@@ -509,7 +504,8 @@ public final class PluginFragmentRenderingTest {
               percent,
               null));
       publish(state(catalog, queue.snapshot(), true, "global progress", percent));
-      assertEquals(percent, ((PluginWaveProgress) page.find(R.id.pluginBusy)).percent());
+      assertEquals(View.VISIBLE, page.find(R.id.pluginTaskTimeline).getVisibility());
+      assertEquals(View.GONE, page.find(R.id.pluginStatusStrip).getVisibility());
       observer.assertNone();
       assertEquals(alpha, rowStatus(1));
       assertEquals(beta, rowStatus(2));

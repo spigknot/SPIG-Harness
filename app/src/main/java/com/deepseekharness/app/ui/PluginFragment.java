@@ -660,8 +660,6 @@ public class PluginFragment extends Fragment {
     boolean safe = safeModeActive();
     find(R.id.btnPluginRestore).setVisibility(safe ? View.VISIBLE : View.GONE);
     find(R.id.pluginSafeBanner).setVisibility(safe ? View.VISIBLE : View.GONE);
-    bindStatusStrip(catalogLoading, !catalogError.isEmpty());
-    bindUpdateBanner();
     PluginWaveProgress progress = find(R.id.pluginBusy);
     PluginTaskTimelineView timelineView = find(R.id.pluginTaskTimeline);
     long nowMs = android.os.SystemClock.elapsedRealtime();
@@ -672,9 +670,6 @@ public class PluginFragment extends Fragment {
         taskTimeline.begin(nowMs);
       }
       if (current.percent >= 0) taskMaxPercent = Math.max(taskMaxPercent, current.percent);
-      String renderedMessage =
-          com.deepseekharness.app.util.PluginTaskTimeline.renderMessage(current.message);
-      progress.setTask(current.percent, renderedMessage);
       taskTimeline.advance(current.message, nowMs);
       if (timelineView != null) timelineView.render(taskTimeline, nowMs);
       taskWasBusy = true;
@@ -687,15 +682,18 @@ public class PluginFragment extends Fragment {
         taskTimeline.finish(success, cancelled, nowMs);
       }
       if (timelineView != null) timelineView.render(taskTimeline, nowMs);
-      if (progress.finishing()) {
-        // 成功 / 失败收束自己会隐藏；后续状态更新不能把它重新拉回或打断。
-      } else if (taskWasBusy && current.result != PluginRepository.State.RESULT_NONE) {
-        progress.finish(current.result == PluginRepository.State.RESULT_SUCCESS, taskMaxPercent);
-      } else {
-        progress.hide();
-      }
       taskWasBusy = false;
     }
+    if (progress != null) {
+      progress.hide();
+      progress.setVisibility(View.GONE);
+    }
+    View timelineCard = find(R.id.pluginTaskTimelineCard);
+    if (timelineCard != null) {
+      timelineCard.setVisibility(taskTimeline.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+    bindStatusStrip(catalogLoading, !catalogError.isEmpty());
+    bindUpdateBanner();
     List<PluginListPresenter.Operation> operations = new ArrayList<>();
     for (var operation : current.operations)
       operations.add(
@@ -789,10 +787,12 @@ public class PluginFragment extends Fragment {
     input.catalogError = catalogError;
     var view = com.deepseekharness.app.util.PluginHeaderStrip.project(input);
     View strip = find(R.id.pluginStatusStrip);
+    // 任务运行中且步骤时间线已展开时隐藏首行状态条，避免与时间线最后一行重复。
+    boolean stripVisible = view.visible && !(current.busy && !taskTimeline.isEmpty());
     boolean stripWasHidden = strip.getVisibility() != View.VISIBLE;
-    strip.setVisibility(view.visible ? View.VISIBLE : View.GONE);
+    strip.setVisibility(stripVisible ? View.VISIBLE : View.GONE);
     // 状态条出现淡入一次；条内文字只在真正变化时淡入（下载进度回调很密，审计 A-04）。
-    if (view.visible && stripWasHidden) UiMotion.reveal(strip);
+    if (stripVisible && stripWasHidden) UiMotion.reveal(strip);
     int tone =
         switch (view.tone) {
           case ACCENT -> R.color.shell_accent;

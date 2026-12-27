@@ -40,6 +40,7 @@ public final class PluginTaskTimeline {
 
   private static final String[] NESTED_PREFIXES = {
     "已接收，排队中：",
+    "正在下载插件及依赖：",
     "插件操作结果待核验；未自动重放：",
     "部分完成：\n",
     "安装失败：\n",

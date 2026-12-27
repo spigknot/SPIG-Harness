@@ -16509,5 +16509,142 @@
     "files": [
       "app/src/main/assets/plugin-transactions.py"
     ]
+  },
+  {
+    "id": "plugupd044",
+    "zh": "npmmirror 镜像",
+    "en": "npmmirror registry",
+    "files": [
+      "app/src/main/assets/plugin-network.py"
+    ]
+  },
+  {
+    "id": "plugupd045",
+    "zh": "插件已安装并启用；启动 Web 后即可使用",
+    "en": "Plugin installed and enabled; start Web to use it",
+    "files": [
+      "app/src/main/assets/plugin-lifecycle.py"
+    ]
+  },
+  {
+    "id": "plugupd046",
+    "zh": "插件已启用；重启 Web 后加载",
+    "en": "Plugin enabled; restart Web to load",
+    "files": [
+      "app/src/main/assets/plugin-lifecycle.py"
+    ]
+  },
+  {
+    "id": "plugupd047",
+    "zh": "插件包已解析，正在提交安装",
+    "en": "Plugin package resolved, submitting installation",
+    "files": [
+      "app/src/main/assets/plugin-lifecycle.py"
+    ]
+  },
+  {
+    "id": "plugupd048",
+    "zh": "插件包已准备，正在继续安装",
+    "en": "Plugin package ready, continuing installation",
+    "files": [
+      "app/src/main/assets/plugin-lifecycle.py"
+    ]
+  },
+  {
+    "id": "plugupd049",
+    "zh": "插件和依赖已准备，正在启用",
+    "en": "Plugin and dependencies ready, enabling",
+    "files": [
+      "app/src/main/assets/plugin-lifecycle.py"
+    ]
+  },
+  {
+    "id": "plugupd050",
+    "zh": "已取消安装并清理临时包",
+    "en": "Installation canceled and temporary package cleaned up",
+    "files": [
+      "app/src/main/assets/plugin-lifecycle.py"
+    ]
+  },
+  {
+    "id": "plugupd051",
+    "zh": "安全模式已启用",
+    "en": "Safe mode enabled",
+    "files": [
+      "app/src/main/assets/plugin-lifecycle.py"
+    ]
+  },
+  {
+    "id": "plugupd052",
+    "zh": "安全模式已启用，第三方插件暂时停用，数据保留；可重启 Web",
+    "en": "Safe mode enabled; third-party plugins are paused and data is kept. Restart Web to apply.",
+    "files": [
+      "app/src/main/assets/plugin-lifecycle.py"
+    ]
+  },
+  {
+    "id": "plugupd053",
+    "zh": "正常启动模式",
+    "en": "Normal startup mode",
+    "files": [
+      "app/src/main/assets/plugin-lifecycle.py"
+    ]
+  },
+  {
+    "id": "plugupd054",
+    "zh": "已移除 %s 的加载入口；原件保留在数据页的保留区。重启 Web 后生效，对话和其他插件保留。",
+    "en": "Removed loader entry for %s; original files are kept in Data retention. Restart Web to apply; chats and other plugins are preserved.",
+    "files": [
+      "app/src/main/assets/plugin-manager.py"
+    ],
+    "uiFormat": true
+  },
+  {
+    "id": "plugupd055",
+    "zh": "旧 pnpm 内容链接已按原字节实体化",
+    "en": "Legacy pnpm content links materialized with original bytes",
+    "files": [
+      "app/src/main/assets/plugin-manager.py"
+    ]
+  },
+  {
+    "id": "plugupd056",
+    "zh": "无需修复旧 pnpm 内容链接",
+    "en": "No legacy pnpm content links need repair",
+    "files": [
+      "app/src/main/assets/plugin-manager.py"
+    ]
+  },
+  {
+    "id": "plugupd057",
+    "zh": "静态能力检查完成",
+    "en": "Static capability check complete",
+    "files": [
+      "app/src/main/assets/plugin-manager.py"
+    ]
+  },
+  {
+    "id": "plugupd058",
+    "zh": "正在后台检测已安装插件…",
+    "en": "Checking installed plugins in background…",
+    "files": [
+      "app/src/main/java/com/deepseekharness/app/core/PluginRepository.java"
+    ]
+  },
+  {
+    "id": "plugupd059",
+    "zh": "已取消插件列表读取",
+    "en": "Plugin list scan canceled",
+    "files": [
+      "app/src/main/java/com/deepseekharness/app/core/PluginRepository.java"
+    ]
+  },
+  {
+    "id": "plugupd060",
+    "zh": "HTTPS 证书校验失败。请更新 SPIG Harness 并重新进入插件页，检查设备日期及网络代理；未关闭证书校验。",
+    "en": "HTTPS certificate verification failed. Update SPIG Harness, reopen the Plugins page, and check device date and network proxy; certificate verification remains enabled.",
+    "files": [
+      "app/src/main/assets/plugin-manager.py"
+    ]
   }
 ]
